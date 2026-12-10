@@ -70,12 +70,6 @@ function getLyricsMarginClass(marginTop: number) {
   return "musica-reader-lyrics--mt-lg";
 }
 
-function shouldDisplayPartTitle(title: string, typeLabel: string) {
-  const normalizedTitle = title.trim();
-  if (!normalizedTitle || isTituloSameasTipo(normalizedTitle, typeLabel)) return false;
-  return !/^estrofe\s+(?:n[ºo°]\s*)?\d+$/i.test(normalizedTitle);
-}
-
 function getDisplayOverflowRatio(screen: HTMLElement) {
   const content = [
     screen.querySelector<HTMLElement>(".musica-display-header-16x9"),
@@ -460,8 +454,7 @@ export function MusicaReader({
       const wrappedLines = parte.conteudo
         .split("\n")
         .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
-      const hasVisibleTitle = shouldDisplayPartTitle(parte.titulo, formatParteTipoLabel(parte.tipo));
-      return wrappedLines + (hasVisibleTitle ? 1.2 : 0.3);
+      return wrappedLines + 0.3;
     });
     const partCount = partesVisiveis.length;
     const prefixWeights = [0];
@@ -830,7 +823,6 @@ export function MusicaReader({
             <div className="musica-display-column" key={`${musica.id}-column-${columnIndex}`}>
               {column.map(({ parte, index }) => {
                 const tipoLabel = formatParteTipoLabel(parte.tipo);
-                const showTitle = shouldDisplayPartTitle(parte.titulo, tipoLabel);
 
                 return (
                   <div
@@ -841,9 +833,6 @@ export function MusicaReader({
                   >
                     <div className="musica-display-verse-num" aria-hidden="true">{index + 1}</div>
                     <div className="musica-display-verse-content musica-display-verse-content--reader">
-                      {showTitle ? (
-                        <h2 className="musica-display-verse-title">{parte.titulo}</h2>
-                      ) : null}
                       <pre className="musica-display-verse-text">
                         {mostrarCifra ? parte.cifra : parte.conteudo}
                       </pre>

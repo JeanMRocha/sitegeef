@@ -12,7 +12,7 @@ A rota `/musicas/exibir` é uma tela de apresentação, não uma página comum. 
 - Configurações visuais por título foram removidas. Todas as músicas usam o mesmo cálculo responsivo de coluna, escala e fonte.
 - Cada coluna flui de forma independente. As partes permanecem em ordem e são agrupadas por uma partição dinâmica que estima as quebras de linha no tamanho de fonte atual e minimiza a diferença de altura entre colunas.
 - Músicas com até quatro partes usam no máximo duas colunas para evitar colunas quase vazias.
-- Rótulos redundantes no formato `Estrofe N` ficam ocultos porque o número grande do card já marca a posição. Títulos com significado próprio, como `Refrão final` e `Final`, continuam visíveis.
+- Todos os títulos e rótulos das partes ficam ocultos na projeção, inclusive `Final` e `Refrão final`; o número do card é a única marca de posição e deixa mais área para a letra.
 - Cada parte usa um card compacto com fundo sutil, número reduzido e profundidade feita com brilho interno e sombras curtas; a antiga linha divisória é removida. O card mantém contraste nos temas claro e escuro, sem inclinação ou animação que prejudique a leitura projetada.
 - O ajuste inicial considera viewport e densidade do conteúdo. Os controles de fonte validam o cabeçalho e cada coluna contra a área visível antes de aceitar aumentos; a fonte para no maior tamanho que cabe sem cortar a letra.
 - A revisão do catálogo deve ser feita em uma prévia local por música. A sessão pública ao vivo não deve ser alterada durante essa inspeção.
