@@ -103,6 +103,7 @@ export function MusicaReader({
   const [pipExpanded, setPipExpanded] = useState(false);
   const [pipHidden, setPipHidden] = useState(true);
   const [displayZoom, setDisplayZoom] = useState(1);
+  const [displayFontScale, setDisplayFontScale] = useState(1);
   const [maxDisplayZoom, setMaxDisplayZoom] = useState(1.6);
   const [displayFitReady, setDisplayFitReady] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -421,8 +422,14 @@ export function MusicaReader({
   }, [displayDensity, musica.titulo, partesVisiveis, viewport.height, viewport.width]);
   const displayRows = useMemo(() => {
     const columns = Math.max(1, displayMetrics.columns);
-    return Array.from({ length: Math.ceil(partesVisiveis.length / columns) }, (_, rowIndex) =>
-      partesVisiveis.slice(rowIndex * columns, (rowIndex + 1) * columns),
+    const rows = Math.ceil(partesVisiveis.length / columns);
+
+    return Array.from({ length: rows }, (_, rowIndex) =>
+      Array.from({ length: columns }, (_, columnIndex) => {
+        const index = columnIndex * rows + rowIndex;
+        const parte = partesVisiveis[index];
+        return parte ? { parte, index } : null;
+      }).filter((item): item is { parte: (typeof partesVisiveis)[number]; index: number } => item !== null),
     );
   }, [displayMetrics.columns, partesVisiveis]);
 
@@ -517,20 +524,20 @@ export function MusicaReader({
       "--display-header-pad-y": `${displayMetrics.headerPaddingY * displayScale}rem`,
       "--display-header-pad-x": `${displayMetrics.headerPaddingX * displayScale}rem`,
       "--display-body-pad-x": `${displayMetrics.headerPaddingX * displayScale}rem`,
-      "--display-title-size": `${displayMetrics.titleSize * Math.max(1, displayScale)}rem`,
-      "--display-subtitle-size": `${displayMetrics.subtitleSize * Math.max(1, displayScale)}rem`,
+      "--display-title-size": `${displayMetrics.titleSize * Math.max(1, displayScale) * displayFontScale}rem`,
+      "--display-subtitle-size": `${displayMetrics.subtitleSize * Math.max(1, displayScale) * displayFontScale}rem`,
       "--display-logo-width": `${displayMetrics.logoWidth * Math.max(1, displayScale)}px`,
       "--display-body-pad-top": `${displayMetrics.bodyPaddingTop * displayScale}rem`,
       "--display-verse-pad": `${displayMetrics.versePad * displayScale}rem`,
-      "--display-verse-title": `${displayMetrics.verseTitle * (displayDensity === "full" ? 1.25 : 1) * displayScale}rem`,
-      "--display-verse-text": `${displayMetrics.verseText * (displayDensity === "full" ? 1.45 : 1) * displayScale}rem`,
+      "--display-verse-title": `${displayMetrics.verseTitle * (displayDensity === "full" ? 1.25 : 1) * displayScale * displayFontScale}rem`,
+      "--display-verse-text": `${displayMetrics.verseText * (displayDensity === "full" ? 1.45 : 1) * displayScale * displayFontScale}rem`,
       "--display-verse-min-height": `${displayMetrics.verseMinHeight * displayScale}rem`,
     };
 
     Object.entries(properties).forEach(([property, value]) => {
       el.style.setProperty(property, value);
     });
-  }, [displayDensity, displayMetrics, displayZoom, isDisplay, musica.titulo, viewport.width]);
+  }, [displayDensity, displayFontScale, displayMetrics, displayZoom, isDisplay, musica.titulo, viewport.width]);
 
   useEffect(() => {
     const el = publicLyricsPanelRef.current;
@@ -612,6 +619,27 @@ export function MusicaReader({
           }}
         >
           <div className="musica-display-command-bar" role="toolbar" aria-label="Comandos da exibição" aria-hidden={!commandsOpen}>
+            <button
+              type="button"
+              className="musica-display-command-button musica-display-font-button"
+              onClick={() => setDisplayFontScale((scale) => Math.max(0.7, Math.round((scale - 0.1) * 100) / 100))}
+              aria-label="Diminuir fonte"
+              title="Diminuir fonte"
+              disabled={displayFontScale <= 0.7}
+            >
+              A−
+            </button>
+            <span className="musica-display-zoom-value" aria-live="polite">Fonte {Math.round(displayFontScale * 100)}%</span>
+            <button
+              type="button"
+              className="musica-display-command-button musica-display-font-button"
+              onClick={() => setDisplayFontScale((scale) => Math.min(1.5, Math.round((scale + 0.1) * 100) / 100))}
+              aria-label="Aumentar fonte"
+              title="Aumentar fonte"
+              disabled={displayFontScale >= 1.5}
+            >
+              A+
+            </button>
             <button
               type="button"
               className="musica-display-command-button"
@@ -696,8 +724,7 @@ export function MusicaReader({
         <div className="musica-display-body-16x9">
           {displayRows.map((row, rowIndex) => (
             <div className="musica-display-row" key={`${musica.id}-row-${rowIndex}`}>
-              {row.map((parte, columnIndex) => {
-                const index = rowIndex * displayMetrics.columns + columnIndex;
+              {row.map(({ parte, index }) => {
                 const tipoLabel = formatParteTipoLabel(parte.tipo);
 
                 return (
