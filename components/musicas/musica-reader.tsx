@@ -829,7 +829,7 @@ export function MusicaReader({
                     key={parte.id ?? `${musica.id}-${index}`}
                     className={`musica-display-verse-16x9 musica-display-verse-16x9--reader ${parte.destaque ? "is-highlighted" : ""}`}
                     role="group"
-                    aria-label={showTitle ? parte.titulo : `${tipoLabel} ${index + 1}`}
+                    aria-label={`${tipoLabel} ${index + 1}`}
                   >
                     <div className="musica-display-verse-num" aria-hidden="true">{index + 1}</div>
                     <div className="musica-display-verse-content musica-display-verse-content--reader">
