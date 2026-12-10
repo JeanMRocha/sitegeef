@@ -2248,8 +2248,8 @@ body.musica-display-route * {
 
 .musica-display-screen--live .musica-display-header-16x9 {
   grid-template-columns: minmax(0, 1fr);
-  width: min(100%, 1280px);
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   min-height: 0;
   padding-top: 0.15rem;
   padding-bottom: clamp(0.35rem, calc(0.5rem * var(--display-fit-scale, 1)), 0.65rem);
@@ -2269,7 +2269,7 @@ body.musica-display-route * {
   width: min(62vw, 78vh, 720px);
   max-height: 60vh;
   object-fit: contain;
-  opacity: 0.075;
+  opacity: 0.02;
   pointer-events: none;
   user-select: none;
   transform: translate(-50%, -50%);
@@ -2278,31 +2278,22 @@ body.musica-display-route * {
 .musica-display-screen--live .musica-display-body-16x9 {
   position: relative;
   z-index: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--display-columns, 3), minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  align-content: start;
+  align-items: stretch;
+  gap: var(--display-body-gap, 0.95rem);
+  column-count: initial;
+  column-gap: initial;
 }
 
 .musica-display-screen--live .musica-display-command-bar {
   display: flex;
-}
-
-.musica-display-screen--live .musica-display-body-16x9 {
-  height: auto;
-  min-height: 0;
-  flex: none;
-  overflow: hidden;
-  padding-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.45rem, 0.8vw, 0.85rem);
-  align-content: start;
-  column-count: initial;
-  column-gap: var(--display-body-gap, 0.95rem);
-}
-
-.musica-display-row {
-  display: grid;
-  grid-template-columns: repeat(var(--display-columns, 3), minmax(0, 1fr));
-  gap: var(--display-body-gap, 0.95rem);
-  align-items: start;
 }
 
 .musica-display-column {
@@ -2310,6 +2301,14 @@ body.musica-display-route * {
   min-width: 0;
   flex-direction: column;
   gap: clamp(0.35rem, 0.7vw, 0.75rem);
+}
+
+.musica-display-screen--live .musica-display-column {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  gap: clamp(0.35rem, 0.55vw, 0.62rem);
 }
 
 .musica-display-screen--live .musica-display-header-16x9 {
@@ -2327,6 +2326,11 @@ body.musica-display-route * {
 
 .musica-display-screen--live .musica-display-verse-content pre {
   text-shadow: 0 1px 2px rgba(74, 0, 48, 0.22);
+  line-height: 1.5;
+}
+
+.musica-display-screen--live .musica-display-verse-text {
+  line-height: 1.5;
 }
 
 .musica-display-screen--live .musica-display-header-subtitle {
@@ -2353,10 +2357,10 @@ body.musica-display-route * {
 }
 
 .musica-display-screen--live .musica-display-verse-num {
-  width: clamp(2.4rem, 3.2vw, 3.4rem);
-  height: clamp(2.4rem, 3.2vw, 3.4rem);
+  width: clamp(1.7rem, 2vw, 2.15rem);
+  height: clamp(1.7rem, 2vw, 2.15rem);
   background: #8a005a;
-  font-size: clamp(1.2rem, 1.7vw, 1.8rem);
+  font-size: clamp(0.9rem, 1.15vw, 1.05rem);
 }
 
 @media (max-width: 767px) {
@@ -2372,7 +2376,7 @@ body.musica-display-route * {
   .musica-display-screen--live .musica-display-watermark {
     top: 52%;
     width: min(82vw, 62vh, 520px);
-    opacity: 0.055;
+    opacity: 0.015;
   }
 
   .musica-display-presentation-message {
@@ -2681,16 +2685,25 @@ body.musica-display-route .musica-display-controls-trigger {
 }
 
 .musica-display-screen--live .musica-display-verse-16x9 {
-  padding: 0.35rem 0.65rem 0.65rem 0;
-  border: 0;
-  border-bottom: 2px solid rgba(101, 0, 76, 0.46);
-  border-radius: 0;
-  background: transparent;
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  align-items: flex-start;
+  gap: clamp(0.45rem, 0.7vw, 0.62rem);
+  padding: 0.42rem 0.5rem;
+  border: 1px solid rgba(101, 0, 76, 0.14);
+  border-radius: 0.7rem;
+  background: rgba(138, 0, 90, 0.035);
+  box-shadow: 0 1px 4px rgba(45, 31, 26, 0.045);
   min-height: 0;
 }
 
 .musica-display-screen--live .musica-display-verse-16x9:nth-child(even) {
-  background: transparent;
+  background: rgba(138, 0, 90, 0.035);
+}
+
+.musica-display-screen--live .musica-display-verse-16x9.is-highlighted {
+  border-color: rgba(138, 0, 90, 0.38);
+  background: rgba(138, 0, 90, 0.09);
 }
 
 .musica-display-verse-16x9--reader.is-highlighted {
@@ -3029,6 +3042,17 @@ html.dark .musica-lyric-row *::after {
 
 :root.dark .musica-display-verse-title {
   color: #fffaf5;
+}
+
+:root.dark .musica-display-screen--live .musica-display-verse-16x9 {
+  border-color: rgba(233, 160, 201, 0.2);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+:root.dark .musica-display-screen--live .musica-display-verse-16x9.is-highlighted {
+  border-color: rgba(233, 160, 201, 0.42);
+  background: rgba(138, 0, 90, 0.24);
 }
 
 :root.dark .musica-display-verse-content pre,

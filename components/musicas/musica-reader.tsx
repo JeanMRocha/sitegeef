@@ -71,10 +71,17 @@ function getLyricsMarginClass(marginTop: number) {
   return "musica-reader-lyrics--mt-lg";
 }
 
+function shouldDisplayPartTitle(title: string, typeLabel: string) {
+  const normalizedTitle = title.trim();
+  if (!normalizedTitle || isTituloSameasTipo(normalizedTitle, typeLabel)) return false;
+  return !/^estrofe\s+(?:n[ºo°]\s*)?\d+$/i.test(normalizedTitle);
+}
+
 function getDisplayOverflowRatio(screen: HTMLElement) {
   const content = [
     screen.querySelector<HTMLElement>(".musica-display-header-16x9"),
     screen.querySelector<HTMLElement>(".musica-display-body-16x9"),
+    ...Array.from(screen.querySelectorAll<HTMLElement>(".musica-display-column")),
   ].filter((element): element is HTMLElement => Boolean(element));
 
   return content.reduce((ratio, element) => {
@@ -121,7 +128,7 @@ export function MusicaReader({
   const [pipHidden, setPipHidden] = useState(true);
   const [displayZoom, setDisplayZoom] = useState(1);
   const [displayFontScale, setDisplayFontScale] = useState(1);
-  const [maxDisplayFontScale, setMaxDisplayFontScale] = useState(1.5);
+  const [maxDisplayFontScale, setMaxDisplayFontScale] = useState(5);
   const [maxDisplayZoom, setMaxDisplayZoom] = useState(1.6);
   const [displayFitReady, setDisplayFitReady] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -238,19 +245,13 @@ export function MusicaReader({
     if (viewport.width < 600) {
       columns = 1;
     } else if (viewport.width < 980 && viewport.width > viewport.height) {
-      columns = 3;
+      columns = 2;
     } else if (totalLines <= 16) {
-      // Música muito curta: prefira 3-4 colunas
-      columns = Math.min(maxColumnsByWidth, 4);
-    } else if (totalLines <= 30) {
-      // Música curta: prefira 2-3 colunas
-      columns = Math.min(maxColumnsByWidth, 3);
-    } else if (totalLines <= 45) {
-      // Música média: prefira 3 colunas
-      columns = Math.min(maxColumnsByWidth, 3);
+      columns = partesVisiveis.length <= 2 ? 1 : 2;
+    } else if (totalLines <= 36) {
+      columns = Math.min(maxColumnsByWidth, 2);
     } else {
-      // Música muito longa (>45 linhas): force 4 colunas
-      columns = Math.min(maxColumnsByWidth, 4);
+      columns = Math.min(maxColumnsByWidth, 3);
     }
 
     if (isFullDisplay) {
@@ -424,7 +425,6 @@ export function MusicaReader({
     return {
       scale,
       columns: displayConfig.columns ?? columns,
-      rows: Math.max(1, Math.ceil(partesVisiveis.length / (displayConfig.columns ?? columns))),
       bodyGap,
       headerPaddingY,
       headerPaddingX,
@@ -438,18 +438,54 @@ export function MusicaReader({
       verseMinHeight,
     };
   }, [displayDensity, musica.titulo, partesVisiveis, viewport.height, viewport.width]);
-  const displayRows = useMemo(() => {
-    const columns = Math.max(1, displayMetrics.columns);
-    const rows = Math.ceil(partesVisiveis.length / columns);
+  const displayColumns = useMemo(() => {
+    const columnCount = Math.min(Math.max(1, displayMetrics.columns), partesVisiveis.length);
+    if (columnCount === 0) return [];
 
-    return Array.from({ length: rows }, (_, rowIndex) =>
-      Array.from({ length: columns }, (_, columnIndex) => {
-        const index = columnIndex * rows + rowIndex;
-        const parte = partesVisiveis[index];
-        return parte ? { parte, index } : null;
-      }).filter((item): item is { parte: (typeof partesVisiveis)[number]; index: number } => item !== null),
-    );
-  }, [displayMetrics.columns, partesVisiveis]);
+    const charsPerLine = Math.max(20, viewport.width / columnCount / 18);
+    const weights = partesVisiveis.map((parte) => {
+      const wrappedLines = parte.conteudo
+        .split("\n")
+        .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
+      const hasVisibleTitle = shouldDisplayPartTitle(parte.titulo, formatParteTipoLabel(parte.tipo));
+      return wrappedLines + (hasVisibleTitle ? 1.2 : 0.3);
+    });
+    const result: Array<Array<{ parte: (typeof partesVisiveis)[number]; index: number }>> = [];
+    let partIndex = 0;
+    let remainingWeight = weights.reduce((sum, weight) => sum + weight, 0);
+
+    for (let columnIndex = 0; columnIndex < columnCount; columnIndex += 1) {
+      const columnsRemaining = columnCount - columnIndex;
+      const targetWeight = remainingWeight / columnsRemaining;
+      const column: Array<{ parte: (typeof partesVisiveis)[number]; index: number }> = [];
+      let columnWeight = 0;
+
+      while (partIndex < partesVisiveis.length) {
+        const weight = weights[partIndex];
+        const remainingParts = partesVisiveis.length - partIndex - 1;
+        const mustReserve = columnsRemaining - 1;
+        const wouldLeaveTooFewParts = column.length > 0 && columnsRemaining > 1 && remainingParts < mustReserve;
+        const addingWouldMovePastTarget =
+          column.length > 0 &&
+          columnsRemaining > 1 &&
+          remainingParts >= mustReserve &&
+          Math.abs(columnWeight - targetWeight) <= Math.abs(columnWeight + weight - targetWeight);
+
+        if (wouldLeaveTooFewParts || addingWouldMovePastTarget) break;
+
+        column.push({ parte: partesVisiveis[partIndex], index: partIndex });
+        columnWeight += weight;
+        partIndex += 1;
+
+        if (partesVisiveis.length - partIndex === mustReserve) break;
+      }
+
+      result.push(column);
+      remainingWeight -= columnWeight;
+    }
+
+    return result;
+  }, [displayMetrics.columns, partesVisiveis, viewport.width]);
 
   function adjustDisplayFontScale(direction: -1 | 1) {
     const nextScale = Math.max(
@@ -568,7 +604,6 @@ export function MusicaReader({
       "--display-scale": String(displayScale),
       "--display-fit-scale": String(displayScale),
       "--display-columns": String(displayMetrics.columns),
-      "--display-rows": String(displayMetrics.rows),
       "--display-body-gap": `${displayMetrics.bodyGap * displayScale}rem`,
       "--display-header-pad-y": `${displayMetrics.headerPaddingY * displayScale}rem`,
       "--display-header-pad-x": `${displayMetrics.headerPaddingX * displayScale}rem`,
@@ -641,7 +676,7 @@ export function MusicaReader({
   }, [musica.id]);
 
   useEffect(() => {
-    setMaxDisplayFontScale(1.5);
+    setMaxDisplayFontScale(5);
   }, [musica.id, viewport.height, viewport.width]);
 
   if (isDisplay) {
@@ -772,19 +807,22 @@ export function MusicaReader({
         </div>
 
         <div className="musica-display-body-16x9">
-          {displayRows.map((row, rowIndex) => (
-            <div className="musica-display-row" key={`${musica.id}-row-${rowIndex}`}>
-              {row.map(({ parte, index }) => {
+          {displayColumns.map((column, columnIndex) => (
+            <div className="musica-display-column" key={`${musica.id}-column-${columnIndex}`}>
+              {column.map(({ parte, index }) => {
                 const tipoLabel = formatParteTipoLabel(parte.tipo);
+                const showTitle = shouldDisplayPartTitle(parte.titulo, tipoLabel);
 
                 return (
                   <div
                     key={parte.id ?? `${musica.id}-${index}`}
                     className={`musica-display-verse-16x9 musica-display-verse-16x9--reader ${parte.destaque ? "is-highlighted" : ""}`}
+                    role="group"
+                    aria-label={showTitle ? parte.titulo : `${tipoLabel} ${index + 1}`}
                   >
                     <div className="musica-display-verse-num" aria-hidden="true">{index + 1}</div>
                     <div className="musica-display-verse-content musica-display-verse-content--reader">
-                      {parte.titulo && !isTituloSameasTipo(parte.titulo, tipoLabel) ? (
+                      {showTitle ? (
                         <h2 className="musica-display-verse-title">{parte.titulo}</h2>
                       ) : null}
                       <pre className="musica-display-verse-text">

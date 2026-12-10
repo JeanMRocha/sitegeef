@@ -7,12 +7,14 @@ A rota `/musicas/exibir` é uma tela de apresentação, não uma página comum. 
 ## Decisões técnicas
 
 - O quadro da projeção é fixo na viewport (`position: fixed`, `100vh`) para evitar mudanças de layout provocadas por barras de rolagem ou pela altura dinâmica do navegador.
-- O cabeçalho não possui mensagem promocional. Ele contém apenas título, autor e logo, liberando altura para a letra.
-- A letra usa CSS Grid com quantidade de colunas e linhas calculadas no componente. Isso evita o rebalanceamento imprevisível de `column-fill: balance`.
-- O preenchimento da grade é vertical por coluna, mantendo a ordem dos blocos previsível.
-- A escala é determinística e baseada somente na viewport e na densidade do conteúdo. O layout não mede o próprio conteúdo nem usa `ResizeObserver`, evitando ciclos de realimentação e tremores.
-- A atualização da sessão ao vivo ocorre no máximo uma vez por minuto e só substitui o estado quando a música realmente mudou.
+- O cabeçalho mantém o título em destaque e o autor discreto. A marca GEEF aparece como marca d'água de baixa opacidade atrás da letra.
+- A música permanece em uma única página. O número de colunas se ajusta à largura da tela e ao volume de letra: uma coluna em telas estreitas, duas para repertório curto ou médio e até três para repertório longo.
+- Cada coluna flui de forma independente. As partes são distribuídas em sequência e equilibradas pelo número de linhas e pelas quebras estimadas; uma estrofe longa não cria espaços vazios nas outras colunas.
+- Rótulos redundantes no formato `Estrofe N` ficam ocultos porque o número grande do card já marca a posição. Títulos com significado próprio, como `Refrão final` e `Final`, continuam visíveis.
+- Cada parte usa um card compacto com fundo sutil e número reduzido; a antiga linha divisória é removida. O card mantém contraste nos temas claro e escuro.
+- O ajuste inicial considera viewport e densidade do conteúdo. Os controles de fonte validam o cabeçalho e cada coluna contra a área visível antes de aceitar aumentos; a fonte para no maior tamanho que cabe sem cortar a letra.
 - A composição evita animações e transições na rota de projeção.
+- A atualização da sessão ao vivo ocorre no máximo uma vez por minuto e só substitui o estado quando a música realmente mudou.
 
 ## Referências consultadas
 
