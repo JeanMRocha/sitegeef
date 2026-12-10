@@ -574,7 +574,7 @@ export function MusicaReader({
       "--display-header-pad-x": `${displayMetrics.headerPaddingX * displayScale}rem`,
       "--display-body-pad-x": `${displayMetrics.headerPaddingX * displayScale}rem`,
       "--display-title-size": `${displayMetrics.titleSize * Math.max(1, displayScale) * displayFontScale}rem`,
-      "--display-subtitle-size": `${displayMetrics.subtitleSize * Math.max(1, displayScale) * displayFontScale}rem`,
+      "--display-subtitle-size": `${displayMetrics.subtitleSize * Math.max(1, displayScale)}rem`,
       "--display-logo-width": `${displayMetrics.logoWidth * Math.max(1, displayScale)}px`,
       "--display-body-pad-top": `${displayMetrics.bodyPaddingTop * displayScale}rem`,
       "--display-verse-pad": `${displayMetrics.versePad * displayScale}rem`,
@@ -650,6 +650,7 @@ export function MusicaReader({
         ref={displayScreenRef}
         className={`musica-display-screen musica-display-screen--reader musica-display-screen--live ${displayFitReady ? "" : "is-fit-pending"} ${getMusicaDisplayConfig(musica.titulo).fillRows ? "is-fill-rows" : ""}`}
       >
+        <img src={logoSrc} alt="" aria-hidden="true" className="musica-display-watermark" />
         <div
           ref={commandsRootRef}
           className={`musica-display-controls ${commandsOpen ? "is-open" : ""}`}
@@ -766,10 +767,6 @@ export function MusicaReader({
               {musica.tom ? ` • Tom ${musica.tom}` : ""}
               {musica.versao ? ` • ${musica.versao}` : ""}
             </p>
-          </div>
-
-          <div className="musica-display-header-logo-wrap">
-            <img src={logoSrc} alt="Logo GEEF" className="musica-display-header-logo" />
           </div>
 
         </div>
