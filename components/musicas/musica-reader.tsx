@@ -239,6 +239,7 @@ export function MusicaReader({
     const maxColumnsByWidth = isFullDisplay
       ? Math.min(4, Math.max(2, Math.floor((viewport.width - 80) / 300)))
       : Math.min(4, Math.max(2, Math.floor((viewport.width - 80) / 280)));
+    const displayConfig = getMusicaDisplayConfig(musica.titulo);
 
     // Para músicas curtas: force mais colunas para melhor legibilidade
     let columns;
@@ -256,9 +257,13 @@ export function MusicaReader({
 
     if (isFullDisplay) {
       columns = Math.min(columns, 3);
-      if (partesVisiveis.length <= 4) {
-        columns = Math.min(columns, 2);
-      }
+    }
+
+    if (displayConfig.columns) columns = displayConfig.columns;
+    if (viewport.width < 600) {
+      columns = 1;
+    } else if (partesVisiveis.length <= 4) {
+      columns = Math.min(columns, 2);
     }
 
     const bodyGap = isFullDisplay
@@ -420,11 +425,9 @@ export function MusicaReader({
                 ? 6
                 : 5.8;
 
-    const displayConfig = getMusicaDisplayConfig(musica.titulo);
-
     return {
       scale,
-      columns: displayConfig.columns ?? columns,
+      columns,
       bodyGap,
       headerPaddingY,
       headerPaddingX,

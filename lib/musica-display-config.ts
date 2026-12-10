@@ -25,7 +25,7 @@ const configs: Record<string, MusicaDisplayConfig> = {
   "Quanta Luz": { columns: 2, scale: 1.35 },
   Reencarnação: { columns: 3, scale: 0.62 },
   "Santa Casa Santa": { columns: 3, scale: 0.45 },
-  "VIDA E MAGIA": { columns: 3, scale: 0.62 },
+  "VIDA E MAGIA": { columns: 2 },
 };
 
 export function getMusicaDisplayConfig(titulo: string): MusicaDisplayConfig {

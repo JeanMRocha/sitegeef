@@ -9,6 +9,7 @@ A rota `/musicas/exibir` é uma tela de apresentação, não uma página comum. 
 - O quadro da projeção é fixo na viewport (`position: fixed`, `100vh`) para evitar mudanças de layout provocadas por barras de rolagem ou pela altura dinâmica do navegador.
 - O cabeçalho mantém o título em destaque e o autor discreto. A marca GEEF aparece como marca d'água visível atrás da letra; os cards usam superfícies translúcidas para deixar a identidade aparecer sem reduzir o contraste do texto.
 - A música permanece em uma única página. O número de colunas se ajusta à largura da tela e ao volume de letra: uma coluna em telas estreitas, duas para repertório curto ou médio e até três para repertório longo.
+- Músicas com até quatro partes usam no máximo duas colunas, mesmo quando existe uma configuração específica com mais colunas; isso evita deixar colunas quase vazias e equilibra melhor partes longas.
 - Cada coluna flui de forma independente. As partes são distribuídas em sequência e equilibradas pelo número de linhas e pelas quebras estimadas; uma estrofe longa não cria espaços vazios nas outras colunas.
 - Rótulos redundantes no formato `Estrofe N` ficam ocultos porque o número grande do card já marca a posição. Títulos com significado próprio, como `Refrão final` e `Final`, continuam visíveis.
 - Cada parte usa um card compacto com fundo sutil, número reduzido e profundidade feita com brilho interno e sombras curtas; a antiga linha divisória é removida. O card mantém contraste nos temas claro e escuro, sem inclinação ou animação que prejudique a leitura projetada.
