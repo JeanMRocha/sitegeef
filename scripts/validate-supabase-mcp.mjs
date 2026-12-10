@@ -51,7 +51,15 @@ check('error', 'MCP registrado no Codex', codexGet.ok && codexGet.output.include
 check('error', 'MCP habilitado', codexGet.output.includes('enabled: true'), `Executar codex mcp enable ${SERVER} ou revisar a configuração do Codex.`);
 
 const codexList = command('codex', ['mcp', 'list']);
-check('error', 'OAuth selecionado', codexList.ok && new RegExp(`${SERVER}.*OAuth`).test(codexList.output.replace(/\r?\n/g, ' ')), `Executar codex mcp login ${SERVER}.`);
+const serverLine = codexList.output.split(/\r?\n/).find((line) =>
+  new RegExp(`^\\s*${SERVER}\\s+`).test(line),
+);
+check(
+  'error',
+  'sessão OAuth do MCP autenticada',
+  codexList.ok && Boolean(serverLine) && /\benabled\s+OAuth\s*$/.test(serverLine),
+  `A linha de ${SERVER} precisa mostrar enabled / OAuth. Execute npm run mcp:supabase:login e reabra o Codex.`,
+);
 
 const projects = command('npx', ['supabase', 'projects', 'list']);
 check('error', 'CLI autenticada no projeto GEEF', projects.ok && projects.output.includes(PROJECT_REF), 'Executar npx supabase login e confirmar a conta correta.');
@@ -74,6 +82,25 @@ const envNames = new Set([
 check('warning', 'URL pública configurada', envNames.has('NEXT_PUBLIC_SUPABASE_URL'), 'Definir NEXT_PUBLIC_SUPABASE_URL em .env.local.');
 check('warning', 'chave pública configurada', envNames.has('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'), 'Definir NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY em .env.local.');
 check('warning', 'service role configurada localmente', envNames.has('SUPABASE_SERVICE_ROLE_KEY') || envNames.has('GEEF_SUPABASE_SERVICE_ROLE_KEY'), 'Definir a chave rotacionada somente em .env.local ou secret manager.');
+
+for (const file of ['.env', '.env.local', '.env.supabase']) {
+  if (!fs.existsSync(file)) continue;
+  const entries = new Map();
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (match) entries.set(match[1], match[2].trim().replace(/^(['"])(.*)\1$/, '$2'));
+  }
+  const rawUrl = entries.get('NEXT_PUBLIC_SUPABASE_URL') ?? entries.get('SUPABASE_URL');
+  if (!rawUrl) continue;
+  let matchesProject = false;
+  try {
+    const parsed = new URL(rawUrl);
+    matchesProject = parsed.protocol === 'https:' && parsed.hostname === `${PROJECT_REF}.supabase.co`;
+  } catch {
+    // Keep malformed or unexpected URLs out of the diagnostic output.
+  }
+  check('error', `URL Supabase de ${file} aponta para GEEF`, matchesProject, `Corrigir a URL em ${file} para o projeto ${PROJECT_REF}, sem imprimir valores de segredo.`);
+}
 
 for (const item of results) {
   const icon = item.passed ? '✓' : item.level === 'warning' ? '!' : '✗';
