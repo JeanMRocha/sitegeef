@@ -71,6 +71,23 @@ function getLyricsMarginClass(marginTop: number) {
   return "musica-reader-lyrics--mt-lg";
 }
 
+function getDisplayOverflowRatio(screen: HTMLElement) {
+  const content = [
+    screen.querySelector<HTMLElement>(".musica-display-header-16x9"),
+    screen.querySelector<HTMLElement>(".musica-display-body-16x9"),
+  ].filter((element): element is HTMLElement => Boolean(element));
+
+  return content.reduce((ratio, element) => {
+    const widthRatio = element.scrollWidth > element.clientWidth
+      ? element.clientWidth / element.scrollWidth
+      : 1;
+    const heightRatio = element.scrollHeight > element.clientHeight
+      ? element.clientHeight / element.scrollHeight
+      : 1;
+    return Math.min(ratio, widthRatio, heightRatio);
+  }, 1);
+}
+
 type MusicaReaderProps = {
   musica: Musica;
   logoSrc: string;
@@ -104,6 +121,7 @@ export function MusicaReader({
   const [pipHidden, setPipHidden] = useState(true);
   const [displayZoom, setDisplayZoom] = useState(1);
   const [displayFontScale, setDisplayFontScale] = useState(1);
+  const [maxDisplayFontScale, setMaxDisplayFontScale] = useState(1.5);
   const [maxDisplayZoom, setMaxDisplayZoom] = useState(1.6);
   const [displayFitReady, setDisplayFitReady] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -433,6 +451,49 @@ export function MusicaReader({
     );
   }, [displayMetrics.columns, partesVisiveis]);
 
+  function adjustDisplayFontScale(direction: -1 | 1) {
+    const nextScale = Math.max(
+      0.7,
+      Math.min(maxDisplayFontScale, Math.round((displayFontScale + direction * 0.1) * 100) / 100),
+    );
+    if (nextScale === displayFontScale) return;
+
+    if (direction > 0 && displayScreenRef.current) {
+      const screen = displayScreenRef.current;
+      const fontProperties = [
+        "--display-title-size",
+        "--display-subtitle-size",
+        "--display-verse-title",
+        "--display-verse-text",
+      ];
+      const originalInlineValues = fontProperties.map((property) => ({
+        property,
+        value: screen.style.getPropertyValue(property),
+      }));
+      const computedStyle = getComputedStyle(screen);
+
+      fontProperties.forEach((property) => {
+        const currentSize = Number.parseFloat(computedStyle.getPropertyValue(property));
+        if (Number.isFinite(currentSize)) {
+          screen.style.setProperty(property, `${currentSize * (nextScale / displayFontScale)}rem`);
+        }
+      });
+
+      const wouldOverflow = getDisplayOverflowRatio(screen) < 0.995;
+      originalInlineValues.forEach(({ property, value }) => {
+        if (value) screen.style.setProperty(property, value);
+        else screen.style.removeProperty(property);
+      });
+
+      if (wouldOverflow) {
+        setMaxDisplayFontScale(displayFontScale);
+        return;
+      }
+    }
+
+    setDisplayFontScale(nextScale);
+  }
+
   useEffect(() => {
     if (!isDisplay || !commandsOpen || commandsHovered) return;
     const timeoutId = window.setTimeout(() => setCommandsOpen(false), 3_500);
@@ -458,19 +519,7 @@ export function MusicaReader({
     if (!isDisplay || !screen) return;
     let frameId = 0;
     frameId = window.requestAnimationFrame(() => {
-      const content = [
-        screen.querySelector<HTMLElement>(".musica-display-header-16x9"),
-        screen.querySelector<HTMLElement>(".musica-display-body-16x9"),
-      ].filter((element): element is HTMLElement => Boolean(element));
-      const overflowRatio = content.reduce((ratio, element) => {
-        const widthRatio = element.scrollWidth > element.clientWidth
-          ? element.clientWidth / element.scrollWidth
-          : 1;
-        const heightRatio = element.scrollHeight > element.clientHeight
-          ? element.clientHeight / element.scrollHeight
-          : 1;
-        return Math.min(ratio, widthRatio, heightRatio);
-      }, 1);
+      const overflowRatio = getDisplayOverflowRatio(screen);
 
       const search = fitSearchRef.current;
       if (search.active) {
@@ -591,6 +640,10 @@ export function MusicaReader({
     return () => window.removeEventListener("resize", handleResize);
   }, [musica.id]);
 
+  useEffect(() => {
+    setMaxDisplayFontScale(1.5);
+  }, [musica.id, viewport.height, viewport.width]);
+
   if (isDisplay) {
     return (
       <main
@@ -622,7 +675,7 @@ export function MusicaReader({
             <button
               type="button"
               className="musica-display-command-button musica-display-font-button"
-              onClick={() => setDisplayFontScale((scale) => Math.max(0.7, Math.round((scale - 0.1) * 100) / 100))}
+              onClick={() => adjustDisplayFontScale(-1)}
               aria-label="Diminuir fonte"
               title="Diminuir fonte"
               disabled={displayFontScale <= 0.7}
@@ -633,10 +686,10 @@ export function MusicaReader({
             <button
               type="button"
               className="musica-display-command-button musica-display-font-button"
-              onClick={() => setDisplayFontScale((scale) => Math.min(1.5, Math.round((scale + 0.1) * 100) / 100))}
+              onClick={() => adjustDisplayFontScale(1)}
               aria-label="Aumentar fonte"
               title="Aumentar fonte"
-              disabled={displayFontScale >= 1.5}
+              disabled={displayFontScale >= maxDisplayFontScale}
             >
               A+
             </button>
