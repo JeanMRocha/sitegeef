@@ -11,7 +11,7 @@ A rota `/musicas/exibir` é uma tela de apresentação, não uma página comum. 
 - A música permanece em uma única página. O número de colunas se ajusta à largura da tela e ao volume de letra: uma coluna em telas estreitas, duas para repertório curto ou médio e até três para repertório longo.
 - Cada coluna flui de forma independente. As partes são distribuídas em sequência e equilibradas pelo número de linhas e pelas quebras estimadas; uma estrofe longa não cria espaços vazios nas outras colunas.
 - Rótulos redundantes no formato `Estrofe N` ficam ocultos porque o número grande do card já marca a posição. Títulos com significado próprio, como `Refrão final` e `Final`, continuam visíveis.
-- Cada parte usa um card compacto com fundo sutil e número reduzido; a antiga linha divisória é removida. O card mantém contraste nos temas claro e escuro.
+- Cada parte usa um card compacto com fundo sutil, número reduzido e profundidade feita com brilho interno e sombras curtas; a antiga linha divisória é removida. O card mantém contraste nos temas claro e escuro, sem inclinação ou animação que prejudique a leitura projetada.
 - O ajuste inicial considera viewport e densidade do conteúdo. Os controles de fonte validam o cabeçalho e cada coluna contra a área visível antes de aceitar aumentos; a fonte para no maior tamanho que cabe sem cortar a letra.
 - A composição evita animações e transições na rota de projeção.
 - A atualização da sessão ao vivo ocorre no máximo uma vez por minuto e só substitui o estado quando a música realmente mudou.
