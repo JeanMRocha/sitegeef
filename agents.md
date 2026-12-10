@@ -53,11 +53,19 @@ codex mcp login supabase-geef
   para a futura ponte.
 
 **Autoreflex local:**
+- Ao iniciar trabalho neste checkout, executar `npm run autoreflex:start` e
+  confirmar com `npm run autoreflex:status` antes de buscar skills. O comando é
+  idempotente e inicia o serviço em segundo plano se estiver parado.
+- Para parar somente o servidor Autoreflex, executar `npm run autoreflex:stop`.
+  O comando valida o PID registrado e não encerra processos desconhecidos nem o
+  Ollama, que pode estar sendo usado por outros aplicativos.
+- A tarefa `.vscode/tasks.json` inicia o Autoreflex quando a pasta abre no VS
+  Code. No Codex, o agente o inicia no começo do primeiro trabalho no checkout.
 - Ao ser solicitado o início do localhost do GEEF, verificar primeiro se o
   Autoreflex responde em `http://127.0.0.1:8090/health`.
-- Se não estiver ativo, iniciar automaticamente com `npm run autoreflex:serve`,
+- Se não estiver ativo, iniciar automaticamente com `npm run autoreflex:start`,
   aguardar a resposta `{"status":"ok"}` e só então iniciar o GEEF.
-- O Ollama não é iniciado automaticamente por padrão; para permitir isso de forma explícita, usar `AUTOREFLEX_START_OLLAMA=1`.
+- `npm run autoreflex:start` inicia o Ollama por padrão neste modo gerenciado; `AUTOREFLEX_START_OLLAMA=0` desativa. `npm run autoreflex:serve` em primeiro plano mantém o padrão sem auto-start.
 - Se o Autoreflex não ficar disponível após a tentativa automática, parar e
   informar o usuário em vez de assumir que o índice existe.
 
