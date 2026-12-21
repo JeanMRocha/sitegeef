@@ -819,6 +819,43 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select localizacao.id::text as qa_inventory_location_id
+from public.exemplares exemplar
+join public.biblioteca_localizacoes localizacao on localizacao.id = exemplar.localizacao_id
+where exemplar.codigo = 'QA-BIB-001' \gset
+select livro.assunto_principal_id::text as qa_inventory_subject_id
+from public.exemplares exemplar
+join public.obras obra on obra.id = exemplar.obra_id
+join public.catalogo_livros livro on livro.id = obra.livro_id
+where exemplar.codigo = 'QA-BIB-001' \gset
+select set_config('test.qa_inventory_location_id', :'qa_inventory_location_id', true);
+select set_config('test.qa_inventory_subject_id', :'qa_inventory_subject_id', true);
+select public.biblioteca_inventario_iniciar(
+  'Inventário QA filtrado', 'Validação de filtros',
+  :'qa_inventory_location_id'::uuid, :'qa_inventory_subject_id'::uuid
+)::text as qa_filtered_inventory_id \gset
+select set_config('test.qa_filtered_inventory_id', :'qa_filtered_inventory_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.biblioteca_inventarios
+    where id = current_setting('test.qa_filtered_inventory_id')::uuid
+      and localizacao_id = current_setting('test.qa_inventory_location_id')::uuid
+      and assunto_id = current_setting('test.qa_inventory_subject_id')::uuid
+  ) then
+    raise exception 'inventário não persistiu filtros de localização e assunto';
+  end if;
+  if (select total_snapshot from public.biblioteca_inventarios where id = current_setting('test.qa_filtered_inventory_id')::uuid) <> (
+    select count(*) from public.exemplares exemplar
+    join public.obras obra on obra.id = exemplar.obra_id
+    join public.catalogo_livros livro on livro.id = obra.livro_id
+    where exemplar.localizacao_id = current_setting('test.qa_inventory_location_id')::uuid
+      and livro.assunto_principal_id = current_setting('test.qa_inventory_subject_id')::uuid
+  ) then
+    raise exception 'snapshot filtrado tem quantidade diferente dos exemplares elegíveis';
+  end if;
+end;
+$$;
 select public.biblioteca_inventario_iniciar('Inventário QA', 'Validação automatizada')::text as qa_inventory_id \gset
 select set_config('test.qa_inventory_id', :'qa_inventory_id', true);
 select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-BIB-001');
