@@ -150,3 +150,13 @@ Capturas locais, ignoradas pelo Git:
   Livraria.
 - A busca pública encontrou a obra pelo ISSN e exibiu o valor na ficha, com
   HTTP 200 e zero exceções no Chromium.
+
+## Verificação posterior — escopo do snapshot de inventário
+
+- A migration validou snapshot de QA com localização e assunto, gravou ambos
+  no histórico e comparou o total com os exemplares elegíveis.
+- A interface oferece os dois filtros e mostra o escopo na lista e no detalhe;
+  sem seleção mantém o snapshot geral.
+- Chromium criou um snapshot restrito com uma localização e um assunto, mostrou
+  o escopo no detalhe e listou a sessão com um exemplar elegível; zero erros de
+  página. As sessões criadas ficam apenas no banco sintético local.

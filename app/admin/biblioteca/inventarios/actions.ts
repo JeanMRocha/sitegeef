@@ -21,6 +21,8 @@ export type Inventario = {
   concluido_em: string | null;
   total_snapshot: number;
   observacao: string | null;
+  localizacao_id: string | null;
+  assunto_id: string | null;
 };
 
 export async function listarInventarios(filters: BibliotecaInventoryFilters = {}) {
@@ -64,9 +66,18 @@ export async function iniciarInventario(formData: FormData) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const titulo = String(formData.get('titulo') ?? '').trim();
   const observacao = String(formData.get('observacao') ?? '').trim() || null;
+  const localizacaoId = String(formData.get('localizacao_id') ?? '').trim() || null;
+  const assuntoId = String(formData.get('assunto_id') ?? '').trim() || null;
   if (titulo.length < 2 || titulo.length > 160) throw new Error('Informe um título entre 2 e 160 caracteres.');
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if ((localizacaoId && !uuidPattern.test(localizacaoId)) || (assuntoId && !uuidPattern.test(assuntoId))) throw new Error('Selecione uma localização e um assunto válidos.');
   const supabase = await createClient();
-  const { data, error } = await (supabase as any).rpc('biblioteca_inventario_iniciar', { p_titulo: titulo, p_observacao: observacao });
+  const { data, error } = await (supabase as any).rpc('biblioteca_inventario_iniciar', {
+    p_titulo: titulo,
+    p_observacao: observacao,
+    p_localizacao_id: localizacaoId,
+    p_assunto_id: assuntoId,
+  });
   if (error || !data) throw new Error('Não foi possível iniciar o inventário.');
   revalidatePath('/admin/biblioteca/inventarios');
   return data as string;

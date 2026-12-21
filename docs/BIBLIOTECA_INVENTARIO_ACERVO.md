@@ -5,7 +5,9 @@
 1. Abra **Administração → Biblioteca → Inventário do acervo**.
 2. Crie uma sessão com título e observação opcional. O sistema congela a lista
    dos exemplares existentes naquele momento; novos registros não alteram esse
-   snapshot.
+   snapshot. Opcionalmente escolha localização e assunto/categoria. Sem filtros,
+   a sessão inclui todo o acervo; com ambos, somente exemplares que atendem aos
+   dois critérios entram no snapshot. O escopo fica gravado no histórico.
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
    sessão. A leitura repetida de um código é idempotente.
 4. Códigos do snapshot ficam como localizados. Códigos que não estavam no
