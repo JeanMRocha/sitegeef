@@ -4,6 +4,7 @@ begin;
 select id::text as biblioteca_user_id from auth.users where email = 'fixture-biblioteca@geef.local' \gset
 select id::text as livraria_user_id from auth.users where email = 'fixture-livraria@geef.local' \gset
 select id::text as financeiro_user_id from auth.users where email = 'fixture-financeiro@geef.local' \gset
+select id::text as admin_user_id from auth.users where email = 'fixture-admin@geef.local' \gset
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
 
 set local role authenticated;
@@ -15,6 +16,37 @@ begin
   end if;
   if public.can_access_library_module('livraria') then
     raise exception 'biblioteca recebeu acesso indevido à livraria';
+  end if;
+end;
+$$;
+
+reset role;
+insert into public.rbac_roles (role_key, nome, modulo)
+values ('qa:escalas', 'QA Escalas', 'escalas') returning id::text as qa_role_id \gset
+insert into public.rbac_role_permissions (role_id, permission_id)
+select :'qa_role_id'::uuid, id from public.rbac_permissions where permission_key = 'pode_escalas';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+select public.rbac_set_user_role(:'leitura_user_id'::uuid, :'qa_role_id'::uuid, true);
+select public.rbac_set_permission_override(:'leitura_user_id'::uuid,
+  (select id from public.rbac_permissions where permission_key = 'pode_escalas'), false);
+do $$
+begin
+  if (select count(*) from public.rbac_audit_log where recurso in ('rbac_user_roles','rbac_permission_overrides')) <> 2 then
+    raise exception 'alterações RBAC não registraram auditoria';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if public.has_system_permission('pode_escalas') then
+    raise exception 'override negativo não teve precedência sobre o papel RBAC';
+  end if;
+  if public.has_system_permission('pode_biblioteca') then
+    raise exception 'papel de Escalas concedeu acesso indevido à Biblioteca';
   end if;
 end;
 $$;

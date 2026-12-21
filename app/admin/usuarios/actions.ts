@@ -3,6 +3,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateOffset } from '@/lib/admin/query-helpers';
+import { requireAdministrator } from '@/lib/auth/permissions';
 
 type AuthUserMetadata = {
   full_name?: string;
@@ -116,6 +117,7 @@ async function listAllAuthUsers(supabase: ReturnType<typeof createServiceRoleCli
 }
 
 export async function getUsuarios(page = 1) {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
   const pageSize = 20;
 
@@ -204,6 +206,7 @@ export async function getUsuarios(page = 1) {
 }
 
 export async function getUsuarioById(id: string) {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
 
   try {
@@ -264,6 +267,7 @@ export async function getUsuarioById(id: string) {
 }
 
 export async function getPessoasSemLogin() {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
 
   try {
@@ -307,6 +311,7 @@ export async function grantLogin(
     pode_apse?: boolean;
   } = {}
 ) {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase.from('usuarios_sistema').insert([
@@ -347,6 +352,7 @@ export async function updateUsuario(
     pode_apse?: boolean;
   }
 ) {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase.from('usuarios_sistema').update(data).eq('id', id);
@@ -358,6 +364,7 @@ export async function updateUsuario(
 }
 
 export async function revokeLogin(id: string) {
+  await requireAdministrator();
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase.from('usuarios_sistema').delete().eq('id', id);

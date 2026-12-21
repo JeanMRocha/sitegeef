@@ -85,6 +85,11 @@ de empréstimo.
 - A evolução deve permitir múltiplos papéis, permissões nomeadas, escopo por
   módulo e exceções auditáveis. As flags atuais serão mapeadas para permissões
   explícitas antes de qualquer remoção.
+- `rbac_roles`, `rbac_permissions`, `rbac_user_roles` e
+  `rbac_permission_overrides` armazenam múltiplas atribuições e exceções; a
+  função `has_system_permission` combina RBAC e flags legadas. Atribuições e
+  overrides usam RPCs administrativos que registram mudanças em
+  `rbac_audit_log`.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -107,8 +112,8 @@ de empréstimo.
    associação de leitor; a estrutura de adesões e a tela de gestão já existem.
 3. Mapear a categoria e conta contábil de receita da Livraria e implementar
    baixa/recebimento de vendas pendentes; integrar multas da Biblioteca.
-4. Normalizar RBAC com papéis, permissões, atribuições múltiplas e trilha de
-   auditoria; migrar flags sem remover compatibilidade prematuramente.
+4. Completar a interface administrativa para atribuir papéis e overrides; os
+   RPCs e a trilha de auditoria já existem.
 5. Completar fluxos de interface, relatórios, tutoriais operacionais, testes
    automatizados e QA visual para cada módulo.
 

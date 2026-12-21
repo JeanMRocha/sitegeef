@@ -71,14 +71,22 @@ export async function requirePermission(permission: PermissionFlag, _redirectPat
 
 export async function checkPermission(permission: PermissionFlag): Promise<boolean> {
   const permissions = await getUserPermissions();
-  return permissions ? permissions[permission] === true : false;
+  if (!permissions) return false;
+  if (permissions[permission] === true || permissions.perfil === 'administrador') return true;
+  const supabase = await createClient();
+  if (!supabase || typeof supabase.rpc !== 'function') return false;
+  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+  return !error && data === true;
 }
 
 export async function checkModuleAccess(permission: PermissionFlag, profiles: string[] = []): Promise<boolean> {
   const permissions = await getUserPermissions();
   if (!permissions) return false;
-  if (permissions.perfil === 'administrador') return true;
-  return profiles.includes(permissions.perfil) || permissions[permission] === true;
+  if (permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true) return true;
+  const supabase = await createClient();
+  if (!supabase || typeof supabase.rpc !== 'function') return false;
+  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+  return !error && data === true;
 }
 
 export async function requireModuleAccess(
@@ -86,14 +94,22 @@ export async function requireModuleAccess(
   profiles: string[] = [],
 ) {
   const permissions = await getUserPermissions();
-  if (
-    !permissions ||
-    (permissions.perfil !== 'administrador' &&
-      !profiles.includes(permissions.perfil) &&
-      permissions[permission] !== true)
-  ) {
+  if (!permissions) {
     throw new Error(`Access denied: ${permission} required`);
   }
+  if (permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true) return permissions;
+  const supabase = await createClient();
+  if (!supabase || typeof supabase.rpc !== 'function') throw new Error(`Access denied: ${permission} required`);
+  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+  if (error || data !== true) throw new Error(`Access denied: ${permission} required`);
 
+  return permissions;
+}
+
+export async function requireAdministrator() {
+  const permissions = await getUserPermissions();
+  if (!permissions || permissions.perfil !== 'administrador') {
+    throw new Error('Access denied: administrator required');
+  }
   return permissions;
 }

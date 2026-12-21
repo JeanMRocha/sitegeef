@@ -91,6 +91,7 @@ for (const fixture of fixtureRoles) {
   statements.push(`insert into public.usuarios_sistema (id, perfil, ${permissionColumns.join(', ')}, criado_em) values (${sql(fixture.id)}, ${sql(fixture.role)}, ${flags.join(', ')}, now());`);
 }
 
+statements.push('select public.rbac_reconcile_legacy_profiles();');
 statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");
 statements.push('commit;');
 await writeFile(path.join(root, 'snapshot', 'import.sql'), `${statements.join('\n')}\n`, 'utf8');

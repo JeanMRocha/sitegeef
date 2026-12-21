@@ -1,22 +1,16 @@
-import { AdminModuleGate } from '@/components/admin/admin-module-gate';
+import { redirect } from 'next/navigation';
+import { getUserPermissions } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Usuários - Admin GEEF',
 };
 
-export default function UsuariosLayout({
+export default async function UsuariosLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <AdminModuleGate
-      permission="pode_pessoas"
-      profiles={['diretoria', 'secretaria']}
-      redirectPath="/admin/usuarios"
-      title="Usuários e Permissões"
-    >
-      {children}
-    </AdminModuleGate>
-  );
+  const permissions = await getUserPermissions();
+  if (!permissions || permissions.perfil !== 'administrador') redirect('/admin');
+  return children;
 }

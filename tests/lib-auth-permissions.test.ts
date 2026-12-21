@@ -323,6 +323,21 @@ describe('lib/auth/permissions', () => {
   });
 
   describe('checkModuleAccess', () => {
+    it('allows a permission granted by normalized RBAC', async () => {
+      mockCreateClient
+        .mockResolvedValueOnce({
+          auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+          from: vi.fn().mockReturnValueOnce({
+            select: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'leitor', pode_biblioteca: false } }) }),
+            }),
+          }),
+        } as any)
+        .mockResolvedValueOnce({ rpc: vi.fn().mockResolvedValueOnce({ data: true, error: null }) } as any);
+
+      await expect(checkModuleAccess('pode_biblioteca')).resolves.toBe(true);
+    });
+
     it('allows an authorized module profile without the boolean flag', async () => {
       mockCreateClient.mockResolvedValueOnce({
         auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
