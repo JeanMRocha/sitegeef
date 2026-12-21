@@ -129,3 +129,9 @@ Capturas locais, ignoradas pelo Git:
 - SQL como `anon` encontrou o fixture por autor e confirmou que `%` digitado é
   tratado literalmente. A página pública filtrou por `Equipe QA` e mostrou a
   obra correspondente, com HTTP 200 e zero exceções no Chromium.
+
+## Verificação posterior — hub de Sistema
+
+- O usuário bibliotecário abriu `/admin/biblioteca/sistema`; a página mostrou
+  as regras ativas e links de operação, relatórios, inventário, catálogo e
+  associações. Texto de backup e infraestrutura ficou visível; zero exceções.

@@ -27,6 +27,9 @@ produção nem um método para recuperar dados reais.
 
 ## Configurações do módulo
 
+Abra **Sistema da Biblioteca** no cabeçalho administrativo para ver as regras
+ativas e chegar às ferramentas e orientações operacionais.
+
 - [Regras de empréstimo](/admin/biblioteca/regras): prazo, renovações,
   elegibilidade de associação e multa.
 - [Relatórios](/admin/biblioteca/relatorios): métricas, filtros, CSV, impressão
