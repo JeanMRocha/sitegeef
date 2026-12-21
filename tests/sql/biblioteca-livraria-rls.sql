@@ -518,6 +518,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 select public.finance_configure_livraria(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
+insert into public.movimentos_financeiros (tipo, categoria, descricao, valor, data, lancado_por)
+values ('entrada', 'qa_manual', 'Lançamento manual QA', 1, current_date, auth.uid()) returning id::text as qa_manual_movement_id \gset
+select set_config('test.qa_manual_movement_id', :'qa_manual_movement_id', true);
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -556,6 +559,12 @@ begin
       and centro_custo_id = current_setting('test.qa_centro_custo_id')::uuid
   ) then
     raise exception 'mapeamento financeiro não foi aplicado a nova venda paga';
+  end if;
+  if exists (
+    select 1 from public.movimentos_financeiros
+    where id = current_setting('test.qa_manual_movement_id')::uuid and conta_id is not null
+  ) then
+    raise exception 'mapeamento da Livraria alterou lançamento manual sem origem';
   end if;
 end;
 $$;

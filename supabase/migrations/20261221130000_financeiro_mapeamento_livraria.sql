@@ -26,7 +26,7 @@ declare
   v_conta_id uuid;
   v_centro_id uuid;
 begin
-  if new.origem_modulo <> 'livraria' or new.origem_tipo <> 'movimento_livraria' then return new; end if;
+  if new.origem_modulo is distinct from 'livraria' or new.origem_tipo is distinct from 'movimento_livraria' then return new; end if;
   select conta_receita_id, centro_custo_id into v_conta_id, v_centro_id
   from public.livraria_financeiro_configuracoes where id is true;
   if v_conta_id is not null or v_centro_id is not null then
