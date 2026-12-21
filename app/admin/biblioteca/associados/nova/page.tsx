@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { createBibliotecaAssociacao, getBibliotecaTiposAssociacao, getPessoasElegiveisBiblioteca } from '../../actions';
 
 export const metadata = { title: 'Nova associação da Biblioteca - Admin GEEF' };
@@ -18,8 +19,10 @@ export default async function NovaAssociacaoBibliotecaPage({
   async function handleSubmit(formData: FormData) {
     'use server';
     const result = await createBibliotecaAssociacao(formData);
-    if (result.success) redirect('/admin/biblioteca/associados');
-    redirect('/admin/biblioteca/associados/nova?erro=1');
+    redirect(buildFlashNoticeUrl('/admin/biblioteca/associados', {
+      variant: result.success ? 'success' : 'error',
+      message: result.success ? 'Associação criada.' : 'Não foi possível criar a associação.',
+    }));
   }
 
   return (

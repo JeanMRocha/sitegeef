@@ -14,8 +14,12 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
 - **Tipos de associação** permite criar e desativar classificações locais.
   Desativar preserva os registros históricos; tipo desativado não pode ser
   atribuído em novos cadastros.
-- Os procedimentos de vigência e renovação ainda exigem decisões institucionais
-  antes de automatizar prazo ou renovação.
+- **Nova vigência** encerra a associação ativa no dia anterior ao novo início e
+  cria outra linha de histórico atomicamente. A equipe informa as datas e pode
+  escolher um tipo ativo; nenhum prazo padrão é calculado. O novo início não
+  pode estar no futuro nem se sobrepor à vigência anterior.
+- Permanecem pendentes as decisões institucionais sobre prazos automáticos,
+  critérios de elegibilidade e eventual cobrança.
 
 ## Segurança e dados
 
@@ -25,7 +29,8 @@ verificam `pode_biblioteca` ou papel `bibliotecario` e executam RPCs com
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
 
-A migration `20261221200000_biblioteca_tipos_associacao.sql` foi declarada como
+As migrations `20261221200000_biblioteca_tipos_associacao.sql` e
+`20261221210000_biblioteca_renovar_associacao.sql` foram declaradas como
 `prepared_local`. Validar com `npm run db:local:prepare`, `npm run
 db:local:reset` e `npm run db:local:test-rls`. Não aplicar ao Supabase remoto
 sem passar pelo gate de migration e autorização operacional correspondente.

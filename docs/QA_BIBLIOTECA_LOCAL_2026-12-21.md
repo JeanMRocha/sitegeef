@@ -89,3 +89,15 @@ Capturas locais, ignoradas pelo Git:
   página. Depois, `npm run db:local:import` restaurou os fixtures e removeu os
   registros temporários criados pelo fluxo.
 - A migration segue `prepared_local`; não foi aplicada ao projeto remoto.
+
+## Verificação posterior — renovação manual
+
+- A migration `20261221210000_biblioteca_renovar_associacao.sql` foi incluída
+  no reset local. O teste SQL verifica troca atômica de vigência, encerramento
+  da anterior na véspera, uma única associação ativa, rejeição de sobreposição
+  e início futuro, preservação de estado após rejeição e bloqueio do perfil
+  Livraria.
+- No navegador, criei tipo e associação QA, iniciei nova vigência e confirmei
+  que as duas linhas históricas permaneceram na lista e a mensagem de sucesso
+  apareceu. O navegador não observou exceções; os dados temporários foram
+  removidos com nova importação dos fixtures.

@@ -26,6 +26,7 @@ export default async function AssociadosBibliotecaPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { search = '' } = await searchParams;
+  const hoje = new Date().toISOString().slice(0, 10);
   const [associacoes, tipos] = await Promise.all([
     getBibliotecaAssociacoes(search),
     getBibliotecaTiposAssociacao(true),
@@ -76,6 +77,7 @@ export default async function AssociadosBibliotecaPage({
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>
                   <td>
+                    {item.status === 'ativo' && item.inicio_em < hoje && (!item.fim_em || item.fim_em < hoje) && <Link href={`/admin/biblioteca/associados/${item.id}/renovar`} className="profile-form-btn profile-form-btn-secondary">Nova vigência</Link>}
                     <form action={saveAssociationStatus.bind(null, item.id)} className="module-grid align-start">
                       <select name="status" defaultValue={item.status} className="profile-form-input">
                         <option value="ativo">Ativo</option><option value="suspenso">Suspenso</option><option value="encerrado">Encerrado</option>

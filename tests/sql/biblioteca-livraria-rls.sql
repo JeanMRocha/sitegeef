@@ -125,7 +125,7 @@ reset role;
 select id::text as associacao_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
-select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date, null, 'QA Biblioteca')::text as qa_association_id \gset
+select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date - 1, null, 'QA Biblioteca')::text as qa_association_id \gset
 select public.biblioteca_criar_tipo_associacao('QA Tipo Biblioteca', 'Classificação sintética')::text as qa_membership_type_id \gset
 select public.biblioteca_atualizar_tipo_associacao(:'qa_association_id'::uuid, :'qa_membership_type_id'::uuid);
 select set_config('test.associacao_pessoa_id', :'associacao_pessoa_id', true);
@@ -155,6 +155,53 @@ begin
   end;
 end;
 $$;
+select public.biblioteca_renovar_associacao(
+  current_setting('test.qa_association_id')::uuid,
+  current_date, current_date + 60,
+  current_setting('test.qa_membership_type_id')::uuid,
+  'Renovação QA'
+)::text as qa_renewed_association_id \gset
+select set_config('test.qa_renewed_association_id', :'qa_renewed_association_id', true);
+do $$
+declare v_rejected boolean := false;
+begin
+  begin
+    perform public.biblioteca_renovar_associacao(
+      current_setting('test.qa_renewed_association_id')::uuid,
+      current_date + 15, current_date + 90,
+      current_setting('test.qa_membership_type_id')::uuid,
+      'Sobreposição QA'
+    );
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'renovação sobreposta foi aceita'; end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_renewed_association_id')::uuid
+      and status = 'ativo' and inicio_em = current_date
+  ) then
+    raise exception 'renovação recusada alterou a vigência ativa';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_association_id')::uuid
+      and status = 'encerrado' and fim_em = current_date - 1
+  ) then
+    raise exception 'vigência anterior não foi encerrada na véspera';
+  end if;
+  v_rejected := false;
+  begin
+    perform public.biblioteca_renovar_associacao(
+      current_setting('test.qa_renewed_association_id')::uuid,
+      current_date + 90, null,
+      current_setting('test.qa_membership_type_id')::uuid,
+      'Início futuro QA'
+    );
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'início futuro de renovação foi aceito'; end if;
+end;
+$$;
 select public.biblioteca_definir_tipo_associacao_ativo(current_setting('test.qa_membership_type_id')::uuid, false);
 select public.biblioteca_atualizar_tipo_associacao(current_setting('test.qa_association_id')::uuid, current_setting('test.qa_membership_type_id')::uuid);
 do $$
@@ -177,6 +224,12 @@ begin
       and tipo_associacao_id = current_setting('test.qa_membership_type_id')::uuid
   ) then
     raise exception 'desativação removeu classificação histórica';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_renewed_association_id')::uuid and status = 'ativo'
+  ) then
+    raise exception 'renovação não manteve uma única vigência ativa';
   end if;
 end;
 $$;
@@ -204,6 +257,15 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'usuário de Livraria criou tipo da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_renovar_associacao(
+      current_setting('test.qa_renewed_association_id')::uuid,
+      current_date + 90, null, null, 'renovação não autorizada'
+    );
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'usuário de Livraria renovou associação da Biblioteca'; end if;
 end;
 $$;
 

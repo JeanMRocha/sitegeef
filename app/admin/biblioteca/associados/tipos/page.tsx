@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import {
   createBibliotecaTipoAssociacao,
   getBibliotecaTiposAssociacao,
@@ -14,7 +15,10 @@ export default async function TiposAssociacaoBibliotecaPage() {
   async function create(formData: FormData) {
     'use server';
     const result = await createBibliotecaTipoAssociacao(formData);
-    redirect(result.success ? '/admin/biblioteca/associados/tipos?salvo=1' : '/admin/biblioteca/associados/tipos?erro=1');
+    redirect(buildFlashNoticeUrl('/admin/biblioteca/associados/tipos', {
+      variant: result.success ? 'success' : 'error',
+      message: result.success ? 'Tipo de associação salvo.' : 'Não foi possível salvar o tipo de associação.',
+    }));
   }
 
   async function toggle(id: string, active: boolean) {

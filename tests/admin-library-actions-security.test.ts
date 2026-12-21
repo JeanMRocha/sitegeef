@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient }));
 vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() }));
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
-import { createExemplar, createObra, deleteExemplar, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaMultas, getBibliotecaRelatorio, saveBibliotecaConfiguracoes, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
+import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
@@ -40,6 +40,14 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['edição de exemplar', () => updateExemplar('copy-id', { situacao: 'danificado' })],
     ['exclusão de exemplar', () => deleteExemplar('copy-id')],
     ['consulta das regras da Biblioteca', () => getBibliotecaConfiguracoes()],
+    ['consulta de associações da Biblioteca', () => getBibliotecaAssociacoes()],
+    ['consulta de tipos de associação', () => getBibliotecaTiposAssociacao()],
+    ['criação de tipo de associação', () => createBibliotecaTipoAssociacao(new FormData())],
+    ['ativação de tipo de associação', () => setBibliotecaTipoAssociacaoActive('type-id', true)],
+    ['criação de associação', () => createBibliotecaAssociacao(new FormData())],
+    ['edição de tipo de associação', () => updateBibliotecaAssociacaoTipo('association-id', new FormData())],
+    ['edição de estado de associação', () => updateBibliotecaAssociacaoStatus('association-id', new FormData())],
+    ['renovação de associação', () => renewBibliotecaAssociacao('association-id', new FormData())],
     ['consulta dos relatórios da Biblioteca', () => getBibliotecaRelatorio()],
     ['exportação completa de empréstimos da Biblioteca', () => getBibliotecaEmprestimosParaExportacao()],
     ['consulta de multas da Biblioteca', () => getBibliotecaMultas()],

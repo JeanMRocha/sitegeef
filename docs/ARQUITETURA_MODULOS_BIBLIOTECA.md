@@ -25,6 +25,9 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
 - `biblioteca_tipos_associacao` mantém classificações locais opcionais. Um
   tipo não define cobrança, elegibilidade, duração ou renovação; desativá-lo
   preserva a classificação histórica.
+- Renovação manual encerra a vigência anterior no dia anterior à nova e cria
+  outro registro na mesma transação; a equipe informa as datas. Automação de
+  prazo permanece fora da política até confirmação institucional.
 - A equipe da Biblioteca consulta apenas nome e estado da pessoa pelas RPCs
   autorizadas. O acesso geral a dados pessoais continua sob o controle do
   módulo Pessoas.
@@ -117,9 +120,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 3. RLS em catálogo, exemplares, empréstimos, reservas, produtos e movimentos.
 4. RPCs transacionais para empréstimo, devolução, reserva e movimento de
    estoque.
-5. Cadastro e histórico de associação de leitores, com tipos locais opcionais.
-   Não há mensalidade embutida; a exigência de associação ativa para empréstimo
-   é configurável.
+5. Cadastro, histórico, tipo opcional e renovação manual de associações. Não há
+   mensalidade embutida; a exigência de associação ativa para empréstimo é
+   configurável.
 6. Razão financeiro com origem idempotente para vendas pagas da Livraria.
 7. Papéis múltiplos, exceções auditadas e tela de gestão RBAC.
 8. Testes locais SQL para hierarquias, FIFO, estoque, reservas do leitor e

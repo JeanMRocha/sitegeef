@@ -580,6 +580,28 @@ export async function updateBibliotecaAssociacaoTipo(id: string, formData: FormD
   return { success: true };
 }
 
+export async function renewBibliotecaAssociacao(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const inicioEm = String(formData.get('inicio_em') || '');
+  const fimEm = String(formData.get('fim_em') || '') || null;
+  const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
+  const observacoes = String(formData.get('observacoes') || '').trim() || null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioEm) || (fimEm && !/^\d{4}-\d{2}-\d{2}$/.test(fimEm))) return { success: false };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_renovar_associacao', {
+    p_id: id,
+    p_inicio_em: inicioEm,
+    p_fim_em: fimEm,
+    p_tipo_associacao_id: tipoAssociacaoId,
+    p_observacoes: observacoes,
+  });
+  if (error) return { success: false };
+  invalidateAdminBibliotecaCache();
+  revalidatePath('/admin/biblioteca/associados');
+  invalidateUserAreaCache();
+  return { success: true };
+}
+
 export async function updateBibliotecaAssociacaoStatus(id: string, formData: FormData) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const status = String(formData.get('status') || '');
