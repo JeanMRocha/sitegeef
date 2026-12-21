@@ -6,14 +6,16 @@ function csvCell(value: unknown) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const search = new URL(request.url).searchParams;
+    const period = { from: search.get('from') || undefined, to: search.get('to') || undefined };
     const [report, loans] = await Promise.all([
-      getBibliotecaRelatorio(),
-      getBibliotecaEmprestimosParaExportacao(),
+      getBibliotecaRelatorio(period),
+      getBibliotecaEmprestimosParaExportacao(period),
     ]);
     const rows: unknown[][] = [
-      ['tipo', 'obra', 'exemplar', 'leitor', 'prazo_devolucao', 'status'],
+      ['tipo', 'obra', 'exemplar', 'data_retirada', 'leitor', 'prazo_devolucao', 'status'],
       ['acervo', 'obras_ativas', report.obrasAtivas],
       ['acervo', 'exemplares_total', report.exemplaresTotal],
       ['acervo', 'exemplares_disponiveis', report.exemplaresDisponiveis],
@@ -25,7 +27,7 @@ export async function GET() {
       ['financeiro', 'multas_pendentes', report.multasPendentes],
       ...loans.map((loan) => [
         'emprestimo', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
-        loan.pessoas?.nome, loan.prazo_devolucao,
+        loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,
         loan.prazo_devolucao < new Date().toISOString().slice(0, 10) ? 'atrasado' : 'em_aberto',
       ]),
     ];

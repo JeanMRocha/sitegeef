@@ -27,7 +27,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado e elegibilidade configurável. Tipos de associação e fluxo próprio de renovação ainda precisam ser concluídos; mensalidade não é presumida. |
 | Stock Take | Pendente | Sem sessão de inventário, varredura de códigos, progresso, itens não localizados, histórico ou relatório de encerramento. |
 | Serial Control | Pendente | Sem assinatura de periódicos, previsão/recepção de fascículos ou histórico de exemplares seriados. |
-| Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; lista operacional e CSV completo. Faltam filtros por período/local/categoria, relatórios configuráveis e exportação pronta para impressão/PDF. |
+| Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; lista operacional, filtro temporal da circulação e CSV completo. Faltam filtros por local/categoria, relatórios configuráveis e exportação pronta para impressão/PDF. |
 | Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material e coleções têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Ainda faltam etiquetas/códigos de barras de impressão e mais tipos de autoridade bibliográfica. |
 | System | Parcial | Regras de empréstimo, integração financeira e RBAC. Backup operacional, indexação/reindexação do catálogo e configurações próprias da Biblioteca ainda não compõem uma área de sistema do módulo. |
 

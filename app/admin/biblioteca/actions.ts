@@ -84,9 +84,30 @@ export async function saveBibliotecaConfiguracoes(input: {
   revalidatePath('/admin/biblioteca/regras');
 }
 
-async function loadBibliotecaReport() {
+export type BibliotecaReportPeriod = { from?: string; to?: string };
+
+function validateReportPeriod(period: BibliotecaReportPeriod) {
+  for (const value of [period.from, period.to]) {
+    if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value)) {
+      throw new Error('Informe datas válidas para o relatório.');
+    }
+  }
+  if (period.from && period.to && period.from > period.to) throw new Error('A data inicial deve vir antes da data final.');
+}
+
+async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
   const supabase = createServiceRoleClient();
   const today = new Date().toISOString().slice(0, 10);
+  let openLoansQuery = supabase.from('emprestimos').select('id, prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))', { count: 'exact' }).eq('status', 'em_aberto').order('prazo_devolucao').limit(200);
+  let overdueLoansQuery = supabase.from('emprestimos').select('id, prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))', { count: 'exact' }).eq('status', 'em_aberto').lt('prazo_devolucao', today).order('prazo_devolucao').limit(200);
+  if (period.from) {
+    openLoansQuery = openLoansQuery.gte('data_retirada', period.from);
+    overdueLoansQuery = overdueLoansQuery.gte('data_retirada', period.from);
+  }
+  if (period.to) {
+    openLoansQuery = openLoansQuery.lte('data_retirada', period.to);
+    overdueLoansQuery = overdueLoansQuery.lte('data_retirada', period.to);
+  }
   const [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas] = await Promise.all([
     supabase.from('obras').select('id', { count: 'exact', head: true }).eq('ativo', true),
     supabase.from('exemplares').select('id', { count: 'exact', head: true }),
@@ -94,8 +115,8 @@ async function loadBibliotecaReport() {
     supabase.from('exemplares').select('id', { count: 'exact', head: true }).eq('situacao', 'emprestado'),
     supabase.from('exemplares').select('id', { count: 'exact', head: true }).eq('situacao', 'reservado'),
     supabase.from('exemplares').select('id', { count: 'exact', head: true }).in('situacao', ['danificado', 'perdido']),
-    supabase.from('emprestimos').select('id, prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))', { count: 'exact' }).eq('status', 'em_aberto').order('prazo_devolucao').limit(200),
-    supabase.from('emprestimos').select('id, prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))', { count: 'exact' }).eq('status', 'em_aberto').lt('prazo_devolucao', today).order('prazo_devolucao').limit(200),
+    openLoansQuery,
+    overdueLoansQuery,
     supabase.from('reservas').select('id', { count: 'exact', head: true }).eq('status', 'aguardando'),
     supabase.from('biblioteca_associacoes').select('id', { count: 'exact', head: true }).eq('status', 'ativo'),
     supabase.from('biblioteca_multas').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
@@ -122,27 +143,32 @@ async function loadBibliotecaReport() {
 
 const getBibliotecaReportCached = unstable_cache(loadBibliotecaReport, ['admin-biblioteca-report'], { revalidate: 60, tags: ['admin-biblioteca'] });
 
-export async function getBibliotecaRelatorio() {
+export async function getBibliotecaRelatorio(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  return getBibliotecaReportCached();
+  validateReportPeriod(period);
+  return getBibliotecaReportCached(period);
 }
 
-export async function getBibliotecaEmprestimosParaExportacao() {
+export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  validateReportPeriod(period);
   const supabase = createServiceRoleClient();
   const pageSize = 1000;
   const loans: Array<{
+    data_retirada: string;
     prazo_devolucao: string;
     pessoas?: { nome?: string | null } | null;
     exemplares?: { codigo?: string | null; obra?: { titulo?: string | null } | null } | null;
   }> = [];
 
   for (let start = 0; ; start += pageSize) {
-    const { data, error } = await supabase.from('emprestimos')
-      .select('prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))')
+    let query = supabase.from('emprestimos')
+      .select('prazo_devolucao, data_retirada, pessoas(nome), exemplares(codigo, obra:obras(titulo))')
       .eq('status', 'em_aberto')
-      .order('prazo_devolucao')
-      .range(start, start + pageSize - 1);
+      .order('prazo_devolucao');
+    if (period.from) query = query.gte('data_retirada', period.from);
+    if (period.to) query = query.lte('data_retirada', period.to);
+    const { data, error } = await query.range(start, start + pageSize - 1);
     if (error) throw new Error('Não foi possível exportar os empréstimos da Biblioteca.');
     loans.push(...((data ?? []) as unknown as typeof loans));
     if (!data || data.length < pageSize) return loans;

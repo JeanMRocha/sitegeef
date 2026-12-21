@@ -37,8 +37,9 @@ function LoansTable({ loans, empty, label }: { loans: LoanRow[]; empty: string; 
   );
 }
 
-export default async function BibliotecaRelatoriosPage() {
-  const report = await getBibliotecaRelatorio();
+export default async function BibliotecaRelatoriosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+  const period = await searchParams;
+  const report = await getBibliotecaRelatorio(period);
   const openLoans = report.emprestimosAbertos as LoanRow[];
   const overdueLoans = report.emprestimosAtrasados as LoanRow[];
   return (
@@ -46,10 +47,11 @@ export default async function BibliotecaRelatoriosPage() {
       <div className="admin-page-header">
         <div><h1 className="admin-page-title">Relatórios da Biblioteca</h1><p className="admin-page-subtitle">Situação do acervo e circulação · atualizado a cada minuto</p></div>
         <div className="module-grid align-start">
-          <form action="/api/admin/biblioteca/relatorios" method="get"><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
+          <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
           <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
         </div>
       </div>
+      <section className="area-section"><h2>Período da circulação</h2><form method="get" className="module-grid align-start"><label className="profile-form-field"><span>Retiradas a partir de</span><input type="date" name="from" defaultValue={period.from} className="profile-form-input" /></label><label className="profile-form-field"><span>Retiradas até</span><input type="date" name="to" defaultValue={period.to} className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Aplicar período</button><Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Limpar período</Link></form><p className="text-sm-muted">O filtro altera somente os empréstimos em aberto e atrasados; os indicadores gerais representam a situação atual do acervo.</p></section>
       <section className="module-grid">
         <Metric label="Obras ativas" value={report.obrasAtivas} />
         <Metric label="Exemplares no acervo" value={report.exemplaresTotal} />
