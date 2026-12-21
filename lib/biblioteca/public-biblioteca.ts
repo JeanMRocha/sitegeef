@@ -10,6 +10,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
+  livro: Array<{ isbn: string | null }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
 };
 
@@ -17,7 +18,7 @@ async function loadPublicLibraryBooks() {
   const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("obras")
-    .select("id, titulo, autor, editora, categoria, sinopse, capa_url, publico, exemplares(id, situacao)")
+    .select("id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn), exemplares(id, situacao)")
     .eq("ativo", true)
     .order("titulo");
 
@@ -36,7 +37,7 @@ export async function listPublicLibraryBooks(search?: string) {
 
   if (!normalizedSearch) return books;
 
-  return books.filter((book) => [book.titulo, book.autor, book.categoria].some((value) => value?.toLocaleLowerCase("pt-BR").includes(normalizedSearch)));
+  return books.filter((book) => [book.titulo, book.autor, book.editora, book.categoria, book.livro[0]?.isbn].some((value) => value?.toLocaleLowerCase("pt-BR").includes(normalizedSearch)));
 }
 
 export function countAvailableLibraryCopies(book: PublicLibraryBook) {

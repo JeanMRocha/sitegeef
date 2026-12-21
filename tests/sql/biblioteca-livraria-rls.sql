@@ -241,6 +241,30 @@ end;
 $$;
 
 set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+select (public.library_reader_create_reservation(current_setting('test.shared_obra_id')::uuid)).id::text as reader_reserva_id \gset
+select set_config('test.reader_reserva_id', :'reader_reserva_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.reservas
+    where id = current_setting('test.reader_reserva_id')::uuid and status = 'aguardando'
+  ) then
+    raise exception 'leitor não consegue consultar a própria reserva';
+  end if;
+end;
+$$;
+select public.library_reader_cancel_reservation(current_setting('test.reader_reserva_id')::uuid);
+do $$
+begin
+  if not exists (select 1 from public.reservas where id = current_setting('test.reader_reserva_id')::uuid and status = 'cancelado') then
+    raise exception 'leitor não cancelou a própria reserva';
+  end if;
+end;
+$$;
+reset role;
+
+set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
 select (public.store_create_product('__qa_atomic_livraria__', null, null, null, 2, 2, null, 12.50, null)).id::text as atomic_produto_id \gset
 select set_config('test.atomic_produto_id', :'atomic_produto_id', true) \gset

@@ -27,6 +27,8 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   módulo Pessoas.
 - Empréstimo exige pessoa ativa. Regras de elegibilidade por associação ficam
   no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa.
+- O leitor autenticado com pessoa vinculada pode criar e cancelar as próprias
+  reservas; a fila e as operações de equipe usam RPCs distintas.
 
 ### Biblioteca
 
@@ -103,7 +105,12 @@ de empréstimo.
 3. RLS em catálogo, exemplares, empréstimos, reservas, produtos e movimentos.
 4. RPCs transacionais para empréstimo, devolução, reserva e movimento de
    estoque.
-5. Testes locais SQL para hierarquias, FIFO, estoque negativo e rollback.
+5. Cadastro e histórico de associação de leitores, sem impor mensalidade ou
+   elegibilidade de empréstimo ainda.
+6. Razão financeiro com origem idempotente para vendas pagas da Livraria.
+7. Papéis múltiplos, exceções auditadas e tela de gestão RBAC.
+8. Testes locais SQL para hierarquias, FIFO, estoque, reservas do leitor e
+   auditoria RBAC.
 
 ## Próximas etapas de implementação
 

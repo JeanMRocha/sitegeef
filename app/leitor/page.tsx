@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
+import { cancelReaderReservation } from "@/app/biblioteca/actions";
 
 type LeitorEmprestimo = {
   id: string;
@@ -231,6 +232,12 @@ export default async function LeitorPage() {
                             ? `${diasEsperando} ${diasEsperando === 1 ? "day" : "days"} ${copy.waiting}`
                             : `há ${diasEsperando} dia${diasEsperando !== 1 ? "s" : ""}`}
                         </p>
+                        <form action={async () => {
+                          'use server';
+                          await cancelReaderReservation(res.id);
+                        }}>
+                          <button type="submit" className="profile-form-btn profile-form-btn-secondary">Cancelar reserva</button>
+                        </form>
                       </div>
                     </div>
                   );

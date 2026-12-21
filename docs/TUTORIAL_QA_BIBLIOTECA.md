@@ -1,0 +1,74 @@
+# Tutorial de QA local — Biblioteca GEEF
+
+## Preparar ambiente isolado
+
+No checkout do GEEF, suba o Autoreflex e o Supabase local:
+
+```powershell
+npm run autoreflex:start
+npm run autoreflex:status
+npm run db:local:prepare
+npm run db:local:start
+npm run db:local:import
+```
+
+As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
+pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
+Não copie credenciais do arquivo local para Issues, commits ou documentação.
+
+## Fluxos para testar no navegador
+
+1. Entre com `fixture-biblioteca` e acesse `/admin/biblioteca`.
+2. Cadastre uma obra em `/admin/biblioteca/nova-obra`, adicione um exemplar e
+   confira o título no catálogo `/biblioteca/livros`.
+3. Em `/admin/biblioteca/associados`, crie uma adesão separada dos vínculos GEEF
+   e altere o estado para suspenso ou encerrado.
+4. Entre com `fixture-leitura`, abra `/biblioteca/livros`, reserve uma obra e
+   acompanhe ou cancele em `/biblioteca/leitor`.
+5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,
+   confirme que a primeira reserva recebe o exemplar antes das seguintes.
+6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
+   aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
+   deve abrir os dados financeiros.
+7. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
+   configurar uma exceção e conferir a trilha de auditoria.
+
+## Testes automatizados
+
+O teste SQL usa transaction/rollback e as contas locais importadas:
+
+```powershell
+npm run db:local:test-rls
+npm test
+npm run type-check
+npm run build
+npm run migration:gate
+```
+
+O teste SQL cobre acesso positivo e negativo por perfil, reserva própria,
+cancelamento, fila FIFO, estoque, razão financeiro, override RBAC e sincronização
+do perfil legado. `migration:gate` consulta o histórico remoto em modo somente
+leitura e valida o manifesto; não aplica migrations.
+
+## Versões e commits
+
+Cada etapa funcional deve ter migration registrada em
+`supabase/MIGRATION_MANIFEST.json`, replay local, evidência de QA e commit próprio.
+Use mensagens curtas por domínio, por exemplo:
+
+```text
+feat(biblioteca): permitir reserva pelo leitor
+fix(rbac): sincronizar papel ao mudar perfil legado
+```
+
+Antes de integrar uma etapa, confira `git status --short`, `git diff --check` e
+se `.local-geef/` ou `QA_ACCOUNTS.md` não entraram no commit.
+
+## Limites conhecidos
+
+- A conta contábil de receita da Livraria ainda precisa ser definida pela
+  instituição; os lançamentos originados ficam sem `conta_id` até essa decisão.
+- A regra que exige associação ativa para empréstimos depende da decisão
+  institucional registrada na conversa.
+- Migrations desta implementação estão preparadas e validadas localmente; não
+  foram aplicadas ao projeto Supabase remoto.

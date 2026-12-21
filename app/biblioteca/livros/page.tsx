@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { countAvailableLibraryCopies, listPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
+import { createReaderReservation } from "../actions";
 
 export const metadata: Metadata = {
   title: "Livros | Biblioteca GEEF",
@@ -35,7 +36,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <p>{books.length} {books.length === 1 ? "livro encontrado" : "livros encontrados"}</p>
           </div>
           <form method="get" className="biblioteca-books-search" role="search">
-            <label htmlFor="biblioteca-books-search-input">Buscar por título, autor ou categoria</label>
+            <label htmlFor="biblioteca-books-search-input">Buscar por título, autor, editora, categoria ou ISBN</label>
             <div>
               <input id="biblioteca-books-search-input" name="busca" defaultValue={busca} placeholder="Buscar livros..." />
               <button type="submit" className="button button-primary">Buscar</button>
@@ -61,9 +62,17 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                   {book.autor && <p className="biblioteca-book-author">{book.autor}</p>}
                   <div className="biblioteca-book-meta">
                     {book.categoria && <span>{book.categoria}</span>}
+                    {book.editora && <span>{book.editora}</span>}
+                    {book.livro[0]?.isbn && <span>ISBN: {book.livro[0].isbn}</span>}
                     {book.publico && <span>{book.publico}</span>}
                   </div>
                   {book.sinopse && <p className="biblioteca-book-summary">{book.sinopse}</p>}
+                  <form action={async () => {
+                    'use server';
+                    await createReaderReservation(book.id);
+                  }}>
+                    <button type="submit" className="button button-secondary">Reservar</button>
+                  </form>
                 </article>
               );
             })}

@@ -101,7 +101,7 @@ export async function loadUserArea(userId: string): Promise<UserAreaData> {
 
   const pessoaResult = await supabase.from("pessoas").select("*").eq("id", pessoaId).single();
   const [emprestimosResult, reservasResult, movimentosResult, escalasResult] = await loadUserAreaOperations(supabase, pessoaId, {
-    biblioteca: usuario?.pode_biblioteca,
+    biblioteca: usuario?.pode_biblioteca || usuario?.perfil === 'leitor',
     livraria: usuario?.pode_livraria,
     escalas: usuario?.pode_escalas,
   });

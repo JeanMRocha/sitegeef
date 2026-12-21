@@ -25,6 +25,8 @@ for (const table of tableOrder) {
 }
 
 const password = 'GEEF-QA-Local-2026!';
+const qaReaderPersonId = data.get('pessoas').find((person) => person.status === 'ativo')?.id ?? null;
+if (!qaReaderPersonId) throw new Error('Snapshot QA precisa de ao menos uma pessoa ativa para testar reservas como leitor.');
 const accounts = new Map();
 const systemRoles = new Map(data.get('usuarios_sistema').map((row) => [row.id, row.perfil]));
 for (const table of ['profiles', 'usuarios_sistema', 'lgpd_registros', 'lgpd_solicitacoes']) {
@@ -87,8 +89,9 @@ for (const table of tableOrder) {
 for (const fixture of fixtureRoles) {
   const permissionColumns = ['pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas', 'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse'];
   const flags = permissionColumns.map((flag) => fixture.flags.includes(flag) ? 'true' : 'false');
+  const pessoaId = fixture.role === 'leitor' ? sql(qaReaderPersonId) : 'null';
   statements.push(`insert into public.profiles (id, nome_completo, email, updated_at) values (${sql(fixture.id)}, ${sql(fixture.name)}, ${sql(fixture.email)}, now()) on conflict (id) do update set nome_completo = excluded.nome_completo, email = excluded.email, updated_at = excluded.updated_at;`);
-  statements.push(`insert into public.usuarios_sistema (id, perfil, ${permissionColumns.join(', ')}, criado_em) values (${sql(fixture.id)}, ${sql(fixture.role)}, ${flags.join(', ')}, now());`);
+  statements.push(`insert into public.usuarios_sistema (id, pessoa_id, perfil, ${permissionColumns.join(', ')}, criado_em) values (${sql(fixture.id)}, ${pessoaId}, ${sql(fixture.role)}, ${flags.join(', ')}, now());`);
 }
 
 statements.push('select public.rbac_reconcile_legacy_profiles();');

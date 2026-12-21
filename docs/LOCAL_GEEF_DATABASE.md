@@ -42,17 +42,16 @@ importador preenche os campos de identidade exigidos pelo GoTrue local; as seis
 hierarquias (administrador, biblioteca, livraria, financeiro, atendimento e
 leitura) ficam disponíveis para QA.
 
-## Segurança de Biblioteca e Livraria
+## Segurança, catálogo, leitores e finanças
 
 As migrations `20261221000000_biblioteca_livraria_rls.sql` e
 `20261221010000_biblioteca_operacoes_atomicas.sql` habilitam RLS nas tabelas
-de catálogo, exemplares, empréstimos, reservas, produtos e movimentos. O catálogo
-público permite apenas leitura de obras ativas e exemplares disponíveis. Acesso
-de equipe depende do papel ou flag correspondente em `usuarios_sistema`. RPCs
-transacionais criam e devolvem empréstimos e confirmam/cancelam reservas com
-locks nas linhas que controlam cópias e filas. Movimentos da Livraria atualizam
-o registro contábil e o saldo do produto na mesma transação; o preço é calculado
-no servidor e movimentos de saída não podem deixar o estoque negativo.
+de catálogo, exemplares, empréstimos, reservas, produtos, movimentos e razão
+financeiro. O catálogo público só mostra obras ativas; o leitor autenticado pode
+reservar e cancelar suas próprias reservas. Operações transacionais protegem
+exemplares e filas. Vendas pagas da Livraria criam lançamento idempotente no
+razão; a conta contábil segue sem atribuição enquanto a instituição não definir
+o mapeamento. O Financeiro e a gestão de usuários exigem seus escopos de acesso.
 
 Para executar os testes de isolamento no banco local:
 
@@ -83,9 +82,11 @@ fluxo gated documentado em `docs/SUPABASE_MIGRATION_SOURCE_OF_TRUTH.md`.
 
 ## Estado atual
 
-O replay local foi conferido com 39 migrations e 77 tabelas físicas em
-`public`. O snapshot local inclui 21 tabelas com registros, sanitizados antes
-da importação, e contas sintéticas que preservam os perfis para QA.
+O replay local foi conferido com todas as migrations canônicas e as tabelas
+físicas geradas pelo schema. O snapshot local inclui 21 tabelas com registros,
+sanitizados antes da importação, e contas sintéticas que preservam os perfis
+para QA. O fixture de leitura está vinculado a uma pessoa ativa para testar
+reservas de leitor sem usar credenciais reais.
 O manifesto registra 349 linhas de origem. O importador também cria seis
 contas fixture; os gatilhos de Auth e as tabelas auxiliares de perfis/usuários
 podem elevar as contagens finais dessas tabelas locais.
