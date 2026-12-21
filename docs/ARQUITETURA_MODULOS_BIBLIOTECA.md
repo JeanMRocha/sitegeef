@@ -22,6 +22,9 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
 - `biblioteca_associacoes` mantém o histórico de adesões e permite uma única
   adesão ativa por pessoa. O cadastro contém vigência, estado e observação;
   não presume mensalidade nem altera ainda a elegibilidade de empréstimo.
+- `biblioteca_associacao_eventos` registra criação e mudanças de cada adesão
+  com operador, horário e nomes dos campos alterados. O log não armazena valores
+  de observação, não pode ser consultado pela Livraria e impede apagar a adesão.
 - `biblioteca_tipos_associacao` mantém classificações locais opcionais. Um
   tipo não define cobrança, elegibilidade, duração ou renovação; desativá-lo
   preserva a classificação histórica.
@@ -138,6 +141,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     integrado ao razão; o leitor vê somente suas próprias cobranças.
 13. A UI recebe permissões efetivas de RBAC em uma chamada ao RPC; override
     negativo prevalece sobre permissões legadas e a mudança tem teste SQL.
+14. Auditoria de associações preserva os campos alterados, operador e horário;
+    associação e log não podem ser excluídos e o acesso ao histórico é isolado
+    para o módulo Biblioteca.
 
 ## Próximas etapas de implementação
 

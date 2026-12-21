@@ -268,6 +268,44 @@ begin
   ) then
     raise exception 'renovação não manteve uma única vigência ativa';
   end if;
+  if (select count(*) from public.biblioteca_listar_historico_associacao(current_setting('test.qa_association_id')::uuid)) < 3 then
+    raise exception 'criação, classificação e encerramento não foram auditados';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_historico_associacao(current_setting('test.qa_association_id')::uuid)
+    where acao = 'status_alterado' and 'status' = any(campos_alterados)
+  ) then
+    raise exception 'mudança de estado não apareceu na auditoria';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_historico_associacao(current_setting('test.qa_renewed_association_id')::uuid)
+    where acao = 'criada' and pessoa_nome is not null
+  ) then
+    raise exception 'nova vigência não apareceu na auditoria';
+  end if;
+end;
+$$;
+reset role;
+do $$
+declare v_rejected boolean := false;
+begin
+  begin
+    delete from public.biblioteca_associacoes where id = current_setting('test.qa_association_id')::uuid;
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'associação histórica foi excluída'; end if;
+end;
+$$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform * from public.biblioteca_listar_historico_associacao(current_setting('test.qa_association_id')::uuid);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria acessou auditoria da Biblioteca'; end if;
 end;
 $$;
 reset role;

@@ -78,6 +78,7 @@ export default async function AssociadosBibliotecaPage({
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>
                   <td>
+                    <Link href={`/admin/biblioteca/associados/${item.id}/historico`} className="profile-form-btn profile-form-btn-secondary">Histórico</Link>
                     {item.status === 'ativo' && item.inicio_em < hoje && (!item.fim_em || item.fim_em < hoje) && <Link href={`/admin/biblioteca/associados/${item.id}/renovar`} className="profile-form-btn profile-form-btn-secondary">Nova vigência</Link>}
                     <form action={saveAssociationStatus.bind(null, item.id)} className="module-grid align-start">
                       <select name="status" defaultValue={item.status} className="profile-form-input">

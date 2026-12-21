@@ -568,6 +568,15 @@ export async function getBibliotecaAssociacoes(search?: string) {
   return error ? [] : data || [];
 }
 
+export async function getBibliotecaHistoricoAssociacao(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_listar_historico_associacao', {
+    p_associacao_id: id,
+  });
+  return error ? [] : data || [];
+}
+
 export async function getBibliotecaTiposAssociacao(includeInactive = false) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();

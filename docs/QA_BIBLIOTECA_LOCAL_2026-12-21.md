@@ -248,3 +248,16 @@ Capturas locais, ignoradas pelo Git:
   por tipo de material, privacidade e whitelist da dimensão salva.
 - Reset local com 73 migrations, import e teste RLS passaram. TypeScript, 186
   testes unitários e build de produção passaram; nenhuma alteração remota.
+
+## Verificação posterior — auditoria de associações
+
+- A criação, mudança de tipo, vigência e status geram eventos com operador,
+  horário e nomes dos campos alterados. Valores de observação não são copiados
+  para o log; associações não podem ser apagadas.
+- RPC e histórico são protegidos pelo acesso da Biblioteca; teste SQL confirmou
+  que Livraria não consulta os eventos. Associações antigas recebem evento de
+  referência com os dados conhecidos na implantação, sem reconstrução inventada
+  de alterações passadas.
+- Reset local com 74 migrations, import e teste RLS passaram. Chromium confirmou
+  criação e leitura do evento no histórico autenticado; 187 testes, type-check e
+  build de produção passaram. Nenhuma alteração remota.

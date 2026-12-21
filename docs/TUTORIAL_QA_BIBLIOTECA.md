@@ -27,7 +27,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 2. Cadastre uma obra em `/admin/biblioteca/nova-obra`, adicione um exemplar e
    confira o título no catálogo `/biblioteca/livros`.
 3. Em `/admin/biblioteca/associados`, crie uma adesão separada dos vínculos GEEF
-   e altere o estado para suspenso ou encerrado.
+   e altere o estado para suspenso ou encerrado. Abra **Histórico** e confira
+   criação, alterações, operador e horário; tente o mesmo endpoint com
+   `fixture-livraria` e confirme a negativa.
 4. Entre com `fixture-leitura`, abra `/biblioteca/livros`, reserve uma obra e
    acompanhe ou cancele em `/biblioteca/leitor`.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,

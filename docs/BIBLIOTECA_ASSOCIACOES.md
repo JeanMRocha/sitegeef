@@ -22,6 +22,12 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
   **Encerrada** usando o estado registrado e as datas de início/fim. A data final
   é inclusiva, como na verificação de elegibilidade da circulação. O relatório
   conta como ativas somente associações dentro da vigência hoje.
+- A ação **Histórico** registra criação, renovação, mudança de estado, tipo,
+  vigência e demais campos alterados, com operador e horário. A trilha não copia
+  observações nem outros valores pessoais. Associações anteriores à migration
+  recebem um evento de referência que identifica o estado inicial conhecido,
+  sem alegar que os eventos antigos foram reconstruídos. Registros não podem ser
+  excluídos; encerre a vigência para preservar a história.
 - Permanecem pendentes as decisões institucionais sobre prazos automáticos,
   critérios de elegibilidade e eventual cobrança.
 
@@ -30,11 +36,11 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
 As tabelas negam acesso direto a `anon` e `authenticated`; Server Actions
 verificam `pode_biblioteca` ou papel `bibliotecario` e executam RPCs com
 `SECURITY DEFINER`, `search_path` restrito e checagem interna de acesso. O
+histórico tem a mesma checagem e o perfil Livraria não pode consultá-lo. O
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
 
-As migrations `20261221200000_biblioteca_tipos_associacao.sql` e
-`20261221210000_biblioteca_renovar_associacao.sql` foram declaradas como
+As migrations de tipos, renovação e auditoria foram declaradas como
 `prepared_local`. Validar com `npm run db:local:prepare`, `npm run
 db:local:reset` e `npm run db:local:test-rls`. Não aplicar ao Supabase remoto
 sem passar pelo gate de migration e autorização operacional correspondente.
