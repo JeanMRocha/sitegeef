@@ -284,3 +284,14 @@ Capturas locais, ignoradas pelo Git:
   vigência inclusiva de 30 dias, fim manual prevalecendo e criação/renovação
   transacionais. 191 testes unitários, type-check e build passaram; dados
   sintéticos foram restaurados e nenhuma alteração remota foi feita.
+
+## Verificação posterior — assinaturas e fascículos seriados
+
+- Assinaturas referenciam título bibliográfico compartilhado e periodicidade
+  configurável. Previsões têm horizonte limitado e repetição idempotente.
+- Receber fascículo é transacional: registra operador/horário, cria exemplar
+  ligado à obra e impede processar o fascículo novamente. RLS nega escrita e
+  leitura à Livraria; Server Actions exigem `pode_biblioteca`.
+- Reset local com 77 migrations, import e teste RLS passaram; 195 testes,
+  type-check e build de produção passaram. A migration permanece local e não
+  foi aplicada ao Supabase remoto.

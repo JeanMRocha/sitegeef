@@ -149,11 +149,14 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 14. Auditoria de associações preserva os campos alterados, operador e horário;
     associação e log não podem ser excluídos e o acesso ao histórico é isolado
     para o módulo Biblioteca.
+15. Serial Control administra assinaturas recorrentes e previsões de fascículos;
+    geração é idempotente e o recebimento registra operador/data e cria o
+    exemplar no acervo numa transação. Livraria não lê nem altera as tabelas.
 
 ## Próximas etapas de implementação
 
-1. Implementar Serial Control para periódicos recorrentes, fascículos previstos
-   e recebidos, preservando os exemplares físicos como itens de circulação.
+1. Completar Serial Control com edição/encerramento de assinatura, cancelamento
+   auditável, painel de atrasos e relatório de fascículos.
 2. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
    com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.

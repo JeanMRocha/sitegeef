@@ -1138,5 +1138,48 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.biblioteca_seriado_criar_assinatura(:'qa_catalog_book_id'::uuid, current_date, 'mensal', 'Fornecedor QA', 1::smallint, current_date + 75, 'Fixture automatizada')::text as qa_serial_subscription_id \gset
+select set_config('qa.serial_subscription_id', :'qa_serial_subscription_id', true);
+select public.biblioteca_seriado_criar_assinatura(:'qa_catalog_book_id'::uuid, date '2027-01-31', 'mensal', 'Fornecedor QA', 1::smallint, date '2027-03-31', 'Fixture fim de mês')::text as qa_serial_month_end_id \gset
+select set_config('qa.serial_month_end_id', :'qa_serial_month_end_id', true);
+select public.biblioteca_seriado_gerar_previsoes(:'qa_serial_subscription_id'::uuid, current_date + 75) as qa_serial_idempotent_count \gset
+select set_config('qa.serial_idempotent_count', :'qa_serial_idempotent_count', true);
+select id::text as qa_serial_issue_id from public.biblioteca_fasciculos_seriados where assinatura_id = :'qa_serial_subscription_id'::uuid and previsto_para = current_date order by criado_em limit 1 \gset
+select set_config('qa.serial_issue_id', :'qa_serial_issue_id', true);
+select public.biblioteca_seriado_receber_fasciculo(:'qa_serial_issue_id'::uuid, 'QA-SERIAL-001', 'QA Periódicos', '1', '1', 'Recebido pelo teste SQL')::text as qa_serial_copy_id \gset
+select set_config('qa.serial_copy_id', :'qa_serial_copy_id', true);
+do $$
+declare v_count integer; v_denied boolean := false;
+begin
+  select count(*) into v_count from public.biblioteca_fasciculos_seriados where assinatura_id = current_setting('qa.serial_subscription_id')::uuid;
+  if v_count < 2 then raise exception 'assinatura não gerou a série de fascículos previstos'; end if;
+  if (select count(*) from public.exemplares where codigo = 'QA-SERIAL-001') <> 1 then raise exception 'recebimento não criou exatamente um exemplar'; end if;
+  if (select count(*) from public.biblioteca_fasciculos_seriados where id = current_setting('qa.serial_issue_id')::uuid and situacao = 'recebido' and recebido_por = current_setting('request.jwt.claim.sub')::uuid and exemplar_id = current_setting('qa.serial_copy_id')::uuid) <> 1 then raise exception 'recebimento não preservou status, operador e exemplar'; end if;
+  begin
+    perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_issue_id')::uuid, 'QA-SERIAL-002', null, null, null, null);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'fascículo recebido foi processado novamente'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  if current_setting('qa.serial_idempotent_count')::integer <> 0 then raise exception 'geração repetida duplicou previsões existentes'; end if;
+  if (select array_agg(previsto_para order by previsto_para) from public.biblioteca_fasciculos_seriados where assinatura_id = current_setting('qa.serial_month_end_id')::uuid) <> array[date '2027-01-31', date '2027-02-28', date '2027-03-31'] then raise exception 'periodicidade mensal não preservou o fim de mês'; end if;
+  begin
+    perform public.biblioteca_seriado_criar_assinatura(current_setting('qa.catalog_book_id')::uuid, current_date, 'mensal', null, 1::smallint, null, null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria criou assinatura de periódico'; end if;
+  if (select count(*) from public.biblioteca_assinaturas_seriados) <> 0 then raise exception 'perfil Livraria leu assinaturas da Biblioteca'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário e autoridades normalizadas de Biblioteca/Livraria aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, autoridades normalizadas e fascículos seriados aprovados; dados de teste revertidos.'

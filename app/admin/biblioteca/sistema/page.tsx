@@ -16,6 +16,7 @@ export default async function BibliotecaSistemaPage() {
     <section className="area-section"><h2>Operação e relatórios</h2><div className="module-grid">
       <Link href="/admin/biblioteca/relatorios" className="admin-card"><h3>Relatórios</h3><p>Filtros, CSV, impressão e definições salvas.</p></Link>
       <Link href="/admin/biblioteca/inventarios" className="admin-card"><h3>Inventário do acervo</h3><p>Conferir exemplares e revisar ausências.</p></Link>
+      <Link href="/admin/biblioteca/seriados" className="admin-card"><h3>Periódicos e fascículos</h3><p>Administrar assinaturas, previsões e recebimentos seriados.</p></Link>
       <Link href="/admin/biblioteca/cadastros" className="admin-card"><h3>Autoridades do catálogo</h3><p>Autores, editoras, assuntos, localizações e coleções.</p></Link>
       <Link href="/admin/biblioteca/associados" className="admin-card"><h3>Associações</h3><p>Tipos, elegibilidade e histórico de vigências.</p></Link>
     </div></section>

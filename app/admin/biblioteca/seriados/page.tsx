@@ -1,0 +1,149 @@
+import Link from 'next/link';
+import { createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue } from './actions';
+
+export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
+
+const frequencyLabels: Record<string, string> = {
+  semanal: 'Semanal',
+  quinzenal: 'Quinzenal',
+  mensal: 'Mensal',
+  bimestral: 'Bimestral',
+  trimestral: 'Trimestral',
+  semestral: 'Semestral',
+  anual: 'Anual',
+};
+
+type Work = { livro_id: string; titulo: string };
+type CatalogTitle = { titulo: string } | Array<{ titulo: string }> | null;
+type Subscription = {
+  id: string;
+  livro_id: string;
+  fornecedor: string | null;
+  periodicidade: string;
+  intervalo: number;
+  proximo_fasciculo_em: string;
+  ativo: boolean;
+  catalogo_livros: CatalogTitle;
+};
+type Issue = {
+  id: string;
+  assinatura_id: string;
+  previsto_para: string;
+  volume: string | null;
+  numero: string | null;
+  situacao: 'previsto' | 'recebido' | 'cancelado';
+  recebido_em: string | null;
+  exemplar_id: string | null;
+};
+
+function getTitle(title: CatalogTitle) {
+  return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
+}
+
+export default async function SeriadosPage() {
+  const result = await getSeriados();
+  const subscriptions = result.subscriptions as unknown as Subscription[];
+  const issues = result.issues as unknown as Issue[];
+  const works = result.works as Work[];
+
+  return (
+    <div className="area-page">
+      <div className="admin-page-header">
+        <div>
+          <h1 className="admin-page-title">Periódicos e fascículos</h1>
+          <p className="admin-page-subtitle">Assinaturas, previsões de fascículos e recebimento com inclusão no acervo.</p>
+        </div>
+        <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar ao acervo</Link>
+      </div>
+
+      <section className="area-section">
+        <h2>Nova assinatura</h2>
+        <div className="table-surface">
+          <form action={createSerialSubscription} className="module-grid align-start">
+            <label className="profile-form-field">
+              <span>Título periódico cadastrado</span>
+              <select className="profile-form-input" name="livro_id" required defaultValue="">
+                <option value="" disabled>Selecione uma obra</option>
+                {works.map((work) => <option key={work.livro_id} value={work.livro_id}>{work.titulo}</option>)}
+              </select>
+            </label>
+            <label className="profile-form-field"><span>Primeiro fascículo previsto</span><input className="profile-form-input" type="date" name="inicio_em" required /></label>
+            <label className="profile-form-field">
+              <span>Periodicidade</span>
+              <select className="profile-form-input" name="periodicidade" defaultValue="mensal">
+                {Object.entries(frequencyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue="1" required /></label>
+            <label className="profile-form-field"><span>Fornecedor (opcional)</span><input className="profile-form-input" name="fornecedor" maxLength={200} /></label>
+            <label className="profile-form-field"><span>Fim da assinatura (opcional)</span><input className="profile-form-input" type="date" name="fim_em" /></label>
+            <label className="profile-form-field"><span>Observação</span><input className="profile-form-input" name="observacao" maxLength={500} /></label>
+            <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Criar assinatura e previsões</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section className="area-section">
+        <h2>Assinaturas</h2>
+        <div className="table-surface">
+          {subscriptions.length ? (
+            <table className="admin-table">
+              <thead><tr><th>Periódico</th><th>Periodicidade</th><th>Fornecedor</th><th>Próxima previsão</th><th>Estado</th><th>Ação</th></tr></thead>
+              <tbody>
+                {subscriptions.map((subscription) => (
+                  <tr key={subscription.id}>
+                    <td><strong>{getTitle(subscription.catalogo_livros) || 'Obra indisponível'}</strong></td>
+                    <td>{subscription.intervalo > 1 ? `A cada ${subscription.intervalo} ` : ''}{frequencyLabels[subscription.periodicidade]?.toLowerCase()}</td>
+                    <td>{subscription.fornecedor || '—'}</td>
+                    <td>{subscription.proximo_fasciculo_em}</td>
+                    <td>{subscription.ativo ? 'Ativa' : 'Encerrada'}</td>
+                    <td>
+                      <form action={async () => { 'use server'; await generateSerialIssues(subscription.id); }}>
+                        <button className="profile-form-btn profile-form-btn-secondary" type="submit">Gerar previsões</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="area-empty">Nenhuma assinatura cadastrada.</p>}
+        </div>
+      </section>
+
+      <section className="area-section">
+        <h2>Fascículos previstos e recebidos</h2>
+        <div className="table-surface">
+          {issues.length ? (
+            <table className="admin-table">
+              <thead><tr><th>Previsão</th><th>Periódico</th><th>Volume / número</th><th>Situação</th><th>Receber</th></tr></thead>
+              <tbody>
+                {issues.map((issue) => {
+                  const subscription = subscriptions.find((item) => item.id === issue.assinatura_id);
+                  return (
+                    <tr key={issue.id}>
+                      <td>{issue.previsto_para}</td>
+                      <td>{getTitle(subscription?.catalogo_livros ?? null) || '—'}</td>
+                      <td>{issue.volume || '—'} / {issue.numero || '—'}</td>
+                      <td>{issue.situacao === 'recebido' ? `Recebido${issue.recebido_em ? ` em ${new Date(issue.recebido_em).toLocaleDateString('pt-BR')}` : ''}` : issue.situacao === 'cancelado' ? 'Cancelado' : 'Previsto'}</td>
+                      <td>
+                        {issue.situacao === 'previsto' ? (
+                          <form action={async (formData: FormData) => { 'use server'; await receiveSerialIssue(issue.id, formData); }} className="module-grid align-start">
+                            <input className="profile-form-input" name="codigo" placeholder="Código único do exemplar" required maxLength={120} />
+                            <input className="profile-form-input" name="volume" placeholder="Volume" maxLength={40} />
+                            <input className="profile-form-input" name="numero" placeholder="Número" maxLength={40} />
+                            <input className="profile-form-input" name="localizacao" placeholder="Localização" maxLength={160} />
+                            <button className="profile-form-btn profile-form-btn-primary" type="submit">Receber e incluir exemplar</button>
+                          </form>
+                        ) : issue.exemplar_id ? 'Exemplar incluído no acervo' : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : <p className="area-empty">Nenhum fascículo previsto. As previsões são geradas ao criar a assinatura e podem ser recalculadas.</p>}
+        </div>
+      </section>
+    </div>
+  );
+}
