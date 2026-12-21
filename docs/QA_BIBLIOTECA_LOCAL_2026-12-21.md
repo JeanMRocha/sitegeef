@@ -18,6 +18,9 @@ o Supabase remoto.
   oculta em desktop.
 - Exportação `GET /api/admin/biblioteca/relatorios`: HTTP 200,
   `text/csv; charset=utf-8`, cabeçalho válido e linha `QA-BIB-001` presente.
+- Matriz de acesso no browser local: `fixture-financeiro` abriu
+  `/admin/financeiro/multas-biblioteca` e recebeu 403 ao pedir o CSV restrito à
+  Biblioteca; `fixture-biblioteca` abriu o relatório e recebeu HTTP 200 no CSV.
 - Sem erros de página observados e sem overflow horizontal do documento.
 
 Capturas locais, ignoradas pelo Git:
