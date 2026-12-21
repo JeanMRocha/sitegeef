@@ -58,6 +58,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    a série a uma obra e busque pelo nome em `/biblioteca/livros`. Confira o
    vínculo e o isolamento: Livraria consulta séries, mas só Biblioteca pode
    criar ou desativar autoridades.
+10. Em `/admin/biblioteca/relatorios`, escolha uma dimensão em **Agregar por**.
+    Compare obras e exemplares, combine com assunto/localização, exporte CSV,
+    abra impressão e salve/reexecute a definição com a mesma agregação.
 8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

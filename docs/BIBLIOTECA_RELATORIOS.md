@@ -17,6 +17,12 @@ acervo e as linhas detalhadas de empréstimos; os indicadores gerais continuam
 identificados como totais sem filtro. Campos textuais são escapados e fórmulas
 de planilha são neutralizadas.
 
+Em **Agregar por**, escolha assunto/categoria, tipo de material, coleção,
+idioma, série, localização ou situação do exemplar. A tabela informa obras e
+exemplares por grupo, respeitando os filtros de localização e assunto. O
+período afeta empréstimos, não o acervo físico. A agregação acompanha CSV,
+impressão e definição pessoal salva.
+
 ## Impressão e PDF
 
 Use **Versão para impressão** para abrir uma página consolidada com os filtros
@@ -31,8 +37,8 @@ disponível para processamento dos dados.
 Em **Relatórios salvos**, salve os filtros aplicados com um nome e reutilize-os
 depois pelo botão **Executar**. Cada definição é privada para o bibliotecário
 que a criou. A camada do banco também exige acesso à Biblioteca e valida os
-campos permitidos; a definição não altera dados nem cria métricas novas.
-Filtros salvos incluem período, localização e assunto/categoria.
+campos permitidos. Filtros salvos incluem período, localização, assunto,
+agregação, datasets, métricas e fórmulas pessoais.
 
 ## Composição de datasets
 
@@ -47,14 +53,18 @@ e linhas dos conjuntos escolhidos.
 Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica
 também pode ser selecionada. A definição salva guarda essa seleção; o CSV e a
 impressão exibem só as métricas escolhidas. Os IDs vêm de um catálogo fixo
-validado pelo servidor e pelo banco. Fórmulas arbitrárias e métricas calculadas
-criadas pelo operador ainda não estão disponíveis. O catálogo inclui três
+validado pelo servidor e pelo banco. O catálogo inclui três
 indicadores derivados: disponibilidade (exemplares disponíveis / total de
 exemplares), proporção de exemplares reservados e proporção de empréstimos
 atrasados sobre empréstimos em aberto. São arredondados para uma casa decimal;
 denominador zero produz 0%. É permitido salvar uma
 composição sem cartões numéricos; definições antigas sem a chave `metrics`
 continuam selecionando todas as métricas existentes.
+
+Fórmulas pessoais aceitam até cinco expressões com identificadores de métricas
+do catálogo, operadores aritméticos e parênteses. A DSL não executa código:
+nome, tamanho, sintaxe e divisão por zero são validados antes da exibição.
+Fórmulas acompanham CSV, impressão e definições salvas.
 
 Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades

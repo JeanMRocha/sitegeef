@@ -237,3 +237,14 @@ Capturas locais, ignoradas pelo Git:
 - Chromium confirmou seleção e exibição de série na ficha pública após busca.
 - O reset local com 72 migrations, import, RLS, TypeScript, build e testes
   unitários passaram. Nenhuma migration foi aplicada remotamente.
+
+## Verificação posterior — agregação ad hoc dos relatórios
+
+- O operador pode agrupar obras e exemplares por assunto, tipo de material,
+  coleção, idioma, série, localização ou situação. O banco recebe somente IDs
+  de dimensão permitidos e aplica filtros de assunto/localização.
+- O Chromium confirmou associação de série e, para agregações, a integração
+  com exibição, CSV, impressão e definição pessoal. O teste SQL valida resultado
+  por tipo de material, privacidade e whitelist da dimensão salva.
+- Reset local com 73 migrations, import e teste RLS passaram. TypeScript, 186
+  testes unitários e build de produção passaram; nenhuma alteração remota.

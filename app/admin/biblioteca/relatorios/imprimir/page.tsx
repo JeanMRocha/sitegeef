@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
+import { bibliotecaReportBreakdowns, parseBibliotecaReportBreakdown } from '@/lib/biblioteca/report-breakdowns';
 
 export const metadata = { title: 'Relatório imprimível da Biblioteca GEEF' };
 
@@ -37,16 +38,18 @@ function LoanTable({ title, loans }: { title: string; loans: LoanRow[] }) {
 export default async function BibliotecaRelatorioImprimivelPage({
   searchParams,
 }: {
-  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[]; metrics?: string | string[]; formulas?: string }>;
+  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[]; metrics?: string | string[]; formulas?: string; breakdown?: string }>;
 }) {
   const filters = await searchParams;
   const datasets = parseBibliotecaReportDatasets(filters.datasets);
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
-  const [report, loans, references] = await Promise.all([
+  const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
+  const [report, loans, references, aggregatedRows] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
+    getBibliotecaRelatorioAgregado(breakdown, filters),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -57,6 +60,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
   if (filters.datasets) reportParams.set('datasets', Array.isArray(filters.datasets) ? filters.datasets.join(',') : filters.datasets);
   if (filters.metrics !== undefined) reportParams.set('metrics', metrics.join(','));
   if (formulas.length) reportParams.set('formulas', JSON.stringify(formulas));
+  if (breakdown) reportParams.set('breakdown', breakdown);
   const reportHref = `/admin/biblioteca/relatorios${reportParams.toString() ? `?${reportParams.toString()}` : ''}`;
   const today = new Date().toISOString().slice(0, 10);
   const overdueLoans = loans.filter((loan) => loan.prazo_devolucao < today);
@@ -81,6 +85,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
       {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
     </div></section>}
     {formulaResults.length > 0 && <section className="area-section"><h2>Fórmulas personalizadas</h2><div className="module-grid">{formulaResults.map((formula) => <Metric key={`${formula.nome}:${formula.expressao}`} label={`${formula.nome} · ${formula.expressao}`} value={formula.valor ?? '—'} />)}</div></section>}
+    {breakdown && <section className="area-section"><h2>Agregação: {bibliotecaReportBreakdowns.find((item) => item.id === breakdown)?.label}</h2>{aggregatedRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Grupo</th><th>Obras</th><th>Exemplares</th></tr></thead><tbody>{aggregatedRows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.obras}</td><td>{row.exemplares}</td></tr>)}</tbody></table></div> : <p>Nenhum registro corresponde aos filtros selecionados.</p>}</section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;

@@ -310,7 +310,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_relatorios_salvos (nome, filtros)
-values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}]}'::jsonb)
+values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}],"breakdown":"tipo_material"}'::jsonb)
 returning id::text as qa_saved_report_id \gset
 select set_config('qa.saved_report_id', :'qa_saved_report_id', true);
 do $$
@@ -326,6 +326,9 @@ begin
   end if;
   if (select filtros->'formulas' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '[{"nome":"Índice QA", "expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}]'::jsonb then
     raise exception 'a fórmula segura não foi persistida';
+  end if;
+  if (select filtros->>'breakdown' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> 'tipo_material' then
+    raise exception 'a agregação não foi persistida';
   end if;
   begin
     insert into public.biblioteca_relatorios_salvos (nome, filtros)
@@ -345,6 +348,13 @@ begin
     insert into public.biblioteca_relatorios_salvos (nome, filtros)
     values ('QA fórmula inválida', '{"formulas":[{"nome":"Atalho","expressao":"select 1"}]}'::jsonb);
     raise exception 'a tabela aceitou sintaxe fora do conjunto permitido';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    insert into public.biblioteca_relatorios_salvos (nome, filtros)
+    values ('QA agregação inválida', '{"breakdown":"service_role"}'::jsonb);
+    raise exception 'a tabela aceitou dimensão de agregação fora da lista';
   exception when check_violation then
     null;
   end;
@@ -985,6 +995,15 @@ begin
   if not exists (select 1 from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id where obra.id = current_setting('test.qa_work_id')::uuid and livro.serie = 'QA Série Bibliográfica' and livro.serie_id = current_setting('test.qa_series_id')::uuid) then
     raise exception 'série normalizada não foi associada à obra';
   end if;
+  if not exists (select 1 from public.library_report_breakdown('tipo_material', null, null) where label = 'Livro' and obras > 0 and exemplares > 0) then
+    raise exception 'agregação por tipo de material não foi calculada';
+  end if;
+  begin
+    perform * from public.library_report_breakdown('service_role', null, null);
+    raise exception 'agregação aceitou dimensão não permitida';
+  exception when sqlstate '22023' then
+    null;
+  end;
 end;
 $$;
 reset role;
@@ -1025,6 +1044,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou séries do catálogo'; end if;
+  v_denied := false;
+  begin
+    perform * from public.library_report_breakdown('tipo_material', null, null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria executou agregação da Biblioteca'; end if;
 end;
 $$;
 do $$

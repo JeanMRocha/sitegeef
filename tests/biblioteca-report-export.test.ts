@@ -1,20 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
+  getBibliotecaRelatorioAgregado: vi.fn(),
 }));
 
 vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaEmprestimosParaExportacao,
   getBibliotecaRelatorio,
+  getBibliotecaRelatorioAgregado,
 }));
 
 import { GET } from '@/app/api/admin/biblioteca/relatorios/route';
 import { BibliotecaReportFilterError, validateBibliotecaReportFilters } from '@/lib/biblioteca/report-filters';
 
 describe('exportação CSV dos relatórios da Biblioteca', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getBibliotecaRelatorioAgregado.mockResolvedValue([]);
+  });
 
   it('exporta empréstimos completos com escape de CSV e neutralização de fórmulas', async () => {
     getBibliotecaRelatorio.mockResolvedValue({
@@ -91,6 +96,21 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     const body = await response.text();
     expect(response.status).toBe(200);
     expect(body).toContain('"formula","Disponibilidade calculada","75"');
+  });
+
+  it('exporta a agregação escolhida e não aceita uma dimensão fora da lista', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaRelatorioAgregado.mockResolvedValue([{ label: 'Livro', obras: 3, exemplares: 8 }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?breakdown=tipo_material'));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioAgregado).toHaveBeenCalledWith('tipo_material', {});
+    expect(body).toContain('"agregacao","tipo_material:Livro","3"');
+    expect(body).toContain('"8"');
+
+    getBibliotecaRelatorioAgregado.mockClear();
+    await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?breakdown=service_role'));
+    expect(getBibliotecaRelatorioAgregado).toHaveBeenCalledWith(null, {});
   });
 
   it('restringe linhas ao conjunto de empréstimos atrasados', async () => {

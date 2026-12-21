@@ -27,19 +27,17 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado, tipo opcional configurável e vigência efetiva calculada por início/fim, igual à elegibilidade usada na circulação. Renovação manual cria uma nova vigência e encerra a anterior atomicamente; automação de prazo e demais políticas ainda precisam de decisão institucional. Mensalidade não é presumida. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, assunto e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |
 | Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
-| Reporting | Parcial | Contadores, três proporções fixas e até cinco fórmulas pessoais calculadas por DSL aritmética com métricas permitidas; filtros de período, localização e assunto/categoria; definições pessoais de filtros, datasets, métricas e fórmulas salvas com RLS; CSV, impressão/PDF e listas completas de empréstimos em aberto; indicadores globais separados dos indicadores filtrados. Ainda faltam agregações ad hoc e cruzamentos com novas dimensões. |
+| Reporting | Parcial | Contadores, três proporções fixas e até cinco fórmulas pessoais calculadas por DSL aritmética com métricas permitidas; agregação ad hoc por assunto, tipo, coleção, idioma, série, localização ou situação, com contagem de obras e exemplares; filtros de período, localização e assunto/categoria; definições pessoais de filtros, datasets, métricas, fórmulas e agregação salvas com RLS; CSV, impressão/PDF e listas completas de empréstimos em aberto. Ainda faltam tendências temporais e cruzamentos com associação/financeiro. |
 | Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material, coleções, idiomas, séries e identificadores bibliográficos têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam outras autoridades bibliográficas e marcadores locais completos. |
 | System | Parcial | Hub administrativo da Biblioteca com regras ativas e atalhos para operação, catálogo, inventário e relatórios; busca catalográfica indexada automaticamente. Backup/recuperação continuam no Supabase e faltam controles próprios para políticas institucionais ainda não definidas. |
 
 ## Ordem de implementação
 
-1. Reporting: agregar ad hoc por novas dimensões mantendo filtros e totais
-   consistentes; fórmulas pessoais com métricas permitidas já são executadas.
-2. Membership: decidir vigência automática, elegibilidade adicional e eventual
+1. Membership: decidir vigência automática, elegibilidade adicional e eventual
    cobrança. Tipos e renovação manual já funcionam sem impor essas políticas.
-3. Serial Control: decidir escopo institucional e, se aplicável, modelar
+2. Serial Control: decidir escopo institucional e, se aplicável, modelar
    assinatura, fascículos previstos/recebidos e exemplares seriados.
-4. System: definir políticas institucionais restantes e revisar a orientação de
+3. System: definir políticas institucionais restantes e revisar a orientação de
    backup/recuperação conforme o ambiente Supabase contratado.
 
 ## Evidências e limites
