@@ -22,7 +22,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 | Área SLiMS | Estado GEEF | Implementação e lacunas verificáveis |
 |---|---|---|
-| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública, reserva pelo leitor e empréstimos próprios. Faltam autoridades e cadastros de referência completos, recursos de etiqueta e acervo digital. |
+| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública, reserva pelo leitor e empréstimos próprios. Cadastro normalizado e etiquetas Code 39 imprimíveis existem. Ainda faltam acervo digital e processamento completo de etiquetas/identificadores alternativos. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. Não há reserva de sala ou empréstimo interbibliotecas. |
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado e elegibilidade configurável. Tipos de associação e fluxo próprio de renovação ainda precisam ser concluídos; mensalidade não é presumida. |
 | Stock Take | Pendente | Sem sessão de inventário, varredura de códigos, progresso, itens não localizados, histórico ou relatório de encerramento. |

@@ -9362,3 +9362,84 @@ a.button.musica-icon-button {
     background-color: rgba(34, 31, 29, 0.90) !important;
   }
 }
+.library-label-print {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.library-label {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 150px;
+  padding: 0.75rem;
+  border: 1px dashed var(--admin-border);
+  text-align: center;
+  overflow: hidden;
+}
+
+.library-label-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-label-barcode {
+  display: block;
+  width: min(100%, 270px);
+  height: 48px;
+  margin: 0.5rem auto 0.25rem;
+}
+
+.library-label-code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.library-label-location,
+.library-label-barcode-error {
+  font-size: 0.75rem;
+}
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .library-label-print,
+  .library-label-print * {
+    visibility: visible !important;
+  }
+
+  .library-label-print {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 80mm);
+    gap: 4mm;
+    width: 170mm;
+  }
+
+  .library-label {
+    width: 80mm;
+    height: 38mm;
+    min-height: 0;
+    padding: 3mm;
+    border: 0.2mm solid #777;
+    break-inside: avoid;
+  }
+
+  .library-label-barcode {
+    width: 68mm;
+    height: 15mm;
+    margin: 2mm auto 1mm;
+  }
+}
