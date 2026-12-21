@@ -26,6 +26,14 @@ remove controles de tela e ajusta tabelas e cartões para papel. No diálogo do
 navegador, escolha a impressora ou **Salvar como PDF**. O CSV continua
 disponível para processamento dos dados.
 
+## Definições salvas
+
+Em **Relatórios salvos**, salve os filtros aplicados com um nome e reutilize-os
+depois pelo botão **Executar**. Cada definição é privada para o bibliotecário
+que a criou. A camada do banco também exige acesso à Biblioteca e valida os
+campos permitidos; a definição não altera dados nem cria métricas novas.
+Filtros salvos incluem período, localização e assunto/categoria.
+
 Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades
 normalizadas e a consulta continua protegida pela permissão efetiva

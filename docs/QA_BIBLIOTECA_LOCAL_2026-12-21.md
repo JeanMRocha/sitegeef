@@ -113,3 +113,12 @@ Capturas locais, ignoradas pelo Git:
 - O PDF de QA permanece em `.local-geef/qa-biblioteca-report.pdf`, ignorado pelo
   Git. A rota do projeto mostra a versão HTML e delega o arquivo PDF ao diálogo
   de impressão do navegador.
+
+## Verificação posterior — definições de relatório salvas
+
+- Bibliotecário QA salvou uma definição com localização e assunto, e a tabela
+  mostrou ambos os critérios.
+- **Executar** reaplicou os dois IDs na URL do relatório. **Excluir** removeu a
+  definição; não houve exceções de página.
+- O teste SQL comprovou leitura da definição pelo criador e invisibilidade para
+  o perfil de Financeiro, além de validar RLS no reset completo local.

@@ -188,6 +188,46 @@ export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaR
   }
 }
 
+export async function getBibliotecaRelatoriosSalvos() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).from('biblioteca_relatorios_salvos')
+    .select('id,nome,filtros,criado_em,atualizado_em')
+    .order('atualizado_em', { ascending: false });
+  if (error) throw new Error('Não foi possível carregar os relatórios salvos.');
+  return (data ?? []) as Array<{ id: string; nome: string; filtros: BibliotecaReportPeriod; criado_em: string; atualizado_em: string }>;
+}
+
+export async function saveBibliotecaRelatorioSalvo(input: { nome: string; filtros: BibliotecaReportPeriod }) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const nome = input.nome.trim();
+  if (nome.length < 3 || nome.length > 80) throw new Error('O nome deve ter de 3 a 80 caracteres.');
+  validateBibliotecaReportFilters(input.filtros);
+  const supabase = await createClient();
+  const userId = (await supabase.auth.getUser()).data.user?.id;
+  if (!userId) throw new Error('Sessão inválida. Entre novamente.');
+  const { error } = await (supabase as any).from('biblioteca_relatorios_salvos').insert({
+    criado_por: userId,
+    nome,
+    filtros: input.filtros,
+    atualizado_em: new Date().toISOString(),
+  });
+  if (error) throw new Error('Não foi possível salvar o relatório.');
+  revalidatePath('/admin/biblioteca/relatorios');
+  revalidatePath('/admin/biblioteca/relatorios/salvos');
+}
+
+export async function deleteBibliotecaRelatorioSalvo(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Relatório inválido.');
+  }
+  const supabase = await createClient();
+  const { error } = await (supabase as any).from('biblioteca_relatorios_salvos').delete().eq('id', id);
+  if (error) throw new Error('Não foi possível excluir o relatório salvo.');
+  revalidatePath('/admin/biblioteca/relatorios/salvos');
+}
+
 export async function getBibliotecaMultas() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();

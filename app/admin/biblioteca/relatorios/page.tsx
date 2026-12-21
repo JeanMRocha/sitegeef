@@ -46,6 +46,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
     if (period[key]) printParams.set(key, period[key]!);
   }
   const printHref = `/admin/biblioteca/relatorios/imprimir${printParams.size ? `?${printParams.toString()}` : ''}`;
+  const savedReportsHref = `/admin/biblioteca/relatorios/salvos${printParams.size ? `?${printParams.toString()}` : ''}`;
   const openLoans = report.emprestimosAbertos as LoanRow[];
   const overdueLoans = report.emprestimosAtrasados as LoanRow[];
   return (
@@ -55,6 +56,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
         <div className="module-grid align-start">
           <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><input type="hidden" name="locationId" value={period.locationId ?? ''} /><input type="hidden" name="subjectId" value={period.subjectId ?? ''} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
           <Link href={printHref} className="profile-form-btn profile-form-btn-secondary">Versão para impressão</Link>
+          <Link href={savedReportsHref} className="profile-form-btn profile-form-btn-secondary">Relatórios salvos</Link>
           <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
         </div>
       </div>

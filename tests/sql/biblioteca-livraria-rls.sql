@@ -272,6 +272,47 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+insert into public.biblioteca_relatorios_salvos (nome, filtros)
+values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30"}'::jsonb)
+returning id::text as qa_saved_report_id \gset
+select set_config('qa.saved_report_id', :'qa_saved_report_id', true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> 1 then
+    raise exception 'bibliotecário não conseguiu ler sua definição de relatório';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) then
+    raise exception 'usuário de financeiro leu definição privada da Biblioteca';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+do $$
+begin
+  if not public.can_access_library_module('biblioteca') then
+    raise exception 'administrador não recebeu acesso à Biblioteca para o teste de privacidade';
+  end if;
+  if exists (select 1 from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) then
+    raise exception 'outro operador leu definição pessoal do criador';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+delete from public.biblioteca_relatorios_salvos where id = :'qa_saved_report_id'::uuid;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select (public.library_create_work('__qa_rls_biblioteca__')).id as rls_obra_id \gset
 reset role;
 insert into public.exemplares (obra_id, codigo, situacao)
