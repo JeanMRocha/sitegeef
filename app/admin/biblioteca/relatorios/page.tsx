@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getBibliotecaRelatorio } from '../actions';
+import { getCatalogReferences } from '../cadastros/actions';
 
 export const metadata = { title: 'Relatórios da Biblioteca GEEF' };
 
@@ -37,9 +38,9 @@ function LoansTable({ loans, empty, label }: { loans: LoanRow[]; empty: string; 
   );
 }
 
-export default async function BibliotecaRelatoriosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default async function BibliotecaRelatoriosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; locationId?: string; subjectId?: string }> }) {
   const period = await searchParams;
-  const report = await getBibliotecaRelatorio(period);
+  const [report, references] = await Promise.all([getBibliotecaRelatorio(period), getCatalogReferences()]);
   const openLoans = report.emprestimosAbertos as LoanRow[];
   const overdueLoans = report.emprestimosAtrasados as LoanRow[];
   return (
@@ -47,12 +48,12 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
       <div className="admin-page-header">
         <div><h1 className="admin-page-title">Relatórios da Biblioteca</h1><p className="admin-page-subtitle">Situação do acervo e circulação · atualizado a cada minuto</p></div>
         <div className="module-grid align-start">
-          <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
+          <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><input type="hidden" name="locationId" value={period.locationId ?? ''} /><input type="hidden" name="subjectId" value={period.subjectId ?? ''} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
           <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
         </div>
       </div>
-      <section className="area-section"><h2>Período da circulação</h2><form method="get" className="module-grid align-start"><label className="profile-form-field"><span>Retiradas a partir de</span><input type="date" name="from" defaultValue={period.from} className="profile-form-input" /></label><label className="profile-form-field"><span>Retiradas até</span><input type="date" name="to" defaultValue={period.to} className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Aplicar período</button><Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Limpar período</Link></form><p className="text-sm-muted">O filtro altera somente os empréstimos em aberto e atrasados; os indicadores gerais representam a situação atual do acervo.</p></section>
-      <section className="module-grid">
+      <section className="area-section"><h2>Filtros do relatório</h2><form method="get" className="module-grid align-start"><label className="profile-form-field"><span>Retiradas a partir de</span><input type="date" name="from" defaultValue={period.from} className="profile-form-input" /></label><label className="profile-form-field"><span>Retiradas até</span><input type="date" name="to" defaultValue={period.to} className="profile-form-input" /></label><label className="profile-form-field"><span>Localização</span><select name="locationId" defaultValue={period.locationId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.localizacoes.filter((item) => item.ativo || item.id === period.locationId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativa)'}</option>)}</select></label><label className="profile-form-field"><span>Assunto / categoria</span><select name="subjectId" defaultValue={period.subjectId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.assuntos.filter((item) => item.ativo || item.id === period.subjectId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativo)'}</option>)}</select></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Aplicar filtros</button><Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Limpar filtros</Link></form><p className="text-sm-muted">Assunto filtra obras, exemplares e circulação; localização filtra exemplares e circulação. Reservas, associações e multas continuam como totais atuais da Biblioteca. O período restringe empréstimos pela data de retirada.</p></section>
+      <section className="area-section"><h2>Acervo e circulação — resultados filtrados</h2><div className="module-grid">
         <Metric label="Obras ativas" value={report.obrasAtivas} />
         <Metric label="Exemplares no acervo" value={report.exemplaresTotal} />
         <Metric label="Disponíveis" value={report.exemplaresDisponiveis} />
@@ -61,10 +62,12 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
         <Metric label="Danificados ou perdidos" value={report.exemplaresDanificadosOuPerdidos} />
         <Metric label="Empréstimos em aberto" value={report.emprestimosAbertosCount} />
         <Metric label="Empréstimos atrasados" value={report.emprestimosAtrasadosCount} />
+      </div></section>
+      <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
         <Metric label="Reservas aguardando" value={report.reservasAguardando} />
         <Metric label="Associações ativas" value={report.associadosAtivos} />
         <Metric label="Multas pendentes" value={report.multasPendentes} />
-      </section>
+      </div><p className="text-sm-muted">Estes totais abrangem toda a Biblioteca e não são afetados pelos filtros de localização, assunto ou período.</p></section>
       <section className="area-section">
         <h2>Empréstimos atrasados</h2>
         <LoansTable loans={overdueLoans} empty="Não há empréstimos atrasados." label="Empréstimos atrasados" />

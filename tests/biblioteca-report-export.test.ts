@@ -11,6 +11,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
 }));
 
 import { GET } from '@/app/api/admin/biblioteca/relatorios/route';
+import { BibliotecaReportFilterError, validateBibliotecaReportFilters } from '@/lib/biblioteca/report-filters';
 
 describe('exportação CSV dos relatórios da Biblioteca', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -55,12 +56,48 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaEmprestimosParaExportacao).toHaveBeenCalledWith({ from: '2026-11-01', to: '2026-11-30' });
   });
 
+  it('aplica localização e assunto ao relatório e à exportação', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
+    const filters = {
+      locationId: '11111111-1111-4111-8111-111111111111',
+      subjectId: '22222222-2222-4222-8222-222222222222',
+    };
+
+    await GET(new Request(`http://localhost/api/admin/biblioteca/relatorios?locationId=${filters.locationId}&subjectId=${filters.subjectId}`));
+
+    expect(getBibliotecaRelatorio).toHaveBeenCalledWith(filters);
+    expect(getBibliotecaEmprestimosParaExportacao).toHaveBeenCalledWith(filters);
+  });
+
+  it('valida datas impossíveis e IDs de filtros antes da consulta', () => {
+    expect(() => validateBibliotecaReportFilters({ from: '2026-02-30' })).toThrow('Informe datas válidas');
+    expect(() => validateBibliotecaReportFilters({ locationId: 'nao-e-uuid' })).toThrow('localização ou assunto válido');
+    expect(() => validateBibliotecaReportFilters({
+      from: '2026-11-30',
+      to: '2026-11-01',
+    })).toThrow('A data inicial deve vir antes');
+  });
+
   it('bloqueia a exportação quando a autorização do módulo falha', async () => {
-    getBibliotecaRelatorio.mockRejectedValue(new Error('Access denied'));
+    getBibliotecaRelatorio.mockRejectedValue(new Error('Access denied: pode_biblioteca required'));
 
     const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios'));
 
     expect(response.status).toBe(403);
-    expect(getBibliotecaEmprestimosParaExportacao).toHaveBeenCalledOnce();
+    expect(getBibliotecaEmprestimosParaExportacao).not.toHaveBeenCalled();
+  });
+
+  it('retorna 400 para filtro inválido sem tratar como falha de autorização', async () => {
+    getBibliotecaRelatorio.mockRejectedValue(new BibliotecaReportFilterError('Informe datas válidas para o relatório.'));
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?from=invalid'));
+    expect(response.status).toBe(400);
+    expect(getBibliotecaEmprestimosParaExportacao).not.toHaveBeenCalled();
+  });
+
+  it('retorna 500 para falha de consulta do relatório', async () => {
+    getBibliotecaRelatorio.mockRejectedValue(new Error('database unavailable'));
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios'));
+    expect(response.status).toBe(500);
   });
 });

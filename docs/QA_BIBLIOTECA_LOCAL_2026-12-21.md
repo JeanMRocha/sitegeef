@@ -58,3 +58,19 @@ Capturas locais, ignoradas pelo Git:
 - Continuam pendentes a decisão de exigir associação ativa, os valores
   institucionais de multas e os mapeamentos de conta contábil/centro de custo.
 - Migrations e dados locais não foram aplicados ao Supabase remoto.
+
+## Verificação posterior — filtros dos relatórios
+
+- Autenticação como fixture `fixture-biblioteca` em servidor local na porta
+  3504; a página mostrou os seletores de localização e assunto.
+- As opções reais carregadas do fixture foram aplicadas simultaneamente. A
+  rota renderizou sem erro do servidor ou exceção de página. O fixture atual
+  tem uma obra e um exemplar, então os totais permaneceram em 1 ao filtrar;
+  esse resultado não demonstra redução em acervo com múltiplas categorias ou
+  localizações.
+- Testes unitários cobrem propagação dos filtros para o CSV, validação de data
+  e UUID e respostas HTTP 400/403/500. A rota CSV preserva as dimensões
+  selecionadas.
+- Os totais de reserva, associação e multas aparecem separados e continuam
+  globais; o período restringe empréstimos, localização restringe exemplares
+  e circulação, e assunto restringe obras, exemplares e circulação.

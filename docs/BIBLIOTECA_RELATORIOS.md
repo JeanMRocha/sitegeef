@@ -1,16 +1,24 @@
 # Relatórios da Biblioteca
 
-## Período da circulação
+## Filtros do relatório
 
 Em **Administração → Biblioteca → Relatórios**, escolha a data inicial e final
 para limitar os empréstimos em aberto e atrasados pela data de retirada. O
-filtro é inclusivo nas duas pontas. Sem datas, o relatório mostra a situação
-corrente completa.
+filtro é inclusivo nas duas pontas. **Localização** limita exemplares e listas
+de circulação; **assunto/categoria** limita obras, exemplares e circulação.
+Localização e assunto podem ser combinados. Sem seleção, são usados todos os
+registros disponíveis.
 
-Os cartões de obras, exemplares, reservas, associações e multas continuam
-representando o estado atual do módulo. O filtro temporal não altera esses
-totais. O CSV usa o mesmo intervalo e inclui obra, código do exemplar, retirada,
-leitor, prazo e situação, com proteção contra fórmulas de planilha.
+Os cartões de **acervo e circulação** respeitam assunto e localização; o
+período restringe somente os empréstimos. Reservas, associações ativas e multas
+pendentes aparecem em um bloco separado de **indicadores gerais atuais**, sem
+filtros dimensionais. O CSV usa o mesmo conjunto de filtros para os cartões de
+acervo e as linhas detalhadas de empréstimos; os indicadores gerais continuam
+identificados como totais sem filtro. Campos textuais são escapados e fórmulas
+de planilha são neutralizadas.
 
-Datas inválidas e períodos invertidos são recusados pelo servidor. A consulta
-continua protegida pela permissão efetiva `pode_biblioteca`.
+Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
+pelo servidor. Consultas de dimensão usam junções internas com autoridades
+normalizadas e a consulta continua protegida pela permissão efetiva
+`pode_biblioteca`. A validade dos filtros é confirmada em teste automatizado e
+no Supabase Docker local; nenhuma alteração remota é aplicada.
