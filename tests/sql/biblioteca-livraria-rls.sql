@@ -1154,6 +1154,7 @@ select public.biblioteca_seriado_receber_fasciculo(:'qa_serial_issue_id'::uuid, 
 select set_config('qa.serial_copy_id', :'qa_serial_copy_id', true);
 select public.biblioteca_seriado_cancelar_fasciculo(:'qa_serial_cancel_issue_id'::uuid, 'Edição não publicada; previsão cancelada') as qa_serial_cancelled \gset
 select public.biblioteca_seriado_encerrar_assinatura(:'qa_serial_month_end_id'::uuid, 'Contrato não renovado') as qa_serial_closed \gset
+select public.biblioteca_seriado_atualizar_assinatura(:'qa_serial_subscription_id'::uuid, 'Fornecedor Atualizado', current_date + 75, 'mensal', 1::smallint, 'Atualização de fornecedor') as qa_serial_updated \gset
 do $$
 declare v_count integer; v_denied boolean := false;
 begin
@@ -1161,7 +1162,8 @@ begin
   if v_count < 2 then raise exception 'assinatura não gerou a série de fascículos previstos'; end if;
   if (select count(*) from public.exemplares where codigo = 'QA-SERIAL-001') <> 1 then raise exception 'recebimento não criou exatamente um exemplar'; end if;
   if (select count(*) from public.biblioteca_fasciculos_seriados where id = current_setting('qa.serial_issue_id')::uuid and situacao = 'recebido' and recebido_por = current_setting('request.jwt.claim.sub')::uuid and exemplar_id = current_setting('qa.serial_copy_id')::uuid) <> 1 then raise exception 'recebimento não preservou status, operador e exemplar'; end if;
-  if (select count(*) from public.biblioteca_seriado_eventos where acao in ('assinatura_encerrada','fasciculo_cancelado') and realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 2 then raise exception 'encerramento e cancelamento não deixaram auditoria'; end if;
+  if (select count(*) from public.biblioteca_seriado_eventos where realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 3 then raise exception 'edição, encerramento e cancelamento não deixaram auditoria'; end if;
+  if not exists (select 1 from public.biblioteca_seriado_relatorio() where assinatura_id = current_setting('qa.serial_subscription_id')::uuid and fornecedor = 'Fornecedor Atualizado' and recebidos = 1 and previstos = 2) then raise exception 'relatório seriado não refletiu assinatura e fascículos'; end if;
   begin
     perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_issue_id')::uuid, 'QA-SERIAL-002', null, null, null, null);
   exception when invalid_parameter_value then v_denied := true;
@@ -1195,6 +1197,7 @@ begin
   end;
   if not v_denied then raise exception 'perfil Livraria criou assinatura de periódico'; end if;
   if (select count(*) from public.biblioteca_seriado_eventos) <> 0 then raise exception 'perfil Livraria leu auditoria de periódicos'; end if;
+  if (select count(*) from public.biblioteca_seriado_relatorio()) <> 0 then raise exception 'perfil Livraria consultou relatório seriado'; end if;
   if (select count(*) from public.biblioteca_assinaturas_seriados) <> 0 then raise exception 'perfil Livraria leu assinaturas da Biblioteca'; end if;
 end;
 $$;

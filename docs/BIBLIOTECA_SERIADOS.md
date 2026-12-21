@@ -21,15 +21,18 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
    localização. O recebimento e a inclusão no acervo são atômicos.
 4. Use “Gerar previsões” para preencher o horizonte futuro. A operação é
    idempotente; não altera fascículos recebidos.
-5. Encerre uma assinatura com motivo quando o contrato terminar. Uma assinatura
+5. Edite fornecedor, periodicidade ou fim de contrato com motivo. Previsões já
+   criadas são preservadas; novos cálculos seguem os dados atualizados.
+6. Encerre uma assinatura com motivo quando o contrato terminar. Uma assinatura
    encerrada não gera novas previsões.
-6. Cancele somente fascículos ainda previstos e informe o motivo. Recebimentos
+7. Cancele somente fascículos ainda previstos e informe o motivo. Recebimentos
    não podem ser cancelados por essa operação.
 
 ## Limites desta etapa
 
 Não há mensalidade/cobrança vinculada ao Financeiro, conforme decisão pendente.
-Também não há edição dos dados da assinatura, alertas de atraso nem relatório
-de desempenho nesta etapa. Encerramentos e cancelamentos registram motivo,
-operador e horário. As tabelas e mutações só são acessíveis à permissão
+Não há relatório histórico de desempenho por fornecedor nesta etapa.
+Encerramentos, edições e cancelamentos registram motivo, operador e horário;
+o acompanhamento atual informa previsões, atrasos, recebimentos e cancelamentos.
+As tabelas e mutações só são acessíveis à permissão
 `pode_biblioteca`; não há execução remota desta migration.

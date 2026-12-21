@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue } from './actions';
+import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from './actions';
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
@@ -21,6 +21,7 @@ type Subscription = {
   fornecedor: string | null;
   periodicidade: string;
   intervalo: number;
+  fim_em: string | null;
   proximo_fasciculo_em: string;
   ativo: boolean;
   catalogo_livros: CatalogTitle;
@@ -35,7 +36,8 @@ type Issue = {
   recebido_em: string | null;
   exemplar_id: string | null;
 };
-type SerialEvent = { id: string; acao: 'assinatura_encerrada' | 'fasciculo_cancelado'; motivo: string; realizado_em: string };
+type SerialEvent = { id: string; acao: 'assinatura_encerrada' | 'assinatura_atualizada' | 'fasciculo_cancelado'; motivo: string; realizado_em: string };
+type SerialReport = { assinatura_id: string; titulo: string; fornecedor: string | null; ativa: boolean; previstos: number; atrasados: number; recebidos: number; cancelados: number; ultimo_recebimento: string | null };
 
 function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
@@ -47,6 +49,7 @@ export default async function SeriadosPage() {
   const issues = result.issues as unknown as Issue[];
   const works = result.works as Work[];
   const events = result.events as SerialEvent[];
+  const report = result.report as SerialReport[];
 
   return (
     <div className="area-page">
@@ -86,6 +89,17 @@ export default async function SeriadosPage() {
       </section>
 
       <section className="area-section">
+        <h2>Acompanhamento das assinaturas</h2>
+        <div className="module-grid">
+          <article className="admin-card"><p>Fascículos previstos</p><strong className="admin-page-title">{report.reduce((total, item) => total + Number(item.previstos), 0)}</strong></article>
+          <article className="admin-card"><p>Em atraso</p><strong className="admin-page-title">{report.reduce((total, item) => total + Number(item.atrasados), 0)}</strong></article>
+          <article className="admin-card"><p>Recebidos</p><strong className="admin-page-title">{report.reduce((total, item) => total + Number(item.recebidos), 0)}</strong></article>
+          <article className="admin-card"><p>Cancelados</p><strong className="admin-page-title">{report.reduce((total, item) => total + Number(item.cancelados), 0)}</strong></article>
+        </div>
+        <div className="table-surface"><table className="admin-table"><thead><tr><th>Periódico</th><th>Status</th><th>Previstos</th><th>Atrasados</th><th>Recebidos</th><th>Cancelados</th><th>Último recebimento</th></tr></thead><tbody>{report.map((item) => <tr key={item.assinatura_id}><td>{item.titulo}</td><td>{item.ativa ? 'Ativa' : 'Encerrada'}</td><td>{item.previstos}</td><td>{item.atrasados}</td><td>{item.recebidos}</td><td>{item.cancelados}</td><td>{item.ultimo_recebimento ? new Date(item.ultimo_recebimento).toLocaleDateString('pt-BR') : '—'}</td></tr>)}</tbody></table></div>
+      </section>
+
+      <section className="area-section">
         <h2>Assinaturas</h2>
         <div className="table-surface">
           {subscriptions.length ? (
@@ -105,7 +119,14 @@ export default async function SeriadosPage() {
                       </form><form action={async (formData: FormData) => { 'use server'; await closeSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
                         <input className="profile-form-input" name="motivo" placeholder="Motivo para encerrar" required minLength={3} maxLength={500} />
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Encerrar assinatura</button>
-                      </form></> : '—'}
+                      </form><details><summary>Editar dados da assinatura</summary><form action={async (formData: FormData) => { 'use server'; await updateSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
+                        <input className="profile-form-input" name="fornecedor" placeholder="Fornecedor" defaultValue={subscription.fornecedor || ''} maxLength={200} />
+                        <label className="profile-form-field"><span>Fim</span><input className="profile-form-input" type="date" name="fim_em" defaultValue={subscription.fim_em || ''} /></label>
+                        <label className="profile-form-field"><span>Periodicidade</span><select className="profile-form-input" name="periodicidade" defaultValue={subscription.periodicidade}>{Object.entries(frequencyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue={subscription.intervalo} required /></label>
+                        <input className="profile-form-input" name="motivo" placeholder="Motivo da alteração" minLength={3} maxLength={500} required />
+                        <button className="profile-form-btn profile-form-btn-secondary" type="submit">Salvar alteração</button>
+                      </form></details></> : '—'}
                     </td>
                   </tr>
                 ))}
@@ -159,7 +180,7 @@ export default async function SeriadosPage() {
       <section className="area-section">
         <h2>Histórico de alterações</h2>
         <div className="table-surface">
-          {events.length ? <table className="admin-table"><thead><tr><th>Data</th><th>Ação</th><th>Motivo registrado</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}><td>{new Date(event.realizado_em).toLocaleString('pt-BR')}</td><td>{event.acao === 'assinatura_encerrada' ? 'Assinatura encerrada' : 'Fascículo cancelado'}</td><td>{event.motivo}</td></tr>)}</tbody></table> : <p className="area-empty">Nenhuma alteração foi registrada.</p>}
+          {events.length ? <table className="admin-table"><thead><tr><th>Data</th><th>Ação</th><th>Motivo registrado</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}><td>{new Date(event.realizado_em).toLocaleString('pt-BR')}</td><td>{event.acao === 'assinatura_encerrada' ? 'Assinatura encerrada' : event.acao === 'assinatura_atualizada' ? 'Assinatura atualizada' : 'Fascículo cancelado'}</td><td>{event.motivo}</td></tr>)}</tbody></table> : <p className="area-empty">Nenhuma alteração foi registrada.</p>}
         </div>
       </section>
     </div>

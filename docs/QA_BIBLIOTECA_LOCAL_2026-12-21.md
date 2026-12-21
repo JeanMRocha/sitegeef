@@ -301,6 +301,16 @@ Capturas locais, ignoradas pelo Git:
 - Encerramento de assinatura impede novas previsões. Cancelamento só aceita
   fascículo previsto; ambos exigem motivo e registram operador e horário.
 - O teste SQL cobre cancelamento/encerramento, idempotência, calendário de fim
-  de mês, recebimento duplicado e isolamento da Livraria. Reset local com 78
-  migrations, import e RLS passaram. Type-check, build de produção e 197 testes
+  de mês, recebimento duplicado e isolamento da Livraria. Reset local com 79
+  migrations, import e RLS passaram. Type-check e 198 testes
   passaram. Nenhuma migration remota foi aplicada.
+
+## Verificação posterior — edição e acompanhamento de seriados
+
+- A atualização de contrato, periodicidade e fornecedor registra motivo e
+  preserva fascículos já previstos. A visão de acompanhamento agrega previstos,
+  atrasados, recebidos e cancelados por assinatura.
+- O teste SQL cobre edição auditada, cálculo dos agregados e negação de leitura
+  pela Livraria. Reset local com 79 migrations, import e RLS passaram; type-check
+  e 198 testes passaram e o build de produção concluiu. Nenhuma migration remota
+  foi aplicada.

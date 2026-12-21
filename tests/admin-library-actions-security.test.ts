@@ -14,7 +14,7 @@ vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi
 
 import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
-import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue } from '@/app/admin/biblioteca/seriados/actions';
+import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
 import {
@@ -47,6 +47,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['recebimento de fascículo seriado', () => receiveSerialIssue('issue-id', new FormData())],
     ['encerramento de assinatura seriada', () => closeSerialSubscription('subscription-id', new FormData())],
     ['cancelamento justificado de fascículo', () => cancelSerialIssue('issue-id', new FormData())],
+    ['edição de assinatura seriada', () => updateSerialSubscription('subscription-id', new FormData())],
     ['consulta de associações da Biblioteca', () => getBibliotecaAssociacoes()],
     ['consulta do histórico de associação', () => getBibliotecaHistoricoAssociacao('association-id')],
     ['consulta de tipos de associação', () => getBibliotecaTiposAssociacao()],
