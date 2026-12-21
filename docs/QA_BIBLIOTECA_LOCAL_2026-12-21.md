@@ -188,3 +188,11 @@ Capturas locais, ignoradas pelo Git:
   exibir cartões numéricos. TypeScript, build e 175 testes passaram.
 - Fórmulas derivadas configuradas pelo operador continuam pendentes; a etapa
   cobre composição das métricas existentes e mantém esse limite documentado.
+
+## Verificação posterior — proporções derivadas
+
+- O relatório calcula disponibilidade, proporção reservada e proporção de
+  empréstimos atrasados com arredondamento de uma casa decimal e denominador
+  zero tratado como `0%`. Os cálculos puros têm cobertura de teste.
+- A whitelist da migration e o teste SQL local incluem os novos identificadores
+  derivados; TypeScript, build, Chromium e suíte de 178 testes passaram.

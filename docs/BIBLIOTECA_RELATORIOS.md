@@ -48,7 +48,11 @@ Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica
 também pode ser selecionada. A definição salva guarda essa seleção; o CSV e a
 impressão exibem só as métricas escolhidas. Os IDs vêm de um catálogo fixo
 validado pelo servidor e pelo banco. Fórmulas arbitrárias e métricas calculadas
-criadas pelo operador ainda não estão disponíveis. É permitido salvar uma
+criadas pelo operador ainda não estão disponíveis. O catálogo inclui três
+indicadores derivados: disponibilidade (exemplares disponíveis / total de
+exemplares), proporção de exemplares reservados e proporção de empréstimos
+atrasados sobre empréstimos em aberto. São arredondados para uma casa decimal;
+denominador zero produz 0%. É permitido salvar uma
 composição sem cartões numéricos; definições antigas sem a chave `metrics`
 continuam selecionando todas as métricas existentes.
 

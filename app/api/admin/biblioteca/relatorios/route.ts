@@ -39,6 +39,9 @@ export async function GET(request: Request) {
       reservasAguardando: report.reservasAguardando,
       associadosAtivos: report.associadosAtivos,
       multasPendentes: report.multasPendentes,
+      disponibilidadePercentual: report.disponibilidadePercentual,
+      reservasPercentual: report.reservasPercentual,
+      atrasoPercentual: report.atrasoPercentual,
     };
     const rows: unknown[][] = [
       ['tipo', 'indicador', 'valor', 'obra', 'exemplar', 'data_retirada', 'leitor', 'prazo_devolucao', 'status'],

@@ -19,6 +19,9 @@ export const bibliotecaReportMetrics = [
   { id: 'reservasAguardando', label: 'Reservas aguardando', dataset: 'gerais' },
   { id: 'associadosAtivos', label: 'Associações ativas', dataset: 'gerais' },
   { id: 'multasPendentes', label: 'Multas pendentes', dataset: 'gerais' },
+  { id: 'disponibilidadePercentual', label: 'Disponibilidade do acervo (%)', dataset: 'acervo' },
+  { id: 'reservasPercentual', label: 'Exemplares reservados (%)', dataset: 'acervo' },
+  { id: 'atrasoPercentual', label: 'Empréstimos atrasados (%)', dataset: 'acervo' },
 ] as const;
 
 export type BibliotecaReportMetric = (typeof bibliotecaReportMetrics)[number]['id'];

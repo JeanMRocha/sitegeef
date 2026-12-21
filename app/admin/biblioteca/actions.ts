@@ -10,6 +10,7 @@ import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { BibliotecaReportFilters, validateBibliotecaReportFilters } from '@/lib/biblioteca/report-filters';
 import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, type BibliotecaReportDataset, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
+import { deriveBibliotecaReportMetrics } from '@/lib/biblioteca/report-derived-metrics';
 
 async function loadObras(page = 1, search?: string) {
   const supabase = createServiceRoleClient();
@@ -138,7 +139,7 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
   ]);
   const errors = [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas].filter((result) => result.error);
   if (errors.length) throw new Error('Não foi possível gerar o relatório da Biblioteca.');
-  return {
+  const result = {
     geradoEm: new Date().toISOString(),
     obrasAtivas: obras.count ?? 0,
     exemplaresTotal: exemplares.count ?? 0,
@@ -154,6 +155,7 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
     associadosAtivos: associados.count ?? 0,
     multasPendentes: multas.count ?? 0,
   };
+  return { ...result, ...deriveBibliotecaReportMetrics(result) };
 }
 
 const getBibliotecaReportCached = unstable_cache(loadBibliotecaReport, ['admin-biblioteca-report'], { revalidate: 60, tags: ['admin-biblioteca'] });

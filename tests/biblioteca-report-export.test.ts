@@ -110,6 +110,19 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(body).not.toContain('exemplares_total');
   });
 
+  it('exporta proporções derivadas com o identificador CSV estável', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({ disponibilidadePercentual: 42.9, exemplaresTotal: 7 });
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=acervo&metrics=disponibilidadePercentual'));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('disponibilidade_percentual');
+    expect(body).toContain('42.9');
+    expect(body).not.toContain('exemplares_total');
+  });
+
   it('valida datas impossíveis e IDs de filtros antes da consulta', () => {
     expect(() => validateBibliotecaReportFilters({ from: '2026-02-30' })).toThrow('Informe datas válidas');
     expect(() => validateBibliotecaReportFilters({ locationId: 'nao-e-uuid' })).toThrow('localização ou assunto válido');

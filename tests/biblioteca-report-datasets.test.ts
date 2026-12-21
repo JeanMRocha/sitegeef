@@ -20,11 +20,11 @@ describe('datasets dos relatórios da Biblioteca', () => {
   });
 
   it('normaliza métricas antigas, repetidas e desconhecidas', () => {
-    expect(normalizeBibliotecaReportMetrics(undefined)).toHaveLength(11);
+    expect(normalizeBibliotecaReportMetrics(undefined)).toHaveLength(14);
     expect(normalizeBibliotecaReportMetrics(['obrasAtivas', 'obrasAtivas', 'fora'])).toEqual(['obrasAtivas']);
     expect(normalizeBibliotecaReportMetrics(['fora'])).toEqual([]);
     expect(parseBibliotecaReportMetrics('obrasAtivas,multasPendentes')).toEqual(['obrasAtivas', 'multasPendentes']);
     expect(parseBibliotecaReportMetrics('')).toEqual([]);
-    expect(parseBibliotecaReportMetrics(undefined)).toHaveLength(11);
+    expect(parseBibliotecaReportMetrics(undefined)).toHaveLength(14);
   });
 });
