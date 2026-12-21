@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { iniciarInventario, listarInventarios } from './actions';
 import { BibliotecaInventoryFilterError, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
 import { getCatalogReferences } from '../cadastros/actions';
+import { inventorySituationLabels, inventorySituations } from '@/lib/biblioteca/inventory-situations';
 
 export const metadata = { title: 'Inventário do acervo - Biblioteca GEEF' };
 
@@ -38,6 +39,7 @@ export default async function InventariosPage({ searchParams }: { searchParams: 
       <label className="profile-form-field"><span>Nome da sessão</span><input name="titulo" required minLength={2} maxLength={160} className="profile-form-input" placeholder="Ex.: Inventário geral 2026" /></label>
       <div className="module-grid align-start"><label className="profile-form-field"><span>Localização (opcional)</span><select name="localizacao_id" className="profile-form-input"><option value="">Todas</option>{references.localizacoes.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
       <label className="profile-form-field"><span>Assunto / categoria (opcional)</span><select name="assunto_id" className="profile-form-input"><option value="">Todos</option>{references.assuntos.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></div>
+      <label className="profile-form-field"><span>Situação do exemplar (opcional)</span><select name="situacao_exemplar" className="profile-form-input"><option value="">Todas</option>{inventorySituations.map((situation) => <option key={situation} value={situation}>{inventorySituationLabels[situation]}</option>)}</select></label>
       <label className="profile-form-field"><span>Observação</span><textarea name="observacao" maxLength={2000} className="profile-form-input" /></label>
       <button className="profile-form-btn profile-form-btn-primary" type="submit">Criar snapshot e começar</button>
     </form></section>
@@ -50,7 +52,7 @@ export default async function InventariosPage({ searchParams }: { searchParams: 
     {filterError && <p role="alert" className="text-sm-muted">{filterError}</p>}
     {!filterError && <p className="text-sm-muted">{history.total} sessão(ões) encontradas · Página {history.page} de {totalPages}.</p>}
     <div className="table-surface"><table className="admin-table"><thead><tr><th>Inventário</th><th>Iniciado</th><th>Escopo</th><th>Exemplares</th><th>Estado</th><th>Ação</th></tr></thead><tbody>
-      {inventarios.map((item) => <tr key={item.id}><td><strong>{item.titulo}</strong></td><td>{new Date(item.iniciado_em).toLocaleString('pt-BR')}</td><td>{[references.localizacoes.find((row) => row.id === item.localizacao_id)?.nome, references.assuntos.find((row) => row.id === item.assunto_id)?.nome].filter(Boolean).join(' · ') || 'Acervo completo'}</td><td>{item.total_snapshot}</td><td>{item.estado === 'em_andamento' ? 'Em andamento' : item.estado === 'concluido' ? 'Concluído' : 'Cancelado'}</td><td><Link href={`/admin/biblioteca/inventarios/${item.id}`} className="profile-form-btn profile-form-btn-secondary">Abrir</Link></td></tr>)}
+      {inventarios.map((item) => <tr key={item.id}><td><strong>{item.titulo}</strong></td><td>{new Date(item.iniciado_em).toLocaleString('pt-BR')}</td><td>{[references.localizacoes.find((row) => row.id === item.localizacao_id)?.nome, references.assuntos.find((row) => row.id === item.assunto_id)?.nome, item.situacao_exemplar ? inventorySituationLabels[item.situacao_exemplar] : null].filter(Boolean).join(' · ') || 'Acervo completo'}</td><td>{item.total_snapshot}</td><td>{item.estado === 'em_andamento' ? 'Em andamento' : item.estado === 'concluido' ? 'Concluído' : 'Cancelado'}</td><td><Link href={`/admin/biblioteca/inventarios/${item.id}`} className="profile-form-btn profile-form-btn-secondary">Abrir</Link></td></tr>)}
       {!inventarios.length && <tr><td colSpan={6}>{filterError ? 'Ajuste os filtros para consultar o histórico.' : 'Nenhum inventário corresponde aos filtros.'}</td></tr>}
     </tbody></table></div>
     {totalPages > 1 && <nav className="page-pagination" aria-label="Paginação do histórico"><Link aria-disabled={history.page <= 1} href={historyHref(filters, Math.max(1, history.page - 1))} className="profile-form-btn profile-form-btn-secondary">Anterior</Link><span className="page-pagination-label">Página {history.page} de {totalPages}</span><Link aria-disabled={history.page >= totalPages} href={historyHref(filters, Math.min(totalPages, history.page + 1))} className="profile-form-btn profile-form-btn-secondary">Próxima</Link></nav>}</section>

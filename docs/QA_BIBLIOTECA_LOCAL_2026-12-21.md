@@ -160,6 +160,8 @@ Capturas locais, ignoradas pelo Git:
 - Chromium criou um snapshot restrito com uma localização e um assunto, mostrou
   o escopo no detalhe e listou a sessão com um exemplar elegível; zero erros de
   página. As sessões criadas ficam apenas no banco sintético local.
+- O teste SQL também restringiu o snapshot por situação `emprestado` e
+  comparou o total com a consulta completa dos filtros combinados.
 
 ## Verificação posterior — exportação de reconciliação
 

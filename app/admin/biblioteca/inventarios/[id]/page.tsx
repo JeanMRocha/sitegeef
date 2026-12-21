@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { encerrarInventario, getInventario, registrarCodigo } from '../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
+import { inventorySituationLabels } from '@/lib/biblioteca/inventory-situations';
 
 export const metadata = { title: 'Conferência de inventário - Biblioteca GEEF' };
 
@@ -9,7 +10,7 @@ export default async function InventarioDetailPage({ params }: { params: Promise
   const { id } = await params;
   const [{ inventario, itens }, references] = await Promise.all([getInventario(id), getCatalogReferences()]);
   if (!inventario) notFound();
-  const scope = [references.localizacoes.find((item) => item.id === inventario.localizacao_id)?.nome, references.assuntos.find((item) => item.id === inventario.assunto_id)?.nome].filter(Boolean).join(' · ') || 'Acervo completo';
+  const scope = [references.localizacoes.find((item) => item.id === inventario.localizacao_id)?.nome, references.assuntos.find((item) => item.id === inventario.assunto_id)?.nome, inventario.situacao_exemplar ? inventorySituationLabels[inventario.situacao_exemplar] : null].filter(Boolean).join(' · ') || 'Acervo completo';
   const totals = { localizado: 0, pendente: 0, nao_localizado: 0, extra: 0 };
   for (const item of itens) totals[item.resultado] += 1;
   async function scan(formData: FormData) { 'use server'; await registrarCodigo(id, formData); redirect(`/admin/biblioteca/inventarios/${id}`); }

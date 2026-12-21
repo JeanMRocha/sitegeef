@@ -7,7 +7,8 @@
    dos exemplares existentes naquele momento; novos registros não alteram esse
    snapshot. Opcionalmente escolha localização e assunto/categoria. Sem filtros,
    a sessão inclui todo o acervo; com ambos, somente exemplares que atendem aos
-   dois critérios entram no snapshot. O escopo fica gravado no histórico.
+   dois critérios entram no snapshot. Também é possível incluir só exemplares
+   com uma situação de circulação específica. O escopo fica gravado no histórico.
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
    sessão. A leitura repetida de um código é idempotente.
 4. Códigos do snapshot ficam como localizados. Códigos que não estavam no

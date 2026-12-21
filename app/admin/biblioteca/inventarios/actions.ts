@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { inventoryDateExclusiveEnd, validateBibliotecaInventoryFilters, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
+import { inventorySituations, type BibliotecaInventorySituation } from '@/lib/biblioteca/inventory-situations';
 
 export type InventarioItem = {
   id: string;
@@ -23,6 +24,7 @@ export type Inventario = {
   observacao: string | null;
   localizacao_id: string | null;
   assunto_id: string | null;
+  situacao_exemplar: BibliotecaInventorySituation | null;
 };
 
 export async function listarInventarios(filters: BibliotecaInventoryFilters = {}) {
@@ -93,15 +95,19 @@ export async function iniciarInventario(formData: FormData) {
   const observacao = String(formData.get('observacao') ?? '').trim() || null;
   const localizacaoId = String(formData.get('localizacao_id') ?? '').trim() || null;
   const assuntoId = String(formData.get('assunto_id') ?? '').trim() || null;
+  const situationValue = String(formData.get('situacao_exemplar') ?? '').trim();
+  const situacaoExemplar = situationValue || null;
   if (titulo.length < 2 || titulo.length > 160) throw new Error('Informe um título entre 2 e 160 caracteres.');
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if ((localizacaoId && !uuidPattern.test(localizacaoId)) || (assuntoId && !uuidPattern.test(assuntoId))) throw new Error('Selecione uma localização e um assunto válidos.');
+  if (situacaoExemplar && !inventorySituations.includes(situacaoExemplar as BibliotecaInventorySituation)) throw new Error('Selecione uma situação de exemplar válida.');
   const supabase = await createClient();
   const { data, error } = await (supabase as any).rpc('biblioteca_inventario_iniciar', {
     p_titulo: titulo,
     p_observacao: observacao,
     p_localizacao_id: localizacaoId,
     p_assunto_id: assuntoId,
+    p_situacao_exemplar: situacaoExemplar,
   });
   if (error || !data) throw new Error('Não foi possível iniciar o inventário.');
   revalidatePath('/admin/biblioteca/inventarios');
