@@ -312,5 +312,6 @@ Capturas locais, ignoradas pelo Git:
   atrasados, recebidos e cancelados por assinatura.
 - O teste SQL cobre edição auditada, cálculo dos agregados e negação de leitura
   pela Livraria. Reset local com 79 migrations, import e RLS passaram; type-check
-  e 198 testes passaram e o build de produção concluiu. Nenhuma migration remota
-  foi aplicada.
+  e 198 testes passaram e o build de produção concluiu. Chromium autenticado
+  com fixture Supabase local criou assinatura e recebeu fascículo sem erros de
+  JavaScript. Nenhuma migration remota foi aplicada.
