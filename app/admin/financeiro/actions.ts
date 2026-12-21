@@ -2,8 +2,10 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { applyDateRangeFilter } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 export async function getPlanoContas(status?: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   let query = supabase
@@ -23,6 +25,7 @@ export async function getPlanoContas(status?: string) {
 }
 
 export async function getContaById(id: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -41,6 +44,7 @@ export async function createConta(formData: {
   nome: string;
   tipo: string;
 }) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -63,6 +67,7 @@ export async function updateConta(
     status?: string;
   }
 ) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -76,6 +81,7 @@ export async function updateConta(
 }
 
 export async function toggleContaStatus(id: string, ativo: boolean) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -90,6 +96,7 @@ export async function toggleContaStatus(id: string, ativo: boolean) {
 
 // Centros de Custo
 export async function getCentrosCusto(ativo?: boolean) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   let query = supabase
@@ -109,6 +116,7 @@ export async function getCentrosCusto(ativo?: boolean) {
 }
 
 export async function getCentroCustoById(id: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -125,6 +133,7 @@ export async function getCentroCustoById(id: string) {
 export async function createCentroCusto(formData: {
   nome: string;
 }) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -145,6 +154,7 @@ export async function updateCentroCusto(
     ativo?: boolean;
   }
 ) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -158,6 +168,7 @@ export async function updateCentroCusto(
 }
 
 export async function toggleCentroCustoStatus(id: string, ativo: boolean) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -172,6 +183,7 @@ export async function toggleCentroCustoStatus(id: string, ativo: boolean) {
 
 // Movimentos Financeiros
 export async function getMovimentosFinanceiros(mes?: number, ano?: number) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   let query = supabase
@@ -198,6 +210,7 @@ export async function getMovimentosFinanceiros(mes?: number, ano?: number) {
 }
 
 export async function getMovimentoById(id: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -227,6 +240,7 @@ export async function createMovimento(formData: {
   pessoa_id?: string;
   comprovante_url?: string;
 }) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -260,6 +274,7 @@ export async function updateMovimento(
     comprovante_url?: string;
   }
 ) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -273,6 +288,7 @@ export async function updateMovimento(
 }
 
 export async function deleteMovimento(id: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -287,6 +303,7 @@ export async function deleteMovimento(id: string) {
 
 // DRE - Demonstração de Resultado
 export async function getRelatorioFinanceiro(mes: number, ano: number) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const dataInicio = `${ano}-${String(mes).padStart(2, '0')}-01`;
@@ -309,6 +326,7 @@ export async function getRelatorioFinanceiro(mes: number, ano: number) {
 }
 
 export async function getSaldoMes(mes: number, ano: number) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
   const dataInicio = `${ano}-${String(mes).padStart(2, '0')}-01`;

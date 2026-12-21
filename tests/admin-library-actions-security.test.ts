@@ -16,6 +16,13 @@ import { createExemplar, createObra, deleteExemplar, toggleObraStatus, updateExe
 import { createEmprestimo, devolverEmprestimo, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
+import {
+  createConta, createCentroCusto, createMovimento, deleteMovimento,
+  getCentroCustoById, getCentrosCusto, getContaById,
+  getMovimentoById, getMovimentosFinanceiros, getPlanoContas,
+  getRelatorioFinanceiro, getSaldoMes, toggleContaStatus,
+  toggleCentroCustoStatus, updateCentroCusto, updateConta, updateMovimento,
+} from '@/app/admin/financeiro/actions';
 
 describe('proteção de Server Actions de biblioteca e livraria', () => {
   beforeEach(() => {
@@ -44,6 +51,30 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     await expect(action()).rejects.toThrow('Access denied');
 
     expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['consulta do plano de contas', () => getPlanoContas()],
+    ['consulta de conta', () => getContaById('account-id')],
+    ['gravação de conta', () => createConta({ codigo: '1', nome: 'QA', tipo: 'receita' })],
+    ['edição de conta', () => updateConta('account-id', { nome: 'QA' })],
+    ['consulta de centros de custo', () => getCentrosCusto()],
+    ['consulta de centro de custo', () => getCentroCustoById('cost-center-id')],
+    ['criação de centro de custo', () => createCentroCusto({ nome: 'QA' })],
+    ['edição de centro de custo', () => updateCentroCusto('cost-center-id', { nome: 'QA' })],
+    ['alteração de centro de custo', () => toggleCentroCustoStatus('cost-center-id', false)],
+    ['consulta de movimentos', () => getMovimentosFinanceiros()],
+    ['consulta de movimento', () => getMovimentoById('movement-id')],
+    ['relatório financeiro', () => getRelatorioFinanceiro(12, 2026)],
+    ['saldo financeiro', () => getSaldoMes(12, 2026)],
+    ['criação de movimento', () => createMovimento({ tipo: 'entrada', conta_id: 'account-id', categoria: 'QA', descricao: 'QA', valor: 1, data: '2026-12-21' })],
+    ['edição de movimento', () => updateMovimento('movement-id', { descricao: 'QA' })],
+    ['exclusão de movimento', () => deleteMovimento('movement-id')],
+    ['mudança de estado de conta', () => toggleContaStatus('account-id', true)],
+  ])('protege %s com o escopo financeiro', async (_name, action) => {
+    await expect(action()).rejects.toThrow('Access denied');
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);
     expect(createClient).not.toHaveBeenCalled();
   });
 });

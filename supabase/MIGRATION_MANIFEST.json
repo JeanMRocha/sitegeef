@@ -54,6 +54,7 @@
     ,{ "file": "20261221020000_livraria_movimentos_atomicos.sql", "state": "prepared_local" }
     ,{ "file": "20261221030000_catalogo_livros_compartilhado.sql", "state": "prepared_local" }
     ,{ "file": "20261221040000_biblioteca_associacoes.sql", "state": "prepared_local" }
+    ,{ "file": "20261221050000_financeiro_razao_por_origem.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

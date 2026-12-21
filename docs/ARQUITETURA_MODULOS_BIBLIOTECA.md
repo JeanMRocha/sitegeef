@@ -70,6 +70,13 @@ de empréstimo.
 - Não lançar uma venda ou pagamento duas vezes. A integração precisa de uma
   chave única de origem e de uma transação que grave o subledger e o lançamento
   financeiro.
+- Venda paga da Livraria agora gera lançamento `venda_livraria` no razão na
+  mesma transação, identificado por `(origem_modulo, origem_tipo, origem_id)`.
+  O índice único evita duplicação e lançamentos originados por módulo ficam
+  imutáveis no CRUD financeiro. A conta contábil permanece sem atribuição até
+  decisão institucional; vendas pendentes não são reconhecidas no razão.
+- O módulo Financeiro exige `pode_financeiro` ou perfil `financeiro` em todas as
+  Server Actions e no RLS de lançamentos, plano de contas e centros de custo.
 
 ### Usuários e RBAC
 
@@ -98,8 +105,8 @@ de empréstimo.
    histórico legado.
 2. Definir com a instituição regras de elegibilidade, renovação e auditoria da
    associação de leitor; a estrutura de adesões e a tela de gestão já existem.
-3. Integrar vendas, multas e pagamentos de Biblioteca/Livraria ao razão
-   financeiro com chave de origem idempotente e RLS por escopo.
+3. Mapear a categoria e conta contábil de receita da Livraria e implementar
+   baixa/recebimento de vendas pendentes; integrar multas da Biblioteca.
 4. Normalizar RBAC com papéis, permissões, atribuições múltiplas e trilha de
    auditoria; migrar flags sem remover compatibilidade prematuramente.
 5. Completar fluxos de interface, relatórios, tutoriais operacionais, testes

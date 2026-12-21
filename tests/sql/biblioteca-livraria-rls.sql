@@ -3,6 +3,7 @@ begin;
 
 select id::text as biblioteca_user_id from auth.users where email = 'fixture-biblioteca@geef.local' \gset
 select id::text as livraria_user_id from auth.users where email = 'fixture-livraria@geef.local' \gset
+select id::text as financeiro_user_id from auth.users where email = 'fixture-financeiro@geef.local' \gset
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
 
 set local role authenticated;
@@ -179,7 +180,8 @@ begin
   end if;
 end;
 $$;
-select public.store_register_movement(:'atomic_produto_id'::uuid, null, 'venda', 1);
+select (public.store_register_movement(:'atomic_produto_id'::uuid, null, 'venda', 1, null, null, 'pix', 'pago', null)).id::text as paid_movement_id \gset
+select set_config('test.paid_movement_id', :'paid_movement_id', true);
 do $$
 declare
   v_denied boolean := false;
@@ -308,6 +310,33 @@ begin
   end;
   if not v_denied then
     raise exception 'perfil de leitura executou a RPC de devolução';
+  end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.movimentos_financeiros) then
+    raise exception 'perfil de Livraria acessou o razão financeiro';
+  end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.movimentos_financeiros
+    where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
+      and origem_id = current_setting('test.paid_movement_id')::uuid
+      and categoria = 'venda_livraria' and valor = 12.50
+  ) then
+    raise exception 'perfil financeiro não acessou o lançamento conciliado';
   end if;
 end;
 $$;
