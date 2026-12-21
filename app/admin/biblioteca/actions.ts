@@ -47,6 +47,37 @@ export async function getObras(page = 1, search?: string) {
   return getObrasCached(page, search);
 }
 
+export async function getBibliotecaConfiguracoes() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('biblioteca_configuracoes').select('*').eq('id', true).single();
+  if (error) throw new Error('Não foi possível carregar as regras da Biblioteca.');
+  return data;
+}
+
+export async function saveBibliotecaConfiguracoes(input: {
+  prazo_padrao_dias: number;
+  max_renovacoes: number;
+  exige_associacao_ativa: boolean;
+}) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
+    || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20) {
+    throw new Error('Prazo ou limite de renovações inválido.');
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from('biblioteca_configuracoes').update({
+    prazo_padrao_dias: input.prazo_padrao_dias,
+    max_renovacoes: input.max_renovacoes,
+    exige_associacao_ativa: input.exige_associacao_ativa,
+    atualizado_por: (await supabase.auth.getUser()).data.user?.id ?? null,
+    atualizado_em: new Date().toISOString(),
+  }).eq('id', true);
+  if (error) throw new Error('Não foi possível salvar as regras da Biblioteca.');
+  revalidatePath('/admin/biblioteca');
+  revalidatePath('/admin/biblioteca/regras');
+}
+
 export async function getObraById(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();

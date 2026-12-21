@@ -171,6 +171,9 @@ begin
   if not public.can_access_library_module('livraria') then
     raise exception 'fixture-livraria não recebeu acesso ao módulo';
   end if;
+  if exists (select 1 from public.biblioteca_configuracoes) then
+    raise exception 'livraria recebeu leitura de regras internas da Biblioteca';
+  end if;
   perform public.store_create_product('__qa_rls_livraria__');
 end;
 $$;
@@ -378,6 +381,20 @@ do $$
 begin
   if not exists (select 1 from public.biblioteca_emprestimo_eventos where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid and tipo = 'alterado') then
     raise exception 'alteração de prazo não foi auditada';
+  end if;
+end;
+$$;
+select public.library_renew_loan(current_setting('test.atomic_emprestimo_id')::uuid, current_date + 10, 'QA renovação');
+do $$
+begin
+  begin
+    perform public.library_renew_loan(current_setting('test.atomic_emprestimo_id')::uuid, current_date + 11, 'QA excede limite');
+    raise exception 'limite de renovações não foi aplicado';
+  exception when check_violation then
+    null;
+  end;
+  if (select renovacoes from public.emprestimos where id = current_setting('test.atomic_emprestimo_id')::uuid) <> 1 then
+    raise exception 'contagem de renovação incorreta';
   end if;
 end;
 $$;

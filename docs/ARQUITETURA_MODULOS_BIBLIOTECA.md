@@ -114,21 +114,22 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    auditoria RBAC.
 9. Auditoria automática de criação, alteração e devolução de empréstimos,
    disponível à equipe da Biblioteca no detalhe do registro.
+10. Configuração administrativa do prazo padrão, limite de renovações e
+    exigência de associação ativa; renovação transacional respeita o limite e
+    registra a alteração na auditoria.
 
 ## Próximas etapas de implementação
 
-1. Adicionar renovação controlada de empréstimos; a trilha de alterações e
-   devoluções já está implementada.
-2. Implementar políticas configuráveis de empréstimo (prazo, renovações,
-   limites e bloqueios) depois de decisão institucional sobre elegibilidade por
-   associação ativa; hoje a equipe empresta a qualquer pessoa ativa.
-3. Definir regras e conta contábil para receita da Livraria; então implementar
+1. Confirmar com a instituição os valores padrão de prazo, limite de renovação
+   e exigência de associação; a configuração e a validação transacional já
+   existem, com padrão local de 14 dias, uma renovação e associação opcional.
+2. Definir regras e conta contábil para receita da Livraria; então implementar
    recebimento de vendas pendentes e cobrança/baixa de multas da Biblioteca.
-4. Completar relatórios operacionais de acervo, circulação, atrasos e inventário
+3. Completar relatórios operacionais de acervo, circulação, atrasos e inventário
    e revisar o fluxo de baixa/conservação de exemplares.
-5. Expandir QA automatizado para concorrência, renovação, filas, fluxos
+4. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
-6. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
+5. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
    antes de remover a compatibilidade existente.
 
 ## Gates de entrega

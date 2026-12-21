@@ -12,8 +12,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient }));
 vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() }));
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
-import { createExemplar, createObra, deleteExemplar, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
-import { createEmprestimo, devolverEmprestimo, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
+import { createExemplar, createObra, deleteExemplar, getBibliotecaConfiguracoes, saveBibliotecaConfiguracoes, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
+import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
 import {
@@ -37,6 +37,9 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['criação de exemplar', () => createExemplar({ obra_id: 'book-id', codigo: 'QA-1' })],
     ['edição de exemplar', () => updateExemplar('copy-id', { situacao: 'danificado' })],
     ['exclusão de exemplar', () => deleteExemplar('copy-id')],
+    ['consulta das regras da Biblioteca', () => getBibliotecaConfiguracoes()],
+    ['edição das regras da Biblioteca', () => saveBibliotecaConfiguracoes({ prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false })],
+    ['consulta das regras de empréstimo', () => getBibliotecaLoanRules()],
     ['criação de empréstimo', () => createEmprestimo({ exemplar_id: 'copy-id', pessoa_id: 'person-id', prazo_devolucao: '2026-12-30' })],
     ['edição de empréstimo', () => updateEmprestimo('loan-id', { observacao: 'QA' })],
     ['devolução de empréstimo', () => devolverEmprestimo('loan-id')],

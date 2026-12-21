@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getEmprestimoById, getEmprestimoEventos, updateEmprestimo, devolverEmprestimo } from '../actions';
+import { getEmprestimoById, getEmprestimoEventos, getBibliotecaLoanRules, updateEmprestimo, devolverEmprestimo } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
@@ -13,6 +13,7 @@ type EmprestimoDetalhe = {
   id: string;
   data_retirada: string;
   prazo_devolucao: string;
+  renovacoes?: number;
   data_devolucao?: string | null;
   observacao?: string | null;
   pessoas?: {
@@ -29,19 +30,18 @@ type EmprestimoDetalhe = {
 
 async function handleUpdate(id: string, formData: FormData) {
   'use server';
-
+  let result: { success: boolean };
   try {
-    await updateEmprestimo(id, {
+    result = await updateEmprestimo(id, {
       prazo_devolucao: (formData.get('prazo_devolucao') as string) || undefined,
       observacao: (formData.get('observacao') as string) || undefined,
     });
-
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'success', message: 'Empréstimo salvo.' }));
   } catch (error) {
     console.error('Erro ao atualizar empréstimo:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'error', message: 'Não foi possível salvar o empréstimo.' }));
-    return;
   }
+  if (!result.success) redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'error', message: 'Não foi possível renovar. Verifique o limite e o prazo atual.' }));
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'success', message: 'Empréstimo renovado.' }));
 }
 
 async function handleDevolver(id: string) {
@@ -60,6 +60,7 @@ async function handleDevolver(id: string) {
 async function EmprestimoContent({ id }: { id: string }) {
   const emprestimo = (await getEmprestimoById(id)) as EmprestimoDetalhe | null;
   const eventos = await getEmprestimoEventos(id);
+  const rules = await getBibliotecaLoanRules();
   if (!emprestimo) {
     notFound();
   }
@@ -144,12 +145,17 @@ async function EmprestimoContent({ id }: { id: string }) {
               {new Date(emprestimo.prazo_devolucao + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </p>
           </div>
+          <div>
+            <p className="text-xs-muted">Renovações</p>
+            <p className="text-sm-500">{emprestimo.renovacoes ?? 0} de {rules.max_renovacoes}</p>
+          </div>
         </div>
       </div>
 
       {/* Edit Form */}
       <div className="admin-card form-panel-centered-sm">
-        <h2 className="form-card-title">Editar Empréstimo</h2>
+        <h2 className="form-card-title">Renovar Empréstimo</h2>
+        <p className="text-sm-muted">Cada envio consome uma renovação. O novo prazo precisa ser posterior ao atual.</p>
 
         <form action={(formData) => handleUpdate(id, formData)}>
           <LgpdFormNotice text="Usamos estes dados para controlar a devolução e o histórico do empréstimo." />
@@ -168,14 +174,14 @@ async function EmprestimoContent({ id }: { id: string }) {
               name="observacao"
               rows={3}
               defaultValue={emprestimo.observacao || ''}
-              placeholder="Ex: Renovação de prazo, motivo atraso, etc."
+              placeholder="Motivo ou observação da renovação"
               className="profile-input"
             />
           </div>
 
           <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">
-              ✅ Salvar
+              Renovar empréstimo
             </button>
             <Link href="/admin/biblioteca/emprestimos" className="admin-btn admin-btn-secondary">
               ← Voltar

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { createEmprestimo, getPessoasDisponiveis, getExemplaresdisponveisParaEmprestimo } from '../actions';
+import { createEmprestimo, getPessoasDisponiveis, getExemplaresdisponveisParaEmprestimo, getBibliotecaLoanRules } from '../actions';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
 
@@ -43,11 +43,11 @@ async function handleSubmit(formData: FormData) {
 export default async function NovoEmprestimoPage() {
   const pessoas = (await getPessoasDisponiveis()) as PessoaOption[];
   const exemplares = (await getExemplaresdisponveisParaEmprestimo()) as ExemplarOption[];
+  const rules = await getBibliotecaLoanRules();
 
-  // Calculate default return date (14 days from today)
   const today = new Date();
-  const returnDate = new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000);
-  const defaultReturnDate = returnDate.toISOString().split('T')[0];
+  const returnDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + rules.prazo_padrao_dias);
+  const defaultReturnDate = `${returnDate.getFullYear()}-${String(returnDate.getMonth() + 1).padStart(2, '0')}-${String(returnDate.getDate()).padStart(2, '0')}`;
 
   return (
     <div>
@@ -105,7 +105,7 @@ export default async function NovoEmprestimoPage() {
           </div>
 
           <div className="admin-form-group">
-            <label>Prazo de Devolução *</label>
+            <label>Prazo de Devolução * ({rules.prazo_padrao_dias} dias padrão)</label>
             <input
               type="date"
               name="prazo_devolucao"

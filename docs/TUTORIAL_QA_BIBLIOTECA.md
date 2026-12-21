@@ -27,7 +27,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    acompanhe ou cancele em `/biblioteca/leitor`.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,
    confirme que a primeira reserva recebe o exemplar antes das seguintes. Abra
-   o empréstimo e confira o histórico de criação, alteração de prazo e devolução.
+   o empréstimo, confira o histórico e teste a renovação. Em `/admin/biblioteca/regras`,
+   reduza temporariamente o limite para uma renovação e confirme que a segunda
+   é recusada; restaure o valor configurado pela instituição ao final.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
    deve abrir os dados financeiros.

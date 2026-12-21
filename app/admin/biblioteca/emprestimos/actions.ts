@@ -116,19 +116,23 @@ export async function updateEmprestimo(
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
-
-  const { error } = await supabase
-    .from('emprestimos')
-    .update({
-      ...formData,
-    })
-    .eq('id', id);
-
-  if (error) return { success: false };
+  const { error } = await supabase.rpc('library_renew_loan', {
+    p_emprestimo_id: id,
+    p_novo_prazo: formData.prazo_devolucao,
+    p_observacao: formData.observacao || null,
+  });
+  if (error) return { success: false, message: error.message };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return { success: true };
+}
+
+export async function getBibliotecaLoanRules() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data } = await supabase.from('biblioteca_configuracoes').select('prazo_padrao_dias, max_renovacoes, exige_associacao_ativa').eq('id', true).single();
+  return data ?? { prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false };
 }
 
 export async function devolverEmprestimo(id: string) {

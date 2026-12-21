@@ -1,0 +1,48 @@
+import Link from 'next/link';
+import { getBibliotecaConfiguracoes, saveBibliotecaConfiguracoes } from '../actions';
+
+export const metadata = { title: 'Regras de empréstimo - Biblioteca GEEF' };
+
+async function saveRules(formData: FormData) {
+  'use server';
+  await saveBibliotecaConfiguracoes({
+    prazo_padrao_dias: Number(formData.get('prazo_padrao_dias')),
+    max_renovacoes: Number(formData.get('max_renovacoes')),
+    exige_associacao_ativa: formData.get('exige_associacao_ativa') === 'on',
+  });
+}
+
+export default async function BibliotecaRegrasPage() {
+  const settings = await getBibliotecaConfiguracoes();
+  return (
+    <div className="area-page">
+      <div className="admin-page-header">
+        <div>
+          <h1 className="admin-page-title">Regras de empréstimo</h1>
+          <p className="admin-page-subtitle">Configure os prazos e a elegibilidade da Biblioteca.</p>
+        </div>
+      </div>
+      <section className="admin-card form-panel-centered-sm">
+        <form action={saveRules}>
+          <div className="admin-form-group">
+            <label htmlFor="prazo_padrao_dias">Prazo padrão (dias)</label>
+            <input id="prazo_padrao_dias" name="prazo_padrao_dias" type="number" min="1" max="365" required defaultValue={settings.prazo_padrao_dias} />
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="max_renovacoes">Renovações permitidas</label>
+            <input id="max_renovacoes" name="max_renovacoes" type="number" min="0" max="20" required defaultValue={settings.max_renovacoes} />
+          </div>
+          <label className="admin-form-group">
+            <input name="exige_associacao_ativa" type="checkbox" defaultChecked={settings.exige_associacao_ativa} />
+            Exigir associação ativa à Biblioteca para novos empréstimos e renovações
+          </label>
+          <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
+          <div className="form-actions-row">
+            <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>
+            <Link href="/admin/biblioteca" className="admin-btn admin-btn-secondary">Voltar à Biblioteca</Link>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
