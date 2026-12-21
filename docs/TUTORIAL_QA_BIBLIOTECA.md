@@ -48,6 +48,12 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 7. Como `fixture-financeiro`, abra `/admin/financeiro/configuracoes/biblioteca`,
    configure conta e centro, receba uma multa em `/admin/financeiro/multas-biblioteca`
    e confira a origem `biblioteca` no razão.
+8. Como `fixture-biblioteca`, abra `/admin/biblioteca/relatorios`, adicione a
+   fórmula `Disponibilidade calculada` com expressão
+   `(exemplaresDisponiveis / exemplaresTotal) * 100`. Confirme o valor, exporte
+   o CSV, abra a versão para impressão e salve a definição. Reabra a definição
+   e confira que a fórmula foi preservada. Expressões fora de métricas
+   conhecidas ou que dividem por zero são rejeitadas.
 8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

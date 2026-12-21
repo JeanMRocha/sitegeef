@@ -1,6 +1,7 @@
 import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
+import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
 
 function csvCell(value: unknown) {
   const raw = String(value ?? '');
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
     };
     const datasets = parseBibliotecaReportDatasets(search.get('datasets'));
     const metrics = parseBibliotecaReportMetrics(search.get('metrics'));
+    const formulas = parseBibliotecaReportFormulas(search.get('formulas'));
     const report = await getBibliotecaRelatorio(period);
     const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
       ? await getBibliotecaEmprestimosParaExportacao(period)
@@ -48,6 +50,7 @@ export async function GET(request: Request) {
       ...bibliotecaReportMetrics
         .filter((metric) => metrics.includes(metric.id) && datasets.includes(metric.dataset))
         .map((metric) => ['metrica', metric.id.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), metricValues[metric.id]]),
+      ...calculateBibliotecaReportFormulas(formulas, metricValues).map((formula) => ['formula', formula.nome, formula.valor ?? '']),
       ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
         'emprestimo', '', '', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,

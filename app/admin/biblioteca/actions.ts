@@ -11,6 +11,7 @@ import { requireModuleAccess } from '@/lib/auth/permissions';
 import { BibliotecaReportFilters, validateBibliotecaReportFilters } from '@/lib/biblioteca/report-filters';
 import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, type BibliotecaReportDataset, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { deriveBibliotecaReportMetrics } from '@/lib/biblioteca/report-derived-metrics';
+import { normalizeBibliotecaReportFormulas, type BibliotecaReportFormula } from '@/lib/biblioteca/report-formulas';
 
 async function loadObras(page = 1, search?: string) {
   const supabase = createServiceRoleClient();
@@ -199,23 +200,24 @@ export async function getBibliotecaRelatoriosSalvos() {
     .select('id,nome,filtros,criado_em,atualizado_em')
     .order('atualizado_em', { ascending: false });
   if (error) throw new Error('Não foi possível carregar os relatórios salvos.');
-  return (data ?? []).map((row: { id: string; nome: string; filtros: Record<string, unknown>; criado_em: string; atualizado_em: string }) => ({ ...row, filtros: { ...row.filtros, datasets: normalizeBibliotecaReportDatasets(row.filtros.datasets), metrics: normalizeBibliotecaReportMetrics(row.filtros.metrics) } })) as Array<{ id: string; nome: string; filtros: BibliotecaReportPeriod & { datasets: BibliotecaReportDataset[]; metrics: BibliotecaReportMetric[] }; criado_em: string; atualizado_em: string }>;
+  return (data ?? []).map((row: { id: string; nome: string; filtros: Record<string, unknown>; criado_em: string; atualizado_em: string }) => ({ ...row, filtros: { ...row.filtros, datasets: normalizeBibliotecaReportDatasets(row.filtros.datasets), metrics: normalizeBibliotecaReportMetrics(row.filtros.metrics), formulas: normalizeBibliotecaReportFormulas(row.filtros.formulas) } })) as Array<{ id: string; nome: string; filtros: BibliotecaReportPeriod & { datasets: BibliotecaReportDataset[]; metrics: BibliotecaReportMetric[]; formulas: BibliotecaReportFormula[] }; criado_em: string; atualizado_em: string }>;
 }
 
-export async function saveBibliotecaRelatorioSalvo(input: { nome: string; filtros: BibliotecaReportPeriod & { datasets?: BibliotecaReportDataset[]; metrics?: BibliotecaReportMetric[] } }) {
+export async function saveBibliotecaRelatorioSalvo(input: { nome: string; filtros: BibliotecaReportPeriod & { datasets?: BibliotecaReportDataset[]; metrics?: BibliotecaReportMetric[]; formulas?: BibliotecaReportFormula[] } }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const nome = input.nome.trim();
   if (nome.length < 3 || nome.length > 80) throw new Error('O nome deve ter de 3 a 80 caracteres.');
   validateBibliotecaReportFilters(input.filtros);
   const datasets = normalizeBibliotecaReportDatasets(input.filtros.datasets);
   const metrics = normalizeBibliotecaReportMetrics(input.filtros.metrics);
+  const formulas = normalizeBibliotecaReportFormulas(input.filtros.formulas);
   const supabase = await createClient();
   const userId = (await supabase.auth.getUser()).data.user?.id;
   if (!userId) throw new Error('Sessão inválida. Entre novamente.');
   const { error } = await (supabase as any).from('biblioteca_relatorios_salvos').insert({
     criado_por: userId,
     nome,
-    filtros: { from: input.filtros.from, to: input.filtros.to, locationId: input.filtros.locationId, subjectId: input.filtros.subjectId, datasets, metrics },
+    filtros: { from: input.filtros.from, to: input.filtros.to, locationId: input.filtros.locationId, subjectId: input.filtros.subjectId, datasets, metrics, formulas },
     atualizado_em: new Date().toISOString(),
   });
   if (error) throw new Error('Não foi possível salvar o relatório.');

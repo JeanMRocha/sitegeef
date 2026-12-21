@@ -83,6 +83,16 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaEmprestimosParaExportacao).not.toHaveBeenCalled();
   });
 
+  it('inclui fórmulas permitidas no CSV', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({ exemplaresTotal: 12, exemplaresDisponiveis: 9 });
+    const formulas = [{ nome: 'Disponibilidade calculada', expressao: '(exemplaresDisponiveis / exemplaresTotal) * 100' }];
+    const query = new URLSearchParams({ formulas: JSON.stringify(formulas) });
+    const response = await GET(new Request(`http://localhost/api/admin/biblioteca/relatorios?${query}`));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain('"formula","Disponibilidade calculada","75"');
+  });
+
   it('restringe linhas ao conjunto de empréstimos atrasados', async () => {
     getBibliotecaRelatorio.mockResolvedValue({});
     getBibliotecaEmprestimosParaExportacao.mockResolvedValue([

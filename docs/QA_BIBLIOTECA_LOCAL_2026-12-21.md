@@ -211,3 +211,18 @@ Capturas locais, ignoradas pelo Git:
   build e 179 testes unitários passaram.
 - A migration segue apenas no banco Docker local; nada foi aplicado ao projeto
   Supabase remoto.
+
+## Verificação posterior — fórmulas configuráveis dos relatórios
+
+- A DSL aritmética calcula somente expressões com métricas numéricas permitidas,
+  operadores `+`, `-`, `*`, `/` e parênteses. O limite é de cinco fórmulas, 50
+  caracteres por nome e 200 por expressão; sintaxe desconhecida e divisão por
+  zero são rejeitadas.
+- Chromium confirmou cálculo na página, exportação CSV, salvamento e reabertura
+  da definição pessoal e presença na versão para impressão. A fixture de QA
+  mostrou resultado zero com os valores locais disponíveis.
+- O teste SQL verifica persistência permitida e rejeita expressão fora da
+  gramática; as definições seguem protegidas pela política RLS de propriedade.
+- Reset local com 71 migrations, import e teste RLS passaram. TypeScript, build
+  de produção e 183 testes unitários passaram.
+- A migration permanece somente no Postgres Docker local.

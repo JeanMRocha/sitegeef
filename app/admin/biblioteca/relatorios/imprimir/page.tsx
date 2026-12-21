@@ -3,6 +3,7 @@ import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, type Bi
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
+import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
 
 export const metadata = { title: 'Relatório imprimível da Biblioteca GEEF' };
 
@@ -17,7 +18,7 @@ function dateLabel(value?: string) {
   return value ? new Date(`${value}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'Todas';
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value }: { label: string; value: number | string }) {
   return <article className="admin-card"><p className="text-xs-muted">{label}</p><strong className="admin-page-title">{value}</strong></article>;
 }
 
@@ -36,11 +37,12 @@ function LoanTable({ title, loans }: { title: string; loans: LoanRow[] }) {
 export default async function BibliotecaRelatorioImprimivelPage({
   searchParams,
 }: {
-  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[]; metrics?: string | string[] }>;
+  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[]; metrics?: string | string[]; formulas?: string }>;
 }) {
   const filters = await searchParams;
   const datasets = parseBibliotecaReportDatasets(filters.datasets);
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
+  const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const [report, loans, references] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
@@ -54,9 +56,12 @@ export default async function BibliotecaRelatorioImprimivelPage({
   }
   if (filters.datasets) reportParams.set('datasets', Array.isArray(filters.datasets) ? filters.datasets.join(',') : filters.datasets);
   if (filters.metrics !== undefined) reportParams.set('metrics', metrics.join(','));
+  if (formulas.length) reportParams.set('formulas', JSON.stringify(formulas));
   const reportHref = `/admin/biblioteca/relatorios${reportParams.toString() ? `?${reportParams.toString()}` : ''}`;
   const today = new Date().toISOString().slice(0, 10);
   const overdueLoans = loans.filter((loan) => loan.prazo_devolucao < today);
+  const metricValues = Object.fromEntries(bibliotecaReportMetrics.map(({ id }) => [id, report[id]]));
+  const formulaResults = calculateBibliotecaReportFormulas(formulas, metricValues);
 
   return <main className="area-page library-report-print">
     <div className="admin-page-header library-report-print-actions">
@@ -75,6 +80,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
       {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
     </div></section>}
+    {formulaResults.length > 0 && <section className="area-section"><h2>Fórmulas personalizadas</h2><div className="module-grid">{formulaResults.map((formula) => <Metric key={`${formula.nome}:${formula.expressao}`} label={`${formula.nome} · ${formula.expressao}`} value={formula.valor ?? '—'} />)}</div></section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;
