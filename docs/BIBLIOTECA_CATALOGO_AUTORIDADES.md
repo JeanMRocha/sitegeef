@@ -1,0 +1,34 @@
+# Autoridades e cadastros de referência do catálogo
+
+## Modelo implantado localmente
+
+- `catalogo_autores`, `catalogo_editoras` e `catalogo_assuntos` guardam valores
+  controlados ligados ao registro bibliográfico compartilhado por Biblioteca e
+  Livraria.
+- `catalogo_livro_autores` permite vários créditos por livro e registra ordem e
+  papel. O campo textual legado `autor` é mantido como autor principal para
+  compatibilidade com a busca, relatórios e formulários existentes.
+- `biblioteca_localizacoes` normaliza o local físico. Cada exemplar mantém o
+  texto legado `localizacao` junto de `localizacao_id`.
+- Tipos de material e coleções ficam para uma etapa posterior da matriz.
+
+## Conciliação e escrita
+
+A migration cria autoridades únicas ignorando diferenças de caixa e espaços
+externos, liga os registros já existentes e preserva os textos antigos. Gatilhos
+sincronizam referências quando o catálogo compartilhado ou exemplar é incluído
+ou editado, inclusive nos dados de QA importados depois da migration. O papel
+Biblioteca mantém os cadastros; Biblioteca e Livraria podem consultá-los. RLS
+nega escrita direta à Livraria.
+
+Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
+autoridades duplicadas com auditoria e preservar relacionamentos antes de
+desativar registros antigos.
+
+## Verificação local
+
+`npm run db:local:prepare`, `npm run db:local:reset`,
+`npm run db:local:import` e `npm run db:local:test-rls` verificam a migration,
+backfill, referências de dados importados, permissão da Biblioteca e bloqueio
+de escrita da Livraria. O manifesto permanece `prepared_local`; nenhuma
+migration remota foi aplicada.

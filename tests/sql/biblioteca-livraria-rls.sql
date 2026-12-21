@@ -682,5 +682,32 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.catalogo_livros where nullif(btrim(autor), '') is not null and autor_principal_id is null) then
+    raise exception 'autor legado não foi conciliado com autoridade normalizada';
+  end if;
+  if exists (select 1 from public.exemplares where nullif(btrim(localizacao), '') is not null and localizacao_id is null) then
+    raise exception 'localização legada não foi conciliada com cadastro normalizado';
+  end if;
+end;
+$$;
+insert into public.catalogo_autores (nome) values ('QA Autor Normalizado');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    insert into public.catalogo_autores (nome) values ('QA Autor Negado Livraria');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou autoridade de catálogo'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas e inventário de Biblioteca/Livraria aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário e autoridades normalizadas de Biblioteca/Livraria aprovados; dados de teste revertidos.'
