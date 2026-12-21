@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from '@/lib/admin/cache';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 async function loadEmprestimos(page = 1) {
   const supabase = createServiceRoleClient();
@@ -41,12 +42,18 @@ async function loadEmprestimos(page = 1) {
   };
 }
 
-export const getEmprestimos = unstable_cache(loadEmprestimos, ['admin-biblioteca-emprestimos-ativos'], {
+const getEmprestimosCached = unstable_cache(loadEmprestimos, ['admin-biblioteca-emprestimos-ativos'], {
   revalidate: 60,
   tags: ['admin-biblioteca'],
 });
 
+export async function getEmprestimos(page = 1) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  return getEmprestimosCached(page);
+}
+
 export async function getEmprestimoById(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -72,6 +79,7 @@ export async function createEmprestimo(formData: {
   data_retirada?: string;
   prazo_devolucao: string;
 }) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   // Create emprestimo
@@ -111,6 +119,7 @@ export async function updateEmprestimo(
     observacao?: string;
   }
 ) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase
@@ -128,6 +137,7 @@ export async function updateEmprestimo(
 }
 
 export async function devolverEmprestimo(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   // Get emprestimo details
@@ -184,6 +194,7 @@ export async function devolverEmprestimo(id: string) {
 }
 
 export async function getPessoasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -198,6 +209,7 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getExemplaresdisponveisParaEmprestimo() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -250,7 +262,7 @@ async function loadHistoricoEmprestimos(page = 1) {
   };
 }
 
-export const getHistoricoEmprestimos = unstable_cache(
+const getHistoricoEmprestimosCached = unstable_cache(
   loadHistoricoEmprestimos,
   ['admin-biblioteca-emprestimos-historico'],
   {
@@ -258,3 +270,8 @@ export const getHistoricoEmprestimos = unstable_cache(
     tags: ['admin-biblioteca'],
   }
 );
+
+export async function getHistoricoEmprestimos(page = 1) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  return getHistoricoEmprestimosCached(page);
+}

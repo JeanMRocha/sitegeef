@@ -3,8 +3,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 export async function getProdutos(page = 1, search?: string) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
   const pageSize = 20;
   const { start, end } = calculateRange(page, pageSize);
@@ -36,6 +38,7 @@ export async function getProdutos(page = 1, search?: string) {
 }
 
 export async function getProdutoById(id: string) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -65,6 +68,7 @@ export async function createProduto(formData: {
   valor_custo?: number;
   valor_venda?: number;
 }) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -105,6 +109,7 @@ export async function updateProduto(
     status?: string;
   }
 ) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -121,6 +126,7 @@ export async function updateProduto(
 }
 
 export async function toggleProdutoStatus(id: string, ativo: boolean) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -145,6 +151,7 @@ export async function registrarMovimento(formData: {
   status_pagamento?: string;
   observacao?: string;
 }) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -200,6 +207,7 @@ export async function registrarMovimento(formData: {
 }
 
 export async function getPessoasDisponiveis() {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -214,6 +222,7 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getRelatorioVendas(mes: number, ano: number) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
 
   const dataInicio = `${ano}-${String(mes).padStart(2, '0')}-01`;

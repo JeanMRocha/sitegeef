@@ -80,3 +80,20 @@ export async function checkModuleAccess(permission: PermissionFlag, profiles: st
   if (permissions.perfil === 'administrador') return true;
   return profiles.includes(permissions.perfil) || permissions[permission] === true;
 }
+
+export async function requireModuleAccess(
+  permission: PermissionFlag,
+  profiles: string[] = [],
+) {
+  const permissions = await getUserPermissions();
+  if (
+    !permissions ||
+    (permissions.perfil !== 'administrador' &&
+      !profiles.includes(permissions.perfil) &&
+      permissions[permission] !== true)
+  ) {
+    throw new Error(`Access denied: ${permission} required`);
+  }
+
+  return permissions;
+}

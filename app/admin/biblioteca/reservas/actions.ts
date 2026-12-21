@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from '@/lib/admin/cache';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 async function loadReservas(page = 1) {
   const supabase = createServiceRoleClient();
@@ -41,12 +42,18 @@ async function loadReservas(page = 1) {
   };
 }
 
-export const getReservas = unstable_cache(loadReservas, ['admin-biblioteca-reservas'], {
+const getReservasCached = unstable_cache(loadReservas, ['admin-biblioteca-reservas'], {
   revalidate: 60,
   tags: ['admin-biblioteca'],
 });
 
+export async function getReservas(page = 1) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  return getReservasCached(page);
+}
+
 export async function getReservaById(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -72,6 +79,7 @@ export async function createReserva(formData: {
   pessoa_id: string;
   obra_id: string;
 }) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   // Get next position in queue
@@ -107,6 +115,7 @@ export async function createReserva(formData: {
 }
 
 export async function cancelarReserva(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   // Get the reservation details
@@ -149,6 +158,7 @@ export async function cancelarReserva(id: string) {
 }
 
 export async function confirmarReserva(id: string, exemplar_id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   // Update reservation status
@@ -173,6 +183,7 @@ export async function confirmarReserva(id: string, exemplar_id: string) {
 }
 
 export async function getPessoasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -187,6 +198,7 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getObrasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -201,6 +213,7 @@ export async function getObrasDisponiveis() {
 }
 
 export async function getExemplaresdisponiveisParaReserva(obra_id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase

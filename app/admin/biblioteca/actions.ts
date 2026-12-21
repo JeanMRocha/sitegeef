@@ -5,6 +5,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from "@/lib/admin/cache";
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 async function loadObras(page = 1, search?: string) {
   const supabase = createServiceRoleClient();
@@ -34,12 +35,18 @@ async function loadObras(page = 1, search?: string) {
   };
 }
 
-export const getObras = unstable_cache(loadObras, ["admin-biblioteca-obras"], {
+const getObrasCached = unstable_cache(loadObras, ["admin-biblioteca-obras"], {
   revalidate: 60,
   tags: ["admin-biblioteca"],
 });
 
+export async function getObras(page = 1, search?: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  return getObrasCached(page, search);
+}
+
 export async function getObraById(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -70,6 +77,7 @@ export async function createObra(formData: {
   capa_url?: string;
   publico?: string;
 }) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -112,6 +120,7 @@ export async function updateObra(
     publico?: string;
   }
 ) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase
@@ -131,6 +140,7 @@ export async function updateObra(
 }
 
 export async function toggleObraStatus(id: string, ativo: boolean) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase
@@ -148,6 +158,7 @@ export async function toggleObraStatus(id: string, ativo: boolean) {
 }
 
 export async function getExemplarById(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -176,6 +187,7 @@ export async function createExemplar(formData: {
   localizacao?: string;
   origem?: string;
 }) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
@@ -211,6 +223,7 @@ export async function updateExemplar(
     situacao?: string;
   }
 ) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase
@@ -230,6 +243,7 @@ export async function updateExemplar(
 }
 
 export async function deleteExemplar(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = createServiceRoleClient();
 
   const { error } = await supabase
