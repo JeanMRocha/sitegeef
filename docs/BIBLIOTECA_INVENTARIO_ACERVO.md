@@ -15,6 +15,10 @@
    A equipe deve revisar cada ausência e registrar a decisão no fluxo de
    manutenção do catálogo.
 
+O histórico permite filtrar pelo estado e por datas de início inclusivas. A
+lista usa páginas de 20 sessões e informa quantos registros correspondem aos
+filtros. Datas inválidas e períodos invertidos são recusados.
+
 ## Segurança e dados
 
 As tabelas não aceitam escrita direta de usuários autenticados. As operações

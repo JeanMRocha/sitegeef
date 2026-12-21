@@ -1,10 +1,30 @@
 import Link from 'next/link';
 import { iniciarInventario, listarInventarios } from './actions';
+import { BibliotecaInventoryFilterError, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
 
 export const metadata = { title: 'Inventário do acervo - Biblioteca GEEF' };
 
-export default async function InventariosPage() {
-  const inventarios = await listarInventarios();
+function historyHref(filters: BibliotecaInventoryFilters, page: number) {
+  const params = new URLSearchParams();
+  if (filters.state) params.set('state', filters.state);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (page > 1) params.set('page', String(page));
+  return `/admin/biblioteca/inventarios${params.size ? `?${params}` : ''}`;
+}
+
+export default async function InventariosPage({ searchParams }: { searchParams: Promise<BibliotecaInventoryFilters> }) {
+  const filters = await searchParams;
+  let history = { inventarios: [] as Awaited<ReturnType<typeof listarInventarios>>['inventarios'], total: 0, page: 1, pageSize: 20 };
+  let filterError = '';
+  try {
+    history = await listarInventarios(filters);
+  } catch (error) {
+    if (!(error instanceof BibliotecaInventoryFilterError)) throw error;
+    filterError = error.message;
+  }
+  const { inventarios } = history;
+  const totalPages = Math.max(1, Math.ceil(history.total / history.pageSize));
   async function create(formData: FormData) {
     'use server';
     const { redirect } = await import('next/navigation');
@@ -17,9 +37,18 @@ export default async function InventariosPage() {
       <label className="profile-form-field"><span>Observação</span><textarea name="observacao" maxLength={2000} className="profile-form-input" /></label>
       <button className="profile-form-btn profile-form-btn-primary" type="submit">Criar snapshot e começar</button>
     </form></section>
-    <section className="area-section"><h2>Histórico</h2><div className="table-surface"><table className="admin-table"><thead><tr><th>Inventário</th><th>Iniciado</th><th>Exemplares</th><th>Estado</th><th>Ação</th></tr></thead><tbody>
+    <section className="area-section"><h2>Histórico</h2><form method="get" className="module-grid align-start">
+      <label className="profile-form-field"><span>Estado</span><select name="state" defaultValue={filters.state ?? ''} className="profile-form-input"><option value="">Todos</option><option value="em_andamento">Em andamento</option><option value="concluido">Concluído</option><option value="cancelado">Cancelado</option></select></label>
+      <label className="profile-form-field"><span>Iniciado a partir de</span><input type="date" name="from" defaultValue={filters.from} className="profile-form-input" /></label>
+      <label className="profile-form-field"><span>Iniciado até</span><input type="date" name="to" defaultValue={filters.to} className="profile-form-input" /></label>
+      <button type="submit" className="profile-form-btn profile-form-btn-secondary">Filtrar histórico</button><Link href="/admin/biblioteca/inventarios" className="profile-form-btn profile-form-btn-secondary">Limpar filtros</Link>
+    </form>
+    {filterError && <p role="alert" className="text-sm-muted">{filterError}</p>}
+    {!filterError && <p className="text-sm-muted">{history.total} sessão(ões) encontradas · Página {history.page} de {totalPages}.</p>}
+    <div className="table-surface"><table className="admin-table"><thead><tr><th>Inventário</th><th>Iniciado</th><th>Exemplares</th><th>Estado</th><th>Ação</th></tr></thead><tbody>
       {inventarios.map((item) => <tr key={item.id}><td><strong>{item.titulo}</strong></td><td>{new Date(item.iniciado_em).toLocaleString('pt-BR')}</td><td>{item.total_snapshot}</td><td>{item.estado === 'em_andamento' ? 'Em andamento' : item.estado === 'concluido' ? 'Concluído' : 'Cancelado'}</td><td><Link href={`/admin/biblioteca/inventarios/${item.id}`} className="profile-form-btn profile-form-btn-secondary">Abrir</Link></td></tr>)}
-      {!inventarios.length && <tr><td colSpan={5}>Nenhum inventário iniciado.</td></tr>}
-    </tbody></table></div></section>
+      {!inventarios.length && <tr><td colSpan={5}>{filterError ? 'Ajuste os filtros para consultar o histórico.' : 'Nenhum inventário corresponde aos filtros.'}</td></tr>}
+    </tbody></table></div>
+    {totalPages > 1 && <nav className="page-pagination" aria-label="Paginação do histórico"><Link aria-disabled={history.page <= 1} href={historyHref(filters, Math.max(1, history.page - 1))} className="profile-form-btn profile-form-btn-secondary">Anterior</Link><span className="page-pagination-label">Página {history.page} de {totalPages}</span><Link aria-disabled={history.page >= totalPages} href={historyHref(filters, Math.min(totalPages, history.page + 1))} className="profile-form-btn profile-form-btn-secondary">Próxima</Link></nav>}</section>
   </div>;
 }

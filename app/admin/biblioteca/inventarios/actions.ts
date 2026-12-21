@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { inventoryDateExclusiveEnd, validateBibliotecaInventoryFilters, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
 
 export type InventarioItem = {
   id: string;
@@ -22,13 +23,28 @@ export type Inventario = {
   observacao: string | null;
 };
 
-export async function listarInventarios() {
+export async function listarInventarios(filters: BibliotecaInventoryFilters = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const valid = validateBibliotecaInventoryFilters(filters);
   const supabase = await createClient();
-  const { data, error } = await (supabase as any).from('biblioteca_inventarios')
-    .select('*').order('iniciado_em', { ascending: false }).limit(100);
-  if (error) throw new Error(`Não foi possível carregar inventários: ${error.message}`);
-  return (data ?? []) as Inventario[];
+  const pageSize = 20;
+  const buildQuery = () => {
+    let query = (supabase as any).from('biblioteca_inventarios').select('*', { count: 'exact' });
+    if (valid.state) query = query.eq('estado', valid.state);
+    if (valid.from) query = query.gte('iniciado_em', `${valid.from}T00:00:00.000Z`);
+    if (valid.to) query = query.lt('iniciado_em', inventoryDateExclusiveEnd(valid.to));
+    return query.order('iniciado_em', { ascending: false });
+  };
+  let page = valid.page;
+  let result = await buildQuery().range((page - 1) * pageSize, page * pageSize - 1);
+  const total = result.count ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
+  if (page > lastPage) {
+    page = lastPage;
+    result = await buildQuery().range((page - 1) * pageSize, page * pageSize - 1);
+  }
+  if (result.error) throw new Error(`Não foi possível carregar inventários: ${result.error.message}`);
+  return { inventarios: (result.data ?? []) as Inventario[], total, page, pageSize };
 }
 
 export async function getInventario(id: string) {

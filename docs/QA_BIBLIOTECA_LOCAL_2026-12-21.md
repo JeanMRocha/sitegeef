@@ -135,3 +135,10 @@ Capturas locais, ignoradas pelo Git:
 - O usuário bibliotecário abriu `/admin/biblioteca/sistema`; a página mostrou
   as regras ativas e links de operação, relatórios, inventário, catálogo e
   associações. Texto de backup e infraestrutura ficou visível; zero exceções.
+
+## Verificação posterior — histórico de inventários
+
+- Bibliotecário QA iniciou uma sessão sintética e filtrou por estado e data; a
+  sessão apareceu no resultado.
+- Página acima do total foi limitada à última página. Data impossível exibiu
+  mensagem de validação sem exceções no Chromium.
