@@ -21,6 +21,11 @@ o Supabase remoto.
 - Matriz de acesso no browser local: `fixture-financeiro` abriu
   `/admin/financeiro/multas-biblioteca` e recebeu 403 ao pedir o CSV restrito à
   Biblioteca; `fixture-biblioteca` abriu o relatório e recebeu HTTP 200 no CSV.
+- Para validar RBAC sem depender das flags, atribuí temporariamente o papel
+  `perfil:bibliotecario` ao fixture Financeiro (cuja flag legada
+  `pode_biblioteca` permaneceu falsa). O relatório abriu após autenticação. A
+  atribuição foi removida por reimportação dos fixtures, que restaurou o acesso
+  negativo original.
 - Sem erros de página observados e sem overflow horizontal do documento.
 
 Capturas locais, ignoradas pelo Git:
@@ -32,18 +37,22 @@ Capturas locais, ignoradas pelo Git:
 
 - `npm run db:local:import` — passou; 10 contas QA sintéticas e fixture de
   circulação importados.
+- `npm run db:local:prepare` e `npm run db:local:reset` — passaram com 55
+  migrations; inclui `get_my_system_permissions`.
 - `npm run db:local:test-rls` — passou; inclui allowlist da conta local e
-  isolamento por perfil.
+  isolamento por perfil, permissão derivada de papel RBAC e precedência de
+  override negativo.
 - `npm run type-check` — passou.
-- `npm test` — 10 arquivos, 139 testes aprovados.
+- `npm test` — 10 arquivos, 141 testes aprovados.
 - `npm run build` — passou. O build ainda reporta avisos gerais de CSS e lint
   em outras áreas do projeto.
 - `git diff --check` — passou antes dos commits.
 
 ## Limites desta evidência
 
-- Esta rodada cobre Biblioteca e suas rotas de relatório. Não constitui QA
-  visual dos demais fluxos de Livraria, Financeiro ou RBAC.
+- Esta rodada cobre Biblioteca e suas rotas de relatório, mais uma prova RBAC
+  de acesso por papel. Não constitui QA visual de todos os fluxos de Livraria,
+  Financeiro ou RBAC.
 - O fixture de relatório é sintético e não prova os padrões operacionais da
   instituição.
 - Continuam pendentes a decisão de exigir associação ativa, os valores

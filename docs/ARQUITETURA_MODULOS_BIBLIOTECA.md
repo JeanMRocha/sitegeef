@@ -114,8 +114,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 3. RLS em catálogo, exemplares, empréstimos, reservas, produtos e movimentos.
 4. RPCs transacionais para empréstimo, devolução, reserva e movimento de
    estoque.
-5. Cadastro e histórico de associação de leitores, sem impor mensalidade ou
-   elegibilidade de empréstimo ainda.
+5. Cadastro e histórico de associação de leitores. Não há mensalidade embutida;
+   a exigência de associação ativa para empréstimo é configurável.
 6. Razão financeiro com origem idempotente para vendas pagas da Livraria.
 7. Papéis múltiplos, exceções auditadas e tela de gestão RBAC.
 8. Testes locais SQL para hierarquias, FIFO, estoque, reservas do leitor e
@@ -129,6 +129,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     reservas e associações ativas, com exportação CSV protegida.
 12. Multas de atraso configuráveis, cobrança vinculada à devolução e recebimento
     integrado ao razão; o leitor vê somente suas próprias cobranças.
+13. A UI recebe permissões efetivas de RBAC em uma chamada ao RPC; override
+    negativo prevalece sobre permissões legadas e a mudança tem teste SQL.
 
 ## Próximas etapas de implementação
 
@@ -145,8 +147,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    cobre exportação com 1.001 registros; contadores usam a contagem integral.
 5. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
-6. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
-   antes de remover a compatibilidade existente.
+6. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
+   operacional, revisar usuários e acessos, e só então retirar o fallback das
+   flags legadas.
 
 ## Gates de entrega
 
