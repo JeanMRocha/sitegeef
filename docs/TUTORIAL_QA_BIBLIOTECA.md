@@ -32,7 +32,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    é recusada; restaure o valor configurado pela instituição ao final.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
-   deve abrir os dados financeiros.
+   deve abrir os dados financeiros. Registre também uma venda pendente, abra
+   `/admin/livraria/vendas-pendentes` e receba-a; confira que aparece uma única
+   vez no razão após a confirmação.
 7. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 8. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

@@ -75,7 +75,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   mesma transação, identificado por `(origem_modulo, origem_tipo, origem_id)`.
   O índice único evita duplicação e lançamentos originados por módulo ficam
   imutáveis no CRUD financeiro. A conta contábil permanece sem atribuição até
-  decisão institucional; vendas pendentes não são reconhecidas no razão.
+  decisão institucional. Vendas pendentes podem ser recebidas depois pela
+  Livraria; a confirmação atualiza a venda e cria o lançamento de origem única
+  no razão na mesma transação.
 - O módulo Financeiro exige `pode_financeiro` ou perfil `financeiro` em todas as
   Server Actions e no RLS de lançamentos, plano de contas e centros de custo.
 
@@ -125,8 +127,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 1. Confirmar com a instituição os valores padrão de prazo, limite de renovação
    e exigência de associação; a configuração e a validação transacional já
    existem, com padrão local de 14 dias, uma renovação e associação opcional.
-2. Definir regras e conta contábil para receita da Livraria; então implementar
-   recebimento de vendas pendentes e cobrança/baixa de multas da Biblioteca.
+2. Definir regras e conta contábil para receita da Livraria; então vincular o
+   mapeamento ao lançamento de origem. Implementar cobrança/baixa de multas da
+   Biblioteca após decisão institucional de valores e tratamento financeiro.
 3. Adicionar exportação de relatórios e cobertura específica para totais acima
    de 200 empréstimos; as listas de circulação exibem os 200 vencimentos mais
    próximos e os contadores usam a contagem integral do banco.

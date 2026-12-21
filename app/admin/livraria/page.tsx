@@ -33,7 +33,10 @@ async function LivrariaList({ searchParams }: { searchParams: LivrariaSearchPara
 
   return (
     <div className="area-page">
-      <AdminPageTitleAdd title="Livraria" href="/admin/livraria/novo-produto" label="Adicionar produto" />
+      <div className="admin-page-header">
+        <AdminPageTitleAdd title="Livraria" href="/admin/livraria/novo-produto" label="Adicionar produto" />
+        <Link href="/admin/livraria/vendas-pendentes" className="profile-form-btn profile-form-btn-secondary">Receber vendas pendentes</Link>
+      </div>
 
       <section className="area-section">
         <div className="table-surface">

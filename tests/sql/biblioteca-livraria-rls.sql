@@ -313,6 +313,17 @@ begin
   end if;
 end;
 $$;
+select (public.store_register_movement(current_setting('test.atomic_produto_id')::uuid, null, 'venda', 1, null, null, null, 'pendente', null)).id::text as pending_movement_id \gset
+select set_config('test.pending_movement_id', :'pending_movement_id', true);
+select public.store_receive_pending_sale(current_setting('test.pending_movement_id')::uuid, 'dinheiro');
+select public.store_receive_pending_sale(current_setting('test.pending_movement_id')::uuid, 'dinheiro');
+do $$
+begin
+  if not exists (select 1 from public.movimentos_livraria where id = current_setting('test.pending_movement_id')::uuid and status_pagamento = 'pago' and forma_pagamento = 'dinheiro') then
+    raise exception 'recebimento não atualizou a venda';
+  end if;
+end;
+$$;
 
 reset role;
 set local role authenticated;
@@ -469,6 +480,11 @@ begin
       and categoria = 'venda_livraria' and valor = 12.50
   ) then
     raise exception 'perfil financeiro não acessou o lançamento conciliado';
+  end if;
+  if (select count(*) from public.movimentos_financeiros
+      where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
+        and origem_id = current_setting('test.pending_movement_id')::uuid) <> 1 then
+    raise exception 'recebimento pendente não gerou lançamento único';
   end if;
 end;
 $$;

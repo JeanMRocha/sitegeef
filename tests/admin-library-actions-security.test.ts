@@ -15,7 +15,7 @@ vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi
 import { createExemplar, createObra, deleteExemplar, getBibliotecaConfiguracoes, getBibliotecaRelatorio, saveBibliotecaConfiguracoes, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
-import { createProduto, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
+import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
 import {
   createConta, createCentroCusto, createMovimento, deleteMovimento,
   getCentroCustoById, getCentrosCusto, getContaById,
@@ -51,6 +51,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['edição de produto', () => updateProduto('product-id', { titulo: 'Livro QA' })],
     ['mudança de estado do produto', () => toggleProdutoStatus('product-id', false)],
     ['registro de movimento', () => registrarMovimento({ produto_id: 'product-id', tipo: 'venda', quantidade: 1 })],
+    ['recebimento de venda pendente', () => receberVendaPendente('movement-id', 'pix')],
   ])('interrompe %s antes de acessar os dados', async (_name, action) => {
     await expect(action()).rejects.toThrow('Access denied');
 

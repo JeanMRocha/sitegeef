@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
@@ -209,4 +210,34 @@ export async function getRelatorioVendas(mes: number, ano: number) {
   if (error) return [];
 
   return data || [];
+}
+
+export async function getVendasPendentes() {
+  await requireModuleAccess('pode_livraria', ['livraria']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('movimentos_livraria')
+    .select('id, quantidade, valor_total, criado_em, pessoas(nome), produtos_livraria(titulo)')
+    .eq('tipo', 'venda')
+    .eq('status_pagamento', 'pendente')
+    .order('criado_em', { ascending: true });
+  if (error) return [];
+  return data ?? [];
+}
+
+export async function receberVendaPendente(movimentoId: string, formaPagamento: string) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
+  const allowedMethods = ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'cheque', 'transferencia'];
+  if (!allowedMethods.includes(formaPagamento)) return { success: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('store_receive_pending_sale', {
+    p_movimento_id: movimentoId,
+    p_forma_pagamento: formaPagamento,
+  });
+  if (error || data !== true) return { success: false };
+  invalidateUserAreaCache();
+  revalidatePath('/admin/livraria');
+  revalidatePath('/admin/livraria/vendas-pendentes');
+  revalidatePath('/admin/financeiro');
+  return { success: true };
 }
