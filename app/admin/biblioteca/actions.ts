@@ -127,6 +127,28 @@ export async function getBibliotecaRelatorio() {
   return getBibliotecaReportCached();
 }
 
+export async function getBibliotecaEmprestimosParaExportacao() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = createServiceRoleClient();
+  const pageSize = 1000;
+  const loans: Array<{
+    prazo_devolucao: string;
+    pessoas?: { nome?: string | null } | null;
+    exemplares?: { codigo?: string | null; obra?: { titulo?: string | null } | null } | null;
+  }> = [];
+
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase.from('emprestimos')
+      .select('prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))')
+      .eq('status', 'em_aberto')
+      .order('prazo_devolucao')
+      .range(start, start + pageSize - 1);
+    if (error) throw new Error('Não foi possível exportar os empréstimos da Biblioteca.');
+    loans.push(...((data ?? []) as unknown as typeof loans));
+    if (!data || data.length < pageSize) return loans;
+  }
+}
+
 export async function getBibliotecaMultas() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();

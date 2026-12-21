@@ -1,4 +1,4 @@
-import { getBibliotecaRelatorio } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio } from '@/app/admin/biblioteca/actions';
 
 function csvCell(value: unknown) {
   const raw = String(value ?? '');
@@ -8,7 +8,10 @@ function csvCell(value: unknown) {
 
 export async function GET() {
   try {
-    const report = await getBibliotecaRelatorio();
+    const [report, loans] = await Promise.all([
+      getBibliotecaRelatorio(),
+      getBibliotecaEmprestimosParaExportacao(),
+    ]);
     const rows: unknown[][] = [
       ['tipo', 'obra', 'exemplar', 'leitor', 'prazo_devolucao', 'status'],
       ['acervo', 'obras_ativas', report.obrasAtivas],
@@ -20,15 +23,11 @@ export async function GET() {
       ['circulacao', 'reservas_aguardando', report.reservasAguardando],
       ['associacao', 'associados_ativos', report.associadosAtivos],
       ['financeiro', 'multas_pendentes', report.multasPendentes],
-      ...((report.emprestimosAbertos as Array<{
-        prazo_devolucao: string;
-        pessoas?: { nome?: string | null } | null;
-        exemplares?: { codigo?: string | null; obra?: { titulo?: string | null } | null } | null;
-      }>).map((loan) => [
+      ...loans.map((loan) => [
         'emprestimo', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.pessoas?.nome, loan.prazo_devolucao,
         loan.prazo_devolucao < new Date().toISOString().slice(0, 10) ? 'atrasado' : 'em_aberto',
-      ])),
+      ]),
     ];
     const body = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     return new Response(`\uFEFF${body}`, {
