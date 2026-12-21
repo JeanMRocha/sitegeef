@@ -483,10 +483,51 @@ export async function deleteExemplar(id: string) {
 export async function getBibliotecaAssociacoes(search?: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('biblioteca_listar_associacoes', {
+  const { data, error } = await supabase.rpc('biblioteca_listar_associacoes_v2', {
     p_busca: search?.trim() || null,
   });
   return error ? [] : data || [];
+}
+
+export async function getBibliotecaTiposAssociacao(includeInactive = false) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_listar_tipos_associacao', {
+    p_incluir_inativos: includeInactive,
+  });
+  return error ? [] : data || [];
+}
+
+export async function createBibliotecaTipoAssociacao(formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const nome = String(formData.get('nome') || '').trim();
+  const descricao = String(formData.get('descricao') || '').trim() || null;
+  if (nome.length < 2 || nome.length > 120 || (descricao?.length ?? 0) > 500) return { success: false };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_criar_tipo_associacao', {
+    p_nome: nome,
+    p_descricao: descricao,
+  });
+  if (error) {
+    console.error('[biblioteca] RPC biblioteca_criar_tipo_associacao falhou:', error.code, error.message);
+    return { success: false };
+  }
+  revalidatePath('/admin/biblioteca/associados');
+  revalidatePath('/admin/biblioteca/associados/tipos');
+  return { success: true };
+}
+
+export async function setBibliotecaTipoAssociacaoActive(id: string, active: boolean) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_definir_tipo_associacao_ativo', {
+    p_id: id,
+    p_ativo: active,
+  });
+  if (error || data !== true) return { success: false };
+  revalidatePath('/admin/biblioteca/associados');
+  revalidatePath('/admin/biblioteca/associados/tipos');
+  return { success: true };
 }
 
 export async function getPessoasElegiveisBiblioteca(search?: string) {
@@ -504,18 +545,38 @@ export async function createBibliotecaAssociacao(formData: FormData) {
   const inicioEm = String(formData.get('inicio_em') || '') || null;
   const fimEm = String(formData.get('fim_em') || '') || null;
   const observacoes = String(formData.get('observacoes') || '').trim() || null;
+  const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
   if (!pessoaId) return { success: false };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc('biblioteca_criar_associacao', {
+  const { error } = await supabase.rpc('biblioteca_criar_associacao_v2', {
     p_pessoa_id: pessoaId,
     p_inicio_em: inicioEm,
     p_fim_em: fimEm,
     p_observacoes: observacoes,
+    p_tipo_associacao_id: tipoAssociacaoId,
   });
-  if (error) return { success: false };
+  if (error) {
+    console.error('[biblioteca] RPC biblioteca_criar_associacao_v2 falhou:', error.code, error.message);
+    return { success: false };
+  }
   invalidateAdminBibliotecaCache();
   revalidatePath('/admin/biblioteca/associados');
+  return { success: true };
+}
+
+export async function updateBibliotecaAssociacaoTipo(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_atualizar_tipo_associacao', {
+    p_id: id,
+    p_tipo_associacao_id: tipoAssociacaoId,
+  });
+  if (error || data !== true) return { success: false };
+  invalidateAdminBibliotecaCache();
+  revalidatePath('/admin/biblioteca/associados');
+  invalidateUserAreaCache();
   return { success: true };
 }
 

@@ -24,7 +24,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 |---|---|---|
 | Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública, reserva pelo leitor e empréstimos próprios. Cadastro normalizado e etiquetas Code 39 imprimíveis existem. Ainda faltam acervo digital e processamento completo de etiquetas/identificadores alternativos. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. Não há reserva de sala ou empréstimo interbibliotecas. |
-| Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado e elegibilidade configurável. Tipos de associação e fluxo próprio de renovação ainda precisam ser concluídos; mensalidade não é presumida. |
+| Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado, tipo opcional configurável e elegibilidade configurável. Fluxo próprio de renovação e regras de vigência ainda precisam ser concluídos; mensalidade não é presumida. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot do acervo, registro idempotente de exemplares conhecidos e extras, operadores concorrentes via RPC, relatório de presentes/ausentes e encerramento sem excluir exemplares. Precisa de filtros de abertura e histórico/listagem ampliados. |
 | Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
 | Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; filtros de período, localização e assunto/categoria; CSV com filtros e listas de empréstimos; indicadores globais separados dos indicadores filtrados. Rotas e layouts tiveram verificação em viewport móvel e desktop. Faltam relatórios configuráveis e visão imprimível/PDF. |
@@ -35,8 +35,9 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 1. Reporting: adicionar visão imprimível e relatórios configuráveis com
    critérios e totais consistentes.
-2. Membership: implementar tipos, vigência, renovação e estado de associação
-   conforme as decisões institucionais ainda pendentes.
+2. Membership: implementar vigência e renovação conforme as decisões
+   institucionais ainda pendentes; tipos configuráveis já podem classificar os
+   registros sem impor regra de cobrança ou prazo.
 3. Serial Control: decidir escopo institucional e, se aplicável, modelar
    assinatura, fascículos previstos/recebidos e exemplares seriados.
 4. System: consolidar preferências da Biblioteca, manutenção/reindexação e

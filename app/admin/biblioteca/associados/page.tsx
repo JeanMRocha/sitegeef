@@ -1,7 +1,22 @@
 import Link from 'next/link';
-import { getBibliotecaAssociacoes, updateBibliotecaAssociacaoStatus } from '../actions';
+import {
+  getBibliotecaAssociacoes,
+  getBibliotecaTiposAssociacao,
+  updateBibliotecaAssociacaoStatus,
+  updateBibliotecaAssociacaoTipo,
+} from '../actions';
 
 export const metadata = { title: 'Associados da Biblioteca - Admin GEEF' };
+
+async function saveAssociationType(id: string, formData: FormData) {
+  'use server';
+  await updateBibliotecaAssociacaoTipo(id, formData);
+}
+
+async function saveAssociationStatus(id: string, formData: FormData) {
+  'use server';
+  await updateBibliotecaAssociacaoStatus(id, formData);
+}
 
 type SearchParams = { search?: string };
 
@@ -11,7 +26,10 @@ export default async function AssociadosBibliotecaPage({
   searchParams: Promise<SearchParams>;
 }) {
   const { search = '' } = await searchParams;
-  const associacoes = await getBibliotecaAssociacoes(search);
+  const [associacoes, tipos] = await Promise.all([
+    getBibliotecaAssociacoes(search),
+    getBibliotecaTiposAssociacao(true),
+  ]);
 
   return (
     <div className="area-page">
@@ -21,7 +39,7 @@ export default async function AssociadosBibliotecaPage({
           <h1 className="admin-page-title">Associados</h1>
           <p className="admin-page-subtitle">Adesões da Biblioteca separadas dos vínculos institucionais GEEF.</p>
         </div>
-        <Link href="/admin/biblioteca/associados/nova" className="admin-btn admin-btn-primary">Nova associação</Link>
+        <div className="module-grid align-start"><Link href="/admin/biblioteca/associados/nova" className="admin-btn admin-btn-primary">Nova associação</Link><Link href="/admin/biblioteca/associados/tipos" className="profile-form-btn profile-form-btn-secondary">Tipos de associação</Link></div>
       </div>
 
       <section className="area-section">
@@ -40,19 +58,25 @@ export default async function AssociadosBibliotecaPage({
         <div className="table-surface">
           {associacoes.length === 0 ? <div className="area-empty"><p>Nenhuma associação encontrada.</p></div> : (
             <table className="admin-table">
-              <thead><tr><th>Pessoa</th><th>Status</th><th>Início</th><th>Fim</th><th>Observações</th><th>Atualizar</th></tr></thead>
-              <tbody>{associacoes.map((item: any) => (
+              <thead><tr><th>Pessoa</th><th>Tipo</th><th>Status</th><th>Início</th><th>Fim</th><th>Observações</th><th>Atualizar</th></tr></thead>
+              <tbody>{associacoes.map((item: { id: string; nome: string; status: string; inicio_em: string; fim_em: string | null; observacoes: string | null; tipo_associacao_id: string | null; tipo_associacao_nome: string | null }) => (
                 <tr key={item.id}>
                   <td><strong>{item.nome}</strong></td>
+                  <td>
+                    <form action={saveAssociationType.bind(null, item.id)} className="module-grid align-start">
+                      <select name="tipo_associacao_id" defaultValue={item.tipo_associacao_id ?? ''} className="profile-form-input">
+                        <option value="">Sem classificação</option>
+                        {tipos.filter((tipo: { id: string; nome: string; ativo: boolean }) => tipo.ativo || tipo.id === item.tipo_associacao_id).map((tipo: { id: string; nome: string; ativo: boolean }) => <option key={tipo.id} value={tipo.id}>{tipo.nome}{tipo.ativo ? '' : ' (inativo)'}</option>)}
+                      </select>
+                      <button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar tipo</button>
+                    </form>
+                  </td>
                   <td>{item.status}</td>
                   <td>{item.inicio_em}</td>
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>
                   <td>
-                    <form action={async (formData: FormData) => {
-                      'use server';
-                      await updateBibliotecaAssociacaoStatus(item.id, formData);
-                    }} className="module-grid align-start">
+                    <form action={saveAssociationStatus.bind(null, item.id)} className="module-grid align-start">
                       <select name="status" defaultValue={item.status} className="profile-form-input">
                         <option value="ativo">Ativo</option><option value="suspenso">Suspenso</option><option value="encerrado">Encerrado</option>
                       </select>

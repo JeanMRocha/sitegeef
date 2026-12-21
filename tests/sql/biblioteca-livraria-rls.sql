@@ -125,8 +125,12 @@ reset role;
 select id::text as associacao_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
-select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date, null, 'QA Biblioteca');
+select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date, null, 'QA Biblioteca')::text as qa_association_id \gset
+select public.biblioteca_criar_tipo_associacao('QA Tipo Biblioteca', 'Classificação sintética')::text as qa_membership_type_id \gset
+select public.biblioteca_atualizar_tipo_associacao(:'qa_association_id'::uuid, :'qa_membership_type_id'::uuid);
 select set_config('test.associacao_pessoa_id', :'associacao_pessoa_id', true);
+select set_config('test.qa_association_id', :'qa_association_id', true);
+select set_config('test.qa_membership_type_id', :'qa_membership_type_id', true);
 do $$
 begin
   if not exists (
@@ -135,12 +139,45 @@ begin
   ) then
     raise exception 'associação de Biblioteca não foi criada';
   end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_association_id')::uuid
+      and tipo_associacao_id = current_setting('test.qa_membership_type_id')::uuid
+      and tipo_associacao_nome = 'QA Tipo Biblioteca'
+  ) then
+    raise exception 'tipo de associação não foi classificado ou listado';
+  end if;
   begin
     perform public.biblioteca_criar_associacao(current_setting('test.associacao_pessoa_id')::uuid);
     raise exception 'pessoa recebeu duas associações ativas';
   exception when unique_violation then
     null;
   end;
+end;
+$$;
+select public.biblioteca_definir_tipo_associacao_ativo(current_setting('test.qa_membership_type_id')::uuid, false);
+select public.biblioteca_atualizar_tipo_associacao(current_setting('test.qa_association_id')::uuid, current_setting('test.qa_membership_type_id')::uuid);
+do $$
+begin
+  if not exists (
+    select 1 from public.biblioteca_listar_tipos_associacao(true)
+    where id = current_setting('test.qa_membership_type_id')::uuid and not ativo
+  ) then
+    raise exception 'tipo inativo não ficou disponível para histórico';
+  end if;
+  if exists (
+    select 1 from public.biblioteca_listar_tipos_associacao(false)
+    where id = current_setting('test.qa_membership_type_id')::uuid
+  ) then
+    raise exception 'tipo inativo apareceu como opção de novo cadastro';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_association_id')::uuid
+      and tipo_associacao_id = current_setting('test.qa_membership_type_id')::uuid
+  ) then
+    raise exception 'desativação removeu classificação histórica';
+  end if;
 end;
 $$;
 reset role;
@@ -155,6 +192,18 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'usuário de Livraria acessou associações da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_listar_tipos_associacao(false);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'usuário de Livraria consultou tipos da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_criar_tipo_associacao('QA Tipo Negado', null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'usuário de Livraria criou tipo da Biblioteca'; end if;
 end;
 $$;
 

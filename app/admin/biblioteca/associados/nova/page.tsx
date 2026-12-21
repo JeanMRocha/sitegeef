@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createBibliotecaAssociacao, getPessoasElegiveisBiblioteca } from '../../actions';
+import { createBibliotecaAssociacao, getBibliotecaTiposAssociacao, getPessoasElegiveisBiblioteca } from '../../actions';
 
 export const metadata = { title: 'Nova associação da Biblioteca - Admin GEEF' };
 
@@ -10,7 +10,10 @@ export default async function NovaAssociacaoBibliotecaPage({
   searchParams: Promise<{ pessoa?: string }>;
 }) {
   const { pessoa = '' } = await searchParams;
-  const pessoas = await getPessoasElegiveisBiblioteca(pessoa);
+  const [pessoas, tipos] = await Promise.all([
+    getPessoasElegiveisBiblioteca(pessoa),
+    getBibliotecaTiposAssociacao(),
+  ]);
 
   async function handleSubmit(formData: FormData) {
     'use server';
@@ -35,6 +38,7 @@ export default async function NovaAssociacaoBibliotecaPage({
             {pessoas.length === 0 ? <p className="text-sm-muted">Nenhuma pessoa ativa sem associação encontrada. Cadastre ou encerre uma associação existente antes de continuar.</p> : (
               <>
                 <label className="profile-form-field"><span>Pessoa</span><select required name="pessoa_id" className="profile-form-input" defaultValue=""><option value="" disabled>Selecione uma pessoa</option>{pessoas.map((item: any) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
+                <label className="profile-form-field"><span>Tipo de associação (opcional)</span><select name="tipo_associacao_id" className="profile-form-input" defaultValue=""><option value="">Sem classificação</option>{tipos.map((item: { id: string; nome: string }) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
                 <label className="profile-form-field"><span>Início da associação</span><input type="date" name="inicio_em" className="profile-form-input" /></label>
                 <label className="profile-form-field"><span>Fim previsto (opcional)</span><input type="date" name="fim_em" className="profile-form-input" /></label>
                 <label className="profile-form-field"><span>Observações</span><textarea name="observacoes" rows={3} className="profile-form-input" /></label>

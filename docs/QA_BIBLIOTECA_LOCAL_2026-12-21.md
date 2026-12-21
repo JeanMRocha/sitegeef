@@ -74,3 +74,18 @@ Capturas locais, ignoradas pelo Git:
 - Os totais de reserva, associação e multas aparecem separados e continuam
   globais; o período restringe empréstimos, localização restringe exemplares
   e circulação, e assunto restringe obras, exemplares e circulação.
+
+## Verificação posterior — tipos de associação
+
+- `npm run db:local:prepare` encontrou 60 migrations e `npm run db:local:reset`
+  aplicou a migration `20261221200000_biblioteca_tipos_associacao.sql` no
+  Supabase Docker local.
+- `npm run db:local:test-rls` passou após incluir criação e classificação de
+  associação pelo perfil Biblioteca e negar consulta/criação de tipo ao perfil
+  Livraria. O SQL também confirma que desativar um tipo o remove das opções
+  ativas e preserva a classificação dos registros históricos.
+- No navegador autenticado com fixture local, criei um tipo, associei uma
+  pessoa elegível a esse tipo e confirmei o nome na lista. Não houve exceção de
+  página. Depois, `npm run db:local:import` restaurou os fixtures e removeu os
+  registros temporários criados pelo fluxo.
+- A migration segue `prepared_local`; não foi aplicada ao projeto remoto.

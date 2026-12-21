@@ -69,6 +69,7 @@
     ,{ "file": "20261221170000_catalogo_authorities.sql", "state": "prepared_local" }
     ,{ "file": "20261221180000_biblioteca_vincular_autoridades.sql", "state": "prepared_local" }
     ,{ "file": "20261221190000_catalogo_tipos_colecoes.sql", "state": "prepared_local" }
+    ,{ "file": "20261221200000_biblioteca_tipos_associacao.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },
