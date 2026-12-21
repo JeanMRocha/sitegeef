@@ -40,7 +40,10 @@ export default async function BibliotecaRelatoriosPage() {
     <div className="area-page">
       <div className="admin-page-header">
         <div><h1 className="admin-page-title">Relatórios da Biblioteca</h1><p className="admin-page-subtitle">Situação do acervo e circulação · atualizado a cada minuto</p></div>
-        <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
+        <div className="module-grid align-start">
+          <form action="/api/admin/biblioteca/relatorios" method="get"><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
+          <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
+        </div>
       </div>
       <section className="module-grid">
         <Metric label="Obras ativas" value={report.obrasAtivas} />

@@ -38,8 +38,8 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 7. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 8. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os
-   contadores do acervo e as listas de empréstimos; os demais perfis devem ser
-   redirecionados pelo gate do módulo.
+   contadores do acervo, as listas de empréstimos e a exportação CSV; os demais
+   perfis devem receber bloqueio ao tentar acessar o endpoint de exportação.
 
 ## Testes automatizados
 
