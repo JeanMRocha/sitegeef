@@ -160,3 +160,9 @@ Capturas locais, ignoradas pelo Git:
 - Chromium criou um snapshot restrito com uma localização e um assunto, mostrou
   o escopo no detalhe e listou a sessão com um exemplar elegível; zero erros de
   página. As sessões criadas ficam apenas no banco sintético local.
+
+## Verificação posterior — exportação de reconciliação
+
+- A rota autenticada exporta cabeçalho de escopo e resultados do inventário em
+  CSV UTF-8, neutraliza fórmulas e devolve 403 sem permissão. O teste de rota e
+  o teste browser local foram executados sem alterar itens do snapshot.

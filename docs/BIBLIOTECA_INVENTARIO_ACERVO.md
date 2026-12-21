@@ -21,6 +21,11 @@ O histórico permite filtrar pelo estado e por datas de início inclusivas. A
 lista usa páginas de 20 sessões e informa quantos registros correspondem aos
 filtros. Datas inválidas e períodos invertidos são recusados.
 
+Na sessão, **Exportar reconciliação CSV** baixa todos os códigos do snapshot e
+extras com resultado, obra, situação atual e data da leitura. O arquivo inclui
+estado, escopo e data de abertura da sessão; a exportação exige permissão da
+Biblioteca e não altera a contagem.
+
 ## Segurança e dados
 
 As tabelas não aceitam escrita direta de usuários autenticados. As operações

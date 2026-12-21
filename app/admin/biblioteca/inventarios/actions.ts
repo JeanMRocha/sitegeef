@@ -62,6 +62,31 @@ export async function getInventario(id: string) {
   return { inventario: inventory as Inventario | null, itens: (items ?? []) as InventarioItem[] };
 }
 
+export async function getInventarioParaExportacao(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error('Inventário inválido.');
+  const supabase = await createClient();
+  const { data: inventario, error } = await (supabase as any).from('biblioteca_inventarios').select('*').eq('id', id).maybeSingle();
+  if (error) throw new Error('Não foi possível carregar o inventário.');
+  if (!inventario) return null;
+  const itens: Array<InventarioItem & { observacao: string | null }> = [];
+  const pageSize = 1000;
+  let afterId: string | null = null;
+  while (true) {
+    let query = (supabase as any).from('biblioteca_inventario_itens')
+      .select('id,codigo,resultado,localizado_em,observacao,exemplares(situacao,obra:obras(titulo))')
+      .eq('inventario_id', id).order('id').limit(pageSize);
+    if (afterId) query = query.gt('id', afterId);
+    const { data, error: itemsError } = await query;
+    if (itemsError) throw new Error('Não foi possível exportar os itens do inventário.');
+    const page = (data ?? []) as Array<InventarioItem & { observacao: string | null }>;
+    itens.push(...page);
+    if (page.length < pageSize) break;
+    afterId = page[page.length - 1].id;
+  }
+  return { inventario: inventario as Inventario, itens };
+}
+
 export async function iniciarInventario(formData: FormData) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const titulo = String(formData.get('titulo') ?? '').trim();
