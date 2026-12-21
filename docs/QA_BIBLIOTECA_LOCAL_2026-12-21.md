@@ -334,3 +334,14 @@ Capturas locais, ignoradas pelo Git:
 - O teste unitário cobre validação dos filtros e o teste SQL limita os dados
   agregados. Type-check, build, 200 testes e RLS passaram; Chromium confirmou
   filtros persistidos na URL e sem erro de JavaScript.
+
+## Verificação posterior — exportação da pontualidade
+
+- A exportação CSV usa a mesma janela temporal da tela, exige acesso da
+  Biblioteca, não armazena cache e neutraliza fórmulas de planilha.
+- Testes cobrem autorização (inclusive bloqueio antes de consultar o banco),
+  filtro, cabeçalhos de download e neutralização de fórmulas. Type-check,
+  build de produção e 204 testes passaram. A etapa não altera SQL/RLS; o último
+  reset local de 80 migrations e o teste RLS já haviam passado na etapa de
+  filtros. A resposta CSV foi validada pelo teste de rota; sessão visual real
+  não foi repetida nesta etapa.

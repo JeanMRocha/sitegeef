@@ -34,7 +34,9 @@ Não há mensalidade/cobrança vinculada ao Financeiro, conforme decisão penden
 O relatório por fornecedor mostra assinaturas, fascículos esperados, recebidos,
 pendentes e atrasados, taxa de recebimento e atraso médio/mediano em dias. A
 pontualidade pode ser filtrada por período; as listas operacionais continuam
-mostrando previsões e recebimentos do histórico completo.
+mostrando previsões e recebimentos do histórico completo. A tabela de
+pontualidade pode ser exportada para CSV com o mesmo período; fórmulas de
+planilha são neutralizadas antes do download.
 Encerramentos, edições e cancelamentos registram motivo, operador e horário;
 o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
 As tabelas e mutações só são acessíveis à permissão
