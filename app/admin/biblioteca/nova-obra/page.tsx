@@ -21,6 +21,7 @@ async function handleSubmit(formData: FormData) {
       assunto_id: (formData.get('assunto_id') as string) || undefined,
       tipo_material_id: (formData.get('tipo_material_id') as string) || undefined,
       colecao_id: (formData.get('colecao_id') as string) || undefined,
+      idioma_id: (formData.get('idioma_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
@@ -79,6 +80,8 @@ export default async function NovaObraPage() {
             <div className="admin-form-group"><label>Tipo de material</label><select name="tipo_material_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.tipos_materiais.filter((type) => type.ativo).map((type) => <option key={type.id} value={type.id}>{type.nome}</option>)}</select></div>
             <div className="admin-form-group"><label>Coleção</label><select name="colecao_id" className="profile-form-input"><option value="">— Sem coleção —</option>{catalog.colecoes.filter((collection) => collection.ativo).map((collection) => <option key={collection.id} value={collection.id}>{collection.nome}</option>)}</select></div>
           </div>
+
+          <div className="admin-form-group"><label>Idioma da obra</label><select name="idioma_id" className="profile-form-input"><option value="">— Não informado —</option>{catalog.idiomas.filter((idioma) => idioma.ativo).map((idioma) => <option key={idioma.id} value={idioma.id}>{idioma.nome}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter idiomas do catálogo</Link></div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
             <div className="admin-form-group">

@@ -196,3 +196,18 @@ Capturas locais, ignoradas pelo Git:
   zero tratado como `0%`. Os cálculos puros têm cobertura de teste.
 - A whitelist da migration e o teste SQL local incluem os novos identificadores
   derivados; TypeScript, build, Chromium e suíte de 178 testes passaram.
+
+## Verificação posterior — autoridade de idiomas do catálogo
+
+- O cadastro controlado de idiomas aparece em `/admin/biblioteca/cadastros`;
+  o idioma ativo é selecionável na criação e edição de obra.
+- O Chromium local atualizou a obra sintética para Português e confirmou que a
+  busca pública por idioma encontra a obra e mostra `Idioma: Português`.
+- O teste SQL autenticado confirmou leitura pelo perfil Livraria e bloqueou
+  escrita desse cadastro. Também confirmou gravação normalizada pela RPC da
+  Biblioteca e busca pública anônima pelo idioma.
+- O importador de QA repõe o idioma Português após limpar as tabelas locais.
+  Reset completo com 70 migrations, import e teste RLS passaram; TypeScript,
+  build e 179 testes unitários passaram.
+- A migration segue apenas no banco Docker local; nada foi aplicado ao projeto
+  Supabase remoto.

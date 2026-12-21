@@ -265,7 +265,7 @@ export async function getObraById(id: string) {
 
   const { data: catalogReferences } = await supabase
     .from('catalogo_livros')
-    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, catalogo_livro_autores(autor_id, ordem)')
+    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, catalogo_livro_autores(autor_id, ordem)')
     .eq('id', data.livro_id)
     .maybeSingle();
   return { ...data, catalogReferences };
@@ -273,7 +273,7 @@ export async function getObraById(id: string) {
 
 async function resolveCatalogReferenceName(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'biblioteca_localizacoes' | 'catalogo_tipos_materiais' | 'catalogo_colecoes',
+  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'biblioteca_localizacoes' | 'catalogo_tipos_materiais' | 'catalogo_colecoes' | 'catalogo_idiomas',
   id: string | undefined
 ) {
   if (!id) return null;
@@ -296,6 +296,7 @@ export async function createObra(formData: {
   assunto_id?: string;
   tipo_material_id?: string;
   colecao_id?: string;
+  idioma_id?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
@@ -320,7 +321,7 @@ export async function createObra(formData: {
     return null;
   }
 
-  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined || formData.tipo_material_id !== undefined || formData.colecao_id !== undefined) {
+  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined || formData.tipo_material_id !== undefined || formData.colecao_id !== undefined || formData.idioma_id !== undefined) {
     const { error: authorityError } = await supabase.rpc('library_set_work_catalog_metadata', {
       p_obra_id: data.id,
       p_autor_ids: authorIds,
@@ -328,6 +329,7 @@ export async function createObra(formData: {
       p_assunto_id: formData.assunto_id || null,
       p_tipo_material_id: formData.tipo_material_id || null,
       p_colecao_id: formData.colecao_id || null,
+      p_idioma_id: formData.idioma_id || null,
     });
     if (authorityError) return null;
   }
@@ -353,6 +355,7 @@ export async function updateObra(
     assunto_id?: string;
     tipo_material_id?: string;
     colecao_id?: string;
+    idioma_id?: string;
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
@@ -379,7 +382,7 @@ export async function updateObra(
     return { success: false };
   }
 
-  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined || formData.tipo_material_id !== undefined || formData.colecao_id !== undefined) {
+  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined || formData.tipo_material_id !== undefined || formData.colecao_id !== undefined || formData.idioma_id !== undefined) {
     const { error: authorityError } = await supabase.rpc('library_set_work_catalog_metadata', {
       p_obra_id: id,
       p_autor_ids: authorIds,
@@ -387,6 +390,7 @@ export async function updateObra(
       p_assunto_id: formData.assunto_id || null,
       p_tipo_material_id: formData.tipo_material_id || null,
       p_colecao_id: formData.colecao_id || null,
+      p_idioma_id: formData.idioma_id || null,
     });
     if (authorityError) return { success: false };
   }

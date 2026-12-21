@@ -10,8 +10,10 @@
   compatibilidade com a busca, relatórios e formulários existentes.
 - `biblioteca_localizacoes` normaliza o local físico. Cada exemplar mantém o
   texto legado `localizacao` junto de `localizacao_id`.
-- `catalogo_tipos_materiais` e `catalogo_colecoes` normalizam o tipo da obra e
-  sua coleção institucional, mantendo os campos textuais de compatibilidade.
+- `catalogo_tipos_materiais`, `catalogo_colecoes` e `catalogo_idiomas`
+  normalizam tipo, coleção e idioma da obra, mantendo os campos textuais de
+  compatibilidade. Idiomas são mantidos pela Biblioteca e consultados pela
+  Livraria.
 - `catalogo_identificadores` armazena ISBN/ISSN secundários, DOI, OCLC, códigos
   de barras e identificadores institucionais, com valor normalizado e único por
   tipo.
@@ -28,7 +30,8 @@ nega escrita direta à Livraria.
 ## Manutenção administrativa
 
 Em **Administração → Biblioteca → Cadastros do catálogo**, a equipe da
-Biblioteca cria autores, editoras, assuntos/categorias e localizações. Itens
+Biblioteca cria autores, editoras, assuntos/categorias, localizações, tipos de
+material, coleções e idiomas. Itens
 referenciados podem ser desativados e reativados; não há exclusão física. A
 Livraria pode consultar autoridades ao vincular o catálogo compartilhado, mas
 suas ações de cadastro são recusadas pelo controle de acesso da aplicação e
@@ -47,8 +50,9 @@ formulário do exemplar que as utiliza, para evitar remoção acidental do vínc
 Na edição da obra, **Identificadores bibliográficos** permite incluir e remover
 IDs alternativos. A busca pública encontra esses valores e o catálogo público
 os exibe. O ISBN principal permanece no campo já existente.
-Os formulários de obra também selecionam tipo de material e coleção. O QA local
-recria os tipos básicos depois de importar o snapshot sanitizado.
+Os formulários de obra também selecionam tipo de material, coleção e idioma. A
+ficha pública do catálogo mostra o idioma quando informado. O QA local recria
+os tipos básicos depois de importar o snapshot sanitizado.
 
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de

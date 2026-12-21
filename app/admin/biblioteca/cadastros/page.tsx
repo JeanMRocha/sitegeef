@@ -10,13 +10,14 @@ const sections: Array<{ kind: ReferenceKind; title: string; description?: boolea
   { kind: 'localizacoes', title: 'Localizações', description: true },
   { kind: 'tipos_materiais', title: 'Tipos de material' },
   { kind: 'colecoes', title: 'Coleções', description: true },
+  { kind: 'idiomas', title: 'Idiomas' },
 ];
 
 function ReferenceSection({ kind, title, description, rows }: { kind: ReferenceKind; title: string; description?: boolean; rows: CatalogReference[] }) {
   async function create(formData: FormData) { 'use server'; await createCatalogReference(kind, formData); }
   return <section className="area-section"><h2>{title}</h2>
     <form action={create} className="admin-form module-grid align-start">
-      <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' ? 160 : 200} className="profile-form-input" /></label>
+      <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'idiomas' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' ? 160 : 200} className="profile-form-input" /></label>
       {description && <label className="profile-form-field"><span>Descrição opcional</span><input name="descricao" maxLength={500} className="profile-form-input" /></label>}
       <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar</button>
     </form>

@@ -26,4 +26,18 @@ describe('segurança dos cadastros normalizados do catálogo', () => {
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
     expect(createClient).not.toHaveBeenCalled();
   });
+
+  it('permite à Biblioteca criar idiomas pelo cadastro controlado', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ insert });
+    createClient.mockResolvedValue({ from });
+    const formData = new FormData();
+    formData.set('nome', 'Francês');
+
+    await createCatalogReference('idiomas', formData);
+
+    expect(from).toHaveBeenCalledWith('catalogo_idiomas');
+    expect(insert).toHaveBeenCalledWith({ nome: 'Francês' });
+  });
 });

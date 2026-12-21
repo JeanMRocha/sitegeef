@@ -72,6 +72,7 @@ const statements = [
   `do $$ declare table_list text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into table_list from pg_tables where schemaname = 'public'; if table_list is not null then execute 'truncate table ' || table_list || ' restart identity cascade'; end if; end $$;`,
   'insert into public.biblioteca_configuracoes (id) values (true) on conflict (id) do nothing;',
   "insert into public.catalogo_tipos_materiais (nome) values ('Livro'), ('Revista'), ('Periódico'), ('Folheto'), ('Material audiovisual'), ('Outro') on conflict (nome_normalizado) do nothing;",
+  "insert into public.catalogo_idiomas (nome) values ('Português') on conflict (nome_normalizado) do nothing;",
 ];
 
 for (const [id, account] of accounts) {

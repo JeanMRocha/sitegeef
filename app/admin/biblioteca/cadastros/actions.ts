@@ -12,6 +12,7 @@ const references = {
   localizacoes: 'biblioteca_localizacoes',
   tipos_materiais: 'catalogo_tipos_materiais',
   colecoes: 'catalogo_colecoes',
+  idiomas: 'catalogo_idiomas',
 } as const;
 export type ReferenceKind = keyof typeof references;
 export type CatalogReference = { id: string; nome: string; ativo: boolean; descricao?: string | null };
@@ -44,7 +45,7 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
   if (!table) throw new Error('Cadastro inválido.');
   const nome = String(formData.get('nome') ?? '').trim();
   const descricao = String(formData.get('descricao') ?? '').trim() || null;
-  if (nome.length < 2 || nome.length > (kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' ? 160 : 200)) {
+  if (nome.length < 2 || nome.length > (kind === 'idiomas' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' ? 160 : 200)) {
     throw new Error('O nome informado não atende ao limite deste cadastro.');
   }
   const supabase = await createClient();
