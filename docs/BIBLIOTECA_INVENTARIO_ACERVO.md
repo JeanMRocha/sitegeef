@@ -1,0 +1,44 @@
+# Inventário do acervo da Biblioteca
+
+## Fluxo de uso
+
+1. Abra **Administração → Biblioteca → Inventário do acervo**.
+2. Crie uma sessão com título e observação opcional. O sistema congela a lista
+   dos exemplares existentes naquele momento; novos registros não alteram esse
+   snapshot.
+3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
+   sessão. A leitura repetida de um código é idempotente.
+4. Códigos do snapshot ficam como localizados. Códigos que não estavam no
+   snapshot aparecem como extras para conciliação.
+5. Ao encerrar, exemplares ainda pendentes ficam como **não localizados**.
+   Nenhum exemplar é excluído, marcado como perdido ou removido de empréstimo.
+   A equipe deve revisar cada ausência e registrar a decisão no fluxo de
+   manutenção do catálogo.
+
+## Segurança e dados
+
+As tabelas não aceitam escrita direta de usuários autenticados. As operações
+passam por funções transacionais que exigem a permissão efetiva
+`pode_biblioteca`, gravam o usuário que iniciou/conferiu/encerrou e bloqueiam
+sessões encerradas. A Livraria e os leitores não podem ler nem alterar o
+inventário.
+
+O relatório da sessão exibe o estado atual do exemplar; isso é informativo e
+não altera a circulação. Uma ausência durante o inventário não prova perda:
+exemplares emprestados ou em processamento devem ser conciliados pela equipe.
+
+## Verificação local
+
+```powershell
+npm run db:local:prepare
+npm run db:local:reset
+npm run db:local:import
+npm run db:local:test-rls
+npm run type-check
+npm test
+```
+
+O teste SQL exercita o papel da Biblioteca, nega acesso ao papel da Livraria,
+confere leitura conhecida e código extra, encerra com pendências e confirma que
+o estado dos exemplares não foi alterado. Esse fluxo local não aplica migrations
+no projeto Supabase remoto.

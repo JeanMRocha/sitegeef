@@ -628,5 +628,59 @@ end;
 $$;
 
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.biblioteca_inventario_iniciar('Inventário QA', 'Validação automatizada')::text as qa_inventory_id \gset
+select set_config('test.qa_inventory_id', :'qa_inventory_id', true);
+select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-BIB-001');
+select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-CODIGO-EXTRA');
+select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-CODIGO-EXTRA');
+do $$
+begin
+  if (select resultado from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-BIB-001') <> 'localizado' then
+    raise exception 'leitura de exemplar conhecido não foi registrada';
+  end if;
+  if (select resultado from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-CODIGO-EXTRA') <> 'extra' then
+    raise exception 'código fora do snapshot não foi preservado como extra';
+  end if;
+  if (select count(*) from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-CODIGO-EXTRA') <> 1 then
+    raise exception 'repetição da leitura criou registro extra duplicado';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_inventario_registrar_codigo(current_setting('test.qa_inventory_id')::uuid, 'QA-BIB-001');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou inventário da Biblioteca'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.biblioteca_inventario_encerrar(current_setting('test.qa_inventory_id')::uuid);
+do $$
+begin
+  if (select estado from public.biblioteca_inventarios where id = current_setting('test.qa_inventory_id')::uuid) <> 'concluido' then
+    raise exception 'inventário não foi encerrado';
+  end if;
+  if (select resultado from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-BIB-001') <> 'localizado' then
+    raise exception 'exemplar localizado perdeu seu resultado';
+  end if;
+  if exists (select 1 from public.exemplares where codigo = 'QA-BIB-001' and situacao = 'perdido') then
+    raise exception 'inventário alterou automaticamente a situação do exemplar';
+  end if;
+  if (select count(*) from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and resultado = 'nao_localizado') = 0 then
+    raise exception 'itens pendentes não foram classificados para revisão';
+  end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS e operações atômicas de Biblioteca/Livraria aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas e inventário de Biblioteca/Livraria aprovados; dados de teste revertidos.'
