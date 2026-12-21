@@ -353,11 +353,35 @@ reset role;
 insert into public.exemplares (obra_id, codigo, situacao)
 values (:'atomic_obra_id'::uuid, '__qa_atomic_biblioteca__', 'disponivel');
 select id::text as atomic_exemplar_id from public.exemplares where codigo = '__qa_atomic_biblioteca__' \gset
-select id::text as atomic_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
-select id::text as atomic_pessoa_dois_id from public.pessoas where status = 'ativo' and id <> :'atomic_pessoa_id'::uuid limit 1 \gset
+select current_setting('test.associacao_pessoa_id') as atomic_pessoa_id \gset
+select id::text as atomic_pessoa_dois_id from public.pessoas pessoa
+where status = 'ativo' and not exists (select 1 from public.biblioteca_associacoes associacao where associacao.pessoa_id = pessoa.id and associacao.status = 'ativo')
+limit 1 \gset
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select set_config('test.atomic_pessoa_nao_associada', :'atomic_pessoa_dois_id', true);
+select set_config('test.atomic_exemplar_id', :'atomic_exemplar_id', true);
+update public.biblioteca_configuracoes set exige_associacao_ativa = true where id is true;
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.library_create_loan(
+      current_setting('test.atomic_exemplar_id')::uuid,
+      current_setting('test.atomic_pessoa_nao_associada')::uuid,
+      current_date + 7,
+      current_date
+    );
+  exception when check_violation then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'política de associação ativa não bloqueou pessoa não associada';
+  end if;
+end;
+$$;
 select set_config('test.atomic_reserva_id', (public.library_create_reservation(:'atomic_pessoa_id'::uuid, :'atomic_obra_id'::uuid)).id::text, true) \gset
 select set_config('test.atomic_reserva_dois_id', (public.library_create_reservation(:'atomic_pessoa_dois_id'::uuid, :'atomic_obra_id'::uuid)).id::text, true) \gset
 select set_config('test.atomic_exemplar_id', :'atomic_exemplar_id', true) \gset

@@ -70,6 +70,7 @@ const statements = [
   "delete from auth.identities where user_id in (select id from auth.users where email like 'snapshot-%@geef.local' or email like 'fixture-%@geef.local');",
   "delete from auth.users where email like 'snapshot-%@geef.local' or email like 'fixture-%@geef.local';",
   `do $$ declare table_list text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into table_list from pg_tables where schemaname = 'public'; if table_list is not null then execute 'truncate table ' || table_list || ' restart identity cascade'; end if; end $$;`,
+  'insert into public.biblioteca_configuracoes (id) values (true) on conflict (id) do nothing;',
 ];
 
 for (const [id, account] of accounts) {
