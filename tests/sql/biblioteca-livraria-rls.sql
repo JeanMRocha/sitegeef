@@ -348,7 +348,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_relatorios_salvos (nome, filtros)
-values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}],"breakdown":"tipo_material"}'::jsonb)
+values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados","tendencias"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}],"breakdown":"tipo_material"}'::jsonb)
 returning id::text as qa_saved_report_id \gset
 select set_config('qa.saved_report_id', :'qa_saved_report_id', true);
 do $$
@@ -356,7 +356,7 @@ begin
   if (select count(*) from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> 1 then
     raise exception 'bibliotecário não conseguiu ler sua definição de relatório';
   end if;
-  if (select filtros->'datasets' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '["gerais", "atrasados"]'::jsonb then
+  if (select filtros->'datasets' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '["gerais", "atrasados", "tendencias"]'::jsonb then
     raise exception 'a composição de datasets não foi persistida';
   end if;
   if (select filtros->'metrics' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '["obrasAtivas", "multasPendentes", "disponibilidadePercentual"]'::jsonb then
@@ -1036,9 +1036,21 @@ begin
   if not exists (select 1 from public.library_report_breakdown('tipo_material', null, null) where label = 'Livro' and obras > 0 and exemplares > 0) then
     raise exception 'agregação por tipo de material não foi calculada';
   end if;
+  if (select count(*) from public.library_report_monthly_trend()) <> 12 then
+    raise exception 'tendência sem período não retornou 12 meses';
+  end if;
+  if (select count(*) from public.library_report_monthly_trend((current_date - interval '2 months')::date, current_date, null, null)) <> 3 then
+    raise exception 'tendência não respeitou o período mensal informado';
+  end if;
   begin
     perform * from public.library_report_breakdown('service_role', null, null);
     raise exception 'agregação aceitou dimensão não permitida';
+  exception when sqlstate '22023' then
+    null;
+  end;
+  begin
+    perform * from public.library_report_monthly_trend((current_date - interval '10 years')::date, current_date, null, null);
+    raise exception 'tendência aceitou mais de 60 meses';
   exception when sqlstate '22023' then
     null;
   end;
@@ -1088,6 +1100,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria executou agregação da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform * from public.library_report_monthly_trend();
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria executou tendência da Biblioteca'; end if;
 end;
 $$;
 do $$

@@ -189,6 +189,24 @@ export async function getBibliotecaRelatorioAgregado(
   }));
 }
 
+export async function getBibliotecaRelatorioTendencia(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_report_monthly_trend', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+    p_location_id: filters.locationId || null,
+    p_subject_id: filters.subjectId || null,
+  });
+  if (error) throw new Error('Não foi possível carregar a tendência mensal da Biblioteca.');
+  return ((data ?? []) as Array<{ mes: string; emprestimos: number; devolucoes: number }>).map((row) => ({
+    mes: row.mes,
+    emprestimos: Number(row.emprestimos) || 0,
+    devolucoes: Number(row.devolucoes) || 0,
+  }));
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   validateBibliotecaReportFilters(period);

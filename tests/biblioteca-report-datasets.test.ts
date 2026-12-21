@@ -3,7 +3,7 @@ import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, pa
 
 describe('datasets dos relatórios da Biblioteca', () => {
   it('mantém todos os conjuntos para definições antigas sem seleção', () => {
-    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos']);
+    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias']);
   });
 
   it('remove valores inválidos e duplicados da composição', () => {
@@ -15,7 +15,7 @@ describe('datasets dos relatórios da Biblioteca', () => {
   });
 
   it('usa um dataset seguro quando a seleção enviada está vazia ou inválida', () => {
-    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos']);
+    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias']);
     expect(normalizeBibliotecaReportDatasets(['not-allowed'])).toEqual(['acervo']);
   });
 

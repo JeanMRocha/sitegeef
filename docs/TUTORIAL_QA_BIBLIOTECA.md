@@ -63,6 +63,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 10. Em `/admin/biblioteca/relatorios`, escolha uma dimensão em **Agregar por**.
     Compare obras e exemplares, combine com assunto/localização, exporte CSV,
     abra impressão e salve/reexecute a definição com a mesma agregação.
+11. No construtor de relatórios, mantenha **Tendências mensais de circulação**
+    selecionada. Confira 12 meses por padrão, compare retirada e devolução,
+    aplique datas/localização/assunto e valide a mesma série na impressão e CSV.
 8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

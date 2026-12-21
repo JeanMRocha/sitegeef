@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
@@ -45,11 +45,12 @@ export default async function BibliotecaRelatorioImprimivelPage({
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
-  const [report, loans, references, aggregatedRows] = await Promise.all([
+  const [report, loans, references, aggregatedRows, trendRows] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
     getBibliotecaRelatorioAgregado(breakdown, filters),
+    datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(filters) : Promise.resolve([]),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -86,6 +87,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     </div></section>}
     {formulaResults.length > 0 && <section className="area-section"><h2>Fórmulas personalizadas</h2><div className="module-grid">{formulaResults.map((formula) => <Metric key={`${formula.nome}:${formula.expressao}`} label={`${formula.nome} · ${formula.expressao}`} value={formula.valor ?? '—'} />)}</div></section>}
     {breakdown && <section className="area-section"><h2>Agregação: {bibliotecaReportBreakdowns.find((item) => item.id === breakdown)?.label}</h2>{aggregatedRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Grupo</th><th>Obras</th><th>Exemplares</th></tr></thead><tbody>{aggregatedRows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.obras}</td><td>{row.exemplares}</td></tr>)}</tbody></table></div> : <p>Nenhum registro corresponde aos filtros selecionados.</p>}</section>}
+    {datasets.includes('tendencias') && <section className="area-section"><h2>Tendências mensais de circulação</h2><div className="table-surface"><table className="admin-table"><thead><tr><th>Mês</th><th>Empréstimos</th><th>Devoluções</th></tr></thead><tbody>{trendRows.map((row) => <tr key={row.mes}><td>{new Date(`${row.mes}T00:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td>{row.emprestimos}</td><td>{row.devolucoes}</td></tr>)}</tbody></table></div></section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;

@@ -3,6 +3,7 @@ export const bibliotecaReportDatasets = [
   { id: 'gerais', label: 'Indicadores gerais atuais' },
   { id: 'atrasados', label: 'Empréstimos atrasados' },
   { id: 'abertos', label: 'Empréstimos em aberto' },
+  { id: 'tendencias', label: 'Tendências mensais de circulação' },
 ] as const;
 
 export type BibliotecaReportDataset = (typeof bibliotecaReportDatasets)[number]['id'];

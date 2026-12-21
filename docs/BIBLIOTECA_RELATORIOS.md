@@ -23,6 +23,15 @@ exemplares por grupo, respeitando os filtros de localização e assunto. O
 período afeta empréstimos, não o acervo físico. A agregação acompanha CSV,
 impressão e definição pessoal salva.
 
+O conjunto **Tendências mensais de circulação** mostra retiradas e devoluções
+no mês em que cada evento ocorreu, com meses sem movimento mantidos em zero.
+Localização e assunto/categoria filtram os dois indicadores. As datas aplicadas
+às tendências correspondem à data de cada evento; nas listas de empréstimos em
+aberto/atrasados, o mesmo período continua sendo a data de retirada. Sem período
+informado, a tendência mostra os últimos 12 meses; períodos escolhidos podem
+abranger até 60 meses. A tabela aparece na tela, no CSV e na versão para
+impressão e pode ser incluída ou removida das definições salvas.
+
 ## Impressão e PDF
 
 Use **Versão para impressão** para abrir uma página consolidada com os filtros
@@ -44,10 +53,11 @@ agregação, datasets, métricas e fórmulas pessoais.
 
 O construtor permite escolher quais conjuntos entram na visualização, impressão
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
-**Empréstimos atrasados** e **Empréstimos em aberto**. A seleção acompanha os
+**Empréstimos atrasados**, **Empréstimos em aberto** e **Tendências mensais de
+circulação**. A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os quatro identificadores previstos, e o CSV inclui apenas as métricas
+somente os cinco identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
 
 Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica

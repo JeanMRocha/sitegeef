@@ -261,3 +261,13 @@ Capturas locais, ignoradas pelo Git:
 - Reset local com 74 migrations, import e teste RLS passaram. Chromium confirmou
   criação e leitura do evento no histórico autenticado; 187 testes, type-check e
   build de produção passaram. Nenhuma alteração remota.
+
+## Verificação posterior — tendências mensais de circulação
+
+- A nova série agrega retiradas e devoluções pela data do evento, preserva
+  meses sem movimento, aceita filtros de assunto/localização e limita a consulta
+  a 60 meses. Sem datas, retorna os 12 meses recentes.
+- A tendência é um dataset independente na tela, impressão, CSV e definições
+  salvas. RLS valida o acesso da Biblioteca e nega o perfil Livraria.
+- Reset local com 75 migrations, import, teste RLS, Chromium, type-check, build
+  e testes unitários passaram; nenhuma alteração remota.

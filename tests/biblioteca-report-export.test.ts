@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
+  getBibliotecaRelatorioTendencia: vi.fn(),
 }));
 
 vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaEmprestimosParaExportacao,
   getBibliotecaRelatorio,
   getBibliotecaRelatorioAgregado,
+  getBibliotecaRelatorioTendencia,
 }));
 
 import { GET } from '@/app/api/admin/biblioteca/relatorios/route';
@@ -19,6 +21,7 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getBibliotecaRelatorioAgregado.mockResolvedValue([]);
+    getBibliotecaRelatorioTendencia.mockResolvedValue([]);
   });
 
   it('exporta empréstimos completos com escape de CSV e neutralização de fórmulas', async () => {
@@ -111,6 +114,19 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     getBibliotecaRelatorioAgregado.mockClear();
     await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?breakdown=service_role'));
     expect(getBibliotecaRelatorioAgregado).toHaveBeenCalledWith(null, {});
+  });
+
+  it('exporta tendências mensais quando o dataset está selecionado', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaRelatorioTendencia.mockResolvedValue([
+      { mes: '2026-11-01', emprestimos: 7, devolucoes: 4 },
+    ]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=tendencias'));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioTendencia).toHaveBeenCalledWith({});
+    expect(body).toContain('"tendencia","emprestimos","7"');
+    expect(body).toContain('devoluções: 4');
   });
 
   it('restringe linhas ao conjunto de empréstimos atrasados', async () => {

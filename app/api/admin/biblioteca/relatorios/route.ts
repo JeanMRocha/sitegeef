@@ -1,4 +1,4 @@
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
     const breakdown = parseBibliotecaReportBreakdown(search.get('breakdown'));
     const report = await getBibliotecaRelatorio(period);
     const aggregatedRows = await getBibliotecaRelatorioAgregado(breakdown, period);
+    const trendRows = datasets.includes('tendencias') ? await getBibliotecaRelatorioTendencia(period) : [];
     const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
       ? await getBibliotecaEmprestimosParaExportacao(period)
       : [];
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
         .map((metric) => ['metrica', metric.id.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), metricValues[metric.id], '', '', '', '', '', '', '']),
       ...calculateBibliotecaReportFormulas(formulas, metricValues).map((formula) => ['formula', formula.nome, formula.valor ?? '', '', '', '', '', '', '', '']),
       ...aggregatedRows.map((row) => ['agregacao', `${breakdown}:${row.label}`, row.obras, '', '', '', '', '', '', row.exemplares]),
+      ...trendRows.map((row) => ['tendencia', 'emprestimos', row.emprestimos, '', '', row.mes, '', '', '', `devoluções: ${row.devolucoes}`]),
       ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
         'emprestimo', '', '', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,
