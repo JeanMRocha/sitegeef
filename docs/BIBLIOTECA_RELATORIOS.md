@@ -17,8 +17,18 @@ acervo e as linhas detalhadas de empréstimos; os indicadores gerais continuam
 identificados como totais sem filtro. Campos textuais são escapados e fórmulas
 de planilha são neutralizadas.
 
+## Impressão e PDF
+
+Use **Versão para impressão** para abrir uma página consolidada com os filtros
+ativos, horário de geração, indicadores e todas as linhas de empréstimos em
+aberto encontradas pelos filtros. A impressão usa o CSS de impressão do GEEF,
+remove controles de tela e ajusta tabelas e cartões para papel. No diálogo do
+navegador, escolha a impressora ou **Salvar como PDF**. O CSV continua
+disponível para processamento dos dados.
+
 Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades
 normalizadas e a consulta continua protegida pela permissão efetiva
 `pode_biblioteca`. A validade dos filtros é confirmada em teste automatizado e
-no Supabase Docker local; nenhuma alteração remota é aplicada.
+no Supabase Docker local; nenhuma alteração remota é aplicada. O arquivo PDF
+depende do mecanismo de impressão do navegador e não é gravado pelo servidor.

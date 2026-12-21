@@ -9442,4 +9442,80 @@ a.button.musica-icon-button {
     height: 15mm;
     margin: 2mm auto 1mm;
   }
+
+  .library-report-print,
+  .library-report-print * {
+    visibility: visible !important;
+  }
+
+  .library-report-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .library-report-print * {
+    color: #111 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .library-report-print-actions {
+    display: none !important;
+  }
+
+  .library-report-print-heading {
+    border-bottom: 1px solid #777;
+    margin-bottom: 6mm;
+    padding-bottom: 4mm;
+  }
+
+  .library-report-print .module-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3mm !important;
+  }
+
+  .library-report-print .admin-card {
+    min-width: 0;
+    padding: 3mm;
+    border: 0.25mm solid #999 !important;
+    background: #fff !important;
+    break-inside: avoid;
+  }
+
+  .library-report-print .area-section {
+    margin: 5mm 0;
+  }
+
+  .library-report-print .table-surface {
+    overflow: visible !important;
+    border: 0 !important;
+  }
+
+  .library-report-print .admin-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse !important;
+    font-size: 8pt !important;
+  }
+
+  .library-report-print .admin-table th,
+  .library-report-print .admin-table td {
+    padding: 2mm !important;
+    border: 0.2mm solid #bbb !important;
+  }
+
+  .library-report-print .admin-table thead {
+    display: table-header-group;
+  }
+
+  .library-report-print .admin-table tr {
+    break-inside: avoid;
+  }
 }

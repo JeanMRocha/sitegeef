@@ -101,3 +101,15 @@ Capturas locais, ignoradas pelo Git:
   que as duas linhas históricas permaneceram na lista e a mensagem de sucesso
   apareceu. O navegador não observou exceções; os dados temporários foram
   removidos com nova importação dos fixtures.
+
+## Verificação posterior — relatório imprimível
+
+- Com filtros reais carregados do fixture local, a rota
+  `/admin/biblioteca/relatorios/imprimir` abriu sem erro e exibiu a lista de
+  empréstimos correspondente.
+- Chromium local produziu PDF A4 de 132.986 bytes. No modo de impressão, o
+  relatório ficou visível e os controles de navegação/impressão foram ocultos;
+  não houve exceção de página.
+- O PDF de QA permanece em `.local-geef/qa-biblioteca-report.pdf`, ignorado pelo
+  Git. A rota do projeto mostra a versão HTML e delega o arquivo PDF ao diálogo
+  de impressão do navegador.

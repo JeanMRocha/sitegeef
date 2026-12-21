@@ -27,14 +27,14 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado, tipo opcional configurável e elegibilidade configurável. Renovação manual cria uma nova vigência e encerra a anterior atomicamente; automação de prazo e demais políticas ainda precisam de decisão institucional. Mensalidade não é presumida. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot do acervo, registro idempotente de exemplares conhecidos e extras, operadores concorrentes via RPC, relatório de presentes/ausentes e encerramento sem excluir exemplares. Precisa de filtros de abertura e histórico/listagem ampliados. |
 | Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
-| Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; filtros de período, localização e assunto/categoria; CSV com filtros e listas de empréstimos; indicadores globais separados dos indicadores filtrados. Rotas e layouts tiveram verificação em viewport móvel e desktop. Faltam relatórios configuráveis e visão imprimível/PDF. |
+| Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; filtros de período, localização e assunto/categoria; CSV com filtros, visão consolidada para impressão/PDF e listas completas de empréstimos em aberto; indicadores globais separados dos indicadores filtrados. Faltam relatórios configuráveis. |
 | Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material e coleções têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam identificadores alternativos e outros tipos de autoridade bibliográfica. |
 | System | Parcial | Regras de empréstimo, integração financeira e RBAC. Backup operacional, indexação/reindexação do catálogo e configurações próprias da Biblioteca ainda não compõem uma área de sistema do módulo. |
 
 ## Ordem de implementação
 
-1. Reporting: adicionar visão imprimível e relatórios configuráveis com
-   critérios e totais consistentes.
+1. Reporting: adicionar relatórios configuráveis com critérios e totais
+   consistentes.
 2. Membership: decidir vigência automática, elegibilidade adicional e eventual
    cobrança. Tipos e renovação manual já funcionam sem impor essas políticas.
 3. Serial Control: decidir escopo institucional e, se aplicável, modelar
