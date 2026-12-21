@@ -147,13 +147,6 @@ create table if not exists public.contato_mensagens (
   atualizado_em   timestamptz default now()
 );
 
-insert into public.instituicao (nome_oficial, nome_curto, singleton_guard)
-select 'GEEF', 'GEEF', true
-where not exists (
-  select 1
-  from public.instituicao
-);
-
 alter table public.instituicao
   add column if not exists nome_curto text,
   add column if not exists cnpj text,
@@ -181,6 +174,13 @@ alter table public.instituicao
   add column if not exists singleton_guard boolean not null default true,
   add column if not exists criado_em timestamptz default now(),
   add column if not exists atualizado_em timestamptz default now();
+
+insert into public.instituicao (nome_oficial, nome_curto, singleton_guard)
+select 'GEEF', 'GEEF', true
+where not exists (
+  select 1
+  from public.instituicao
+);
 
 alter table public.instituicao_enderecos
   add column if not exists instituicao_id uuid,

@@ -1,0 +1,105 @@
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const root = path.resolve('.local-geef');
+const snapshotDir = path.join(root, 'snapshot', 'public');
+const manifest = JSON.parse(await readFile(path.join(root, 'snapshot', 'manifest.json'), 'utf8'));
+if (manifest.source_project_ref !== 'nycgpokqlmrfzegjlrwa' || manifest.sanitized !== true) {
+  throw new Error('Snapshot precisa ser do projeto GEEF e estar sanitizado.');
+}
+
+const tableOrder = [
+  'pessoas_allowlist', 'instituicao', 'centros_custo', 'cursos_estudo',
+  'funcoes', 'plano_contas', 'temas_doutrinarios', 'pessoas', 'departamentos',
+  'instituicao_contato_tipos', 'instituicao_contatos', 'musicas',
+  'musica_creditos', 'musica_sessoes', 'musica_partes', 'musica_passes',
+  'ops_events', 'lgpd_registros', 'lgpd_solicitacoes', 'profiles',
+  'usuarios_sistema',
+];
+const data = new Map();
+for (const table of tableOrder) {
+  const rows = JSON.parse(await readFile(path.join(snapshotDir, `${table}.json`), 'utf8'));
+  if (rows.length !== manifest.tables[table]) throw new Error(`Contagem inválida: ${table}`);
+  data.set(table, rows);
+}
+
+const password = 'GEEF-QA-Local-2026!';
+const accounts = new Map();
+const systemRoles = new Map(data.get('usuarios_sistema').map((row) => [row.id, row.perfil]));
+for (const table of ['profiles', 'usuarios_sistema', 'lgpd_registros', 'lgpd_solicitacoes']) {
+  for (const row of data.get(table)) {
+    if (row.id && ['profiles', 'usuarios_sistema'].includes(table)) {
+      const role = systemRoles.get(row.id) ?? 'auditoria';
+      accounts.set(row.id, { email: `snapshot-${row.id.slice(0, 8)}@geef.local`, role });
+    }
+    if (row.user_id) accounts.set(row.user_id, { email: `snapshot-${row.user_id.slice(0, 8)}@geef.local`, role: systemRoles.get(row.user_id) ?? 'auditoria' });
+  }
+}
+
+function sql(value) {
+  return `'${String(value).replaceAll("'", "''")}'`;
+}
+
+function fixtureUuid(email) {
+  const bytes = createHash('sha256').update(`geef-local-fixture:${email}`).digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const value = bytes.toString('hex');
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+
+const fixtureRoles = [
+  { email: 'fixture-admin@geef.local', name: 'QA Administrador', role: 'administrador', flags: ['pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas', 'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse'] },
+  { email: 'fixture-biblioteca@geef.local', name: 'QA Biblioteca', role: 'bibliotecario', flags: ['pode_biblioteca'] },
+  { email: 'fixture-financeiro@geef.local', name: 'QA Financeiro', role: 'financeiro', flags: ['pode_financeiro'] },
+  { email: 'fixture-atendimento@geef.local', name: 'QA Atendimento', role: 'coord_atendimento', flags: ['pode_atendimento'] },
+  { email: 'fixture-leitura@geef.local', name: 'QA Leitura', role: 'leitor', flags: [] },
+];
+for (const fixture of fixtureRoles) {
+  fixture.id = fixtureUuid(fixture.email);
+  accounts.set(fixture.id, { email: fixture.email, role: fixture.role, name: fixture.name, flags: fixture.flags });
+}
+
+const statements = [
+  '-- Generated only from sanitized .local-geef snapshot. Never apply remotely.',
+  'begin;',
+  "delete from auth.identities where user_id in (select id from auth.users where email like 'snapshot-%@geef.local' or email like 'fixture-%@geef.local');",
+  "delete from auth.users where email like 'snapshot-%@geef.local' or email like 'fixture-%@geef.local';",
+  `do $$ declare table_list text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into table_list from pg_tables where schemaname = 'public'; if table_list is not null then execute 'truncate table ' || table_list || ' restart identity cascade'; end if; end $$;`,
+];
+
+for (const [id, account] of accounts) {
+  const metadata = { display_name: account.name ?? `Conta QA ${id.slice(0, 8)}`, qa: true, source: 'sanitized-local-snapshot' };
+  statements.push(`insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current, reauthentication_token, phone_change, phone_change_token, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, is_sso_user, is_anonymous) values ('00000000-0000-0000-0000-000000000000', ${sql(id)}, 'authenticated', 'authenticated', ${sql(account.email)}, extensions.crypt(${sql(password)}, extensions.gen_salt('bf')), now(), '', '', '', '', '', '', '', '', '{"provider":"email","providers":["email"]}'::jsonb, ${sql(JSON.stringify(metadata))}::jsonb, now(), now(), false, false);`);
+  statements.push(`insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at) values (${sql(account.email)}, ${sql(id)}, ${sql(JSON.stringify({ sub: id, email: account.email, email_verified: true }))}::jsonb, 'email', now(), now());`);
+}
+
+for (const table of tableOrder) {
+  const payload = JSON.stringify(data.get(table));
+  const upsert = table === 'profiles'
+    ? ' on conflict (id) do update set nome_completo = excluded.nome_completo, email = excluded.email, avatar_url = excluded.avatar_url, updated_at = excluded.updated_at'
+    : '';
+  statements.push(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, ${sql(payload)}::jsonb)${upsert};`);
+}
+
+for (const fixture of fixtureRoles) {
+  const permissionColumns = ['pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas', 'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse'];
+  const flags = permissionColumns.map((flag) => fixture.flags.includes(flag) ? 'true' : 'false');
+  statements.push(`insert into public.profiles (id, nome_completo, email, updated_at) values (${sql(fixture.id)}, ${sql(fixture.name)}, ${sql(fixture.email)}, now()) on conflict (id) do update set nome_completo = excluded.nome_completo, email = excluded.email, updated_at = excluded.updated_at;`);
+  statements.push(`insert into public.usuarios_sistema (id, perfil, ${permissionColumns.join(', ')}, criado_em) values (${sql(fixture.id)}, ${sql(fixture.role)}, ${flags.join(', ')}, now());`);
+}
+
+statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");
+statements.push('commit;');
+await writeFile(path.join(root, 'snapshot', 'import.sql'), `${statements.join('\n')}\n`, 'utf8');
+
+const accountLines = [...accounts.values()]
+  .map((account) => `- ${account.email}: perfil ${account.role}`)
+  .join('\n');
+await writeFile(
+  path.join(root, 'QA_ACCOUNTS.md'),
+  `# Contas QA locais GEEF\n\nEstas contas existem somente no Supabase local \`geef-biblioteca-local\`.\n\nSenha compartilhada: \`${password}\`\n\n${accountLines}\n`,
+  'utf8',
+);
+console.log(`Snapshot preparado: ${tableOrder.length} tabelas, ${[...data.values()].reduce((sum, rows) => sum + rows.length, 0)} registros, ${accounts.size} contas locais.`);
