@@ -5,6 +5,7 @@ import {
   updateBibliotecaAssociacaoStatus,
   updateBibliotecaAssociacaoTipo,
 } from '../actions';
+import { getLibraryAssociationVigency, libraryAssociationVigencyLabels } from '@/lib/biblioteca/association-vigency';
 
 export const metadata = { title: 'Associados da Biblioteca - Admin GEEF' };
 
@@ -72,7 +73,7 @@ export default async function AssociadosBibliotecaPage({
                       <button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar tipo</button>
                     </form>
                   </td>
-                  <td>{item.status}</td>
+                  <td>{libraryAssociationVigencyLabels[getLibraryAssociationVigency(item, hoje)]}</td>
                   <td>{item.inicio_em}</td>
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>

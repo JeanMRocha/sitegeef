@@ -18,6 +18,10 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
   cria outra linha de histórico atomicamente. A equipe informa as datas e pode
   escolher um tipo ativo; nenhum prazo padrão é calculado. O novo início não
   pode estar no futuro nem se sobrepor à vigência anterior.
+- A tela distingue **Vigente**, **A iniciar**, **Vencida**, **Suspensa** e
+  **Encerrada** usando o estado registrado e as datas de início/fim. A data final
+  é inclusiva, como na verificação de elegibilidade da circulação. O relatório
+  conta como ativas somente associações dentro da vigência hoje.
 - Permanecem pendentes as decisões institucionais sobre prazos automáticos,
   critérios de elegibilidade e eventual cobrança.
 

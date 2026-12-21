@@ -40,3 +40,7 @@ normalizadas e a consulta continua protegida pela permissão efetiva
 `pode_biblioteca`. A validade dos filtros é confirmada em teste automatizado e
 no Supabase Docker local; nenhuma alteração remota é aplicada. O arquivo PDF
 depende do mecanismo de impressão do navegador e não é gravado pelo servidor.
+
+O total de associações ativas considera também a data de início e a data final
+inclusiva. Registros com status ativo, mas ainda futuros ou vencidos, não entram
+no indicador de vigentes.

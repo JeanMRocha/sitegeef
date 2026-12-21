@@ -131,7 +131,8 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
     openLoansQuery,
     overdueLoansQuery,
     supabase.from('reservas').select('id', { count: 'exact', head: true }).eq('status', 'aguardando'),
-    supabase.from('biblioteca_associacoes').select('id', { count: 'exact', head: true }).eq('status', 'ativo'),
+    supabase.from('biblioteca_associacoes').select('id', { count: 'exact', head: true })
+      .eq('status', 'ativo').lte('inicio_em', today).or(`fim_em.is.null,fim_em.gte.${today}`),
     supabase.from('biblioteca_multas').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
   ]);
   const errors = [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas].filter((result) => result.error);
