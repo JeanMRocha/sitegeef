@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { catalogIdentifierTypes, type CatalogIdentifier, type CatalogIdentifierType } from '@/lib/biblioteca/catalog-identifiers';
 
 const references = {
   autores: 'catalogo_autores',
@@ -14,6 +15,16 @@ const references = {
 } as const;
 export type ReferenceKind = keyof typeof references;
 export type CatalogReference = { id: string; nome: string; ativo: boolean; descricao?: string | null };
+function requireUuid(value: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new Error('Registro bibliográfico inválido.');
+}
+
+async function resolveCatalogBookId(supabase: Awaited<ReturnType<typeof createClient>>, obraId: string) {
+  requireUuid(obraId);
+  const { data, error } = await supabase.from('obras').select('livro_id').eq('id', obraId).maybeSingle();
+  if (error || !data?.livro_id) throw new Error('Obra não encontrada no catálogo compartilhado.');
+  return data.livro_id;
+}
 
 export async function getCatalogReferences() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
@@ -50,4 +61,44 @@ export async function setCatalogReferenceActive(kind: ReferenceKind, id: string,
   const { error } = await (supabase as any).from(references[kind]).update({ ativo: active }).eq('id', id);
   if (error) throw new Error('Não foi possível atualizar o cadastro.');
   revalidatePath('/admin/biblioteca/cadastros');
+}
+
+export async function getCatalogIdentifiers(obraId: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const livroId = await resolveCatalogBookId(supabase, obraId);
+  const { data, error } = await (supabase as any).from('catalogo_identificadores')
+    .select('id,tipo,valor,observacao,criado_em').eq('livro_id', livroId).order('tipo').order('valor');
+  if (error) throw new Error('Não foi possível carregar os identificadores do catálogo.');
+  return (data ?? []) as CatalogIdentifier[];
+}
+
+export async function addCatalogIdentifier(obraId: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const tipo = String(formData.get('tipo') ?? '') as CatalogIdentifierType;
+  const valor = String(formData.get('valor') ?? '').trim();
+  const observacao = String(formData.get('observacao') ?? '').trim() || null;
+  if (!catalogIdentifierTypes.includes(tipo) || valor.length < 2 || valor.length > 200 || (observacao && observacao.length > 300)) {
+    throw new Error('Informe tipo, valor e observação dentro dos limites permitidos.');
+  }
+  const supabase = await createClient();
+  const livroId = await resolveCatalogBookId(supabase, obraId);
+  const userId = (await supabase.auth.getUser()).data.user?.id;
+  if (!userId) throw new Error('Sessão inválida. Entre novamente.');
+  const { error } = await (supabase as any).from('catalogo_identificadores').insert({ livro_id: livroId, tipo, valor, observacao, criado_por: userId });
+  if (error?.code === '23505') throw new Error('Este identificador já está cadastrado para o tipo informado.');
+  if (error) throw new Error('Não foi possível salvar o identificador bibliográfico.');
+  revalidatePath(`/admin/biblioteca/${obraId}/identificadores`);
+  revalidatePath('/admin/biblioteca/cadastros');
+}
+
+export async function deleteCatalogIdentifier(obraId: string, identifierId: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  requireUuid(identifierId);
+  const supabase = await createClient();
+  const livroId = await resolveCatalogBookId(supabase, obraId);
+  const { error } = await (supabase as any).from('catalogo_identificadores').delete().eq('id', identifierId).eq('livro_id', livroId);
+  if (error) throw new Error('Não foi possível remover o identificador bibliográfico.');
+  revalidatePath(`/admin/biblioteca/${obraId}/identificadores`);
+  revalidatePath('/biblioteca/livros');
 }

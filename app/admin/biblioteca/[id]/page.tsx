@@ -4,6 +4,7 @@ import { getObraById, updateObra, toggleObraStatus, deleteExemplar } from '../ac
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getCatalogReferences } from '../cadastros/actions';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
 
 export const metadata = {
   title: 'Editar Obra - Admin GEEF',
@@ -122,6 +123,7 @@ async function EditObraContent({ id }: { id: string }) {
             {obra.ativo ? '✓ Ativo' : '○ Inativo'}
           </button>
         </form>
+        <Link href={`/admin/biblioteca/${id}/identificadores`} className="profile-form-btn profile-form-btn-secondary">Identificadores bibliográficos</Link>
       </div>
 
       {/* Info Box */}
@@ -291,17 +293,9 @@ async function EditObraContent({ id }: { id: string }) {
                     ✏️
                   </Link>
                   <form action={handleDeleteExemplar.bind(null, id, exemplar.id)} className="inline-form">
-                    <button
-                      type="submit"
-                      className="admin-btn admin-btn-danger admin-btn-small"
-                      onClick={(e) => {
-                        if (!confirm('Tem certeza que deseja deletar este exemplar?')) {
-                          e.preventDefault();
-                        }
-                      }}
-                    >
+                    <ConfirmSubmitButton className="admin-btn admin-btn-danger admin-btn-small" message="Tem certeza que deseja deletar este exemplar?">
                       ✕
-                    </button>
+                    </ConfirmSubmitButton>
                   </form>
                 </div>
               </div>

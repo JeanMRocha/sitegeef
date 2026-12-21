@@ -142,3 +142,11 @@ Capturas locais, ignoradas pelo Git:
   sessão apareceu no resultado.
 - Página acima do total foi limitada à última página. Data impossível exibiu
   mensagem de validação sem exceções no Chromium.
+
+## Verificação posterior — identificadores alternativos
+
+- O bibliotecário adicionou um ISSN secundário à obra sintética e o removeu
+  pela tela de identificadores; o teste SQL também negou a gravação pela
+  Livraria.
+- A busca pública encontrou a obra pelo ISSN e exibiu o valor na ficha, com
+  HTTP 200 e zero exceções no Chromium.

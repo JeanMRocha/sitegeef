@@ -10,7 +10,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
-  livro: Array<{ isbn: string | null }>;
+  livro: Array<{ isbn: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
 };
 
@@ -27,13 +27,27 @@ async function loadPublicLibraryBooks(search?: string) {
 
   let query = supabase
     .from("obras")
-    .select("id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn), exemplares(id, situacao)")
+    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn), exemplares(id, situacao)")
     .eq("ativo", true);
   if (bookIds) query = query.in("livro_id", bookIds);
   const { data, error } = await query.order("titulo");
 
   if (error) return [];
-  return (data ?? []) as PublicLibraryBook[];
+  const books = (data ?? []) as unknown as Array<PublicLibraryBook & { livro_id: string; livro: PublicLibraryBook['livro'] | { isbn: string | null } | null }>;
+  const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
+  const { data: identifierRows, error: identifierError } = catalogIds.length
+    ? await (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds)
+    : { data: [], error: null };
+  const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
+  if (!identifierError) {
+    for (const row of (identifierRows ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
+      identifiersByBook.set(row.livro_id, [...(identifiersByBook.get(row.livro_id) ?? []), { tipo: row.tipo, valor: row.valor }]);
+    }
+  }
+  return books.map((book) => {
+    const catalog = Array.isArray(book.livro) ? book.livro[0] : book.livro;
+    return { ...book, livro: [{ isbn: catalog?.isbn ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }] };
+  });
 }
 
 const getCachedPublicLibraryBooks = unstable_cache(() => loadPublicLibraryBooks(), ["public-library-books"], {

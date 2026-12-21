@@ -12,6 +12,9 @@
   texto legado `localizacao` junto de `localizacao_id`.
 - `catalogo_tipos_materiais` e `catalogo_colecoes` normalizam o tipo da obra e
   sua coleção institucional, mantendo os campos textuais de compatibilidade.
+- `catalogo_identificadores` armazena ISBN/ISSN secundários, DOI, OCLC, códigos
+  de barras e identificadores institucionais, com valor normalizado e único por
+  tipo.
 
 ## Conciliação e escrita
 
@@ -40,6 +43,10 @@ propaga os valores principais para a obra e catálogo compartilhado.
 Os formulários de criar e editar exemplar selecionam uma localização física.
 Localizações antigas que tenham sido desativadas continuam visíveis no
 formulário do exemplar que as utiliza, para evitar remoção acidental do vínculo.
+
+Na edição da obra, **Identificadores bibliográficos** permite incluir e remover
+IDs alternativos. A busca pública encontra esses valores e o catálogo público
+os exibe. O ISBN principal permanece no campo já existente.
 Os formulários de obra também selecionam tipo de material e coleção. O QA local
 recria os tipos básicos depois de importar o snapshot sanitizado.
 
