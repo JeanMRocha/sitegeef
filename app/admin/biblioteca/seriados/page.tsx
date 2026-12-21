@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue } from './actions';
+import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue } from './actions';
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
@@ -35,6 +35,7 @@ type Issue = {
   recebido_em: string | null;
   exemplar_id: string | null;
 };
+type SerialEvent = { id: string; acao: 'assinatura_encerrada' | 'fasciculo_cancelado'; motivo: string; realizado_em: string };
 
 function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
@@ -45,6 +46,7 @@ export default async function SeriadosPage() {
   const subscriptions = result.subscriptions as unknown as Subscription[];
   const issues = result.issues as unknown as Issue[];
   const works = result.works as Work[];
+  const events = result.events as SerialEvent[];
 
   return (
     <div className="area-page">
@@ -98,9 +100,12 @@ export default async function SeriadosPage() {
                     <td>{subscription.proximo_fasciculo_em}</td>
                     <td>{subscription.ativo ? 'Ativa' : 'Encerrada'}</td>
                     <td>
-                      <form action={async () => { 'use server'; await generateSerialIssues(subscription.id); }}>
+                      {subscription.ativo ? <><form action={async () => { 'use server'; await generateSerialIssues(subscription.id); }}>
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Gerar previsões</button>
-                      </form>
+                      </form><form action={async (formData: FormData) => { 'use server'; await closeSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
+                        <input className="profile-form-input" name="motivo" placeholder="Motivo para encerrar" required minLength={3} maxLength={500} />
+                        <button className="profile-form-btn profile-form-btn-secondary" type="submit">Encerrar assinatura</button>
+                      </form></> : '—'}
                     </td>
                   </tr>
                 ))}
@@ -127,6 +132,7 @@ export default async function SeriadosPage() {
                       <td>{issue.situacao === 'recebido' ? `Recebido${issue.recebido_em ? ` em ${new Date(issue.recebido_em).toLocaleDateString('pt-BR')}` : ''}` : issue.situacao === 'cancelado' ? 'Cancelado' : 'Previsto'}</td>
                       <td>
                         {issue.situacao === 'previsto' ? (
+                          <div className="module-grid align-start">
                           <form action={async (formData: FormData) => { 'use server'; await receiveSerialIssue(issue.id, formData); }} className="module-grid align-start">
                             <input className="profile-form-input" name="codigo" placeholder="Código único do exemplar" required maxLength={120} />
                             <input className="profile-form-input" name="volume" placeholder="Volume" maxLength={40} />
@@ -134,6 +140,11 @@ export default async function SeriadosPage() {
                             <input className="profile-form-input" name="localizacao" placeholder="Localização" maxLength={160} />
                             <button className="profile-form-btn profile-form-btn-primary" type="submit">Receber e incluir exemplar</button>
                           </form>
+                          <form action={async (formData: FormData) => { 'use server'; await cancelSerialIssue(issue.id, formData); }} className="module-grid align-start">
+                            <input className="profile-form-input" name="motivo" placeholder="Motivo para cancelar" required minLength={3} maxLength={500} />
+                            <button className="profile-form-btn profile-form-btn-secondary" type="submit">Cancelar previsão</button>
+                          </form>
+                          </div>
                         ) : issue.exemplar_id ? 'Exemplar incluído no acervo' : '—'}
                       </td>
                     </tr>
@@ -142,6 +153,13 @@ export default async function SeriadosPage() {
               </tbody>
             </table>
           ) : <p className="area-empty">Nenhum fascículo previsto. As previsões são geradas ao criar a assinatura e podem ser recalculadas.</p>}
+        </div>
+      </section>
+
+      <section className="area-section">
+        <h2>Histórico de alterações</h2>
+        <div className="table-surface">
+          {events.length ? <table className="admin-table"><thead><tr><th>Data</th><th>Ação</th><th>Motivo registrado</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}><td>{new Date(event.realizado_em).toLocaleString('pt-BR')}</td><td>{event.acao === 'assinatura_encerrada' ? 'Assinatura encerrada' : 'Fascículo cancelado'}</td><td>{event.motivo}</td></tr>)}</tbody></table> : <p className="area-empty">Nenhuma alteração foi registrada.</p>}
         </div>
       </section>
     </div>

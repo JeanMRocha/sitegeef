@@ -9,15 +9,17 @@ const route = '/admin/biblioteca/seriados';
 export async function getSeriados() {
   await requireModuleAccess('pode_biblioteca');
   const supabase = await createClient();
-  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }] = await Promise.all([
+  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }] = await Promise.all([
     supabase.from('biblioteca_assinaturas_seriados').select('id, livro_id, fornecedor, inicio_em, fim_em, periodicidade, intervalo, proximo_fasciculo_em, ativo, catalogo_livros(titulo, isbn)').order('ativo', { ascending: false }).order('proximo_fasciculo_em'),
     supabase.from('biblioteca_fasciculos_seriados').select('id, assinatura_id, previsto_para, volume, numero, situacao, recebido_em, exemplar_id').order('previsto_para', { ascending: false }).limit(500),
     supabase.from('obras').select('livro_id, titulo').eq('ativo', true).order('titulo'),
+    supabase.from('biblioteca_seriado_eventos').select('id, assinatura_id, fasciculo_id, acao, motivo, realizado_por, realizado_em').order('realizado_em', { ascending: false }).limit(100),
   ]);
   if (subscriptionsError) throw new Error(subscriptionsError.message);
   if (issuesError) throw new Error(issuesError.message);
   if (worksError) throw new Error(worksError.message);
-  return { subscriptions: subscriptions ?? [], issues: issues ?? [], works: works ?? [] };
+  if (eventsError) throw new Error(eventsError.message);
+  return { subscriptions: subscriptions ?? [], issues: issues ?? [], works: works ?? [], events: events ?? [] };
 }
 
 export async function createSerialSubscription(formData: FormData) {
@@ -61,4 +63,26 @@ export async function receiveSerialIssue(issueId: string, formData: FormData) {
   revalidatePath(route);
   revalidatePath('/admin/biblioteca');
   return data;
+}
+
+export async function closeSerialSubscription(subscriptionId: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_seriado_encerrar_assinatura', {
+    p_assinatura_id: subscriptionId,
+    p_motivo: String(formData.get('motivo') || ''),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath(route);
+}
+
+export async function cancelSerialIssue(issueId: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_seriado_cancelar_fasciculo', {
+    p_fasciculo_id: issueId,
+    p_motivo: String(formData.get('motivo') || ''),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath(route);
 }

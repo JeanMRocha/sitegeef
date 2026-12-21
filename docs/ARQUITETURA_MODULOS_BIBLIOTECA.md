@@ -150,13 +150,14 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     associação e log não podem ser excluídos e o acesso ao histórico é isolado
     para o módulo Biblioteca.
 15. Serial Control administra assinaturas recorrentes e previsões de fascículos;
-    geração é idempotente e o recebimento registra operador/data e cria o
-    exemplar no acervo numa transação. Livraria não lê nem altera as tabelas.
+    geração é idempotente, encerramento e cancelamento têm motivo auditado, e o
+    recebimento registra operador/data e cria o exemplar numa transação.
+    Livraria não lê nem altera as tabelas.
 
 ## Próximas etapas de implementação
 
-1. Completar Serial Control com edição/encerramento de assinatura, cancelamento
-   auditável, painel de atrasos e relatório de fascículos.
+1. Completar Serial Control com edição de assinatura e relatório de fascículos
+   atrasados/desempenho.
 2. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
    com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.

@@ -295,3 +295,12 @@ Capturas locais, ignoradas pelo Git:
 - Reset local com 77 migrations, import e teste RLS passaram; 195 testes,
   type-check e build de produção passaram. A migration permanece local e não
   foi aplicada ao Supabase remoto.
+
+## Verificação posterior — ciclo auditado dos periódicos
+
+- Encerramento de assinatura impede novas previsões. Cancelamento só aceita
+  fascículo previsto; ambos exigem motivo e registram operador e horário.
+- O teste SQL cobre cancelamento/encerramento, idempotência, calendário de fim
+  de mês, recebimento duplicado e isolamento da Livraria. Reset local com 78
+  migrations, import e RLS passaram. Type-check, build de produção e 197 testes
+  passaram. Nenhuma migration remota foi aplicada.

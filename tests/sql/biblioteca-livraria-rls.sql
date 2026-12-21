@@ -1148,8 +1148,12 @@ select public.biblioteca_seriado_gerar_previsoes(:'qa_serial_subscription_id'::u
 select set_config('qa.serial_idempotent_count', :'qa_serial_idempotent_count', true);
 select id::text as qa_serial_issue_id from public.biblioteca_fasciculos_seriados where assinatura_id = :'qa_serial_subscription_id'::uuid and previsto_para = current_date order by criado_em limit 1 \gset
 select set_config('qa.serial_issue_id', :'qa_serial_issue_id', true);
+select id::text as qa_serial_cancel_issue_id from public.biblioteca_fasciculos_seriados where assinatura_id = :'qa_serial_month_end_id'::uuid and previsto_para = date '2027-02-28' \gset
+select set_config('qa.serial_cancel_issue_id', :'qa_serial_cancel_issue_id', true);
 select public.biblioteca_seriado_receber_fasciculo(:'qa_serial_issue_id'::uuid, 'QA-SERIAL-001', 'QA Periódicos', '1', '1', 'Recebido pelo teste SQL')::text as qa_serial_copy_id \gset
 select set_config('qa.serial_copy_id', :'qa_serial_copy_id', true);
+select public.biblioteca_seriado_cancelar_fasciculo(:'qa_serial_cancel_issue_id'::uuid, 'Edição não publicada; previsão cancelada') as qa_serial_cancelled \gset
+select public.biblioteca_seriado_encerrar_assinatura(:'qa_serial_month_end_id'::uuid, 'Contrato não renovado') as qa_serial_closed \gset
 do $$
 declare v_count integer; v_denied boolean := false;
 begin
@@ -1157,11 +1161,24 @@ begin
   if v_count < 2 then raise exception 'assinatura não gerou a série de fascículos previstos'; end if;
   if (select count(*) from public.exemplares where codigo = 'QA-SERIAL-001') <> 1 then raise exception 'recebimento não criou exatamente um exemplar'; end if;
   if (select count(*) from public.biblioteca_fasciculos_seriados where id = current_setting('qa.serial_issue_id')::uuid and situacao = 'recebido' and recebido_por = current_setting('request.jwt.claim.sub')::uuid and exemplar_id = current_setting('qa.serial_copy_id')::uuid) <> 1 then raise exception 'recebimento não preservou status, operador e exemplar'; end if;
+  if (select count(*) from public.biblioteca_seriado_eventos where acao in ('assinatura_encerrada','fasciculo_cancelado') and realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 2 then raise exception 'encerramento e cancelamento não deixaram auditoria'; end if;
   begin
     perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_issue_id')::uuid, 'QA-SERIAL-002', null, null, null, null);
   exception when invalid_parameter_value then v_denied := true;
   end;
   if not v_denied then raise exception 'fascículo recebido foi processado novamente'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_cancel_issue_id')::uuid, 'QA-SERIAL-003', null, null, null, null);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'fascículo cancelado foi recebido'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_seriado_gerar_previsoes(current_setting('qa.serial_month_end_id')::uuid, current_date + 365);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'assinatura encerrada gerou novas previsões'; end if;
 end;
 $$;
 reset role;
@@ -1177,6 +1194,7 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria criou assinatura de periódico'; end if;
+  if (select count(*) from public.biblioteca_seriado_eventos) <> 0 then raise exception 'perfil Livraria leu auditoria de periódicos'; end if;
   if (select count(*) from public.biblioteca_assinaturas_seriados) <> 0 then raise exception 'perfil Livraria leu assinaturas da Biblioteca'; end if;
 end;
 $$;

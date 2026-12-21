@@ -75,6 +75,7 @@
     ,{ "file": "20261221350000_biblioteca_relatorios_tendencia_mensal.sql", "state": "prepared_local" }
     ,{ "file": "20261221360000_biblioteca_vigencia_por_tipo.sql", "state": "prepared_local" }
     ,{ "file": "20261221370000_biblioteca_controle_seriados.sql", "state": "prepared_local" }
+    ,{ "file": "20261221380000_biblioteca_seriados_auditoria.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },
