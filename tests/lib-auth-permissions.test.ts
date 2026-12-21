@@ -77,6 +77,29 @@ describe('lib/auth/permissions', () => {
       expect(result?.pode_biblioteca).toBe(true);
     });
 
+    it.each([
+      { legacy: false, effective: true, expected: true, name: 'RBAC concede permissão ao usuário' },
+      { legacy: true, effective: false, expected: false, name: 'override RBAC nega flag legada concedida' },
+    ])('aplica $name à interface', async ({ legacy, effective, expected }) => {
+      mockCreateClient.mockResolvedValueOnce({
+        auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+        from: vi.fn().mockReturnValueOnce({
+          select: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({
+              maybeSingle: vi.fn().mockResolvedValueOnce({
+                data: { id: 'user-123', pessoa_id: null, perfil: 'leitor', pode_biblioteca: legacy },
+              }),
+            }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValueOnce({ data: { pode_biblioteca: effective }, error: null }),
+      } as any);
+
+      const result = await getUserPermissions();
+
+      expect(result?.pode_biblioteca).toBe(expected);
+    });
+
     it('falls back to app_metadata when database query fails', async () => {
       const mockUser = {
         id: 'user-123',

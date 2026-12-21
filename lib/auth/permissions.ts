@@ -11,6 +11,29 @@ export type PermissionFlag =
   | 'pode_atendimento'
   | 'pode_apse';
 
+const permissionFlags: PermissionFlag[] = [
+  'pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas',
+  'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse',
+];
+
+async function applyEffectiveRbacPermissions<T extends Record<string, unknown>>(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  permissions: T,
+): Promise<T> {
+  const effectivePermissions: Record<string, unknown> = { ...permissions };
+  try {
+    const { data, error } = await supabase.rpc('get_my_system_permissions');
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)) return permissions;
+
+    for (const permission of permissionFlags) {
+      if (typeof data[permission] === 'boolean') effectivePermissions[permission] = data[permission];
+    }
+  } catch {
+    // Keep legacy flags available until the RBAC migration is present remotely.
+  }
+  return effectivePermissions as T;
+}
+
 export async function getUserPermissions() {
   const supabase = await createClient();
   let user = null;
@@ -34,7 +57,7 @@ export async function getUserPermissions() {
       .maybeSingle();
 
     if (usuarioSistema) {
-      return usuarioSistema;
+      return applyEffectiveRbacPermissions(supabase, { ...usuarioSistema });
     }
   } catch (error) {
     void error;
@@ -43,7 +66,7 @@ export async function getUserPermissions() {
   const appMetadata = (user.app_metadata ?? {}) as Record<string, unknown>;
   const siteRole = typeof appMetadata.site_role === 'string' ? appMetadata.site_role : null;
 
-  return {
+  return applyEffectiveRbacPermissions(supabase, {
     id: user.id,
     pessoa_id: null,
     perfil: siteRole ?? 'publico',
@@ -56,7 +79,7 @@ export async function getUserPermissions() {
     pode_mediunidade: appMetadata.pode_mediunidade === true,
     pode_atendimento: appMetadata.pode_atendimento === true,
     pode_apse: appMetadata.pode_apse === true,
-  };
+  });
 }
 
 export async function requirePermission(permission: PermissionFlag, _redirectPath = '/admin') {

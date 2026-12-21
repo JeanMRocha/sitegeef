@@ -39,6 +39,19 @@ select :'qa_role_id'::uuid, id from public.rbac_permissions where permission_key
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'admin_user_id', true);
 select public.rbac_set_user_role(:'leitura_user_id'::uuid, :'qa_role_id'::uuid, true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if (public.get_my_system_permissions() ->> 'pode_escalas')::boolean is not true then
+    raise exception 'interface não recebeu permissão efetiva atribuída por RBAC';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
 select public.rbac_set_permission_override(:'leitura_user_id'::uuid,
   (select id from public.rbac_permissions where permission_key = 'pode_escalas'), false);
 do $$
@@ -53,6 +66,9 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
 do $$
 begin
+  if (public.get_my_system_permissions() ->> 'pode_escalas')::boolean is not false then
+    raise exception 'override de negação não chegou às permissões efetivas';
+  end if;
   if public.has_system_permission('pode_escalas') then
     raise exception 'override negativo não teve precedência sobre o papel RBAC';
   end if;

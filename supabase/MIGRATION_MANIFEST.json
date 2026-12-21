@@ -64,6 +64,7 @@
     ,{ "file": "20261221120000_livraria_recebimento_pendente.sql", "state": "prepared_local" }
     ,{ "file": "20261221130000_financeiro_mapeamento_livraria.sql", "state": "prepared_local" }
     ,{ "file": "20261221140000_biblioteca_multas_financeiro.sql", "state": "prepared_local" }
+    ,{ "file": "20261221150000_rbac_effective_permissions.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },
