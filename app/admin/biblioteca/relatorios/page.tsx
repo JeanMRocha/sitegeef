@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getBibliotecaRelatorio } from '../actions';
 import { getCatalogReferences } from '../cadastros/actions';
-import { bibliotecaReportDatasets, parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
+import { bibliotecaReportDatasets, bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 
 export const metadata = { title: 'Relatórios da Biblioteca GEEF' };
 
@@ -39,15 +39,17 @@ function LoansTable({ loans, empty, label }: { loans: LoanRow[]; empty: string; 
   );
 }
 
-export default async function BibliotecaRelatoriosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; locationId?: string; subjectId?: string; datasets?: string | string[] }> }) {
+export default async function BibliotecaRelatoriosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; locationId?: string; subjectId?: string; datasets?: string | string[]; metrics?: string | string[] }> }) {
   const period = await searchParams;
   const datasets = parseBibliotecaReportDatasets(period.datasets);
+  const metrics = parseBibliotecaReportMetrics(period.metrics);
   const [report, references] = await Promise.all([getBibliotecaRelatorio(period), getCatalogReferences()]);
   const printParams = new URLSearchParams();
   for (const key of ['from', 'to', 'locationId', 'subjectId'] as const) {
     if (period[key]) printParams.set(key, period[key]!);
   }
   if (period.datasets) printParams.set('datasets', Array.isArray(period.datasets) ? period.datasets.join(',') : period.datasets);
+  if (period.metrics !== undefined) printParams.set('metrics', metrics.join(','));
   const printHref = `/admin/biblioteca/relatorios/imprimir${printParams.size ? `?${printParams.toString()}` : ''}`;
   const savedParams = new URLSearchParams(printParams);
   const savedReportsHref = `/admin/biblioteca/relatorios/salvos${savedParams.size ? `?${savedParams.toString()}` : ''}`;
@@ -58,27 +60,18 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
       <div className="admin-page-header">
         <div><h1 className="admin-page-title">Relatórios da Biblioteca</h1><p className="admin-page-subtitle">Situação do acervo e circulação · atualizado a cada minuto</p></div>
         <div className="module-grid align-start">
-          <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><input type="hidden" name="locationId" value={period.locationId ?? ''} /><input type="hidden" name="subjectId" value={period.subjectId ?? ''} /><input type="hidden" name="datasets" value={datasets.join(',')} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
+          <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><input type="hidden" name="locationId" value={period.locationId ?? ''} /><input type="hidden" name="subjectId" value={period.subjectId ?? ''} /><input type="hidden" name="datasets" value={datasets.join(',')} /><input type="hidden" name="metrics" value={metrics.join(',')} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
           <Link href={printHref} className="profile-form-btn profile-form-btn-secondary">Versão para impressão</Link>
           <Link href={savedReportsHref} className="profile-form-btn profile-form-btn-secondary">Relatórios salvos</Link>
           <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
         </div>
       </div>
-      <section className="area-section"><h2>Definir relatório e filtros</h2><form method="get" className="module-grid align-start"><label className="profile-form-field"><span>Retiradas a partir de</span><input type="date" name="from" defaultValue={period.from} className="profile-form-input" /></label><label className="profile-form-field"><span>Retiradas até</span><input type="date" name="to" defaultValue={period.to} className="profile-form-input" /></label><label className="profile-form-field"><span>Localização</span><select name="locationId" defaultValue={period.locationId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.localizacoes.filter((item) => item.ativo || item.id === period.locationId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativa)'}</option>)}</select></label><label className="profile-form-field"><span>Assunto / categoria</span><select name="subjectId" defaultValue={period.subjectId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.assuntos.filter((item) => item.ativo || item.id === period.subjectId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativo)'}</option>)}</select></label><fieldset className="profile-form-field"><legend>Conjuntos do relatório</legend>{bibliotecaReportDatasets.map(({ id, label }) => <label key={id} className="form-check-label"><input type="checkbox" name="datasets" value={id} defaultChecked={datasets.includes(id)} /> {label}</label>)}</fieldset><button type="submit" className="profile-form-btn profile-form-btn-secondary">Aplicar composição e filtros</button><Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Limpar tudo</Link></form><p className="text-sm-muted">Assunto filtra obras, exemplares e circulação; localização filtra exemplares e circulação. Reservas, associações e multas continuam como totais atuais da Biblioteca. O período restringe empréstimos pela data de retirada.</p></section>
+      <section className="area-section"><h2>Definir relatório e filtros</h2><form method="get" className="module-grid align-start"><label className="profile-form-field"><span>Retiradas a partir de</span><input type="date" name="from" defaultValue={period.from} className="profile-form-input" /></label><label className="profile-form-field"><span>Retiradas até</span><input type="date" name="to" defaultValue={period.to} className="profile-form-input" /></label><label className="profile-form-field"><span>Localização</span><select name="locationId" defaultValue={period.locationId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.localizacoes.filter((item) => item.ativo || item.id === period.locationId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativa)'}</option>)}</select></label><label className="profile-form-field"><span>Assunto / categoria</span><select name="subjectId" defaultValue={period.subjectId ?? ''} className="profile-form-input"><option value="">Todas</option>{references.assuntos.filter((item) => item.ativo || item.id === period.subjectId).map((item) => <option key={item.id} value={item.id}>{item.nome}{item.ativo ? '' : ' (inativo)'}</option>)}</select></label><fieldset className="profile-form-field"><legend>Conjuntos do relatório</legend>{bibliotecaReportDatasets.map(({ id, label }) => <label key={id} className="form-check-label"><input type="checkbox" name="datasets" value={id} defaultChecked={datasets.includes(id)} /> {label}</label>)}</fieldset><fieldset className="profile-form-field"><legend>Métricas</legend><input type="hidden" name="metrics" value="" />{bibliotecaReportMetrics.map(({ id, label }) => <label key={id} className="form-check-label"><input type="checkbox" name="metrics" value={id} defaultChecked={metrics.includes(id)} /> {label}</label>)}</fieldset><button type="submit" className="profile-form-btn profile-form-btn-secondary">Aplicar composição e filtros</button><Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Limpar tudo</Link></form><p className="text-sm-muted">Assunto filtra obras, exemplares e circulação; localização filtra exemplares e circulação. Reservas, associações e multas continuam como totais atuais da Biblioteca. O período restringe empréstimos pela data de retirada.</p></section>
       {datasets.includes('acervo') && <section className="area-section"><h2>Acervo e circulação — resultados filtrados</h2><div className="module-grid">
-        <Metric label="Obras ativas" value={report.obrasAtivas} />
-        <Metric label="Exemplares no acervo" value={report.exemplaresTotal} />
-        <Metric label="Disponíveis" value={report.exemplaresDisponiveis} />
-        <Metric label="Emprestados" value={report.exemplaresEmprestados} />
-        <Metric label="Reservados" value={report.exemplaresReservados} />
-        <Metric label="Danificados ou perdidos" value={report.exemplaresDanificadosOuPerdidos} />
-        <Metric label="Empréstimos em aberto" value={report.emprestimosAbertosCount} />
-        <Metric label="Empréstimos atrasados" value={report.emprestimosAtrasadosCount} />
+        {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'acervo' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
       </div></section>}
       {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
-        <Metric label="Reservas aguardando" value={report.reservasAguardando} />
-        <Metric label="Associações ativas" value={report.associadosAtivos} />
-        <Metric label="Multas pendentes" value={report.multasPendentes} />
+        {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
       </div><p className="text-sm-muted">Estes totais abrangem toda a Biblioteca e não são afetados pelos filtros de localização, assunto ou período.</p></section>}
       {datasets.includes('atrasados') && <section className="area-section">
         <h2>Empréstimos atrasados</h2>

@@ -1,6 +1,6 @@
 import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
-import { parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
+import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 
 function csvCell(value: unknown) {
   const raw = String(value ?? '');
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
       subjectId: search.get('subjectId') || undefined,
     };
     const datasets = parseBibliotecaReportDatasets(search.get('datasets'));
+    const metrics = parseBibliotecaReportMetrics(search.get('metrics'));
     const report = await getBibliotecaRelatorio(period);
     const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
       ? await getBibliotecaEmprestimosParaExportacao(period)
@@ -26,23 +27,26 @@ export async function GET(request: Request) {
     const loans = datasets.includes('abertos')
       ? requestedLoans
       : requestedLoans.filter((loan) => loan.prazo_devolucao < today);
+    const metricValues: Record<BibliotecaReportMetric, number> = {
+      obrasAtivas: report.obrasAtivas,
+      exemplaresTotal: report.exemplaresTotal,
+      exemplaresDisponiveis: report.exemplaresDisponiveis,
+      exemplaresEmprestados: report.exemplaresEmprestados,
+      exemplaresReservados: report.exemplaresReservados,
+      exemplaresDanificadosOuPerdidos: report.exemplaresDanificadosOuPerdidos,
+      emprestimosAbertosCount: report.emprestimosAbertosCount,
+      emprestimosAtrasadosCount: report.emprestimosAtrasadosCount,
+      reservasAguardando: report.reservasAguardando,
+      associadosAtivos: report.associadosAtivos,
+      multasPendentes: report.multasPendentes,
+    };
     const rows: unknown[][] = [
-      ['tipo', 'obra', 'exemplar', 'data_retirada', 'leitor', 'prazo_devolucao', 'status'],
-      ...(datasets.includes('acervo') ? [
-        ['acervo', 'obras_ativas', report.obrasAtivas],
-        ['acervo', 'exemplares_total', report.exemplaresTotal],
-        ['acervo', 'exemplares_disponiveis', report.exemplaresDisponiveis],
-        ['acervo', 'exemplares_emprestados', report.exemplaresEmprestados],
-      ] : []),
-      ...(datasets.includes('gerais') ? [
-        ['gerais', 'reservas_aguardando', report.reservasAguardando],
-        ['gerais', 'associados_ativos', report.associadosAtivos],
-        ['gerais', 'multas_pendentes', report.multasPendentes],
-      ] : []),
-      ...(datasets.includes('abertos') ? [['circulacao', 'emprestimos_abertos', report.emprestimosAbertosCount]] : []),
-      ...(datasets.includes('atrasados') ? [['circulacao', 'emprestimos_atrasados', report.emprestimosAtrasadosCount]] : []),
+      ['tipo', 'indicador', 'valor', 'obra', 'exemplar', 'data_retirada', 'leitor', 'prazo_devolucao', 'status'],
+      ...bibliotecaReportMetrics
+        .filter((metric) => metrics.includes(metric.id) && datasets.includes(metric.dataset))
+        .map((metric) => ['metrica', metric.id.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), metricValues[metric.id]]),
       ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
-        'emprestimo', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
+        'emprestimo', '', '', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,
         loan.prazo_devolucao < today ? 'atrasado' : 'em_aberto',
       ]) : []),

@@ -98,6 +98,18 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(body).not.toContain('Em dia');
   });
 
+  it('exporta apenas a métrica selecionada', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({ obrasAtivas: 3, exemplaresTotal: 9 });
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?metrics=obrasAtivas'));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('obras_ativas');
+    expect(body).not.toContain('exemplares_total');
+  });
+
   it('valida datas impossíveis e IDs de filtros antes da consulta', () => {
     expect(() => validateBibliotecaReportFilters({ from: '2026-02-30' })).toThrow('Informe datas válidas');
     expect(() => validateBibliotecaReportFilters({ locationId: 'nao-e-uuid' })).toThrow('localização ou assunto válido');

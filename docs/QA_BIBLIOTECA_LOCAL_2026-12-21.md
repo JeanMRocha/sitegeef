@@ -178,3 +178,13 @@ Capturas locais, ignoradas pelo Git:
   permitido.
 - CSV exporta apenas os grupos selecionados e restringe linhas atrasadas ao
   conjunto correspondente. Build, TypeScript e suíte de 173 testes passaram.
+
+## Verificação posterior — seleção de métricas
+
+- O catálogo de métricas pode ser filtrado independentemente dos datasets. A
+  seleção é persistida junto à definição pessoal, validada por whitelist no
+  banco e aplicada ao CSV e à impressão.
+- Chromium confirmou também a composição vazia, persistindo `metrics=` sem
+  exibir cartões numéricos. TypeScript, build e 175 testes passaram.
+- Fórmulas derivadas configuradas pelo operador continuam pendentes; a etapa
+  cobre composição das métricas existentes e mantém esse limite documentado.

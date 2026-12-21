@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeBibliotecaReportDatasets, parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
+import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 
 describe('datasets dos relatórios da Biblioteca', () => {
   it('mantém todos os conjuntos para definições antigas sem seleção', () => {
@@ -17,5 +17,14 @@ describe('datasets dos relatórios da Biblioteca', () => {
   it('usa um dataset seguro quando a seleção enviada está vazia ou inválida', () => {
     expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos']);
     expect(normalizeBibliotecaReportDatasets(['not-allowed'])).toEqual(['acervo']);
+  });
+
+  it('normaliza métricas antigas, repetidas e desconhecidas', () => {
+    expect(normalizeBibliotecaReportMetrics(undefined)).toHaveLength(11);
+    expect(normalizeBibliotecaReportMetrics(['obrasAtivas', 'obrasAtivas', 'fora'])).toEqual(['obrasAtivas']);
+    expect(normalizeBibliotecaReportMetrics(['fora'])).toEqual([]);
+    expect(parseBibliotecaReportMetrics('obrasAtivas,multasPendentes')).toEqual(['obrasAtivas', 'multasPendentes']);
+    expect(parseBibliotecaReportMetrics('')).toEqual([]);
+    expect(parseBibliotecaReportMetrics(undefined)).toHaveLength(11);
   });
 });

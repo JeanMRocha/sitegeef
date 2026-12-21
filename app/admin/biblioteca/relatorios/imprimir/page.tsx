@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
-import { parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
+import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 
 export const metadata = { title: 'Relatório imprimível da Biblioteca GEEF' };
 
@@ -36,10 +36,11 @@ function LoanTable({ title, loans }: { title: string; loans: LoanRow[] }) {
 export default async function BibliotecaRelatorioImprimivelPage({
   searchParams,
 }: {
-  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[] }>;
+  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[]; metrics?: string | string[] }>;
 }) {
   const filters = await searchParams;
   const datasets = parseBibliotecaReportDatasets(filters.datasets);
+  const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const [report, loans, references] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
@@ -52,6 +53,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     if (filters[key]) reportParams.set(key, filters[key]!);
   }
   if (filters.datasets) reportParams.set('datasets', Array.isArray(filters.datasets) ? filters.datasets.join(',') : filters.datasets);
+  if (filters.metrics !== undefined) reportParams.set('metrics', metrics.join(','));
   const reportHref = `/admin/biblioteca/relatorios${reportParams.toString() ? `?${reportParams.toString()}` : ''}`;
   const today = new Date().toISOString().slice(0, 10);
   const overdueLoans = loans.filter((loan) => loan.prazo_devolucao < today);
@@ -68,19 +70,10 @@ export default async function BibliotecaRelatorioImprimivelPage({
       <p>Período de retirada: {dateLabel(filters.from)} a {dateLabel(filters.to)} · Localização: {locationName} · Assunto: {subjectName}</p>
     </header>
     {datasets.includes('acervo') && <section className="area-section"><h2>Acervo e circulação</h2><div className="module-grid">
-      <Metric label="Obras ativas" value={report.obrasAtivas} />
-      <Metric label="Exemplares no acervo" value={report.exemplaresTotal} />
-      <Metric label="Disponíveis" value={report.exemplaresDisponiveis} />
-      <Metric label="Emprestados" value={report.exemplaresEmprestados} />
-      <Metric label="Reservados" value={report.exemplaresReservados} />
-      <Metric label="Danificados ou perdidos" value={report.exemplaresDanificadosOuPerdidos} />
-      <Metric label="Empréstimos em aberto" value={report.emprestimosAbertosCount} />
-      <Metric label="Empréstimos atrasados" value={report.emprestimosAtrasadosCount} />
+      {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'acervo' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
     </div></section>}
     {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
-      <Metric label="Reservas aguardando" value={report.reservasAguardando} />
-      <Metric label="Associações ativas" value={report.associadosAtivos} />
-      <Metric label="Multas pendentes" value={report.multasPendentes} />
+      {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
     </div></section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}

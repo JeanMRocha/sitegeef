@@ -44,6 +44,14 @@ sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
 somente os quatro identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
 
+Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica
+também pode ser selecionada. A definição salva guarda essa seleção; o CSV e a
+impressão exibem só as métricas escolhidas. Os IDs vêm de um catálogo fixo
+validado pelo servidor e pelo banco. Fórmulas arbitrárias e métricas calculadas
+criadas pelo operador ainda não estão disponíveis. É permitido salvar uma
+composição sem cartões numéricos; definições antigas sem a chave `metrics`
+continuam selecionando todas as métricas existentes.
+
 Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades
 normalizadas e a consulta continua protegida pela permissão efetiva

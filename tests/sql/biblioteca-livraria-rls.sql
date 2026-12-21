@@ -310,7 +310,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_relatorios_salvos (nome, filtros)
-values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados"]}'::jsonb)
+values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados"],"metrics":["obrasAtivas","multasPendentes"]}'::jsonb)
 returning id::text as qa_saved_report_id \gset
 select set_config('qa.saved_report_id', :'qa_saved_report_id', true);
 do $$
@@ -321,10 +321,20 @@ begin
   if (select filtros->'datasets' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '["gerais", "atrasados"]'::jsonb then
     raise exception 'a composição de datasets não foi persistida';
   end if;
+  if (select filtros->'metrics' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '["obrasAtivas", "multasPendentes"]'::jsonb then
+    raise exception 'a seleção das métricas não foi persistida';
+  end if;
   begin
     insert into public.biblioteca_relatorios_salvos (nome, filtros)
     values ('QA dataset inválido', '{"datasets":["financeiro_privado"]}'::jsonb);
     raise exception 'a tabela aceitou um dataset fora da lista';
+  exception when check_violation then
+    null;
+  end;
+  begin
+    insert into public.biblioteca_relatorios_salvos (nome, filtros)
+    values ('QA métrica inválida', '{"metrics":["serviceRoleToken"]}'::jsonb);
+    raise exception 'a tabela aceitou uma métrica fora da lista';
   exception when check_violation then
     null;
   end;

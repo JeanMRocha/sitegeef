@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { deleteBibliotecaRelatorioSalvo, getBibliotecaRelatoriosSalvos, saveBibliotecaRelatorioSalvo } from '../../actions';
-import { bibliotecaReportDatasets, normalizeBibliotecaReportDatasets, type BibliotecaReportDataset } from '@/lib/biblioteca/report-datasets';
+import { bibliotecaReportDatasets, bibliotecaReportMetrics, normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, type BibliotecaReportDataset, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 
 export const metadata = { title: 'Relatórios salvos da Biblioteca GEEF' };
 
@@ -13,6 +13,7 @@ async function createReport(formData: FormData) {
     locationId: String(formData.get('locationId') || '') || undefined,
     subjectId: String(formData.get('subjectId') || '') || undefined,
     datasets: normalizeBibliotecaReportDatasets(formData.getAll('datasets')),
+    metrics: normalizeBibliotecaReportMetrics(formData.getAll('metrics')),
   };
   await saveBibliotecaRelatorioSalvo({ nome: String(formData.get('nome') || ''), filtros });
   redirect('/admin/biblioteca/relatorios/salvos');
@@ -32,10 +33,12 @@ function reportHref(filters: Record<string, string | string[] | undefined>) {
   }
   const datasets = filters.datasets as BibliotecaReportDataset[] | undefined;
   if (datasets?.length) params.set('datasets', datasets.join(','));
+  const metrics = filters.metrics as BibliotecaReportMetric[] | undefined;
+  if (metrics) params.set('metrics', metrics.join(','));
   return `/admin/biblioteca/relatorios${params.size ? `?${params}` : ''}`;
 }
 
-export default async function BibliotecaRelatoriosSalvosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; locationId?: string; subjectId?: string; datasets?: string | string[] }> }) {
+export default async function BibliotecaRelatoriosSalvosPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; locationId?: string; subjectId?: string; datasets?: string | string[]; metrics?: string | string[] }> }) {
   const filtrosAtuais = await searchParams;
   const reports = await getBibliotecaRelatoriosSalvos();
   return <div className="area-page">
@@ -44,11 +47,12 @@ export default async function BibliotecaRelatoriosSalvosPage({ searchParams }: {
       <label className="profile-form-field"><span>Nome da definição</span><input name="nome" minLength={3} maxLength={80} required className="profile-form-input" /></label>
       <input type="hidden" name="from" value={filtrosAtuais.from ?? ''} /><input type="hidden" name="to" value={filtrosAtuais.to ?? ''} /><input type="hidden" name="locationId" value={filtrosAtuais.locationId ?? ''} /><input type="hidden" name="subjectId" value={filtrosAtuais.subjectId ?? ''} />
       <fieldset className="profile-form-field"><legend>Conjuntos do relatório</legend>{bibliotecaReportDatasets.map(({ id, label }) => <label key={id} className="form-check-label"><input type="checkbox" name="datasets" value={id} defaultChecked={normalizeBibliotecaReportDatasets(typeof filtrosAtuais.datasets === 'string' ? filtrosAtuais.datasets.split(',') : filtrosAtuais.datasets).includes(id)} /> {label}</label>)}</fieldset>
+      <fieldset className="profile-form-field"><legend>Métricas</legend><input type="hidden" name="metrics" value="" />{bibliotecaReportMetrics.map(({ id, label }) => <label key={id} className="form-check-label"><input type="checkbox" name="metrics" value={id} defaultChecked={normalizeBibliotecaReportMetrics(typeof filtrosAtuais.metrics === 'string' ? filtrosAtuais.metrics.split(',') : filtrosAtuais.metrics).includes(id)} /> {label}</label>)}</fieldset>
       <p className="text-sm-muted">Filtros e conjuntos selecionados serão preservados na definição.</p>
       <button className="profile-form-btn profile-form-btn-primary">Salvar definição</button>
     </form></section>
     <section className="area-section"><h2>Suas definições</h2>{reports.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Nome</th><th>Filtros</th><th>Atualizado</th><th>Ações</th></tr></thead><tbody>{reports.map((report) => <tr key={report.id}>
-      <td>{report.nome}</td><td>{[report.filtros.from && `de ${report.filtros.from}`, report.filtros.to && `até ${report.filtros.to}`, report.filtros.locationId && 'localização selecionada', report.filtros.subjectId && 'assunto selecionado', ...(report.filtros.datasets ?? []).map((id) => bibliotecaReportDatasets.find((dataset) => dataset.id === id)?.label)].filter(Boolean).join(' · ') || 'Sem filtros'}</td><td>{new Date(report.atualizado_em).toLocaleString('pt-BR')}</td>
+      <td>{report.nome}</td><td>{[report.filtros.from && `de ${report.filtros.from}`, report.filtros.to && `até ${report.filtros.to}`, report.filtros.locationId && 'localização selecionada', report.filtros.subjectId && 'assunto selecionado', ...(report.filtros.datasets ?? []).map((id) => bibliotecaReportDatasets.find((dataset) => dataset.id === id)?.label), `${report.filtros.metrics?.length ?? 0} métricas`].filter(Boolean).join(' · ') || 'Sem filtros'}</td><td>{new Date(report.atualizado_em).toLocaleString('pt-BR')}</td>
       <td><div className="module-grid align-start"><Link href={reportHref(report.filtros)} className="profile-form-btn profile-form-btn-secondary">Executar</Link><form action={removeReport}><input type="hidden" name="id" value={report.id} /><button className="profile-form-btn profile-form-btn-secondary">Excluir</button></form></div></td>
     </tr>)}</tbody></table></div> : <p className="text-sm-muted">Nenhuma definição salva.</p>}</section>
   </div>;
