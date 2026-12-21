@@ -63,6 +63,27 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it('exporta empréstimos em todas as páginas, acima do limite de 1.000 linhas', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const range = vi.fn()
+      .mockResolvedValueOnce({ data: Array.from({ length: 1000 }, (_, i) => ({ prazo_devolucao: `2026-12-${String((i % 28) + 1).padStart(2, '0')}` })), error: null })
+      .mockResolvedValueOnce({ data: [{ prazo_devolucao: '2026-12-31' }], error: null });
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      range,
+    };
+    createServiceRoleClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    const loans = await getBibliotecaEmprestimosParaExportacao();
+
+    expect(loans).toHaveLength(1001);
+    expect(range).toHaveBeenNthCalledWith(1, 0, 999);
+    expect(range).toHaveBeenNthCalledWith(2, 1000, 1999);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+  });
+
   it.each([
     ['consulta do plano de contas', () => getPlanoContas()],
     ['consulta de conta', () => getContaById('account-id')],
