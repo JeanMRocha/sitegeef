@@ -122,3 +122,10 @@ Capturas locais, ignoradas pelo Git:
   definição; não houve exceções de página.
 - O teste SQL comprovou leitura da definição pelo criador e invisibilidade para
   o perfil de Financeiro, além de validar RLS no reset completo local.
+
+## Verificação posterior — busca indexada do catálogo
+
+- O reset completo criou os índices trigram e a função de busca por trecho.
+- SQL como `anon` encontrou o fixture por autor e confirmou que `%` digitado é
+  tratado literalmente. A página pública filtrou por `Equipe QA` e mostrou a
+  obra correspondente, com HTTP 200 e zero exceções no Chromium.

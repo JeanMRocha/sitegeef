@@ -22,14 +22,14 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 | Área SLiMS | Estado GEEF | Implementação e lacunas verificáveis |
 |---|---|---|
-| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública, reserva pelo leitor e empréstimos próprios. Cadastro normalizado e etiquetas Code 39 imprimíveis existem. Ainda faltam acervo digital e processamento completo de etiquetas/identificadores alternativos. |
+| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria e ISBN, reserva pelo leitor e empréstimos próprios. Cadastro normalizado e etiquetas Code 39 imprimíveis existem. Ainda faltam acervo digital e processamento completo de etiquetas/identificadores alternativos. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. Não há reserva de sala ou empréstimo interbibliotecas. |
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado, tipo opcional configurável e elegibilidade configurável. Renovação manual cria uma nova vigência e encerra a anterior atomicamente; automação de prazo e demais políticas ainda precisam de decisão institucional. Mensalidade não é presumida. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot do acervo, registro idempotente de exemplares conhecidos e extras, operadores concorrentes via RPC, relatório de presentes/ausentes e encerramento sem excluir exemplares. Precisa de filtros de abertura e histórico/listagem ampliados. |
 | Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
 | Reporting | Parcial | Contadores de acervo, circulação, reservas, associações e multas; filtros de período, localização e assunto/categoria; definições pessoais de filtros salvas com RLS, CSV, impressão/PDF e listas completas de empréstimos em aberto; indicadores globais separados dos indicadores filtrados. Ainda faltam construtor de métricas e composição de datasets. |
 | Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material e coleções têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam identificadores alternativos e outros tipos de autoridade bibliográfica. |
-| System | Parcial | Regras de empréstimo, integração financeira e RBAC. Backup operacional, indexação/reindexação do catálogo e configurações próprias da Biblioteca ainda não compõem uma área de sistema do módulo. |
+| System | Parcial | Regras de empréstimo, integração financeira, RBAC e busca catalográfica indexada automaticamente. Backup/recuperação continuam no Supabase e ainda falta uma área de sistema unificada para configurações do módulo. |
 
 ## Ordem de implementação
 
@@ -39,8 +39,8 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
    cobrança. Tipos e renovação manual já funcionam sem impor essas políticas.
 3. Serial Control: decidir escopo institucional e, se aplicável, modelar
    assinatura, fascículos previstos/recebidos e exemplares seriados.
-4. System: consolidar preferências da Biblioteca, manutenção/reindexação e
-   orientação de backup compatível com o Supabase gerenciado.
+4. System: consolidar as configurações existentes em uma área e manter
+   orientação de backup/recuperação compatível com o Supabase gerenciado.
 
 ## Evidências e limites
 
@@ -49,7 +49,8 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 - O catálogo normalizado e a manutenção administrativa estão documentados em
   `docs/BIBLIOTECA_CATALOGO_AUTORIDADES.md`; etiquetas em
   `docs/BIBLIOTECA_ETIQUETAS.md` e relatórios em
-  `docs/BIBLIOTECA_RELATORIOS.md`.
+  `docs/BIBLIOTECA_RELATORIOS.md`; busca, backup e recuperação em
+  `docs/BIBLIOTECA_SISTEMA.md`.
 - Implementações locais e testes não provam migração aplicada, RLS hospedada,
   impressão física, nem regras institucionais ainda não decididas.
 

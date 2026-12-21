@@ -18,6 +18,19 @@ begin
 end;
 $$;
 
+set local role anon;
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe QA')) then
+    raise exception 'busca pública indexada não encontrou título de autor do fixture';
+  end if;
+  if exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe%QA')) then
+    raise exception 'busca pública não escapou curinga fornecido pelo usuário';
+  end if;
+end;
+$$;
+reset role;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 do $$
