@@ -19,6 +19,42 @@ end;
 $$;
 
 reset role;
+select id::text as associacao_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date, null, 'QA Biblioteca');
+select set_config('test.associacao_pessoa_id', :'associacao_pessoa_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes(null)
+    where pessoa_id = current_setting('test.associacao_pessoa_id')::uuid and status = 'ativo'
+  ) then
+    raise exception 'associação de Biblioteca não foi criada';
+  end if;
+  begin
+    perform public.biblioteca_criar_associacao(current_setting('test.associacao_pessoa_id')::uuid);
+    raise exception 'pessoa recebeu duas associações ativas';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_listar_associacoes(null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'usuário de Livraria acessou associações da Biblioteca'; end if;
+end;
+$$;
+
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select (public.library_create_work('__qa_rls_biblioteca__')).id as rls_obra_id \gset

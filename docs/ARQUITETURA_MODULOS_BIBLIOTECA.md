@@ -19,6 +19,12 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
 - A associação institucional do GEEF e a associação de leitor da Biblioteca
   devem ter registros, estados, vigências e regras próprios, relacionados ao
   mesmo `pessoa_id`.
+- `biblioteca_associacoes` mantém o histórico de adesões e permite uma única
+  adesão ativa por pessoa. O cadastro contém vigência, estado e observação;
+  não presume mensalidade nem altera ainda a elegibilidade de empréstimo.
+- A equipe da Biblioteca consulta apenas nome e estado da pessoa pelas RPCs
+  autorizadas. O acesso geral a dados pessoais continua sob o controle do
+  módulo Pessoas.
 - Empréstimo exige pessoa ativa. Regras de elegibilidade por associação ficam
   no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa.
 
@@ -90,8 +96,8 @@ de empréstimo.
 
 1. Unificar o catálogo bibliográfico e ligar produtos/exemplares preservando o
    histórico legado.
-2. Criar o cadastro de associação de leitor da Biblioteca separado dos vínculos
-   institucionais GEEF; implementar elegibilidade, renovação e auditoria.
+2. Definir com a instituição regras de elegibilidade, renovação e auditoria da
+   associação de leitor; a estrutura de adesões e a tela de gestão já existem.
 3. Integrar vendas, multas e pagamentos de Biblioteca/Livraria ao razão
    financeiro com chave de origem idempotente e RLS por escopo.
 4. Normalizar RBAC com papéis, permissões, atribuições múltiplas e trilha de

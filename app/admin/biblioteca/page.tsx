@@ -31,7 +31,10 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
 
   return (
     <div className="area-page">
-      <AdminPageTitleAdd title="Biblioteca" href="/admin/biblioteca/nova-obra" label="Adicionar obra" />
+      <div className="admin-page-header">
+        <AdminPageTitleAdd title="Biblioteca" href="/admin/biblioteca/nova-obra" label="Adicionar obra" />
+        <Link href="/admin/biblioteca/associados" className="profile-form-btn profile-form-btn-secondary">Associados</Link>
+      </div>
 
       <section className="area-section">
         <div className="table-surface library-filter-surface">
