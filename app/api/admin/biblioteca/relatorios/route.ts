@@ -1,5 +1,6 @@
 import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
+import { parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
 
 function csvCell(value: unknown) {
   const raw = String(value ?? '');
@@ -16,24 +17,35 @@ export async function GET(request: Request) {
       locationId: search.get('locationId') || undefined,
       subjectId: search.get('subjectId') || undefined,
     };
+    const datasets = parseBibliotecaReportDatasets(search.get('datasets'));
     const report = await getBibliotecaRelatorio(period);
-    const loans = await getBibliotecaEmprestimosParaExportacao(period);
+    const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
+      ? await getBibliotecaEmprestimosParaExportacao(period)
+      : [];
+    const today = new Date().toISOString().slice(0, 10);
+    const loans = datasets.includes('abertos')
+      ? requestedLoans
+      : requestedLoans.filter((loan) => loan.prazo_devolucao < today);
     const rows: unknown[][] = [
       ['tipo', 'obra', 'exemplar', 'data_retirada', 'leitor', 'prazo_devolucao', 'status'],
-      ['acervo', 'obras_ativas', report.obrasAtivas],
-      ['acervo', 'exemplares_total', report.exemplaresTotal],
-      ['acervo', 'exemplares_disponiveis', report.exemplaresDisponiveis],
-      ['acervo', 'exemplares_emprestados', report.exemplaresEmprestados],
-      ['circulacao', 'emprestimos_abertos', report.emprestimosAbertosCount],
-      ['circulacao', 'emprestimos_atrasados', report.emprestimosAtrasadosCount],
-      ['circulacao', 'reservas_aguardando', report.reservasAguardando],
-      ['associacao', 'associados_ativos', report.associadosAtivos],
-      ['financeiro', 'multas_pendentes', report.multasPendentes],
-      ...loans.map((loan) => [
+      ...(datasets.includes('acervo') ? [
+        ['acervo', 'obras_ativas', report.obrasAtivas],
+        ['acervo', 'exemplares_total', report.exemplaresTotal],
+        ['acervo', 'exemplares_disponiveis', report.exemplaresDisponiveis],
+        ['acervo', 'exemplares_emprestados', report.exemplaresEmprestados],
+      ] : []),
+      ...(datasets.includes('gerais') ? [
+        ['gerais', 'reservas_aguardando', report.reservasAguardando],
+        ['gerais', 'associados_ativos', report.associadosAtivos],
+        ['gerais', 'multas_pendentes', report.multasPendentes],
+      ] : []),
+      ...(datasets.includes('abertos') ? [['circulacao', 'emprestimos_abertos', report.emprestimosAbertosCount]] : []),
+      ...(datasets.includes('atrasados') ? [['circulacao', 'emprestimos_atrasados', report.emprestimosAtrasadosCount]] : []),
+      ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
         'emprestimo', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,
-        loan.prazo_devolucao < new Date().toISOString().slice(0, 10) ? 'atrasado' : 'em_aberto',
-      ]),
+        loan.prazo_devolucao < today ? 'atrasado' : 'em_aberto',
+      ]) : []),
     ];
     const body = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     return new Response(`\uFEFF${body}`, {

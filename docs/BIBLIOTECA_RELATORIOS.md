@@ -34,6 +34,16 @@ que a criou. A camada do banco também exige acesso à Biblioteca e valida os
 campos permitidos; a definição não altera dados nem cria métricas novas.
 Filtros salvos incluem período, localização e assunto/categoria.
 
+## Composição de datasets
+
+O construtor permite escolher quais conjuntos entram na visualização, impressão
+e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
+**Empréstimos atrasados** e **Empréstimos em aberto**. A seleção acompanha os
+filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
+sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
+somente os quatro identificadores previstos, e o CSV inclui apenas as métricas
+e linhas dos conjuntos escolhidos.
+
 Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades
 normalizadas e a consulta continua protegida pela permissão efetiva

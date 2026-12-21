@@ -168,3 +168,13 @@ Capturas locais, ignoradas pelo Git:
 - A rota autenticada exporta cabeçalho de escopo e resultados do inventário em
   CSV UTF-8, neutraliza fórmulas e devolve 403 sem permissão. O teste de rota e
   o teste browser local foram executados sem alterar itens do snapshot.
+
+## Verificação posterior — composição de datasets do relatório
+
+- O Chromium selecionou indicadores gerais e empréstimos atrasados; os demais
+  conjuntos foram ocultados e a composição foi preservada no link de impressão.
+- Uma definição pessoal foi salva e reaberta com os mesmos conjuntos. O teste
+  SQL confirmou a persistência e rejeitou um identificador de dataset não
+  permitido.
+- CSV exporta apenas os grupos selecionados e restringe linhas atrasadas ao
+  conjunto correspondente. Build, TypeScript e suíte de 173 testes passaram.

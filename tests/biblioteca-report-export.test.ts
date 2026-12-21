@@ -70,6 +70,34 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaEmprestimosParaExportacao).toHaveBeenCalledWith(filters);
   });
 
+  it('exporta somente os datasets escolhidos e não consulta linhas quando estão ocultas', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({ obrasAtivas: 3, reservasAguardando: 7 });
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=gerais'));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('reservas_aguardando');
+    expect(body).not.toContain('obras_ativas');
+    expect(getBibliotecaEmprestimosParaExportacao).not.toHaveBeenCalled();
+  });
+
+  it('restringe linhas ao conjunto de empréstimos atrasados', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([
+      { data_retirada: '2026-01-01', prazo_devolucao: '2026-01-07', pessoas: { nome: 'Atrasado' } },
+      { data_retirada: '2026-12-20', prazo_devolucao: '2027-01-01', pessoas: { nome: 'Em dia' } },
+    ]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=atrasados'));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('Atrasado');
+    expect(body).not.toContain('Em dia');
+  });
+
   it('valida datas impossíveis e IDs de filtros antes da consulta', () => {
     expect(() => validateBibliotecaReportFilters({ from: '2026-02-30' })).toThrow('Informe datas válidas');
     expect(() => validateBibliotecaReportFilters({ locationId: 'nao-e-uuid' })).toThrow('localização ou assunto válido');

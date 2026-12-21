@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
+import { parseBibliotecaReportDatasets } from '@/lib/biblioteca/report-datasets';
 
 export const metadata = { title: 'Relatório imprimível da Biblioteca GEEF' };
 
@@ -35,9 +36,10 @@ function LoanTable({ title, loans }: { title: string; loans: LoanRow[] }) {
 export default async function BibliotecaRelatorioImprimivelPage({
   searchParams,
 }: {
-  searchParams: Promise<BibliotecaReportPeriod>;
+  searchParams: Promise<BibliotecaReportPeriod & { datasets?: string | string[] }>;
 }) {
   const filters = await searchParams;
+  const datasets = parseBibliotecaReportDatasets(filters.datasets);
   const [report, loans, references] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
@@ -49,6 +51,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
   for (const key of ['from', 'to', 'locationId', 'subjectId'] as const) {
     if (filters[key]) reportParams.set(key, filters[key]!);
   }
+  if (filters.datasets) reportParams.set('datasets', Array.isArray(filters.datasets) ? filters.datasets.join(',') : filters.datasets);
   const reportHref = `/admin/biblioteca/relatorios${reportParams.toString() ? `?${reportParams.toString()}` : ''}`;
   const today = new Date().toISOString().slice(0, 10);
   const overdueLoans = loans.filter((loan) => loan.prazo_devolucao < today);
@@ -64,7 +67,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
       <p>Gerado em {new Date(report.geradoEm).toLocaleString('pt-BR')}</p>
       <p>Período de retirada: {dateLabel(filters.from)} a {dateLabel(filters.to)} · Localização: {locationName} · Assunto: {subjectName}</p>
     </header>
-    <section className="area-section"><h2>Acervo e circulação</h2><div className="module-grid">
+    {datasets.includes('acervo') && <section className="area-section"><h2>Acervo e circulação</h2><div className="module-grid">
       <Metric label="Obras ativas" value={report.obrasAtivas} />
       <Metric label="Exemplares no acervo" value={report.exemplaresTotal} />
       <Metric label="Disponíveis" value={report.exemplaresDisponiveis} />
@@ -73,13 +76,13 @@ export default async function BibliotecaRelatorioImprimivelPage({
       <Metric label="Danificados ou perdidos" value={report.exemplaresDanificadosOuPerdidos} />
       <Metric label="Empréstimos em aberto" value={report.emprestimosAbertosCount} />
       <Metric label="Empréstimos atrasados" value={report.emprestimosAtrasadosCount} />
-    </div></section>
-    <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
+    </div></section>}
+    {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
       <Metric label="Reservas aguardando" value={report.reservasAguardando} />
       <Metric label="Associações ativas" value={report.associadosAtivos} />
       <Metric label="Multas pendentes" value={report.multasPendentes} />
-    </div></section>
-    <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />
-    <LoanTable title="Empréstimos em aberto" loans={loans} />
+    </div></section>}
+    {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
+    {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;
 }
