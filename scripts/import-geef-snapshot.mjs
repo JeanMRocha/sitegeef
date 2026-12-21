@@ -87,6 +87,11 @@ for (const table of tableOrder) {
   statements.push(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, ${sql(payload)}::jsonb)${upsert};`);
 }
 
+for (const account of accounts.values()) {
+  const name = account.name ?? `Conta QA ${account.email.split('@')[0]}`;
+  statements.push(`insert into public.pessoas_allowlist (nome, email, ativo) select ${sql(name)}, ${sql(account.email)}, true where not exists (select 1 from public.pessoas_allowlist where lower(btrim(email)) = lower(${sql(account.email)}));`);
+}
+
 for (const fixture of fixtureRoles) {
   const permissionColumns = ['pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas', 'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse'];
   const flags = permissionColumns.map((flag) => fixture.flags.includes(flag) ? 'true' : 'false');
@@ -94,6 +99,15 @@ for (const fixture of fixtureRoles) {
   statements.push(`insert into public.profiles (id, nome_completo, email, updated_at) values (${sql(fixture.id)}, ${sql(fixture.name)}, ${sql(fixture.email)}, now()) on conflict (id) do update set nome_completo = excluded.nome_completo, email = excluded.email, updated_at = excluded.updated_at;`);
   statements.push(`insert into public.usuarios_sistema (id, pessoa_id, perfil, ${permissionColumns.join(', ')}, criado_em) values (${sql(fixture.id)}, ${pessoaId}, ${sql(fixture.role)}, ${flags.join(', ')}, now());`);
 }
+
+const reportBookId = fixtureUuid('fixture-biblioteca-report-book');
+const reportWorkId = fixtureUuid('fixture-biblioteca-report-work');
+const reportCopyId = fixtureUuid('fixture-biblioteca-report-copy');
+const reportLoanId = fixtureUuid('fixture-biblioteca-report-loan');
+statements.push(`insert into public.catalogo_livros (id, titulo, autor, editora, categoria, ativo) values (${sql(reportBookId)}, 'Acervo sintético de QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.obras (id, livro_id, titulo, autor, editora, categoria, ativo) values (${sql(reportWorkId)}, ${sql(reportBookId)}, 'Acervo sintético de QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values (${sql(reportCopyId)}, ${sql(reportWorkId)}, 'QA-BIB-001', 'emprestado', 'Acervo de teste local');`);
+statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, prazo_devolucao, status, observacao) values (${sql(reportLoanId)}, ${sql(reportCopyId)}, ${sql(qaReaderPersonId)}, current_date + 7, 'em_aberto', 'Fixture sintética para relatórios locais.');`);
 
 statements.push('select public.rbac_reconcile_legacy_profiles();');
 statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");

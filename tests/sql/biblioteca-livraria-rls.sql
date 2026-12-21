@@ -7,6 +7,17 @@ select id::text as financeiro_user_id from auth.users where email = 'fixture-fin
 select id::text as admin_user_id from auth.users where email = 'fixture-admin@geef.local' \gset
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
 
+do $$
+begin
+  if not exists (select 1 from public.pessoas_allowlist where lower(email) = 'fixture-biblioteca@geef.local' and ativo) then
+    raise exception 'fixture-biblioteca não foi incluído na allowlist local de login';
+  end if;
+  if not exists (select 1 from public.emprestimos e join public.exemplares c on c.id = e.exemplar_id where c.codigo = 'QA-BIB-001' and e.status = 'em_aberto') then
+    raise exception 'empréstimo sintético do relatório não foi importado';
+  end if;
+end;
+$$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 do $$

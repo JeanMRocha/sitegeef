@@ -41,6 +41,9 @@ Os seis perfis fixture usam senha compartilhada apenas no arquivo local. O
 importador também preserva identidades sanitizadas do snapshot. Ele preenche os
 campos exigidos pelo GoTrue local; as seis hierarquias (administrador,
 biblioteca, livraria, financeiro, atendimento e leitura) ficam disponíveis.
+Os endereços sintéticos também são incluídos na allowlist local de login. Um
+empréstimo com código `QA-BIB-001` exercita os relatórios e a área do leitor
+sem depender de dados pessoais do snapshot.
 
 ## Segurança, catálogo, leitores e finanças
 
