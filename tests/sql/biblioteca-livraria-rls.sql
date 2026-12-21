@@ -1164,6 +1164,7 @@ begin
   if (select count(*) from public.biblioteca_fasciculos_seriados where id = current_setting('qa.serial_issue_id')::uuid and situacao = 'recebido' and recebido_por = current_setting('request.jwt.claim.sub')::uuid and exemplar_id = current_setting('qa.serial_copy_id')::uuid) <> 1 then raise exception 'recebimento não preservou status, operador e exemplar'; end if;
   if (select count(*) from public.biblioteca_seriado_eventos where realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 3 then raise exception 'edição, encerramento e cancelamento não deixaram auditoria'; end if;
   if not exists (select 1 from public.biblioteca_seriado_relatorio() where assinatura_id = current_setting('qa.serial_subscription_id')::uuid and fornecedor = 'Fornecedor Atualizado' and recebidos = 1 and previstos = 2) then raise exception 'relatório seriado não refletiu assinatura e fascículos'; end if;
+  if not exists (select 1 from public.biblioteca_seriado_desempenho_fornecedor() where fornecedor = 'Fornecedor Atualizado' and assinaturas = 1 and fasciculos_esperados = 3 and recebidos = 1 and pendentes = 2 and taxa_recebimento = 33.3 and atraso_medio_dias = 0 and atraso_mediano_dias = 0) then raise exception 'desempenho do fornecedor não calculou taxas e atrasos'; end if;
   begin
     perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_issue_id')::uuid, 'QA-SERIAL-002', null, null, null, null);
   exception when invalid_parameter_value then v_denied := true;
@@ -1197,6 +1198,7 @@ begin
   end;
   if not v_denied then raise exception 'perfil Livraria criou assinatura de periódico'; end if;
   if (select count(*) from public.biblioteca_seriado_eventos) <> 0 then raise exception 'perfil Livraria leu auditoria de periódicos'; end if;
+  if (select count(*) from public.biblioteca_seriado_desempenho_fornecedor()) <> 0 then raise exception 'perfil Livraria leu desempenho de fornecedores'; end if;
   if (select count(*) from public.biblioteca_seriado_relatorio()) <> 0 then raise exception 'perfil Livraria consultou relatório seriado'; end if;
   if (select count(*) from public.biblioteca_assinaturas_seriados) <> 0 then raise exception 'perfil Livraria leu assinaturas da Biblioteca'; end if;
 end;

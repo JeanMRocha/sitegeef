@@ -156,8 +156,7 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 ## Próximas etapas de implementação
 
-1. Acrescentar análise histórica de desempenho de assinaturas por fornecedor.
-2. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
+1. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
    com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
 3. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o

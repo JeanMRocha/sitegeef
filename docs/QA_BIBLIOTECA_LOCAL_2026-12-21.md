@@ -315,3 +315,13 @@ Capturas locais, ignoradas pelo Git:
   e 198 testes passaram e o build de produção concluiu. Chromium autenticado
   com fixture Supabase local criou assinatura e recebeu fascículo sem erros de
   JavaScript. Nenhuma migration remota foi aplicada.
+
+## Verificação posterior — pontualidade por fornecedor
+
+- A nova agregação calcula fascículos esperados, recebidos, pendentes, atrasados,
+  taxa de recebimento e atraso médio/mediano, sem incluir cancelamentos no
+  denominador. Datas de filtro são aceitas pelo RPC.
+- O teste SQL verifica a taxa, os desvios e o bloqueio da Livraria. Reset local
+  com 80 migrations, import e RLS passaram; type-check, build e 198 testes
+  passaram. Chromium confirmou o painel por fornecedor e estado vazio sem erros
+  de JavaScript. Nenhuma migration remota foi aplicada.

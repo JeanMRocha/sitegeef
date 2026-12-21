@@ -38,6 +38,7 @@ type Issue = {
 };
 type SerialEvent = { id: string; acao: 'assinatura_encerrada' | 'assinatura_atualizada' | 'fasciculo_cancelado'; motivo: string; realizado_em: string };
 type SerialReport = { assinatura_id: string; titulo: string; fornecedor: string | null; ativa: boolean; previstos: number; atrasados: number; recebidos: number; cancelados: number; ultimo_recebimento: string | null };
+type SupplierPerformance = { fornecedor: string; assinaturas: number; fasciculos_esperados: number; recebidos: number; pendentes: number; atrasados: number; taxa_recebimento: number; atraso_medio_dias: number | null; atraso_mediano_dias: number | null };
 
 function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
@@ -50,6 +51,7 @@ export default async function SeriadosPage() {
   const works = result.works as Work[];
   const events = result.events as SerialEvent[];
   const report = result.report as SerialReport[];
+  const suppliers = result.suppliers as SupplierPerformance[];
 
   return (
     <div className="area-page">
@@ -85,6 +87,14 @@ export default async function SeriadosPage() {
             <label className="profile-form-field"><span>Observação</span><input className="profile-form-input" name="observacao" maxLength={500} /></label>
             <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Criar assinatura e previsões</button></div>
           </form>
+        </div>
+      </section>
+
+      <section className="area-section">
+        <h2>Pontualidade por fornecedor</h2>
+        <p className="admin-page-subtitle">A taxa considera fascículos recebidos sobre os esperados; cancelados ficam fora do cálculo. Atraso médio e mediano consideram apenas recebimentos fora da data prevista.</p>
+        <div className="table-surface">
+          {suppliers.length ? <table className="admin-table"><thead><tr><th>Fornecedor</th><th>Assinaturas</th><th>Esperados</th><th>Recebidos</th><th>Pendentes</th><th>Atrasados</th><th>Taxa recebida</th><th>Atraso médio</th><th>Atraso mediano</th></tr></thead><tbody>{suppliers.map((item) => <tr key={item.fornecedor}><td>{item.fornecedor}</td><td>{item.assinaturas}</td><td>{item.fasciculos_esperados}</td><td>{item.recebidos}</td><td>{item.pendentes}</td><td>{item.atrasados}</td><td>{Number(item.taxa_recebimento).toLocaleString('pt-BR')}%</td><td>{item.atraso_medio_dias === null ? '—' : `${Number(item.atraso_medio_dias).toLocaleString('pt-BR')} dias`}</td><td>{item.atraso_mediano_dias === null ? '—' : `${Number(item.atraso_mediano_dias).toLocaleString('pt-BR')} dias`}</td></tr>)}</tbody></table> : <p className="area-empty">Sem fascículos para calcular desempenho.</p>}
         </div>
       </section>
 

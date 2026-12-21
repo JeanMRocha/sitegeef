@@ -31,8 +31,10 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
 ## Limites desta etapa
 
 Não há mensalidade/cobrança vinculada ao Financeiro, conforme decisão pendente.
-Não há relatório histórico de desempenho por fornecedor nesta etapa.
+O relatório por fornecedor mostra assinaturas, fascículos esperados, recebidos,
+pendentes e atrasados, taxa de recebimento e atraso médio/mediano em dias. O
+período pode ser filtrado via RPC; a tela atual mostra o histórico completo.
 Encerramentos, edições e cancelamentos registram motivo, operador e horário;
-o acompanhamento atual informa previsões, atrasos, recebimentos e cancelamentos.
+o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
 As tabelas e mutações só são acessíveis à permissão
 `pode_biblioteca`; não há execução remota desta migration.
