@@ -112,11 +112,13 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 7. Papéis múltiplos, exceções auditadas e tela de gestão RBAC.
 8. Testes locais SQL para hierarquias, FIFO, estoque, reservas do leitor e
    auditoria RBAC.
+9. Auditoria automática de criação, alteração e devolução de empréstimos,
+   disponível à equipe da Biblioteca no detalhe do registro.
 
 ## Próximas etapas de implementação
 
-1. Adicionar renovação controlada de empréstimos, histórico de alterações e
-   trilha de auditoria para mudanças feitas pela equipe.
+1. Adicionar renovação controlada de empréstimos; a trilha de alterações e
+   devoluções já está implementada.
 2. Implementar políticas configuráveis de empréstimo (prazo, renovações,
    limites e bloqueios) depois de decisão institucional sobre elegibilidade por
    associação ativa; hoje a equipe empresta a qualquer pessoa ativa.

@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getEmprestimoById, updateEmprestimo, devolverEmprestimo } from '../actions';
+import { getEmprestimoById, getEmprestimoEventos, updateEmprestimo, devolverEmprestimo } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
@@ -59,6 +59,7 @@ async function handleDevolver(id: string) {
 
 async function EmprestimoContent({ id }: { id: string }) {
   const emprestimo = (await getEmprestimoById(id)) as EmprestimoDetalhe | null;
+  const eventos = await getEmprestimoEventos(id);
   if (!emprestimo) {
     notFound();
   }
@@ -181,6 +182,24 @@ async function EmprestimoContent({ id }: { id: string }) {
             </Link>
           </div>
         </form>
+      </div>
+
+      <div className="admin-card form-panel-centered-sm">
+        <h2 className="form-card-title">Histórico de alterações</h2>
+        {eventos.length === 0 ? <p className="text-sm-muted">Nenhum evento registrado.</p> : (
+          <ol className="admin-list">
+            {eventos.map((evento) => (
+              <li key={evento.id}>
+                <strong>{evento.tipo === 'criado' ? 'Empréstimo criado' : evento.tipo === 'devolvido' ? 'Devolução registrada' : 'Dados alterados'}</strong>
+                <span> · {new Date(evento.ocorrido_em).toLocaleString('pt-BR')}</span>
+                {evento.ator_id && <p className="text-xs-muted">Responsável: {evento.ator_id}</p>}
+                {evento.dados_anteriores?.prazo_devolucao !== evento.dados_novos?.prazo_devolucao && (
+                  <p className="text-xs-muted">Prazo: {evento.dados_anteriores?.prazo_devolucao ?? '—'} → {evento.dados_novos?.prazo_devolucao ?? '—'}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
     </div>
   );

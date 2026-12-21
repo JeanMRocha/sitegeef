@@ -365,6 +365,22 @@ begin
 end;
 $$;
 select (public.library_create_loan(:'atomic_exemplar_id'::uuid, :'atomic_pessoa_id'::uuid, current_date + 7, current_date)).id as atomic_emprestimo_id \gset
+select set_config('test.atomic_emprestimo_id', :'atomic_emprestimo_id', true);
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_emprestimo_eventos where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid and tipo = 'criado') then
+    raise exception 'criação de empréstimo não foi auditada';
+  end if;
+end;
+$$;
+update public.emprestimos set prazo_devolucao = current_date + 9 where id = current_setting('test.atomic_emprestimo_id')::uuid;
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_emprestimo_eventos where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid and tipo = 'alterado') then
+    raise exception 'alteração de prazo não foi auditada';
+  end if;
+end;
+$$;
 select public.library_return_loan(:'atomic_emprestimo_id'::uuid);
 do $$
 begin

@@ -59,6 +59,7 @@
     ,{ "file": "20261221070000_rbac_profile_sync.sql", "state": "prepared_local" }
     ,{ "file": "20261221080000_rbac_clear_override.sql", "state": "prepared_local" }
     ,{ "file": "20261221090000_biblioteca_reserva_leitor.sql", "state": "prepared_local" }
+    ,{ "file": "20261221100000_biblioteca_auditoria_emprestimos.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

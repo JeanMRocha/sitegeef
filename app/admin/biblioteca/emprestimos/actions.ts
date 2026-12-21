@@ -73,6 +73,18 @@ export async function getEmprestimoById(id: string) {
   return data;
 }
 
+export async function getEmprestimoEventos(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('biblioteca_emprestimo_eventos')
+    .select('id, tipo, dados_anteriores, dados_novos, ator_id, ocorrido_em')
+    .eq('emprestimo_id', id)
+    .order('ocorrido_em', { ascending: false });
+  if (error) return [];
+  return data ?? [];
+}
+
 export async function createEmprestimo(formData: {
   exemplar_id: string;
   pessoa_id: string;
