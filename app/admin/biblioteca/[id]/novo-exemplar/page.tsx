@@ -13,24 +13,24 @@ type ObraParams = {
   id: string;
 };
 
-async function handleSubmit(formData: FormData, obraId: string) {
+async function handleSubmit(obraId: string, formData: FormData) {
   'use server';
 
   try {
-    await createExemplar({
+    const exemplar = await createExemplar({
       obra_id: obraId,
       codigo: formData.get('codigo') as string,
       conservacao: (formData.get('conservacao') as string) || undefined,
       localizacao_id: (formData.get('localizacao_id') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
     });
-
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'success', message: 'Exemplar adicionado.' }));
+    if (!exemplar) throw new Error('O exemplar não foi salvo.');
   } catch (error) {
     console.error('Erro ao criar exemplar:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'error', message: 'Não foi possível adicionar o exemplar.' }));
     return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'success', message: 'Exemplar adicionado.' }));
 }
 
 export default async function NovoExemplarPage({ params }: { params: Promise<ObraParams> }) {
@@ -53,7 +53,7 @@ export default async function NovoExemplarPage({ params }: { params: Promise<Obr
 
       {/* Form */}
       <div className="admin-card form-panel-centered-sm">
-        <form action={(formData) => handleSubmit(formData, resolvedParams.id)}>
+        <form action={handleSubmit.bind(null, resolvedParams.id)}>
           <div className="admin-form-group">
             <label>Código do Exemplar *</label>
             <input

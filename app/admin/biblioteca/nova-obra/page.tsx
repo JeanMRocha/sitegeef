@@ -11,8 +11,9 @@ export const metadata = {
 async function handleSubmit(formData: FormData) {
   'use server';
 
+  let obra: Awaited<ReturnType<typeof createObra>>;
   try {
-    const obra = await createObra({
+    const created = await createObra({
       titulo: formData.get('titulo') as string,
       autor_ids: formData.getAll('autor_ids').map(String),
       editora_id: (formData.get('editora_id') as string) || undefined,
@@ -24,13 +25,14 @@ async function handleSubmit(formData: FormData) {
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
     });
-
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obra.id}`, { variant: 'success', message: 'Obra criada.' }));
+    if (!created) throw new Error('Não foi possível criar a obra.');
+    obra = created;
   } catch (error) {
     console.error('Erro ao criar obra:', error);
     redirect(buildFlashNoticeUrl('/admin/biblioteca', { variant: 'error', message: 'Não foi possível criar a obra.' }));
     return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obra.id}`, { variant: 'success', message: 'Obra criada.' }));
 }
 
 export default async function NovaObraPage() {

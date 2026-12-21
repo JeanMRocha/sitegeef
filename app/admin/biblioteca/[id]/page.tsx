@@ -44,7 +44,7 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateObra(id, {
+    const result = await updateObra(id, {
       titulo: (formData.get('titulo') as string) || undefined,
       autor_ids: formData.getAll('autor_ids').map(String),
       editora_id: (formData.get('editora_id') as string) || undefined,
@@ -56,39 +56,41 @@ async function handleUpdate(id: string, formData: FormData) {
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
     });
-
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Obra salva.' }));
+    if (!result.success) throw new Error('A obra não foi salva.');
   } catch (error) {
     console.error('Erro ao atualizar obra:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'error', message: 'Não foi possível salvar a obra.' }));
     return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Obra salva.' }));
 }
 
 async function handleToggleStatus(id: string, novoStatus: boolean) {
   'use server';
 
   try {
-    await toggleObraStatus(id, novoStatus);
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Status da obra atualizado.' }));
+    const result = await toggleObraStatus(id, novoStatus);
+    if (!result.success) throw new Error('O status não foi atualizado.');
   } catch (error) {
     console.error('Erro ao atualizar status:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'error', message: 'Não foi possível alterar o status.' }));
     return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Status da obra atualizado.' }));
 }
 
 async function handleDeleteExemplar(obraId: string, exemplarId: string) {
   'use server';
 
   try {
-    await deleteExemplar(exemplarId);
-    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'success', message: 'Exemplar removido.' }));
+    const result = await deleteExemplar(exemplarId);
+    if (!result.success) throw new Error('O exemplar não foi removido.');
   } catch (error) {
     console.error('Erro ao deletar exemplar:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'error', message: 'Não foi possível remover o exemplar.' }));
     return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'success', message: 'Exemplar removido.' }));
 }
 
 async function EditObraContent({ id }: { id: string }) {
@@ -112,7 +114,7 @@ async function EditObraContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Editar Obra</h1>
           <p className="admin-page-subtitle">{obra.titulo}</p>
         </div>
-        <form action={() => handleToggleStatus(id, !obra.ativo)} className="inline-form">
+        <form action={handleToggleStatus.bind(null, id, !obra.ativo)} className="inline-form">
           <button
             type="submit"
             className={`admin-btn ${obra.ativo ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
@@ -148,7 +150,7 @@ async function EditObraContent({ id }: { id: string }) {
       <div className="admin-card form-panel-centered">
         <h2 className="form-card-title">Informações da Obra</h2>
 
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate.bind(null, id)}>
           <div className="admin-form-group">
             <label>Título *</label>
             <input
@@ -288,7 +290,7 @@ async function EditObraContent({ id }: { id: string }) {
                   <Link href={`/admin/biblioteca/${id}/exemplar/${exemplar.id}`} className="admin-btn admin-btn-small">
                     ✏️
                   </Link>
-                  <form action={() => handleDeleteExemplar(id, exemplar.id)} className="inline-form">
+                  <form action={handleDeleteExemplar.bind(null, id, exemplar.id)} className="inline-form">
                     <button
                       type="submit"
                       className="admin-btn admin-btn-danger admin-btn-small"

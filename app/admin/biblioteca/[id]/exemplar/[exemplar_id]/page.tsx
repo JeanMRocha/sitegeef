@@ -32,23 +32,17 @@ type ExemplarDetalhe = {
   emprestimo_ativo?: ExemplarEmprestimoAtivo[] | null;
 };
 
-async function handleUpdate(formData: FormData, obraId: string, exemplarId: string) {
+async function handleUpdate(obraId: string, exemplarId: string, formData: FormData) {
   'use server';
 
   try {
-    await updateExemplar(exemplarId, {
+    const result = await updateExemplar(exemplarId, {
       localizacao_id: (formData.get('localizacao_id') as string) || '',
       conservacao: (formData.get('conservacao') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
       situacao: (formData.get('situacao') as string) || undefined,
     });
-
-    redirect(
-      buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, {
-        variant: 'success',
-        message: 'Exemplar salvo.',
-      }),
-    );
+    if (!result.success) throw new Error('O exemplar não foi salvo.');
   } catch (error) {
     console.error('Erro ao atualizar exemplar:', error);
     redirect(
@@ -57,7 +51,9 @@ async function handleUpdate(formData: FormData, obraId: string, exemplarId: stri
         message: 'Não foi possível salvar o exemplar.',
       }),
     );
+    return;
   }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obraId}`, { variant: 'success', message: 'Exemplar salvo.' }));
 }
 
 async function EditExemplarContent({
@@ -102,7 +98,7 @@ async function EditExemplarContent({
 
       {/* Form */}
       <div className="admin-card form-panel-centered-sm">
-        <form action={(formData) => handleUpdate(formData, params.id, params.exemplar_id)}>
+        <form action={handleUpdate.bind(null, params.id, params.exemplar_id)}>
           <div className="admin-form-group">
             <label>Código</label>
             <input
