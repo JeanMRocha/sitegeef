@@ -24,19 +24,20 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 |---|---|---|
 | Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria, idioma, série e identificadores alternativos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores, editoras, assuntos, tipos de material, coleções, localizações, idiomas, séries e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 imprimíveis. Ainda faltam acervo digital e outras autoridades bibliográficas. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. Não há reserva de sala ou empréstimo interbibliotecas. |
-| Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, eventos auditáveis de criação/alteração, tipo opcional configurável e vigência efetiva calculada por início/fim, igual à elegibilidade usada na circulação. A trilha informa operador, horário e campos alterados, sem guardar cópia de observações; associação não pode ser apagada. Renovação manual cria uma nova vigência e encerra a anterior atomicamente; automação de prazo e demais políticas ainda precisam de decisão institucional. Mensalidade não é presumida. |
+| Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, eventos auditáveis de criação/alteração e vigência padrão configurável em dias por tipo. Fim manual prevalece; a regra só se aplica a novas associações/renovações e estados anteriores não são recalculados. Elegibilidade é configurável na unidade atual Biblioteca GEEF. A trilha informa operador, horário e campos alterados, sem guardar cópia de observações; associação não pode ser apagada. Renovação manual cria nova vigência e encerra a anterior atomicamente. Não há mensalidade. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, assunto e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |
-| Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
+| Serial Control | Implementação pendente | A instituição confirmou assinaturas recorrentes e controle de fascículos previstos/recebidos. Falta implementar a assinatura, a geração de previsões, a recepção auditada e a eventual criação de exemplares seriados. |
 | Reporting | Parcial | Contadores, três proporções fixas e até cinco fórmulas pessoais calculadas por DSL aritmética com métricas permitidas; agregação ad hoc por assunto, tipo, coleção, idioma, série, localização ou situação, com contagem de obras e exemplares; série mensal de retiradas/devoluções, padrão de 12 meses e limite de 60; filtros de período, localização e assunto/categoria; definições pessoais de filtros, datasets, métricas, fórmulas, agregação e tendência salvas com RLS; CSV, impressão/PDF e listas completas de empréstimos em aberto. Ainda faltam cruzamentos com associação/financeiro. |
 | Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material, coleções, idiomas, séries e identificadores bibliográficos têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam outras autoridades bibliográficas e marcadores locais completos. |
 | System | Parcial | Hub administrativo da Biblioteca com regras ativas e atalhos para operação, catálogo, inventário e relatórios; busca catalográfica indexada automaticamente. Backup/recuperação continuam no Supabase e faltam controles próprios para políticas institucionais ainda não definidas. |
 
 ## Ordem de implementação
 
-1. Membership: decidir vigência automática, elegibilidade adicional e eventual
-   cobrança. Tipos e renovação manual já funcionam sem impor essas políticas.
-2. Serial Control: decidir escopo institucional e, se aplicável, modelar
-   assinatura, fascículos previstos/recebidos e exemplares seriados.
+1. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
+   configura se exige associação ativa. Confirmar eventual cobrança antes de
+   integrá-la ao Financeiro; mensalidade não está presumida.
+2. Serial Control: modelar assinatura, fascículos previstos/recebidos e
+   exemplares seriados conforme a decisão institucional recebida.
 3. System: definir políticas institucionais restantes e revisar a orientação de
    backup/recuperação conforme o ambiente Supabase contratado.
 

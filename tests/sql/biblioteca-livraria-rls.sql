@@ -164,6 +164,25 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date - 1, null, 'QA Biblioteca')::text as qa_association_id \gset
 select public.biblioteca_criar_tipo_associacao('QA Tipo Biblioteca', 'Classificação sintética')::text as qa_membership_type_id \gset
+select id::text as qa_duration_person_id from public.biblioteca_buscar_pessoas_associacao(null)
+where id <> :'associacao_pessoa_id'::uuid
+limit 1 \gset
+select public.biblioteca_criar_tipo_associacao_v2('QA Vigência 30 dias', null, 30)::text as qa_duration_type_id \gset
+select public.biblioteca_criar_associacao_v2(:'qa_duration_person_id'::uuid, current_date - 30, null, 'Vigência padrão QA', :'qa_duration_type_id'::uuid)::text as qa_duration_association_id \gset
+select public.biblioteca_renovar_associacao(:'qa_duration_association_id'::uuid, current_date, null, :'qa_duration_type_id'::uuid, 'Renovação padrão QA')::text as qa_duration_renewed_id \gset
+select set_config('test.qa_duration_association_id', :'qa_duration_association_id', true);
+select set_config('test.qa_duration_renewed_id', :'qa_duration_renewed_id', true);
+do $$
+begin
+  if (select fim_em from public.biblioteca_listar_associacoes_v2(null) where id = current_setting('test.qa_duration_association_id')::uuid) <> current_date - 1 then
+    raise exception 'tipo não calculou fim inclusivo de 30 dias na adesão';
+  end if;
+  if (select fim_em from public.biblioteca_listar_associacoes_v2(null) where id = current_setting('test.qa_duration_renewed_id')::uuid) <> current_date + 29 then
+    raise exception 'tipo não calculou fim inclusivo de 30 dias na renovação';
+  end if;
+end;
+$$;
+select public.biblioteca_atualizar_associacao_status(:'qa_duration_renewed_id'::uuid, 'encerrado', current_date);
 select public.biblioteca_atualizar_tipo_associacao(:'qa_association_id'::uuid, :'qa_membership_type_id'::uuid);
 select set_config('test.associacao_pessoa_id', :'associacao_pessoa_id', true);
 select set_config('test.qa_association_id', :'qa_association_id', true);

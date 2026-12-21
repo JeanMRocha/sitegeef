@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient }));
 vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() }));
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
-import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
+import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
@@ -45,6 +45,8 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['consulta de tipos de associação', () => getBibliotecaTiposAssociacao()],
     ['criação de tipo de associação', () => createBibliotecaTipoAssociacao(new FormData())],
     ['ativação de tipo de associação', () => setBibliotecaTipoAssociacaoActive('type-id', true)],
+    ['edição de vigência padrão por tipo', () => setBibliotecaTipoAssociacaoVigencia('type-id', new FormData())],
+    ['edição da vigência padrão do tipo', () => setBibliotecaTipoAssociacaoVigencia('type-id', new FormData())],
     ['criação de associação', () => createBibliotecaAssociacao(new FormData())],
     ['edição de tipo de associação', () => updateBibliotecaAssociacaoTipo('association-id', new FormData())],
     ['edição de estado de associação', () => updateBibliotecaAssociacaoStatus('association-id', new FormData())],

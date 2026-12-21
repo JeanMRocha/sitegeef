@@ -43,9 +43,9 @@ export default async function RenovarAssociacaoBibliotecaPage({ params }: { para
       <form action={handleSubmit} className="admin-form">
         <label className="profile-form-field"><span>Início da nova vigência</span><input name="inicio_em" type="date" required min={hoje} defaultValue={hoje} className="profile-form-input" /></label>
         <label className="profile-form-field"><span>Fim previsto (opcional)</span><input name="fim_em" type="date" min={hoje} className="profile-form-input" /></label>
-        <label className="profile-form-field"><span>Tipo de associação</span><select name="tipo_associacao_id" defaultValue={associacao.tipo_associacao_id && tipos.some((tipo: { id: string }) => tipo.id === associacao.tipo_associacao_id) ? associacao.tipo_associacao_id : ''} className="profile-form-input"><option value="">Sem classificação</option>{tipos.map((tipo: { id: string; nome: string }) => <option key={tipo.id} value={tipo.id}>{tipo.nome}</option>)}</select></label>
+        <label className="profile-form-field"><span>Tipo de associação</span><select name="tipo_associacao_id" defaultValue={associacao.tipo_associacao_id && tipos.some((tipo: { id: string }) => tipo.id === associacao.tipo_associacao_id) ? associacao.tipo_associacao_id : ''} className="profile-form-input"><option value="">Sem classificação</option>{tipos.map((tipo: { id: string; nome: string; vigencia_padrao_dias: number | null }) => <option key={tipo.id} value={tipo.id}>{tipo.nome}{tipo.vigencia_padrao_dias ? ` · ${tipo.vigencia_padrao_dias} dias` : ''}</option>)}</select></label>
         <label className="profile-form-field"><span>Observações desta vigência</span><textarea name="observacoes" rows={3} maxLength={2000} className="profile-form-input" /></label>
-        <p className="text-sm-muted">A data inicial e o fim, se informado, são definidos pela equipe. Esta ação não calcula mensalidade nem aplica prazo automático.</p>
+        <p className="text-sm-muted">A data final informada prevalece. Sem data final, a vigência padrão do tipo é aplicada; sem prazo configurado, a nova vigência não tem fim automático. Renovação não calcula mensalidade.</p>
         <button type="submit" className="profile-form-btn profile-form-btn-primary">Registrar nova vigência</button>
       </form>
     </div></section>

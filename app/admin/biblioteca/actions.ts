@@ -608,16 +608,35 @@ export async function createBibliotecaTipoAssociacao(formData: FormData) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const nome = String(formData.get('nome') || '').trim();
   const descricao = String(formData.get('descricao') || '').trim() || null;
-  if (nome.length < 2 || nome.length > 120 || (descricao?.length ?? 0) > 500) return { success: false };
+  const rawDays = String(formData.get('vigencia_padrao_dias') || '').trim();
+  const days = rawDays ? Number(rawDays) : null;
+  if (nome.length < 2 || nome.length > 120 || (descricao?.length ?? 0) > 500 || (days !== null && (!Number.isInteger(days) || days < 1 || days > 3650))) return { success: false };
   const supabase = await createClient();
-  const { error } = await supabase.rpc('biblioteca_criar_tipo_associacao', {
+  const { error } = await supabase.rpc('biblioteca_criar_tipo_associacao_v2', {
     p_nome: nome,
     p_descricao: descricao,
+    p_vigencia_padrao_dias: days,
   });
   if (error) {
     console.error('[biblioteca] RPC biblioteca_criar_tipo_associacao falhou:', error.code, error.message);
     return { success: false };
   }
+  revalidatePath('/admin/biblioteca/associados');
+  revalidatePath('/admin/biblioteca/associados/tipos');
+  return { success: true };
+}
+
+export async function setBibliotecaTipoAssociacaoVigencia(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const rawDays = String(formData.get('vigencia_padrao_dias') || '').trim();
+  const days = rawDays ? Number(rawDays) : null;
+  if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3650)) return { success: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_definir_vigencia_tipo_associacao', {
+    p_id: id,
+    p_vigencia_padrao_dias: days,
+  });
+  if (error || data !== true) return { success: false };
   revalidatePath('/admin/biblioteca/associados');
   revalidatePath('/admin/biblioteca/associados/tipos');
   return { success: true };

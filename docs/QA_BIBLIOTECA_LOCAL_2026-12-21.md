@@ -271,3 +271,16 @@ Capturas locais, ignoradas pelo Git:
   salvas. RLS valida o acesso da Biblioteca e nega o perfil Livraria.
 - Reset local com 75 migrations, import, teste RLS, Chromium, type-check, build
   e testes unitários passaram; nenhuma alteração remota.
+
+## Verificação posterior — vigência padrão por tipo de associação
+
+- O tipo aceita vigência de 1 a 3650 dias ou permanece sem prazo. Associação e
+  renovação calculam um fim inclusivo quando não há fim manual; um fim manual
+  prevalece e mudanças futuras no tipo não reescrevem o histórico.
+- A regra que exige associação vigente para empréstimo permanece configurável
+  na única unidade atual, Biblioteca GEEF. RLS cobre os perfis autorizados e os
+  testes SQL confirmam o cálculo de adesão/renovação em 30 dias.
+- Reset local com 76 migrations, import e teste RLS passaram. Chromium confirmou
+  vigência inclusiva de 30 dias, fim manual prevalecendo e criação/renovação
+  transacionais. 191 testes unitários, type-check e build passaram; dados
+  sintéticos foram restaurados e nenhuma alteração remota foi feita.

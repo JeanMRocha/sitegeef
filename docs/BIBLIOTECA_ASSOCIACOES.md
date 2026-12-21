@@ -2,8 +2,9 @@
 
 Associação da Biblioteca é um registro de módulo ligado a uma pessoa GEEF. Ela
 não substitui `pessoa_vinculos` e não altera a associação institucional. O
-catálogo opcional de tipos serve somente para classificar o cadastro. Tipos não
-definem cobrança, duração, limite, renovação nem elegibilidade para empréstimo.
+catálogo opcional de tipos classifica o cadastro e pode fornecer uma duração
+padrão em dias. Tipos não definem cobrança nem a exigência de elegibilidade para
+empréstimo.
 
 ## Operação
 
@@ -12,12 +13,16 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
 - **Nova associação** permite escolher pessoa ativa, tipo opcional, início, fim
   previsto e observação.
 - **Tipos de associação** permite criar e desativar classificações locais.
+  Cada tipo pode ter vigência padrão em dias (1 a 3650) ou ficar sem prazo.
   Desativar preserva os registros históricos; tipo desativado não pode ser
   atribuído em novos cadastros.
 - **Nova vigência** encerra a associação ativa no dia anterior ao novo início e
   cria outra linha de histórico atomicamente. A equipe informa as datas e pode
-  escolher um tipo ativo; nenhum prazo padrão é calculado. O novo início não
-  pode estar no futuro nem se sobrepor à vigência anterior.
+  escolher um tipo ativo. Se o tipo tiver prazo e não for informada data final,
+  o sistema calcula o fim inclusivo a partir da nova data inicial; um fim
+  informado manualmente prevalece. Alterar o prazo do tipo não muda associações
+  anteriores. O novo início não pode estar no futuro nem se sobrepor à vigência
+  anterior.
 - A tela distingue **Vigente**, **A iniciar**, **Vencida**, **Suspensa** e
   **Encerrada** usando o estado registrado e as datas de início/fim. A data final
   é inclusiva, como na verificação de elegibilidade da circulação. O relatório
@@ -28,8 +33,10 @@ definem cobrança, duração, limite, renovação nem elegibilidade para emprés
   recebem um evento de referência que identifica o estado inicial conhecido,
   sem alegar que os eventos antigos foram reconstruídos. Registros não podem ser
   excluídos; encerre a vigência para preservar a história.
-- Permanecem pendentes as decisões institucionais sobre prazos automáticos,
-  critérios de elegibilidade e eventual cobrança.
+- A elegibilidade é configurável nas regras da unidade **Biblioteca GEEF**.
+  Hoje o projeto opera uma única unidade da Biblioteca; a opção exige ou não
+  uma associação vigente para novos empréstimos e renovações.
+- Não há mensalidade nem cobrança automática da associação.
 
 ## Segurança e dados
 

@@ -26,8 +26,9 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   com operador, horário e nomes dos campos alterados. O log não armazena valores
   de observação, não pode ser consultado pela Livraria e impede apagar a adesão.
 - `biblioteca_tipos_associacao` mantém classificações locais opcionais. Um
-  tipo não define cobrança, elegibilidade, duração ou renovação; desativá-lo
-  preserva a classificação histórica.
+  tipo pode definir uma vigência padrão em dias, aplicada somente quando uma
+  associação nova ou renovada não informa fim manual. O tipo não define
+  cobrança nem elegibilidade; desativá-lo preserva a classificação histórica.
 - Renovação manual encerra a vigência anterior no dia anterior à nova e cria
   outro registro na mesma transação; a equipe informa as datas. Automação de
   prazo permanece fora da política até confirmação institucional.
@@ -36,6 +37,10 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   módulo Pessoas.
 - Empréstimo exige pessoa ativa. Regras de elegibilidade por associação ficam
   no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa.
+- A exigência de associação vigente para empréstimo é configurável nas regras
+  da unidade Biblioteca GEEF. O runtime atual tem uma única unidade; uma
+  expansão para filiais requer associar exemplares, membros e regras a cada
+  unidade antes de declarar elegibilidade multiunidade.
 - O leitor autenticado com pessoa vinculada pode criar e cancelar as próprias
   reservas; a fila e as operações de equipe usam RPCs distintas.
 
@@ -147,9 +152,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 ## Próximas etapas de implementação
 
-1. Confirmar com a instituição os valores padrão de prazo, limite de renovação
-   e exigência de associação; a configuração e a validação transacional já
-   existem, com padrão local de 14 dias, uma renovação e associação opcional.
+1. Implementar Serial Control para periódicos recorrentes, fascículos previstos
+   e recebidos, preservando os exemplares físicos como itens de circulação.
 2. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
    com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.

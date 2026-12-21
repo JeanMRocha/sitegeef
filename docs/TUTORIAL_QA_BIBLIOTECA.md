@@ -29,7 +29,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 3. Em `/admin/biblioteca/associados`, crie uma adesão separada dos vínculos GEEF
    e altere o estado para suspenso ou encerrado. Abra **Histórico** e confira
    criação, alterações, operador e horário; tente o mesmo endpoint com
-   `fixture-livraria` e confirme a negativa.
+   `fixture-livraria` e confirme a negativa. Em **Tipos de associação**, defina
+   30 dias e crie/renove uma adesão sem fim manual; confirme o fim inclusivo em
+   30 dias. Informe um fim manual e confirme que ele prevalece.
 4. Entre com `fixture-leitura`, abra `/biblioteca/livros`, reserve uma obra e
    acompanhe ou cancele em `/biblioteca/leitor`.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,
