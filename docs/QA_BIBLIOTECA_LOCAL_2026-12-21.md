@@ -1,0 +1,48 @@
+# Evidência de QA local — Biblioteca
+
+**Data:** 21/12/2026  
+**Ambiente:** checkout local, Supabase Docker `geef-biblioteca-local` e runtime
+`npm run dev:local:qa -- --port 3502`. As chaves foram lidas do stack local e
+mantidas apenas no ambiente do processo. Nenhuma conta foi autenticada contra
+o Supabase remoto.
+
+## Fluxos verificados
+
+- Login como `fixture-biblioteca@geef.local` com credencial de
+  `.local-geef/QA_ACCOUNTS.md`.
+- Rota `/admin/biblioteca/relatorios` em `390×844` e `1280×900`.
+- Relatório com uma obra, um exemplar emprestado e um empréstimo em aberto
+  criado pelo importador local (`QA-BIB-001`).
+- Tabela móvel com área rolável de 608 px em viewport de 337 px, dica visível,
+  região acessível por teclado (`tabIndex=0`) e foco confirmado. A dica fica
+  oculta em desktop.
+- Exportação `GET /api/admin/biblioteca/relatorios`: HTTP 200,
+  `text/csv; charset=utf-8`, cabeçalho válido e linha `QA-BIB-001` presente.
+- Sem erros de página observados e sem overflow horizontal do documento.
+
+Capturas locais, ignoradas pelo Git:
+
+- `.local-geef/qa-biblioteca-relatorios-390x844.png`
+- `.local-geef/qa-biblioteca-relatorios-1280x900.png`
+
+## Gates executados
+
+- `npm run db:local:import` — passou; 10 contas QA sintéticas e fixture de
+  circulação importados.
+- `npm run db:local:test-rls` — passou; inclui allowlist da conta local e
+  isolamento por perfil.
+- `npm run type-check` — passou.
+- `npm test` — 10 arquivos, 139 testes aprovados.
+- `npm run build` — passou. O build ainda reporta avisos gerais de CSS e lint
+  em outras áreas do projeto.
+- `git diff --check` — passou antes dos commits.
+
+## Limites desta evidência
+
+- Esta rodada cobre Biblioteca e suas rotas de relatório. Não constitui QA
+  visual dos demais fluxos de Livraria, Financeiro ou RBAC.
+- O fixture de relatório é sintético e não prova os padrões operacionais da
+  instituição.
+- Continuam pendentes a decisão de exigir associação ativa, os valores
+  institucionais de multas e os mapeamentos de conta contábil/centro de custo.
+- Migrations e dados locais não foram aplicados ao Supabase remoto.
