@@ -22,20 +22,19 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 | Área SLiMS | Estado GEEF | Implementação e lacunas verificáveis |
 |---|---|---|
-| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria, idioma e identificadores alternativos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores, editoras, assuntos, tipos de material, coleções, localizações, idiomas e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 imprimíveis. Ainda faltam acervo digital e outras autoridades bibliográficas. |
+| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria, idioma, série e identificadores alternativos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores, editoras, assuntos, tipos de material, coleções, localizações, idiomas, séries e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 imprimíveis. Ainda faltam acervo digital e outras autoridades bibliográficas. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. Não há reserva de sala ou empréstimo interbibliotecas. |
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, histórico de estado, tipo opcional configurável e vigência efetiva calculada por início/fim, igual à elegibilidade usada na circulação. Renovação manual cria uma nova vigência e encerra a anterior atomicamente; automação de prazo e demais políticas ainda precisam de decisão institucional. Mensalidade não é presumida. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, assunto e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |
 | Serial Control | Pendente de decisão de escopo | Não há previsão/recepção de fascículos. A inclusão depende de confirmar se o GEEF administra periódicos recorrentes, revistas ocasionais ou nenhum periódico. |
 | Reporting | Parcial | Contadores, três proporções fixas e até cinco fórmulas pessoais calculadas por DSL aritmética com métricas permitidas; filtros de período, localização e assunto/categoria; definições pessoais de filtros, datasets, métricas e fórmulas salvas com RLS; CSV, impressão/PDF e listas completas de empréstimos em aberto; indicadores globais separados dos indicadores filtrados. Ainda faltam agregações ad hoc e cruzamentos com novas dimensões. |
-| Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material, coleções, idiomas e identificadores bibliográficos têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam outras autoridades bibliográficas e marcadores locais completos. |
+| Master File | Parcial | Autores múltiplos, editoras, assuntos, localizações, tipos de material, coleções, idiomas, séries e identificadores bibliográficos têm entidades normalizadas, manutenção administrativa, conciliação de legado e formulários ligados. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda faltam outras autoridades bibliográficas e marcadores locais completos. |
 | System | Parcial | Hub administrativo da Biblioteca com regras ativas e atalhos para operação, catálogo, inventário e relatórios; busca catalográfica indexada automaticamente. Backup/recuperação continuam no Supabase e faltam controles próprios para políticas institucionais ainda não definidas. |
 
 ## Ordem de implementação
 
-1. Reporting: permitir fórmulas definidas pelo operador e agregações ad hoc
-   mantendo os totais consistentes; datasets, contadores e proporções fixas já
-   podem ser selecionados.
+1. Reporting: agregar ad hoc por novas dimensões mantendo filtros e totais
+   consistentes; fórmulas pessoais com métricas permitidas já são executadas.
 2. Membership: decidir vigência automática, elegibilidade adicional e eventual
    cobrança. Tipos e renovação manual já funcionam sem impor essas políticas.
 3. Serial Control: decidir escopo institucional e, se aplicável, modelar

@@ -40,4 +40,19 @@ describe('segurança dos cadastros normalizados do catálogo', () => {
     expect(from).toHaveBeenCalledWith('catalogo_idiomas');
     expect(insert).toHaveBeenCalledWith({ nome: 'Francês' });
   });
+
+  it('permite à Biblioteca criar séries com descrição opcional', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ insert });
+    createClient.mockResolvedValue({ from });
+    const formData = new FormData();
+    formData.set('nome', 'Coleção de estudos');
+    formData.set('descricao', 'Obras sequenciais');
+
+    await createCatalogReference('series', formData);
+
+    expect(from).toHaveBeenCalledWith('catalogo_series');
+    expect(insert).toHaveBeenCalledWith({ nome: 'Coleção de estudos', descricao: 'Obras sequenciais' });
+  });
 });

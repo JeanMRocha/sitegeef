@@ -962,10 +962,12 @@ select obra.id::text as qa_work_id from public.obras obra join public.exemplares
 select set_config('test.qa_work_id', :'qa_work_id', true);
 select set_config('test.qa_author_primary', :'qa_author_primary', true);
 insert into public.catalogo_colecoes (nome) values ('QA Coleção') returning id::text as qa_collection_id \gset
+insert into public.catalogo_series (nome) values ('QA Série Bibliográfica') returning id::text as qa_series_id \gset
+select set_config('test.qa_series_id', :'qa_series_id', true);
 select id::text as qa_material_type_id from public.catalogo_tipos_materiais where nome = 'Livro' \gset
 select id::text as qa_language_id from public.catalogo_idiomas where nome = 'Português' \gset
 select set_config('test.qa_language_id', :'qa_language_id', true);
-select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid, :'qa_language_id'::uuid);
+select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid, :'qa_language_id'::uuid, :'qa_series_id'::uuid);
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -980,6 +982,9 @@ begin
   if not exists (select 1 from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id where obra.id = current_setting('test.qa_work_id')::uuid and livro.idioma = 'Português' and livro.idioma_id = current_setting('test.qa_language_id')::uuid) then
     raise exception 'idioma normalizado não foi associado à obra';
   end if;
+  if not exists (select 1 from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id where obra.id = current_setting('test.qa_work_id')::uuid and livro.serie = 'QA Série Bibliográfica' and livro.serie_id = current_setting('test.qa_series_id')::uuid) then
+    raise exception 'série normalizada não foi associada à obra';
+  end if;
 end;
 $$;
 reset role;
@@ -990,6 +995,7 @@ begin
     select 1 from public.catalogo_livros livro
     where livro.id in (select public.biblioteca_buscar_catalogo_publico('Português'))
       and livro.idioma = 'Português'
+      and livro.serie = 'QA Série Bibliográfica'
   ) then raise exception 'a busca pública não encontra obra pelo idioma'; end if;
 end;
 $$;
@@ -999,6 +1005,9 @@ select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
 do $$
 declare v_denied boolean := false;
 begin
+  if not exists (select 1 from public.catalogo_series where nome = 'QA Série Bibliográfica') then
+    raise exception 'perfil Livraria não consegue consultar séries';
+  end if;
   begin
     insert into public.catalogo_autores (nome) values ('QA Autor Negado Livraria');
   exception when insufficient_privilege then v_denied := true;
@@ -1010,6 +1019,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou idiomas do catálogo'; end if;
+  v_denied := false;
+  begin
+    insert into public.catalogo_series (nome) values ('QA Série Negada Livraria');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou séries do catálogo'; end if;
 end;
 $$;
 do $$

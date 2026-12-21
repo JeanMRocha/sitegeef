@@ -226,3 +226,14 @@ Capturas locais, ignoradas pelo Git:
 - Reset local com 71 migrations, import e teste RLS passaram. TypeScript, build
   de produção e 183 testes unitários passaram.
 - A migration permanece somente no Postgres Docker local.
+
+## Verificação posterior — séries bibliográficas
+
+- Série controlada é selecionável nos formulários de obra e mantida nos
+  cadastros do catálogo; a associação textual histórica é sincronizada com ID.
+- O teste SQL cobre acesso compartilhado de leitura pela Livraria, bloqueio de
+  escrita pela Livraria, gravação pela RPC da Biblioteca e busca anônima por
+  série.
+- Chromium confirmou seleção e exibição de série na ficha pública após busca.
+- O reset local com 72 migrations, import, RLS, TypeScript, build e testes
+  unitários passaram. Nenhuma migration foi aplicada remotamente.

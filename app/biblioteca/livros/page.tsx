@@ -36,7 +36,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <p>{books.length} {books.length === 1 ? "livro encontrado" : "livros encontrados"}</p>
           </div>
           <form method="get" className="biblioteca-books-search" role="search">
-            <label htmlFor="biblioteca-books-search-input">Buscar por título, autor, editora, categoria, idioma ou ISBN</label>
+            <label htmlFor="biblioteca-books-search-input">Buscar por título, autor, editora, categoria, idioma, série ou ISBN</label>
             <div>
               <input id="biblioteca-books-search-input" name="busca" defaultValue={busca} placeholder="Buscar livros..." />
               <button type="submit" className="button button-primary">Buscar</button>
@@ -64,6 +64,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                     {book.categoria && <span>{book.categoria}</span>}
                     {book.editora && <span>{book.editora}</span>}
                     {book.livro[0]?.idioma && <span>Idioma: {book.livro[0].idioma}</span>}
+                    {book.livro[0]?.serie && <span>Série: {book.livro[0].serie}</span>}
                     {book.livro[0]?.isbn && <span>ISBN: {book.livro[0].isbn}</span>}
                     {book.livro[0]?.identificadores?.map((identifier) => <span key={`${identifier.tipo}:${identifier.valor}`}>{identifier.tipo.toUpperCase()}: {identifier.valor}</span>)}
                     {book.publico && <span>{book.publico}</span>}

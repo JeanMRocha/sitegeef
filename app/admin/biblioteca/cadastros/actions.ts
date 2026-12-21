@@ -13,6 +13,7 @@ const references = {
   tipos_materiais: 'catalogo_tipos_materiais',
   colecoes: 'catalogo_colecoes',
   idiomas: 'catalogo_idiomas',
+  series: 'catalogo_series',
 } as const;
 export type ReferenceKind = keyof typeof references;
 export type CatalogReference = { id: string; nome: string; ativo: boolean; descricao?: string | null };
@@ -31,7 +32,7 @@ export async function getCatalogReferences() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
   const pairs = await Promise.all(Object.entries(references).map(async ([kind, table]) => {
-    const columns = kind === 'localizacoes' || kind === 'colecoes' ? 'id,nome,ativo,descricao' : 'id,nome,ativo';
+    const columns = kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 'id,nome,ativo,descricao' : 'id,nome,ativo';
     const { data, error } = await (supabase as any).from(table).select(columns).order('nome').limit(1000);
     if (error) throw new Error('Não foi possível carregar os cadastros do catálogo.');
     return [kind, data ?? []] as const;
@@ -45,11 +46,11 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
   if (!table) throw new Error('Cadastro inválido.');
   const nome = String(formData.get('nome') ?? '').trim();
   const descricao = String(formData.get('descricao') ?? '').trim() || null;
-  if (nome.length < 2 || nome.length > (kind === 'idiomas' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' ? 160 : 200)) {
+  if (nome.length < 2 || nome.length > (kind === 'idiomas' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 160 : 200)) {
     throw new Error('O nome informado não atende ao limite deste cadastro.');
   }
   const supabase = await createClient();
-  const { error } = await (supabase as any).from(table).insert(kind === 'localizacoes' || kind === 'colecoes' ? { nome, descricao } : { nome });
+  const { error } = await (supabase as any).from(table).insert(kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? { nome, descricao } : { nome });
   if (error?.code === '23505') throw new Error('Já existe um cadastro com este nome.');
   if (error) throw new Error('Não foi possível criar o cadastro.');
   revalidatePath('/admin/biblioteca/cadastros');

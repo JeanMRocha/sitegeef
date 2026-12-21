@@ -10,7 +10,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
-  livro: Array<{ isbn: string | null; idioma: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
+  livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
 };
 
@@ -27,13 +27,13 @@ async function loadPublicLibraryBooks(search?: string) {
 
   let query = supabase
     .from("obras")
-    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma), exemplares(id, situacao)")
+    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie), exemplares(id, situacao)")
     .eq("ativo", true);
   if (bookIds) query = query.in("livro_id", bookIds);
   const { data, error } = await query.order("titulo");
 
   if (error) return [];
-  const books = (data ?? []) as unknown as Array<PublicLibraryBook & { livro_id: string; livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null } | null }>;
+  const books = (data ?? []) as unknown as Array<PublicLibraryBook & { livro_id: string; livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null } | null }>;
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
   const { data: identifierRows, error: identifierError } = catalogIds.length
     ? await (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds)
@@ -46,7 +46,7 @@ async function loadPublicLibraryBooks(search?: string) {
   }
   return books.map((book) => {
     const catalog = Array.isArray(book.livro) ? book.livro[0] : book.livro;
-    return { ...book, livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }] };
+    return { ...book, livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }] };
   });
 }
 

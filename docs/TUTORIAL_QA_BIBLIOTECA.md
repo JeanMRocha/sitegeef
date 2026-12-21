@@ -54,6 +54,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    o CSV, abra a versão para impressão e salve a definição. Reabra a definição
    e confira que a fórmula foi preservada. Expressões fora de métricas
    conhecidas ou que dividem por zero são rejeitadas.
+9. Na mesma conta, mantenha uma série em `/admin/biblioteca/cadastros`, vincule
+   a série a uma obra e busque pelo nome em `/biblioteca/livros`. Confira o
+   vínculo e o isolamento: Livraria consulta séries, mas só Biblioteca pode
+   criar ou desativar autoridades.
 8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

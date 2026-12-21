@@ -22,6 +22,7 @@ async function handleSubmit(formData: FormData) {
       tipo_material_id: (formData.get('tipo_material_id') as string) || undefined,
       colecao_id: (formData.get('colecao_id') as string) || undefined,
       idioma_id: (formData.get('idioma_id') as string) || undefined,
+      serie_id: (formData.get('serie_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
@@ -82,6 +83,7 @@ export default async function NovaObraPage() {
           </div>
 
           <div className="admin-form-group"><label>Idioma da obra</label><select name="idioma_id" className="profile-form-input"><option value="">— Não informado —</option>{catalog.idiomas.filter((idioma) => idioma.ativo).map((idioma) => <option key={idioma.id} value={idioma.id}>{idioma.nome}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter idiomas do catálogo</Link></div>
+          <div className="admin-form-group"><label>Série</label><select name="serie_id" className="profile-form-input"><option value="">— Sem série —</option>{catalog.series.filter((serie) => serie.ativo).map((serie) => <option key={serie.id} value={serie.id}>{serie.nome}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter séries do catálogo</Link></div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
             <div className="admin-form-group">

@@ -37,6 +37,7 @@ type ObraDetalhe = {
     tipo_material_id?: string | null;
     colecao_id?: string | null;
     idioma_id?: string | null;
+    serie_id?: string | null;
     catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
   } | null;
   exemplares?: ObraExemplar[] | null;
@@ -55,6 +56,7 @@ async function handleUpdate(id: string, formData: FormData) {
       tipo_material_id: (formData.get('tipo_material_id') as string) || undefined,
       colecao_id: (formData.get('colecao_id') as string) || undefined,
       idioma_id: (formData.get('idioma_id') as string) || undefined,
+      serie_id: (formData.get('serie_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
@@ -183,6 +185,7 @@ async function EditObraContent({ id }: { id: string }) {
             <div className="admin-form-group"><label>Coleção</label><select name="colecao_id" defaultValue={obra.catalogReferences?.colecao_id ?? ''} className="profile-form-input form-control-full"><option value="">— Sem coleção —</option>{catalog.colecoes.filter((collection) => collection.ativo || collection.id === obra.catalogReferences?.colecao_id).map((collection) => <option key={collection.id} value={collection.id}>{collection.nome}{collection.ativo ? '' : ' (inativa)'}</option>)}</select></div>
           </div>
           <div className="admin-form-group"><label>Idioma da obra</label><select name="idioma_id" defaultValue={obra.catalogReferences?.idioma_id ?? ''} className="profile-form-input form-control-full"><option value="">— Não informado —</option>{catalog.idiomas.filter((idioma) => idioma.ativo || idioma.id === obra.catalogReferences?.idioma_id).map((idioma) => <option key={idioma.id} value={idioma.id}>{idioma.nome}{idioma.ativo ? '' : ' (inativo)'}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter idiomas do catálogo</Link></div>
+          <div className="admin-form-group"><label>Série</label><select name="serie_id" defaultValue={obra.catalogReferences?.serie_id ?? ''} className="profile-form-input form-control-full"><option value="">— Sem série —</option>{catalog.series.filter((serie) => serie.ativo || serie.id === obra.catalogReferences?.serie_id).map((serie) => <option key={serie.id} value={serie.id}>{serie.nome}{serie.ativo ? '' : ' (inativa)'}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter séries do catálogo</Link></div>
 
           <div className="grid-auto-300 mb-1-5">
             <div className="admin-form-group">
