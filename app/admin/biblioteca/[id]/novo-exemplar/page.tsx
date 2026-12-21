@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { createExemplar, getObraById } from '../../actions';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { notFound } from 'next/navigation';
+import { getCatalogReferences } from '../../cadastros/actions';
 
 export const metadata = {
   title: 'Novo Exemplar - Admin GEEF',
@@ -20,7 +21,7 @@ async function handleSubmit(formData: FormData, obraId: string) {
       obra_id: obraId,
       codigo: formData.get('codigo') as string,
       conservacao: (formData.get('conservacao') as string) || undefined,
-      localizacao: (formData.get('localizacao') as string) || undefined,
+      localizacao_id: (formData.get('localizacao_id') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
     });
 
@@ -35,6 +36,7 @@ async function handleSubmit(formData: FormData, obraId: string) {
 export default async function NovoExemplarPage({ params }: { params: Promise<ObraParams> }) {
   const resolvedParams = await params;
   const obra = await getObraById(resolvedParams.id);
+  const catalog = await getCatalogReferences();
   if (!obra) {
     notFound();
   }
@@ -64,11 +66,7 @@ export default async function NovoExemplarPage({ params }: { params: Promise<Obr
 
           <div className="admin-form-group">
             <label>Localização</label>
-            <input
-              type="text"
-              name="localizacao"
-              placeholder="Ex: Prateleira A3, Armário 2"
-            />
+            <select name="localizacao_id" className="profile-form-input form-control-full"><option value="">— Sem localização —</option>{catalog.localizacoes.filter((location) => location.ativo).map((location) => <option key={location.id} value={location.id}>{location.nome}</option>)}</select>
           </div>
 
           <div className="admin-form-group">

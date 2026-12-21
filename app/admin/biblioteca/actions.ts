@@ -178,7 +178,23 @@ export async function getObraById(id: string) {
     return null;
   }
 
-  return data;
+  const { data: catalogReferences } = await supabase
+    .from('catalogo_livros')
+    .select('autor_principal_id, editora_id, assunto_principal_id, catalogo_livro_autores(autor_id, ordem)')
+    .eq('id', data.livro_id)
+    .maybeSingle();
+  return { ...data, catalogReferences };
+}
+
+async function resolveCatalogReferenceName(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'biblioteca_localizacoes',
+  id: string | undefined
+) {
+  if (!id) return null;
+  const { data, error } = await supabase.from(table).select('id,nome').eq('id', id).eq('ativo', true).maybeSingle();
+  if (error || !data) throw new Error('Uma das autoridades selecionadas está indisponível.');
+  return data.nome;
 }
 
 export async function createObra(formData: {
@@ -190,15 +206,24 @@ export async function createObra(formData: {
   sinopse?: string;
   capa_url?: string;
   publico?: string;
+  autor_ids?: string[];
+  editora_id?: string;
+  assunto_id?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const authorIds = [...new Set(formData.autor_ids ?? [])];
+  const authorNames = authorIds.length
+    ? await Promise.all(authorIds.map((id) => resolveCatalogReferenceName(supabase, 'catalogo_autores', id)))
+    : [];
+  const editorName = await resolveCatalogReferenceName(supabase, 'catalogo_editoras', formData.editora_id);
+  const subjectName = await resolveCatalogReferenceName(supabase, 'catalogo_assuntos', formData.assunto_id);
   const { data, error } = await supabase.rpc('library_create_work', {
     p_titulo: formData.titulo,
-    p_autor: formData.autor || null,
-    p_editora: formData.editora || null,
+    p_autor: authorNames[0] ?? formData.autor ?? null,
+    p_editora: editorName ?? formData.editora ?? null,
     p_isbn: formData.isbn || null,
-    p_categoria: formData.categoria || null,
+    p_categoria: subjectName ?? formData.categoria ?? null,
     p_sinopse: formData.sinopse || null,
     p_capa_url: formData.capa_url || null,
     p_publico: formData.publico || 'adulto',
@@ -206,6 +231,16 @@ export async function createObra(formData: {
 
   if (error) {
     return null;
+  }
+
+  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined) {
+    const { error: authorityError } = await supabase.rpc('library_set_work_authorities', {
+      p_obra_id: data.id,
+      p_autor_ids: authorIds,
+      p_editora_id: formData.editora_id || null,
+      p_assunto_id: formData.assunto_id || null,
+    });
+    if (authorityError) return null;
   }
 
   invalidateAdminBibliotecaCache();
@@ -224,17 +259,26 @@ export async function updateObra(
     sinopse?: string;
     capa_url?: string;
     publico?: string;
+    autor_ids?: string[];
+    editora_id?: string;
+    assunto_id?: string;
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const authorIds = [...new Set(formData.autor_ids ?? [])];
+  const authorNames = authorIds.length
+    ? await Promise.all(authorIds.map((id) => resolveCatalogReferenceName(supabase, 'catalogo_autores', id)))
+    : [];
+  const editorName = await resolveCatalogReferenceName(supabase, 'catalogo_editoras', formData.editora_id);
+  const subjectName = await resolveCatalogReferenceName(supabase, 'catalogo_assuntos', formData.assunto_id);
   const { data, error } = await supabase.rpc('library_update_work', {
     p_obra_id: id,
     p_titulo: formData.titulo ?? '',
-    p_autor: formData.autor || null,
-    p_editora: formData.editora || null,
+    p_autor: authorNames[0] ?? formData.autor ?? null,
+    p_editora: editorName ?? formData.editora ?? null,
     p_isbn: formData.isbn || null,
-    p_categoria: formData.categoria || null,
+    p_categoria: subjectName ?? formData.categoria ?? null,
     p_sinopse: formData.sinopse || null,
     p_capa_url: formData.capa_url || null,
     p_publico: formData.publico || null,
@@ -242,6 +286,16 @@ export async function updateObra(
 
   if (error || data !== true) {
     return { success: false };
+  }
+
+  if (formData.autor_ids !== undefined || formData.editora_id !== undefined || formData.assunto_id !== undefined) {
+    const { error: authorityError } = await supabase.rpc('library_set_work_authorities', {
+      p_obra_id: id,
+      p_autor_ids: authorIds,
+      p_editora_id: formData.editora_id || null,
+      p_assunto_id: formData.assunto_id || null,
+    });
+    if (authorityError) return { success: false };
   }
 
   invalidateAdminBibliotecaCache();
@@ -294,10 +348,14 @@ export async function createExemplar(formData: {
   codigo: string;
   conservacao?: string;
   localizacao?: string;
+  localizacao_id?: string;
   origem?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const locationName = formData.localizacao_id
+    ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id)
+    : formData.localizacao || null;
 
   const { data, error } = await supabase
     .from('exemplares')
@@ -306,7 +364,7 @@ export async function createExemplar(formData: {
         obra_id: formData.obra_id,
         codigo: formData.codigo,
         conservacao: formData.conservacao || null,
-        localizacao: formData.localizacao || null,
+        localizacao: locationName,
         origem: formData.origem || 'acervo',
         situacao: 'disponivel',
       },
@@ -328,17 +386,23 @@ export async function updateExemplar(
   formData: {
     conservacao?: string;
     localizacao?: string;
+    localizacao_id?: string;
     origem?: string;
     situacao?: string;
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const locationName = formData.localizacao_id !== undefined
+    ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id || undefined)
+    : formData.localizacao;
+  const { localizacao_id: _locationId, ...otherFields } = formData;
 
   const { error } = await supabase
     .from('exemplares')
     .update({
-      ...formData,
+      ...otherFields,
+      ...(formData.localizacao_id !== undefined ? { localizacao: locationName } : {}),
     })
     .eq('id', id);
 

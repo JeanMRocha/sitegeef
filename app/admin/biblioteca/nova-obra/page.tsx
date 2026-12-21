@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createObra } from '../actions';
+import { getCatalogReferences } from '../cadastros/actions';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 
 export const metadata = {
@@ -13,10 +14,10 @@ async function handleSubmit(formData: FormData) {
   try {
     const obra = await createObra({
       titulo: formData.get('titulo') as string,
-      autor: (formData.get('autor') as string) || undefined,
-      editora: (formData.get('editora') as string) || undefined,
+      autor_ids: formData.getAll('autor_ids').map(String),
+      editora_id: (formData.get('editora_id') as string) || undefined,
       isbn: (formData.get('isbn') as string) || undefined,
-      categoria: (formData.get('categoria') as string) || undefined,
+      assunto_id: (formData.get('assunto_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
@@ -30,8 +31,8 @@ async function handleSubmit(formData: FormData) {
   }
 }
 
-export default function NovaObraPage() {
-  const categorias = ['Espiritismo', 'Religião', 'Filosofia', 'Autoajuda', 'Infantil', 'Juventude', 'Ficção', 'Outro'];
+export default async function NovaObraPage() {
+  const catalog = await getCatalogReferences();
 
   return (
     <div>
@@ -58,12 +59,15 @@ export default function NovaObraPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
             <div className="admin-form-group">
-              <label>Autor</label>
-              <input type="text" name="autor" placeholder="Ex: Allan Kardec" />
+              <label>Autores</label>
+              <select name="autor_ids" multiple className="profile-form-input" aria-label="Autores da obra">
+                {catalog.autores.filter((autor) => autor.ativo).map((autor) => <option key={autor.id} value={autor.id}>{autor.nome}</option>)}
+              </select>
+              <Link href="/admin/biblioteca/cadastros">Manter cadastros do catálogo</Link>
             </div>
             <div className="admin-form-group">
               <label>Editora</label>
-              <input type="text" name="editora" />
+              <select name="editora_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.editoras.filter((editora) => editora.ativo).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}</option>)}</select>
             </div>
           </div>
 
@@ -75,7 +79,7 @@ export default function NovaObraPage() {
             <div className="admin-form-group">
               <label>Categoria</label>
               <select
-                name="categoria"
+                name="assunto_id"
                 style={{
                   padding: '0.65rem 0.85rem',
                   border: '1px solid var(--admin-border)',
@@ -86,11 +90,7 @@ export default function NovaObraPage() {
                 }}
               >
                 <option value="">— Selecione —</option>
-                {categorias.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
+                {catalog.assuntos.filter((assunto) => assunto.ativo).map((assunto) => <option key={assunto.id} value={assunto.id}>{assunto.nome}</option>)}
               </select>
             </div>
           </div>

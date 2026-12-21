@@ -695,6 +695,22 @@ begin
 end;
 $$;
 insert into public.catalogo_autores (nome) values ('QA Autor Normalizado');
+select id::text as qa_author_primary from public.catalogo_autores where nome = 'QA Autor Normalizado' \gset
+insert into public.catalogo_autores (nome) values ('QA Coautora Normalizada') returning id::text as qa_author_secondary \gset
+select obra.id::text as qa_work_id from public.obras obra join public.exemplares exemplar on exemplar.obra_id = obra.id where exemplar.codigo = 'QA-BIB-001' \gset
+select set_config('test.qa_work_id', :'qa_work_id', true);
+select set_config('test.qa_author_primary', :'qa_author_primary', true);
+select public.library_set_work_authorities(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null);
+do $$
+begin
+  if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
+    raise exception 'autores escolhidos não foram associados à obra';
+  end if;
+  if (select autor.id from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id join public.catalogo_autores autor on autor.id = livro.autor_principal_id where obra.id = current_setting('test.qa_work_id')::uuid) <> current_setting('test.qa_author_primary')::uuid then
+    raise exception 'autor principal não foi sincronizado';
+  end if;
+end;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -706,6 +722,16 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou autoridade de catálogo'; end if;
+end;
+$$;
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.library_set_work_authorities('00000000-0000-4000-8000-000000000001'::uuid, '{}', null, null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou autores da obra'; end if;
 end;
 $$;
 reset role;

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getObraById, updateObra, toggleObraStatus, deleteExemplar } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { getCatalogReferences } from '../cadastros/actions';
 
 export const metadata = {
   title: 'Editar Obra - Admin GEEF',
@@ -27,6 +28,13 @@ type ObraDetalhe = {
   capa_url?: string | null;
   publico?: string | null;
   ativo: boolean;
+  livro_id?: string;
+  catalogReferences?: {
+    autor_principal_id?: string | null;
+    editora_id?: string | null;
+    assunto_principal_id?: string | null;
+    catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
+  } | null;
   exemplares?: ObraExemplar[] | null;
 };
 
@@ -36,10 +44,10 @@ async function handleUpdate(id: string, formData: FormData) {
   try {
     await updateObra(id, {
       titulo: (formData.get('titulo') as string) || undefined,
-      autor: (formData.get('autor') as string) || undefined,
-      editora: (formData.get('editora') as string) || undefined,
+      autor_ids: formData.getAll('autor_ids').map(String),
+      editora_id: (formData.get('editora_id') as string) || undefined,
       isbn: (formData.get('isbn') as string) || undefined,
-      categoria: (formData.get('categoria') as string) || undefined,
+      assunto_id: (formData.get('assunto_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
@@ -84,7 +92,8 @@ async function EditObraContent({ id }: { id: string }) {
   if (!obra) {
     notFound();
   }
-  const categorias = ['Espiritismo', 'Religião', 'Filosofia', 'Autoajuda', 'Infantil', 'Juventude', 'Ficção', 'Outro'];
+  const catalog = await getCatalogReferences();
+  const selectedAuthors = obra.catalogReferences?.catalogo_livro_autores?.map((author) => author.autor_id) ?? [];
 
   const exemplares = obra.exemplares ?? [];
   const disponiveis = exemplares.filter((e) => e.situacao === 'disponivel').length;
@@ -148,12 +157,14 @@ async function EditObraContent({ id }: { id: string }) {
 
           <div className="grid-auto-300 mb-1-5">
             <div className="admin-form-group">
-              <label>Autor</label>
-              <input type="text" name="autor" defaultValue={obra.autor || ''} />
+              <label>Autores</label>
+              <select name="autor_ids" multiple defaultValue={selectedAuthors} className="profile-form-input" aria-label="Autores da obra">
+                {catalog.autores.filter((autor) => autor.ativo || selectedAuthors.includes(autor.id)).map((autor) => <option key={autor.id} value={autor.id}>{autor.nome}{autor.ativo ? '' : ' (inativo)'}</option>)}
+              </select>
             </div>
             <div className="admin-form-group">
               <label>Editora</label>
-              <input type="text" name="editora" defaultValue={obra.editora || ''} />
+              <select name="editora_id" defaultValue={obra.catalogReferences?.editora_id ?? ''} className="profile-form-input"><option value="">— Sem editora —</option>{catalog.editoras.filter((editora) => editora.ativo || editora.id === obra.catalogReferences?.editora_id).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}{editora.ativo ? '' : ' (inativa)'}</option>)}</select>
             </div>
           </div>
 
@@ -165,16 +176,12 @@ async function EditObraContent({ id }: { id: string }) {
             <div className="admin-form-group">
               <label>Categoria</label>
               <select
-                name="categoria"
-                defaultValue={obra.categoria || ''}
+                name="assunto_id"
+                defaultValue={obra.catalogReferences?.assunto_principal_id ?? ''}
                 className="profile-form-input form-control-full"
               >
                 <option value="">— Selecione —</option>
-                {categorias.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
+                {catalog.assuntos.filter((assunto) => assunto.ativo || assunto.id === obra.catalogReferences?.assunto_principal_id).map((assunto) => <option key={assunto.id} value={assunto.id}>{assunto.nome}{assunto.ativo ? '' : ' (inativo)'}</option>)}
               </select>
             </div>
           </div>

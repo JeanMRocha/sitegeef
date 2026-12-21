@@ -67,6 +67,7 @@
     ,{ "file": "20261221150000_rbac_effective_permissions.sql", "state": "prepared_local" }
     ,{ "file": "20261221160000_biblioteca_inventario_acervo.sql", "state": "prepared_local" }
     ,{ "file": "20261221170000_catalogo_authorities.sql", "state": "prepared_local" }
+    ,{ "file": "20261221180000_biblioteca_vincular_autoridades.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

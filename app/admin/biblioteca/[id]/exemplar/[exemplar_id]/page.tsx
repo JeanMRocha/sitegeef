@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getExemplarById, updateExemplar } from '../../../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { getCatalogReferences } from '../../../cadastros/actions';
 
 export const metadata = {
   title: 'Editar Exemplar - Admin GEEF',
@@ -21,6 +22,7 @@ type ExemplarDetalhe = {
   id: string;
   codigo: string;
   localizacao?: string | null;
+  localizacao_id?: string | null;
   conservacao?: string | null;
   origem?: string | null;
   situacao?: string | null;
@@ -35,7 +37,7 @@ async function handleUpdate(formData: FormData, obraId: string, exemplarId: stri
 
   try {
     await updateExemplar(exemplarId, {
-      localizacao: (formData.get('localizacao') as string) || undefined,
+      localizacao_id: (formData.get('localizacao_id') as string) || '',
       conservacao: (formData.get('conservacao') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
       situacao: (formData.get('situacao') as string) || undefined,
@@ -67,6 +69,7 @@ async function EditExemplarContent({
   if (!exemplar) {
     notFound();
   }
+  const catalog = await getCatalogReferences();
 
   const situacoes = ['disponivel', 'emprestado', 'reservado', 'danificado', 'perdido'];
   const conservacoes = ['excelente', 'bom', 'regular', 'danificado'];
@@ -112,12 +115,7 @@ async function EditExemplarContent({
 
           <div className="admin-form-group">
             <label>Localização</label>
-            <input
-              type="text"
-              name="localizacao"
-              defaultValue={exemplar.localizacao || ''}
-              placeholder="Ex: Prateleira A3"
-            />
+            <select name="localizacao_id" defaultValue={exemplar.localizacao_id ?? ''} className="profile-form-input form-control-full"><option value="">— Sem localização —</option>{catalog.localizacoes.filter((location) => location.ativo || location.id === exemplar.localizacao_id).map((location) => <option key={location.id} value={location.id}>{location.nome}{location.ativo ? '' : ' (inativa)'}</option>)}</select>
           </div>
 
           <div className="admin-form-group">

@@ -30,6 +30,16 @@ Livraria pode consultar autoridades ao vincular o catálogo compartilhado, mas
 suas ações de cadastro são recusadas pelo controle de acesso da aplicação e
 pelo RLS do banco.
 
+Os formulários de criar e editar obra agora selecionam um ou mais autores, uma
+editora e um assunto. O primeiro autor é sincronizado com o campo legado de
+autor principal. Os outros créditos ficam na relação `catalogo_livro_autores`.
+O endpoint transacional valida que as autoridades existem e estão ativas e
+propaga os valores principais para a obra e catálogo compartilhado.
+
+Os formulários de criar e editar exemplar selecionam uma localização física.
+Localizações antigas que tenham sido desativadas continuam visíveis no
+formulário do exemplar que as utiliza, para evitar remoção acidental do vínculo.
+
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de
 desativar registros antigos.
