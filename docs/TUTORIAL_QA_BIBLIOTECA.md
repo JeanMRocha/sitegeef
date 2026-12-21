@@ -46,8 +46,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os
-   contadores do acervo, as listas de empréstimos e a exportação CSV; os demais
-   perfis devem receber bloqueio ao tentar acessar o endpoint de exportação.
+   contadores do acervo e as listas resumidas (até 200 empréstimos). Exporte o
+   CSV e confira que ele inclui todos os empréstimos em aberto; os demais perfis
+   devem receber bloqueio ao tentar acessar o endpoint de exportação. O teste
+   automatizado cobre paginação com 1.001 empréstimos.
 
 ## Testes automatizados
 

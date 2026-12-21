@@ -140,9 +140,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
 3. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
    mapeamento em `/admin/financeiro/configuracoes/livraria`.
-4. Cobrir totais acima de 200 empréstimos; as listas e o CSV de circulação
-   exibem os 200 vencimentos mais próximos e os contadores usam a contagem
-   integral do banco.
+4. Validar visualmente relatórios com acervo grande; as listas resumidas mostram
+   até 200 empréstimos e o CSV percorre todas as páginas. O teste automatizado
+   cobre exportação com 1.001 registros; contadores usam a contagem integral.
 5. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
 6. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
