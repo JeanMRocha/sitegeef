@@ -10,7 +10,8 @@
   compatibilidade com a busca, relatórios e formulários existentes.
 - `biblioteca_localizacoes` normaliza o local físico. Cada exemplar mantém o
   texto legado `localizacao` junto de `localizacao_id`.
-- Tipos de material e coleções ficam para uma etapa posterior da matriz.
+- `catalogo_tipos_materiais` e `catalogo_colecoes` normalizam o tipo da obra e
+  sua coleção institucional, mantendo os campos textuais de compatibilidade.
 
 ## Conciliação e escrita
 
@@ -39,6 +40,8 @@ propaga os valores principais para a obra e catálogo compartilhado.
 Os formulários de criar e editar exemplar selecionam uma localização física.
 Localizações antigas que tenham sido desativadas continuam visíveis no
 formulário do exemplar que as utiliza, para evitar remoção acidental do vínculo.
+Os formulários de obra também selecionam tipo de material e coleção. O QA local
+recria os tipos básicos depois de importar o snapshot sanitizado.
 
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de

@@ -700,7 +700,9 @@ insert into public.catalogo_autores (nome) values ('QA Coautora Normalizada') re
 select obra.id::text as qa_work_id from public.obras obra join public.exemplares exemplar on exemplar.obra_id = obra.id where exemplar.codigo = 'QA-BIB-001' \gset
 select set_config('test.qa_work_id', :'qa_work_id', true);
 select set_config('test.qa_author_primary', :'qa_author_primary', true);
-select public.library_set_work_authorities(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null);
+insert into public.catalogo_colecoes (nome) values ('QA Coleção') returning id::text as qa_collection_id \gset
+select id::text as qa_material_type_id from public.catalogo_tipos_materiais where nome = 'Livro' \gset
+select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid);
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -708,6 +710,9 @@ begin
   end if;
   if (select autor.id from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id join public.catalogo_autores autor on autor.id = livro.autor_principal_id where obra.id = current_setting('test.qa_work_id')::uuid) <> current_setting('test.qa_author_primary')::uuid then
     raise exception 'autor principal não foi sincronizado';
+  end if;
+  if not exists (select 1 from public.catalogo_livros livro join public.obras obra on obra.livro_id = livro.id where obra.id = current_setting('test.qa_work_id')::uuid and livro.tipo_material = 'Livro' and livro.colecao = 'QA Coleção') then
+    raise exception 'tipo de material ou coleção não foi sincronizado';
   end if;
 end;
 $$;
@@ -728,7 +733,7 @@ do $$
 declare v_denied boolean := false;
 begin
   begin
-    perform public.library_set_work_authorities('00000000-0000-4000-8000-000000000001'::uuid, '{}', null, null);
+    perform public.library_set_work_catalog_metadata('00000000-0000-4000-8000-000000000001'::uuid, '{}', null, null, null, null);
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou autores da obra'; end if;

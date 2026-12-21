@@ -33,6 +33,8 @@ type ObraDetalhe = {
     autor_principal_id?: string | null;
     editora_id?: string | null;
     assunto_principal_id?: string | null;
+    tipo_material_id?: string | null;
+    colecao_id?: string | null;
     catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
   } | null;
   exemplares?: ObraExemplar[] | null;
@@ -48,6 +50,8 @@ async function handleUpdate(id: string, formData: FormData) {
       editora_id: (formData.get('editora_id') as string) || undefined,
       isbn: (formData.get('isbn') as string) || undefined,
       assunto_id: (formData.get('assunto_id') as string) || undefined,
+      tipo_material_id: (formData.get('tipo_material_id') as string) || undefined,
+      colecao_id: (formData.get('colecao_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
@@ -166,6 +170,11 @@ async function EditObraContent({ id }: { id: string }) {
               <label>Editora</label>
               <select name="editora_id" defaultValue={obra.catalogReferences?.editora_id ?? ''} className="profile-form-input"><option value="">— Sem editora —</option>{catalog.editoras.filter((editora) => editora.ativo || editora.id === obra.catalogReferences?.editora_id).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}{editora.ativo ? '' : ' (inativa)'}</option>)}</select>
             </div>
+          </div>
+
+          <div className="grid-auto-300 mb-1-5">
+            <div className="admin-form-group"><label>Tipo de material</label><select name="tipo_material_id" defaultValue={obra.catalogReferences?.tipo_material_id ?? ''} className="profile-form-input form-control-full"><option value="">— Selecione —</option>{catalog.tipos_materiais.filter((type) => type.ativo || type.id === obra.catalogReferences?.tipo_material_id).map((type) => <option key={type.id} value={type.id}>{type.nome}{type.ativo ? '' : ' (inativo)'}</option>)}</select></div>
+            <div className="admin-form-group"><label>Coleção</label><select name="colecao_id" defaultValue={obra.catalogReferences?.colecao_id ?? ''} className="profile-form-input form-control-full"><option value="">— Sem coleção —</option>{catalog.colecoes.filter((collection) => collection.ativo || collection.id === obra.catalogReferences?.colecao_id).map((collection) => <option key={collection.id} value={collection.id}>{collection.nome}{collection.ativo ? '' : ' (inativa)'}</option>)}</select></div>
           </div>
 
           <div className="grid-auto-300 mb-1-5">

@@ -18,6 +18,8 @@ async function handleSubmit(formData: FormData) {
       editora_id: (formData.get('editora_id') as string) || undefined,
       isbn: (formData.get('isbn') as string) || undefined,
       assunto_id: (formData.get('assunto_id') as string) || undefined,
+      tipo_material_id: (formData.get('tipo_material_id') as string) || undefined,
+      colecao_id: (formData.get('colecao_id') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
@@ -69,6 +71,11 @@ export default async function NovaObraPage() {
               <label>Editora</label>
               <select name="editora_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.editoras.filter((editora) => editora.ativo).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}</option>)}</select>
             </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+            <div className="admin-form-group"><label>Tipo de material</label><select name="tipo_material_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.tipos_materiais.filter((type) => type.ativo).map((type) => <option key={type.id} value={type.id}>{type.nome}</option>)}</select></div>
+            <div className="admin-form-group"><label>Coleção</label><select name="colecao_id" className="profile-form-input"><option value="">— Sem coleção —</option>{catalog.colecoes.filter((collection) => collection.ativo).map((collection) => <option key={collection.id} value={collection.id}>{collection.nome}</option>)}</select></div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
