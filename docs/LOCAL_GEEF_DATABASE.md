@@ -37,10 +37,10 @@ npm run db:local:import
 A importação substitui os dados de todas as tabelas `public` locais pelos dados
 sanitizados do snapshot e cria contas sintéticas em `auth.users`. Ela não altera
 o projeto remoto. As credenciais locais ficam em `.local-geef/QA_ACCOUNTS.md`.
-As seis contas fixture usam senha compartilhada apenas no arquivo local. O
-importador preenche os campos de identidade exigidos pelo GoTrue local; as seis
-hierarquias (administrador, biblioteca, livraria, financeiro, atendimento e
-leitura) ficam disponíveis para QA.
+Os seis perfis fixture usam senha compartilhada apenas no arquivo local. O
+importador também preserva identidades sanitizadas do snapshot. Ele preenche os
+campos exigidos pelo GoTrue local; as seis hierarquias (administrador,
+biblioteca, livraria, financeiro, atendimento e leitura) ficam disponíveis.
 
 ## Segurança, catálogo, leitores e finanças
 
@@ -87,6 +87,6 @@ físicas geradas pelo schema. O snapshot local inclui 21 tabelas com registros,
 sanitizados antes da importação, e contas sintéticas que preservam os perfis
 para QA. O fixture de leitura está vinculado a uma pessoa ativa para testar
 reservas de leitor sem usar credenciais reais.
-O manifesto registra 349 linhas de origem. O importador também cria seis
-contas fixture; os gatilhos de Auth e as tabelas auxiliares de perfis/usuários
-podem elevar as contagens finais dessas tabelas locais.
+O manifesto registra 349 linhas de origem. O importador gera seis perfis fixture
+e mantém identidades sanitizadas do snapshot; gatilhos de Auth e tabelas
+auxiliares podem elevar as contagens finais dessas tabelas locais.

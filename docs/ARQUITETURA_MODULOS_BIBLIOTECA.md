@@ -52,13 +52,12 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
 
 ### Catálogo compartilhado
 
-O schema legado mantém `obras` e `produtos_livraria` com campos bibliográficos
-repetidos. A direção da migração é um registro mestre de livro/edição comum,
-com relacionamentos específicos de Biblioteca e Livraria. A consolidação deve
-preservar todos os IDs e históricos e tratar conflitos de ISBN, título e autor
-antes de exigir unicidade. Até essa etapa, os dois contextos permanecem
-separados e as operações não presumem que um produto de venda já seja exemplar
-de empréstimo.
+`catalogo_livros` é o registro bibliográfico mestre compartilhado. A migração
+preenche `livro_id` em `obras` e `produtos_livraria`, preservando seus IDs e
+históricos operacionais. ISBN normalizado é a chave preferencial; sem ISBN, a
+chave usa título e autor. As tabelas legadas ainda espelham campos para
+compatibilidade; RPCs de criação e atualização propagam as mudanças. Produto de
+venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 ### Finanças
 
@@ -99,7 +98,9 @@ de empréstimo.
 
 ## Entregas já concluídas
 
-1. Banco Supabase local isolado, snapshot sanitizado e seis contas fixture.
+1. Banco Supabase local isolado, snapshot sanitizado e seis perfis fixture de
+   QA; o número total de contas importadas também inclui identidades sanitizadas
+   preservadas do snapshot.
 2. Verificação de permissões repetida nas Server Actions de Biblioteca e
    Livraria.
 3. RLS em catálogo, exemplares, empréstimos, reservas, produtos e movimentos.
@@ -114,16 +115,19 @@ de empréstimo.
 
 ## Próximas etapas de implementação
 
-1. Unificar o catálogo bibliográfico e ligar produtos/exemplares preservando o
-   histórico legado.
-2. Definir com a instituição regras de elegibilidade, renovação e auditoria da
-   associação de leitor; a estrutura de adesões e a tela de gestão já existem.
-3. Mapear a categoria e conta contábil de receita da Livraria e implementar
-   baixa/recebimento de vendas pendentes; integrar multas da Biblioteca.
-4. Planejar futuras capacidades de papéis por escopo e revisão de acessos; a
-   interface, RPCs de atribuição/override e trilha de auditoria já existem.
-5. Completar fluxos de interface, relatórios, tutoriais operacionais, testes
-   automatizados e QA visual para cada módulo.
+1. Adicionar renovação controlada de empréstimos, histórico de alterações e
+   trilha de auditoria para mudanças feitas pela equipe.
+2. Implementar políticas configuráveis de empréstimo (prazo, renovações,
+   limites e bloqueios) depois de decisão institucional sobre elegibilidade por
+   associação ativa; hoje a equipe empresta a qualquer pessoa ativa.
+3. Definir regras e conta contábil para receita da Livraria; então implementar
+   recebimento de vendas pendentes e cobrança/baixa de multas da Biblioteca.
+4. Completar relatórios operacionais de acervo, circulação, atrasos e inventário
+   e revisar o fluxo de baixa/conservação de exemplares.
+5. Expandir QA automatizado para concorrência, renovação, filas, fluxos
+   financeiros e relatórios, além da verificação visual autenticada.
+6. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
+   antes de remover a compatibilidade existente.
 
 ## Gates de entrega
 
