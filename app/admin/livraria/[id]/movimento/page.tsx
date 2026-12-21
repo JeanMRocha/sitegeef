@@ -20,7 +20,7 @@ async function handleSubmit(produto_id: string, formData: FormData) {
     const status_pagamento = (formData.get('status_pagamento') as string) || undefined;
     const observacao = (formData.get('observacao') as string) || undefined;
 
-    await registrarMovimento({
+    const movimento = await registrarMovimento({
       produto_id,
       pessoa_id,
       tipo,
@@ -31,13 +31,13 @@ async function handleSubmit(produto_id: string, formData: FormData) {
       status_pagamento,
       observacao,
     });
-
-    redirect(buildFlashNoticeUrl(`/admin/livraria/${produto_id}`, { variant: 'success', message: 'Movimento registrado.' }));
+    if (!movimento) throw new Error('Não foi possível registrar o movimento.');
   } catch (error) {
     console.error('Erro ao registrar movimento:', error);
     redirect(buildFlashNoticeUrl(`/admin/livraria/${produto_id}`, { variant: 'error', message: 'Não foi possível registrar o movimento.' }));
-    return;
   }
+
+  redirect(buildFlashNoticeUrl(`/admin/livraria/${produto_id}`, { variant: 'success', message: 'Movimento registrado.' }));
 }
 
 async function MovimentoContent({ produto_id }: { produto_id: string }) {

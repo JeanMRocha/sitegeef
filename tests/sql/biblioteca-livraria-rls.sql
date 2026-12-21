@@ -85,6 +85,65 @@ end;
 $$;
 
 reset role;
+insert into public.produtos_livraria (titulo, qtd_estoque, valor_venda, ativo)
+values ('__qa_atomic_livraria__', 2, 12.50, true);
+select id::text as atomic_produto_id from public.produtos_livraria where titulo = '__qa_atomic_livraria__' \gset
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+select set_config('test.atomic_produto_id', :'atomic_produto_id', true) \gset
+select public.store_register_movement(:'atomic_produto_id'::uuid, null, 'venda', 1);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  if not exists (
+    select 1 from public.produtos_livraria
+    where id = current_setting('test.atomic_produto_id')::uuid
+      and qtd_estoque = 1 and status = 'disponivel'
+  ) then
+    raise exception 'venda não atualizou o saldo de estoque';
+  end if;
+  if not exists (
+    select 1 from public.movimentos_livraria
+    where produto_id = current_setting('test.atomic_produto_id')::uuid
+      and tipo = 'venda' and quantidade = 1
+      and valor_unit = 12.50 and valor_total = 12.50
+  ) then
+    raise exception 'venda não calculou o valor do movimento';
+  end if;
+  begin
+    perform public.store_register_movement(current_setting('test.atomic_produto_id')::uuid, null, 'venda', 2);
+  exception when check_violation then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'estoque negativo foi permitido';
+  end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  if exists (select 1 from public.produtos_livraria where id = current_setting('test.atomic_produto_id')::uuid) then
+    raise exception 'perfil de leitura viu produto interno';
+  end if;
+  begin
+    perform public.store_register_movement(current_setting('test.atomic_produto_id')::uuid, null, 'venda', 1);
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'perfil de leitura executou RPC de estoque';
+  end if;
+end;
+$$;
+
+reset role;
 insert into public.obras (titulo, ativo) values ('__qa_atomic_biblioteca__', true);
 insert into public.exemplares (obra_id, codigo, situacao)
 select id, '__qa_atomic_biblioteca__', 'disponivel'

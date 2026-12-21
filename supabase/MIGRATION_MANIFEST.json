@@ -51,6 +51,7 @@
     ,{ "file": "20260809070000_historico_aplicadores_passe.sql", "state": "applied_remote", "remote_version": "20260810022433" }
     ,{ "file": "20261221000000_biblioteca_livraria_rls.sql", "state": "validated_local" }
     ,{ "file": "20261221010000_biblioteca_operacoes_atomicas.sql", "state": "prepared_local" }
+    ,{ "file": "20261221020000_livraria_movimentos_atomicos.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

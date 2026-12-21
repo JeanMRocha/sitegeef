@@ -153,54 +153,19 @@ export async function registrarMovimento(formData: {
 }) {
   await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: movimento, error } = await supabase.rpc('store_register_movement', {
+    p_produto_id: formData.produto_id,
+    p_pessoa_id: formData.pessoa_id || null,
+    p_tipo: formData.tipo,
+    p_quantidade: formData.quantidade,
+    p_valor_unit: formData.valor_unit ?? null,
+    p_valor_total: formData.valor_total ?? null,
+    p_forma_pagamento: formData.forma_pagamento || null,
+    p_status_pagamento: formData.status_pagamento || null,
+    p_observacao: formData.observacao || null,
+  });
 
-  // Create movimento
-  const { data: movimento, error: movimentoError } = await supabase
-    .from('movimentos_livraria')
-    .insert([
-      {
-        produto_id: formData.produto_id,
-        pessoa_id: formData.pessoa_id || null,
-        tipo: formData.tipo,
-        quantidade: formData.quantidade,
-        valor_unit: formData.valor_unit || null,
-        valor_total: formData.valor_total || null,
-        forma_pagamento: formData.forma_pagamento || null,
-        status_pagamento: formData.status_pagamento || null,
-        observacao: formData.observacao || null,
-      },
-    ])
-    .select()
-    .single();
-
-  if (movimentoError) return null;
-
-  // Update produto estoque
-  const { data: produto } = await supabase
-    .from('produtos_livraria')
-    .select('qtd_estoque')
-    .eq('id', formData.produto_id)
-    .single();
-
-  if (!produto) {
-    return null;
-  }
-
-  let novoEstoque = produto.qtd_estoque;
-
-  if (formData.tipo === 'venda' || formData.tipo === 'doacao_realizada' || formData.tipo === 'transferencia_biblioteca') {
-    novoEstoque -= formData.quantidade;
-  } else if (formData.tipo === 'doacao_recebida' || formData.tipo === 'entrada') {
-    novoEstoque += formData.quantidade;
-  }
-
-  const { error: updateError } = await supabase
-    .from('produtos_livraria')
-    .update({ qtd_estoque: novoEstoque })
-    .eq('id', formData.produto_id);
-
-  if (updateError) return null;
+  if (error) return null;
 
   invalidateUserAreaCache();
   return movimento;

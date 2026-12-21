@@ -50,7 +50,9 @@ de catálogo, exemplares, empréstimos, reservas, produtos e movimentos. O catá
 público permite apenas leitura de obras ativas e exemplares disponíveis. Acesso
 de equipe depende do papel ou flag correspondente em `usuarios_sistema`. RPCs
 transacionais criam e devolvem empréstimos e confirmam/cancelam reservas com
-locks nas linhas que controlam cópias e filas.
+locks nas linhas que controlam cópias e filas. Movimentos da Livraria atualizam
+o registro contábil e o saldo do produto na mesma transação; o preço é calculado
+no servidor e movimentos de saída não podem deixar o estoque negativo.
 
 Para executar os testes de isolamento no banco local:
 
