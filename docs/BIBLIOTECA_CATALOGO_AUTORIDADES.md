@@ -21,6 +21,15 @@ ou editado, inclusive nos dados de QA importados depois da migration. O papel
 Biblioteca mantém os cadastros; Biblioteca e Livraria podem consultá-los. RLS
 nega escrita direta à Livraria.
 
+## Manutenção administrativa
+
+Em **Administração → Biblioteca → Cadastros do catálogo**, a equipe da
+Biblioteca cria autores, editoras, assuntos/categorias e localizações. Itens
+referenciados podem ser desativados e reativados; não há exclusão física. A
+Livraria pode consultar autoridades ao vincular o catálogo compartilhado, mas
+suas ações de cadastro são recusadas pelo controle de acesso da aplicação e
+pelo RLS do banco.
+
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de
 desativar registros antigos.

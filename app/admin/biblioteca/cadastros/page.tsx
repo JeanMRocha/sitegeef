@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { createCatalogReference, getCatalogReferences, setCatalogReferenceActive, type CatalogReference, type ReferenceKind } from './actions';
+
+export const metadata = { title: 'Cadastros do catálogo - Biblioteca GEEF' };
+
+const sections: Array<{ kind: ReferenceKind; title: string; description?: boolean }> = [
+  { kind: 'autores', title: 'Autores' },
+  { kind: 'editoras', title: 'Editoras' },
+  { kind: 'assuntos', title: 'Assuntos e categorias' },
+  { kind: 'localizacoes', title: 'Localizações', description: true },
+];
+
+function ReferenceSection({ kind, title, description, rows }: { kind: ReferenceKind; title: string; description?: boolean; rows: CatalogReference[] }) {
+  async function create(formData: FormData) { 'use server'; await createCatalogReference(kind, formData); }
+  return <section className="area-section"><h2>{title}</h2>
+    <form action={create} className="admin-form module-grid align-start">
+      <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'assuntos' || kind === 'localizacoes' ? 160 : 200} className="profile-form-input" /></label>
+      {description && <label className="profile-form-field"><span>Descrição opcional</span><input name="descricao" maxLength={500} className="profile-form-input" /></label>}
+      <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar</button>
+    </form>
+    <div className="table-surface"><table className="admin-table"><thead><tr><th>Nome</th>{description && <th>Descrição</th>}<th>Estado</th><th>Ação</th></tr></thead><tbody>
+      {rows.map((row) => <tr key={row.id}><td><strong>{row.nome}</strong></td>{description && <td>{row.descricao || '—'}</td>}<td>{row.ativo ? 'Ativo' : 'Inativo'}</td><td>
+        <form action={async () => { 'use server'; await setCatalogReferenceActive(kind, row.id, !row.ativo); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">{row.ativo ? 'Desativar' : 'Reativar'}</button></form>
+      </td></tr>)}
+      {!rows.length && <tr><td colSpan={description ? 4 : 3}>Nenhum cadastro.</td></tr>}
+    </tbody></table></div>
+    <p className="text-sm-muted">Desativar preserva a referência em obras e exemplares existentes.</p>
+  </section>;
+}
+
+export default async function CatalogReferencesPage() {
+  const references = await getCatalogReferences();
+  return <div className="area-page">
+    <div className="admin-page-header"><div><h1 className="admin-page-title">Cadastros do catálogo</h1><p className="admin-page-subtitle">Mantenha as autoridades compartilhadas pela Biblioteca e Livraria.</p></div><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link></div>
+    {sections.map((section) => <ReferenceSection key={section.kind} {...section} rows={references[section.kind]} />)}
+  </div>;
+}
