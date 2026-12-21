@@ -50,6 +50,49 @@ begin
   end if;
 end;
 $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+select public.rbac_clear_permission_override(:'leitura_user_id'::uuid,
+  (select id from public.rbac_permissions where permission_key = 'pode_escalas'));
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if not public.has_system_permission('pode_escalas') then
+    raise exception 'limpeza do override não restaurou a permissão do papel';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+select public.admin_update_system_user(:'leitura_user_id'::uuid, jsonb_build_object('perfil', 'bibliotecario'));
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if not public.has_system_permission('pode_biblioteca') then
+    raise exception 'mudança de perfil não sincronizou papel legado';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+select public.admin_update_system_user(:'leitura_user_id'::uuid, jsonb_build_object('perfil', 'leitor'));
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if public.has_system_permission('pode_biblioteca') then
+    raise exception 'papel legado antigo permaneceu após mudança de perfil';
+  end if;
+end;
+$$;
 
 reset role;
 select id::text as associacao_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset

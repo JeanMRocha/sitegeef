@@ -56,6 +56,8 @@
     ,{ "file": "20261221040000_biblioteca_associacoes.sql", "state": "prepared_local" }
     ,{ "file": "20261221050000_financeiro_razao_por_origem.sql", "state": "prepared_local" }
     ,{ "file": "20261221060000_rbac_roles_permissions.sql", "state": "prepared_local" }
+    ,{ "file": "20261221070000_rbac_profile_sync.sql", "state": "prepared_local" }
+    ,{ "file": "20261221080000_rbac_clear_override.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

@@ -89,7 +89,8 @@ de empréstimo.
   `rbac_permission_overrides` armazenam múltiplas atribuições e exceções; a
   função `has_system_permission` combina RBAC e flags legadas. Atribuições e
   overrides usam RPCs administrativos que registram mudanças em
-  `rbac_audit_log`.
+  `rbac_audit_log`. O detalhe de usuário permite atribuir papéis, configurar
+  exceções e consultar as dez mudanças recentes.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -112,8 +113,8 @@ de empréstimo.
    associação de leitor; a estrutura de adesões e a tela de gestão já existem.
 3. Mapear a categoria e conta contábil de receita da Livraria e implementar
    baixa/recebimento de vendas pendentes; integrar multas da Biblioteca.
-4. Completar a interface administrativa para atribuir papéis e overrides; os
-   RPCs e a trilha de auditoria já existem.
+4. Planejar futuras capacidades de papéis por escopo e revisão de acessos; a
+   interface, RPCs de atribuição/override e trilha de auditoria já existem.
 5. Completar fluxos de interface, relatórios, tutoriais operacionais, testes
    automatizados e QA visual para cada módulo.
 

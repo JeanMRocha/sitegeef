@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
-import { getUsuarioById, revokeLogin, updateUsuario } from '../actions';
+import { getUserRbacRoles, getUsuarioById, revokeLogin, setUserPermissionOverride, setUserRbacRole, updateUsuario } from '../actions';
 
 export const metadata = {
   title: 'Editar Usuário - Admin GEEF',
@@ -159,8 +159,10 @@ async function EditUsuarioContent({ id }: { id: string }) {
     ['pode_atendimento', 'Atendimento', usuario.pode_atendimento],
     ['pode_apse', 'APSE', usuario.pode_apse],
   ] as const;
+  const rbac = await getUserRbacRoles(id);
 
   return (
+    <>
     <form action={(formData) => handleUpdate(id, formData)}>
       <div className="area-page">
         <section className="area-hero">
@@ -251,6 +253,61 @@ async function EditUsuarioContent({ id }: { id: string }) {
         </section>
       </div>
     </form>
+    <section className="area-page area-section">
+      <div className="area-section-title">
+        <h2>Papéis RBAC adicionais</h2>
+        <p>Um usuário pode acumular papéis de módulos diferentes. Cada alteração gera auditoria.</p>
+      </div>
+      <div className="table-surface">
+        {rbac.roles.map((role) => {
+          const assigned = rbac.assignedRoleIds.has(role.id);
+          return (
+            <div key={role.id} className="area-panel-grid">
+              <div className="area-panel-item"><strong>{role.nome}</strong><span className="text-sm-muted">{role.modulo}</span></div>
+              <form action={async () => {
+                'use server';
+                await setUserRbacRole(id, role.id, !assigned);
+              }}>
+                <button type="submit" className={assigned ? 'profile-form-btn profile-form-btn-secondary' : 'profile-form-btn profile-form-btn-primary'}>
+                  {assigned ? 'Remover papel' : 'Atribuir papel'}
+                </button>
+              </form>
+            </div>
+          );
+        })}
+      </div>
+      <div className="area-section-title"><h3>Exceções de permissão</h3><p>Uma exceção explícita prevalece sobre os papéis atribuídos.</p></div>
+      <div className="table-surface">
+        {rbac.permissions.map((permission) => {
+          const override = rbac.overrides.get(permission.id);
+          return (
+            <form key={permission.id} action={async (formData: FormData) => {
+              'use server';
+              await setUserPermissionOverride(id, permission.id, String(formData.get('permitido')) as 'true' | 'false' | 'inherit');
+            }} className="area-panel-grid">
+              <div className="area-panel-item"><strong>{permission.nome}</strong><span className="text-sm-muted">{permission.modulo}</span></div>
+              <select name="permitido" defaultValue={override === undefined ? 'inherit' : String(override)} className="profile-form-input">
+                <option value="inherit">Herdar dos papéis</option>
+                <option value="true">Permitir</option>
+                <option value="false">Negar</option>
+              </select>
+              <button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar exceção</button>
+            </form>
+          );
+        })}
+      </div>
+      <div className="area-section-title"><h3>Alterações recentes de acesso</h3></div>
+      <div className="table-surface">
+        {rbac.audit.length === 0 ? <p className="text-sm-muted">Ainda não há alterações de papéis registradas.</p> : (
+          <ul className="admin-list">
+            {rbac.audit.map((entry) => (
+              <li key={entry.id}><strong>{entry.acao}</strong><span className="text-sm-muted">{new Date(entry.criado_em).toLocaleString('pt-BR')}</span></li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+    </>
   );
 }
 

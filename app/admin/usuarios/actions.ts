@@ -1,6 +1,8 @@
 'use server';
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
+import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateOffset } from '@/lib/admin/query-helpers';
 import { requireAdministrator } from '@/lib/auth/permissions';
@@ -353,11 +355,13 @@ export async function updateUsuario(
   }
 ) {
   await requireAdministrator();
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
+  const { data: updated, error } = await supabase.rpc('admin_update_system_user', {
+    p_user_id: id,
+    p_data: data,
+  });
 
-  const { error } = await supabase.from('usuarios_sistema').update(data).eq('id', id);
-
-  if (error) return null;
+  if (error || updated !== true) return null;
 
   invalidateUserAreaCache();
   return { success: true };
@@ -372,5 +376,54 @@ export async function revokeLogin(id: string) {
   if (error) return { success: false };
 
   invalidateUserAreaCache();
+  return { success: true };
+}
+
+export async function getUserRbacRoles(userId: string) {
+  await requireAdministrator();
+  const supabase = await createClient();
+  const [{ data: roles }, { data: assignments }, { data: audit }, { data: permissions }, { data: overrides }] = await Promise.all([
+    supabase.from('rbac_roles').select('id, role_key, nome, modulo').eq('ativo', true).order('modulo').order('nome'),
+    supabase.from('rbac_user_roles').select('role_id').eq('user_id', userId),
+    supabase.from('rbac_audit_log').select('id, acao, detalhes, criado_em').eq('alvo_usuario_id', userId).order('criado_em', { ascending: false }).limit(10),
+    supabase.from('rbac_permissions').select('id, permission_key, nome, modulo').order('modulo').order('nome'),
+    supabase.from('rbac_permission_overrides').select('permission_id, permitido').eq('user_id', userId),
+  ]);
+  return {
+    roles: roles || [],
+    assignedRoleIds: new Set((assignments || []).map((assignment) => assignment.role_id)),
+    audit: audit || [],
+    permissions: permissions || [],
+    overrides: new Map((overrides || []).map((override) => [override.permission_id, override.permitido])),
+  };
+}
+
+export async function setUserRbacRole(userId: string, roleId: string, assigned: boolean) {
+  await requireAdministrator();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('rbac_set_user_role', {
+    p_user_id: userId,
+    p_role_id: roleId,
+    p_assigned: assigned,
+  });
+  if (error || data !== true) return { success: false };
+  invalidateUserAreaCache();
+  revalidatePath(`/admin/usuarios/${userId}`);
+  return { success: true };
+}
+
+export async function setUserPermissionOverride(userId: string, permissionId: string, value: 'true' | 'false' | 'inherit') {
+  await requireAdministrator();
+  const supabase = await createClient();
+  const result = value === 'inherit'
+    ? await supabase.rpc('rbac_clear_permission_override', { p_user_id: userId, p_permission_id: permissionId })
+    : await supabase.rpc('rbac_set_permission_override', {
+      p_user_id: userId,
+      p_permission_id: permissionId,
+      p_permitido: value === 'true',
+    });
+  if (result.error || result.data !== true) return { success: false };
+  invalidateUserAreaCache();
+  revalidatePath(`/admin/usuarios/${userId}`);
   return { success: true };
 }
