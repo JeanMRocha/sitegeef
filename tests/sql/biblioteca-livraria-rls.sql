@@ -1165,6 +1165,7 @@ begin
   if (select count(*) from public.biblioteca_seriado_eventos where realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 3 then raise exception 'edição, encerramento e cancelamento não deixaram auditoria'; end if;
   if not exists (select 1 from public.biblioteca_seriado_relatorio() where assinatura_id = current_setting('qa.serial_subscription_id')::uuid and fornecedor = 'Fornecedor Atualizado' and recebidos = 1 and previstos = 2) then raise exception 'relatório seriado não refletiu assinatura e fascículos'; end if;
   if not exists (select 1 from public.biblioteca_seriado_desempenho_fornecedor() where fornecedor = 'Fornecedor Atualizado' and assinaturas = 1 and fasciculos_esperados = 3 and recebidos = 1 and pendentes = 2 and taxa_recebimento = 33.3 and atraso_medio_dias = 0 and atraso_mediano_dias = 0) then raise exception 'desempenho do fornecedor não calculou taxas e atrasos'; end if;
+  if not exists (select 1 from public.biblioteca_seriado_desempenho_fornecedor(current_date, current_date) where fornecedor = 'Fornecedor Atualizado' and fasciculos_esperados = 1 and recebidos = 1 and pendentes = 0 and taxa_recebimento = 100) then raise exception 'filtro de datas do relatório seriado não limitou fascículos'; end if;
   begin
     perform public.biblioteca_seriado_receber_fasciculo(current_setting('qa.serial_issue_id')::uuid, 'QA-SERIAL-002', null, null, null, null);
   exception when invalid_parameter_value then v_denied := true;

@@ -44,8 +44,9 @@ function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
 }
 
-export default async function SeriadosPage() {
-  const result = await getSeriados();
+export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string }> }) {
+  const params = await searchParams;
+  const result = await getSeriados({ start: params.inicio, end: params.fim });
   const subscriptions = result.subscriptions as unknown as Subscription[];
   const issues = result.issues as unknown as Issue[];
   const works = result.works as Work[];
@@ -93,6 +94,11 @@ export default async function SeriadosPage() {
       <section className="area-section">
         <h2>Pontualidade por fornecedor</h2>
         <p className="admin-page-subtitle">A taxa considera fascículos recebidos sobre os esperados; cancelados ficam fora do cálculo. Atraso médio e mediano consideram apenas recebimentos fora da data prevista.</p>
+        <form method="get" className="module-grid align-start table-surface">
+          <label className="profile-form-field"><span>Início do período</span><input className="profile-form-input" type="date" name="inicio" defaultValue={params.inicio || ''} /></label>
+          <label className="profile-form-field"><span>Fim do período</span><input className="profile-form-input" type="date" name="fim" defaultValue={params.fim || ''} /></label>
+          <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Filtrar pontualidade</button>{params.inicio || params.fim ? <Link className="profile-form-btn profile-form-btn-secondary" href="/admin/biblioteca/seriados">Limpar</Link> : null}</div>
+        </form>
         <div className="table-surface">
           {suppliers.length ? <table className="admin-table"><thead><tr><th>Fornecedor</th><th>Assinaturas</th><th>Esperados</th><th>Recebidos</th><th>Pendentes</th><th>Atrasados</th><th>Taxa recebida</th><th>Atraso médio</th><th>Atraso mediano</th></tr></thead><tbody>{suppliers.map((item) => <tr key={item.fornecedor}><td>{item.fornecedor}</td><td>{item.assinaturas}</td><td>{item.fasciculos_esperados}</td><td>{item.recebidos}</td><td>{item.pendentes}</td><td>{item.atrasados}</td><td>{Number(item.taxa_recebimento).toLocaleString('pt-BR')}%</td><td>{item.atraso_medio_dias === null ? '—' : `${Number(item.atraso_medio_dias).toLocaleString('pt-BR')} dias`}</td><td>{item.atraso_mediano_dias === null ? '—' : `${Number(item.atraso_mediano_dias).toLocaleString('pt-BR')} dias`}</td></tr>)}</tbody></table> : <p className="area-empty">Sem fascículos para calcular desempenho.</p>}
         </div>

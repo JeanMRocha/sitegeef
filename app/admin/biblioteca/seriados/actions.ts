@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { parseSerialReportFilters, type SerialReportFilters } from '@/lib/biblioteca/serial-report-filters';
 
 const route = '/admin/biblioteca/seriados';
 
-export async function getSeriados() {
+export async function getSeriados(filters: SerialReportFilters = {}) {
   await requireModuleAccess('pode_biblioteca');
+  const reportFilters = parseSerialReportFilters(filters);
   const supabase = await createClient();
   const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }] = await Promise.all([
     supabase.from('biblioteca_assinaturas_seriados').select('id, livro_id, fornecedor, inicio_em, fim_em, periodicidade, intervalo, proximo_fasciculo_em, ativo, catalogo_livros(titulo, isbn)').order('ativo', { ascending: false }).order('proximo_fasciculo_em'),
@@ -15,7 +17,7 @@ export async function getSeriados() {
     supabase.from('obras').select('livro_id, titulo').eq('ativo', true).order('titulo'),
     supabase.from('biblioteca_seriado_eventos').select('id, assinatura_id, fasciculo_id, acao, motivo, realizado_por, realizado_em').order('realizado_em', { ascending: false }).limit(100),
     supabase.rpc('biblioteca_seriado_relatorio'),
-    supabase.rpc('biblioteca_seriado_desempenho_fornecedor', { p_data_inicio: null, p_data_fim: null }),
+    supabase.rpc('biblioteca_seriado_desempenho_fornecedor', { p_data_inicio: reportFilters.start, p_data_fim: reportFilters.end }),
   ]);
   if (subscriptionsError) throw new Error(subscriptionsError.message);
   if (issuesError) throw new Error(issuesError.message);

@@ -325,3 +325,12 @@ Capturas locais, ignoradas pelo Git:
   com 80 migrations, import e RLS passaram; type-check, build e 198 testes
   passaram. Chromium confirmou o painel por fornecedor e estado vazio sem erros
   de JavaScript. Nenhuma migration remota foi aplicada.
+
+## Verificação posterior — período da pontualidade
+
+- O formulário filtra o relatório por data prevista inclusiva, valida datas
+  inexistentes e impede intervalo invertido. A listagem operacional permanece
+  integral.
+- O teste unitário cobre validação dos filtros e o teste SQL limita os dados
+  agregados. Type-check, build, 200 testes e RLS passaram; Chromium confirmou
+  filtros persistidos na URL e sem erro de JavaScript.

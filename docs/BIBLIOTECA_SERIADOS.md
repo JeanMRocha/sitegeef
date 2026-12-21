@@ -32,8 +32,9 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
 
 Não há mensalidade/cobrança vinculada ao Financeiro, conforme decisão pendente.
 O relatório por fornecedor mostra assinaturas, fascículos esperados, recebidos,
-pendentes e atrasados, taxa de recebimento e atraso médio/mediano em dias. O
-período pode ser filtrado via RPC; a tela atual mostra o histórico completo.
+pendentes e atrasados, taxa de recebimento e atraso médio/mediano em dias. A
+pontualidade pode ser filtrada por período; as listas operacionais continuam
+mostrando previsões e recebimentos do histórico completo.
 Encerramentos, edições e cancelamentos registram motivo, operador e horário;
 o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
 As tabelas e mutações só são acessíveis à permissão
