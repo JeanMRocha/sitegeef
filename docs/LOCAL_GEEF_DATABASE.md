@@ -44,10 +44,13 @@ leitura) ficam disponíveis para QA.
 
 ## Segurança de Biblioteca e Livraria
 
-A migration `20261221000000_biblioteca_livraria_rls.sql` habilita RLS nas tabelas
+As migrations `20261221000000_biblioteca_livraria_rls.sql` e
+`20261221010000_biblioteca_operacoes_atomicas.sql` habilitam RLS nas tabelas
 de catálogo, exemplares, empréstimos, reservas, produtos e movimentos. O catálogo
 público permite apenas leitura de obras ativas e exemplares disponíveis. Acesso
-de equipe depende do papel ou flag correspondente em `usuarios_sistema`.
+de equipe depende do papel ou flag correspondente em `usuarios_sistema`. RPCs
+transacionais criam e devolvem empréstimos e confirmam/cancelam reservas com
+locks nas linhas que controlam cópias e filas.
 
 Para executar os testes de isolamento no banco local:
 
@@ -57,8 +60,8 @@ npm run db:local:test-rls
 
 O teste assume que o snapshot sanitizado e as contas fixture foram importados.
 Ele cria registros marcadores dentro de uma transação e termina com `ROLLBACK`.
-Essa migration foi validada no stack local e ainda não foi aplicada ao projeto
-remoto.
+As migrations foram validadas no stack local e ainda não foram aplicadas ao
+projeto remoto.
 
 ## Reconciliação local
 

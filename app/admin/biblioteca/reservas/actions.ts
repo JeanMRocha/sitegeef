@@ -80,32 +80,11 @@ export async function createReserva(formData: {
   obra_id: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
-
-  // Get next position in queue
-  const { data: lastReserva } = await supabase
-    .from('reservas')
-    .select('posicao_fila')
-    .eq('obra_id', formData.obra_id)
-    .eq('status', 'aguardando')
-    .order('posicao_fila', { ascending: false })
-    .limit(1)
-    .single();
-
-  const proximaPosicao = (lastReserva?.posicao_fila || 0) + 1;
-
-  const { data, error } = await supabase
-    .from('reservas')
-    .insert([
-      {
-        pessoa_id: formData.pessoa_id,
-        obra_id: formData.obra_id,
-        posicao_fila: proximaPosicao,
-        status: 'aguardando',
-      },
-    ])
-    .select()
-    .single();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_create_reservation', {
+    p_pessoa_id: formData.pessoa_id,
+    p_obra_id: formData.obra_id,
+  });
 
   if (error) return null;
 
@@ -116,41 +95,9 @@ export async function createReserva(formData: {
 
 export async function cancelarReserva(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
-
-  // Get the reservation details
-  const { data: reserva, error: getError } = await supabase
-    .from('reservas')
-    .select('obra_id, posicao_fila')
-    .eq('id', id)
-    .single();
-
-  if (getError) throw getError;
-
-  // Update reservation status
-  const { error: updateError } = await supabase
-    .from('reservas')
-    .update({ status: 'cancelado' })
-    .eq('id', id);
-
-  if (updateError) throw updateError;
-
-  // Reorder remaining reservations for this obra
-  const { data: reservasRestantes } = await supabase
-    .from('reservas')
-    .select('id, posicao_fila')
-    .eq('obra_id', reserva.obra_id)
-    .eq('status', 'aguardando')
-    .order('posicao_fila', { ascending: true });
-
-  if (reservasRestantes) {
-    for (let i = 0; i < reservasRestantes.length; i++) {
-      await supabase
-        .from('reservas')
-        .update({ posicao_fila: i + 1 })
-        .eq('id', reservasRestantes[i].id);
-    }
-  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_cancel_reservation', { p_reserva_id: id });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
@@ -159,23 +106,12 @@ export async function cancelarReserva(id: string) {
 
 export async function confirmarReserva(id: string, exemplar_id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
-
-  // Update reservation status
-  const { error: updateError } = await supabase
-    .from('reservas')
-    .update({ status: 'confirmado' })
-    .eq('id', id);
-
-  if (updateError) throw updateError;
-
-  // Update exemplar status to reservado
-  const { error: exemplarError } = await supabase
-    .from('exemplares')
-    .update({ situacao: 'reservado' })
-    .eq('id', exemplar_id);
-
-  if (exemplarError) throw exemplarError;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_confirm_reservation', {
+    p_reserva_id: id,
+    p_exemplar_id: exemplar_id,
+  });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();

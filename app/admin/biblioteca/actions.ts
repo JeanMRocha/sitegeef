@@ -2,6 +2,7 @@
 
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
+import { createClient } from '@/lib/supabase/server';
 import { invalidateAdminBibliotecaCache } from "@/lib/admin/cache";
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
@@ -78,7 +79,7 @@ export async function createObra(formData: {
   publico?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('obras')
@@ -121,7 +122,7 @@ export async function updateObra(
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { error } = await supabase
     .from('obras')
@@ -141,7 +142,7 @@ export async function updateObra(
 
 export async function toggleObraStatus(id: string, ativo: boolean) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { error } = await supabase
     .from('obras')
@@ -188,7 +189,7 @@ export async function createExemplar(formData: {
   origem?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('exemplares')
@@ -224,7 +225,7 @@ export async function updateExemplar(
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { error } = await supabase
     .from('exemplares')
@@ -244,7 +245,7 @@ export async function updateExemplar(
 
 export async function deleteExemplar(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { error } = await supabase
     .from('exemplares')

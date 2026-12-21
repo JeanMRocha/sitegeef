@@ -84,5 +84,87 @@ begin
 end;
 $$;
 
+reset role;
+insert into public.obras (titulo, ativo) values ('__qa_atomic_biblioteca__', true);
+insert into public.exemplares (obra_id, codigo, situacao)
+select id, '__qa_atomic_biblioteca__', 'disponivel'
+from public.obras where titulo = '__qa_atomic_biblioteca__';
+select id::text as atomic_obra_id from public.obras where titulo = '__qa_atomic_biblioteca__' \gset
+select id::text as atomic_exemplar_id from public.exemplares where codigo = '__qa_atomic_biblioteca__' \gset
+select id::text as atomic_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
+select id::text as atomic_pessoa_dois_id from public.pessoas where status = 'ativo' and id <> :'atomic_pessoa_id'::uuid limit 1 \gset
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select set_config('test.atomic_reserva_id', (public.library_create_reservation(:'atomic_pessoa_id'::uuid, :'atomic_obra_id'::uuid)).id::text, true) \gset
+select set_config('test.atomic_reserva_dois_id', (public.library_create_reservation(:'atomic_pessoa_dois_id'::uuid, :'atomic_obra_id'::uuid)).id::text, true) \gset
+select set_config('test.atomic_exemplar_id', :'atomic_exemplar_id', true) \gset
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.library_confirm_reservation(
+      current_setting('test.atomic_reserva_dois_id')::uuid,
+      current_setting('test.atomic_exemplar_id')::uuid
+    );
+  exception when check_violation then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'confirmação ignorou a ordem da fila';
+  end if;
+end;
+$$;
+select (public.library_create_loan(:'atomic_exemplar_id'::uuid, :'atomic_pessoa_id'::uuid, current_date + 7, current_date)).id as atomic_emprestimo_id \gset
+select public.library_return_loan(:'atomic_emprestimo_id'::uuid);
+do $$
+begin
+  if not exists (
+    select 1 from public.exemplares
+    where codigo = '__qa_atomic_biblioteca__' and situacao = 'reservado'
+  ) then
+    raise exception 'devolução não vinculou o exemplar à fila';
+  end if;
+  if not exists (
+    select 1 from public.reservas
+    where id = current_setting('test.atomic_reserva_id', true)::uuid
+      and status = 'confirmado'
+      and exemplar_id = (select id from public.exemplares where codigo = '__qa_atomic_biblioteca__')
+  ) then
+    raise exception 'devolução não confirmou a primeira reserva';
+  end if;
+  if not exists (
+    select 1 from public.reservas
+    where id = current_setting('test.atomic_reserva_dois_id', true)::uuid
+      and status = 'aguardando'
+  ) then
+    raise exception 'devolução alterou a próxima reserva da fila';
+  end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.library_return_loan((
+      select id from public.emprestimos
+      where exemplar_id = (select id from public.exemplares where codigo = '__qa_atomic_biblioteca__')
+    ));
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'perfil de leitura executou a RPC de devolução';
+  end if;
+end;
+$$;
+
+reset role;
 rollback;
-\echo 'RLS de Biblioteca e Livraria aprovado; fixtures e dados de teste revertidos.'
+\echo 'RLS e operações atômicas de Biblioteca/Livraria aprovados; dados de teste revertidos.'

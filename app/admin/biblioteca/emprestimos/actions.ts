@@ -80,32 +80,15 @@ export async function createEmprestimo(formData: {
   prazo_devolucao: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
+  const { data: emprestimo, error } = await supabase.rpc('library_create_loan', {
+    p_exemplar_id: formData.exemplar_id,
+    p_pessoa_id: formData.pessoa_id,
+    p_prazo_devolucao: formData.prazo_devolucao,
+    p_data_retirada: formData.data_retirada || new Date().toISOString().split('T')[0],
+  });
 
-  // Create emprestimo
-  const { data: emprestimo, error: emprestimoError } = await supabase
-    .from('emprestimos')
-    .insert([
-      {
-        exemplar_id: formData.exemplar_id,
-        pessoa_id: formData.pessoa_id,
-        data_retirada: formData.data_retirada || new Date().toISOString().split('T')[0],
-        prazo_devolucao: formData.prazo_devolucao,
-        status: 'em_aberto',
-      },
-    ])
-    .select()
-    .single();
-
-  if (emprestimoError) return null;
-
-  // Update exemplar status to emprestado
-  const { error: exemplarError } = await supabase
-    .from('exemplares')
-    .update({ situacao: 'emprestado' })
-    .eq('id', formData.exemplar_id);
-
-  if (exemplarError) return null;
+  if (error) return null;
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
@@ -120,7 +103,7 @@ export async function updateEmprestimo(
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { error } = await supabase
     .from('emprestimos')
@@ -138,55 +121,9 @@ export async function updateEmprestimo(
 
 export async function devolverEmprestimo(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
-
-  // Get emprestimo details
-  const { data: emprestimo, error: emprestimoError } = await supabase
-    .from('emprestimos')
-    .select('exemplar_id')
-    .eq('id', id)
-    .single();
-
-  if (emprestimoError) return { success: false };
-
-  // Update emprestimo status
-  const { error: updateError } = await supabase
-    .from('emprestimos')
-    .update({
-      status: 'devolvido',
-      data_devolucao: new Date().toISOString().split('T')[0],
-    })
-    .eq('id', id);
-
-  if (updateError) return { success: false };
-
-  // Check if there are reservas for this exemplar
-  const { data: exemplar, error: exemplarError } = await supabase
-    .from('exemplares')
-    .select(
-      `
-      obra_id,
-      reservas:reservas(id, pessoa_id)
-    `
-    )
-    .eq('id', emprestimo.exemplar_id)
-    .single();
-
-  if (exemplarError) return { success: false };
-
-  if (exemplar.reservas && exemplar.reservas.length > 0) {
-    // Set exemplar as reserved
-    await supabase
-      .from('exemplares')
-      .update({ situacao: 'reservado' })
-      .eq('id', emprestimo.exemplar_id);
-  } else {
-    // Set exemplar back to available
-    await supabase
-      .from('exemplares')
-      .update({ situacao: 'disponivel' })
-      .eq('id', emprestimo.exemplar_id);
-  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_return_loan', { p_emprestimo_id: id });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
