@@ -138,6 +138,53 @@ export async function saveLivrariaFinanceiroConfig(contaId: string, centroCustoI
   revalidatePath('/admin/financeiro/lancamentos');
 }
 
+export async function getBibliotecaFinanceiroConfig() {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('biblioteca_financeiro_configuracoes').select('conta_receita_id, centro_custo_id').eq('id', true).maybeSingle();
+  if (error) throw new Error('Não foi possível carregar a integração de multas da Biblioteca.');
+  return data;
+}
+
+export async function saveBibliotecaFinanceiroConfig(contaId: string, centroCustoId?: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  if (!contaId) throw new Error('Selecione uma conta de receita.');
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_configure_biblioteca_multas', {
+    p_conta_receita_id: contaId,
+    p_centro_custo_id: centroCustoId || null,
+  });
+  if (error || data !== true) throw new Error('Não foi possível salvar o mapeamento financeiro das multas.');
+  revalidatePath('/admin/financeiro');
+  revalidatePath('/admin/financeiro/configuracoes/biblioteca');
+  revalidatePath('/admin/financeiro/multas-biblioteca');
+}
+
+export async function getBibliotecaMultasPendentes() {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('biblioteca_multas')
+    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, criada_em, pessoas(nome)')
+    .eq('status', 'pendente').order('criada_em');
+  if (error) return [];
+  return data ?? [];
+}
+
+export async function registrarPagamentoMultaBiblioteca(multaId: string, formaPagamento: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  if (!['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'cheque', 'transferencia'].includes(formaPagamento)) return { success: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_registrar_pagamento_multa', {
+    p_multa_id: multaId,
+    p_forma_pagamento: formaPagamento,
+  });
+  if (error || data !== true) return { success: false };
+  revalidatePath('/admin/financeiro');
+  revalidatePath('/admin/financeiro/multas-biblioteca');
+  revalidatePath('/admin/biblioteca/relatorios');
+  return { success: true };
+}
+
 export async function getCentroCustoById(id: string) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();

@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient }));
 vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() }));
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
-import { createExemplar, createObra, deleteExemplar, getBibliotecaConfiguracoes, getBibliotecaRelatorio, saveBibliotecaConfiguracoes, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
+import { createExemplar, createObra, deleteExemplar, getBibliotecaConfiguracoes, getBibliotecaMultas, getBibliotecaRelatorio, saveBibliotecaConfiguracoes, toggleObraStatus, updateExemplar, updateObra } from '@/app/admin/biblioteca/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
@@ -20,7 +20,8 @@ import {
   createConta, createCentroCusto, createMovimento, deleteMovimento,
   getCentroCustoById, getCentrosCusto, getContaById,
   getMovimentoById, getMovimentosFinanceiros, getPlanoContas,
-  getLivrariaFinanceiroConfig, saveLivrariaFinanceiroConfig,
+  getBibliotecaFinanceiroConfig, getBibliotecaMultasPendentes, getLivrariaFinanceiroConfig,
+  registrarPagamentoMultaBiblioteca, saveBibliotecaFinanceiroConfig, saveLivrariaFinanceiroConfig,
   getRelatorioFinanceiro, getSaldoMes, toggleContaStatus,
   toggleCentroCustoStatus, updateCentroCusto, updateConta, updateMovimento,
 } from '@/app/admin/financeiro/actions';
@@ -40,7 +41,8 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['exclusão de exemplar', () => deleteExemplar('copy-id')],
     ['consulta das regras da Biblioteca', () => getBibliotecaConfiguracoes()],
     ['consulta dos relatórios da Biblioteca', () => getBibliotecaRelatorio()],
-    ['edição das regras da Biblioteca', () => saveBibliotecaConfiguracoes({ prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false })],
+    ['consulta de multas da Biblioteca', () => getBibliotecaMultas()],
+    ['edição das regras da Biblioteca', () => saveBibliotecaConfiguracoes({ prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false, multa_atraso_dia: 0, multa_atraso_maxima: 0 })],
     ['consulta das regras de empréstimo', () => getBibliotecaLoanRules()],
     ['criação de empréstimo', () => createEmprestimo({ exemplar_id: 'copy-id', pessoa_id: 'person-id', prazo_devolucao: '2026-12-30' })],
     ['edição de empréstimo', () => updateEmprestimo('loan-id', { observacao: 'QA' })],
@@ -80,6 +82,10 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['mudança de estado de conta', () => toggleContaStatus('account-id', true)],
     ['consulta de integração contábil da Livraria', () => getLivrariaFinanceiroConfig()],
     ['alteração de integração contábil da Livraria', () => saveLivrariaFinanceiroConfig('account-id')],
+    ['consulta da integração contábil da Biblioteca', () => getBibliotecaFinanceiroConfig()],
+    ['alteração da integração contábil da Biblioteca', () => saveBibliotecaFinanceiroConfig('account-id')],
+    ['consulta de multas pendentes', () => getBibliotecaMultasPendentes()],
+    ['recebimento de multa da Biblioteca', () => registrarPagamentoMultaBiblioteca('fine-id', 'pix')],
   ])('protege %s com o escopo financeiro', async (_name, action) => {
     await expect(action()).rejects.toThrow('Access denied');
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);

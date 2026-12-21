@@ -63,8 +63,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 - `movimentos_financeiros` é o razão geral usado pelo módulo Financeiro.
 - `movimentos_livraria` registra operação de estoque/venda e ainda não é o
-  razão financeiro.
-- A integração futura deve registrar origem tipada (`biblioteca`, `livraria`,
+  razão financeiro. `biblioteca_multas` registra cobranças do subledger da
+  Biblioteca.
+- Integrações registram origem tipada (`biblioteca`, `livraria`,
   `eventos`, `tarefeiros` ou `institucional`) e referência idempotente ao evento
   de origem. Cada módulo conserva seu subledger e suas regras de aprovação;
   conciliação e relatórios consolidados leem o razão geral.
@@ -80,6 +81,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   no razão na mesma transação. O Financeiro pode mapear uma conta de receita e
   um centro de custo pela tela de integração; a alteração classifica registros
   anteriores e futuros sem conceder acesso financeiro à Livraria.
+- Multas só são geradas quando a taxa diária é maior que zero. O teto zero
+  significa sem teto. A devolução atrasada registra a cobrança no subledger da
+  Biblioteca; o Financeiro recebe, classifica e lança o pagamento uma única vez.
 - O módulo Financeiro exige `pode_financeiro` ou perfil `financeiro` em todas as
   Server Actions e no RLS de lançamentos, plano de contas e centros de custo.
 
@@ -123,22 +127,25 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     registra a alteração na auditoria.
 11. Relatório protegido de acervo, circulação, empréstimos atrasados, fila de
     reservas e associações ativas, com exportação CSV protegida.
+12. Multas de atraso configuráveis, cobrança vinculada à devolução e recebimento
+    integrado ao razão; o leitor vê somente suas próprias cobranças.
 
 ## Próximas etapas de implementação
 
 1. Confirmar com a instituição os valores padrão de prazo, limite de renovação
    e exigência de associação; a configuração e a validação transacional já
    existem, com padrão local de 14 dias, uma renovação e associação opcional.
-2. Confirmar a conta de receita e o centro de custo da Livraria com o Financeiro
-   e selecionar o mapeamento em `/admin/financeiro/configuracoes/livraria`.
-   Implementar cobrança/baixa de multas da Biblioteca após decisão institucional
-   de valores e tratamento financeiro.
-3. Cobrir totais acima de 200 empréstimos; as listas e o CSV de circulação
+2. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
+   com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
+   e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
+3. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
+   mapeamento em `/admin/financeiro/configuracoes/livraria`.
+4. Cobrir totais acima de 200 empréstimos; as listas e o CSV de circulação
    exibem os 200 vencimentos mais próximos e os contadores usam a contagem
    integral do banco.
-4. Expandir QA automatizado para concorrência, filas, fluxos
+5. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
-5. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
+6. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
    antes de remover a compatibilidade existente.
 
 ## Gates de entrega

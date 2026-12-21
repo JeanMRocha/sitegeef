@@ -12,6 +12,7 @@ type UserAreaData = {
   hasAdminAccess: boolean;
   emprestimos: unknown[];
   reservas: unknown[];
+  multasBiblioteca: unknown[];
   movimentosLivraria: unknown[];
   escalas: unknown[];
   voluntariados: unknown[];
@@ -91,6 +92,7 @@ export async function loadUserArea(userId: string): Promise<UserAreaData> {
       hasAdminAccess,
       emprestimos: [],
       reservas: [],
+      multasBiblioteca: [],
       movimentosLivraria: [],
       escalas: [],
       voluntariados: [],
@@ -100,6 +102,7 @@ export async function loadUserArea(userId: string): Promise<UserAreaData> {
   }
 
   const pessoaResult = await supabase.from("pessoas").select("*").eq("id", pessoaId).single();
+  const multasBibliotecaResult = await supabase.from('biblioteca_multas').select('id, emprestimo_id, dias_atraso, valor_diario, valor_total, status, criada_em, paga_em').eq('pessoa_id', pessoaId).order('criada_em', { ascending: false });
   const [emprestimosResult, reservasResult, movimentosResult, escalasResult] = await loadUserAreaOperations(supabase, pessoaId, {
     biblioteca: usuario?.pode_biblioteca || usuario?.perfil === 'leitor',
     livraria: usuario?.pode_livraria,
@@ -109,6 +112,7 @@ export async function loadUserArea(userId: string): Promise<UserAreaData> {
 
   await Promise.all([
     logUserAreaFallback("load pessoa", "pessoas", getQueryError(pessoaResult), "null", { userId, pessoaId }),
+    logUserAreaFallback("load multas Biblioteca", "biblioteca_multas", getQueryError(multasBibliotecaResult), "empty_list", { userId, pessoaId }),
     logUserAreaFallback("load emprestimos", "emprestimos", getQueryError(emprestimosResult), "empty_list", { userId, pessoaId }),
     logUserAreaFallback("load reservas", "reservas", getQueryError(reservasResult), "empty_list", { userId, pessoaId }),
     logUserAreaFallback("load movimentos_livraria", "movimentos_livraria", getQueryError(movimentosResult), "empty_list", { userId, pessoaId }),
@@ -126,6 +130,7 @@ export async function loadUserArea(userId: string): Promise<UserAreaData> {
     hasAdminAccess,
     emprestimos: emprestimosResult.data ?? [],
     reservas: reservasResult.data ?? [],
+    multasBiblioteca: multasBibliotecaResult.data ?? [],
     movimentosLivraria: movimentosResult.data ?? [],
     escalas: escalasResult.data ?? [],
     voluntariados: voluntariosResult.data ?? [],

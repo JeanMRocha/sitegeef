@@ -35,6 +35,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <AdminPageTitleAdd title="Biblioteca" href="/admin/biblioteca/nova-obra" label="Adicionar obra" />
         <Link href="/admin/biblioteca/regras" className="profile-form-btn profile-form-btn-secondary">Regras de empréstimo</Link>
         <Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Relatórios</Link>
+        <Link href="/admin/biblioteca/multas" className="profile-form-btn profile-form-btn-secondary">Multas</Link>
         <Link href="/admin/biblioteca/associados" className="profile-form-btn profile-form-btn-secondary">Associados</Link>
       </div>
 

@@ -19,6 +19,7 @@ export async function GET() {
       ['circulacao', 'emprestimos_atrasados', report.emprestimosAtrasadosCount],
       ['circulacao', 'reservas_aguardando', report.reservasAguardando],
       ['associacao', 'associados_ativos', report.associadosAtivos],
+      ['financeiro', 'multas_pendentes', report.multasPendentes],
       ...((report.emprestimosAbertos as Array<{
         prazo_devolucao: string;
         pessoas?: { nome?: string | null } | null;

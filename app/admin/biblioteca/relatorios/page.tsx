@@ -56,6 +56,7 @@ export default async function BibliotecaRelatoriosPage() {
         <Metric label="Empréstimos atrasados" value={report.emprestimosAtrasadosCount} />
         <Metric label="Reservas aguardando" value={report.reservasAguardando} />
         <Metric label="Associações ativas" value={report.associadosAtivos} />
+        <Metric label="Multas pendentes" value={report.multasPendentes} />
       </section>
       <section className="area-section">
         <h2>Empréstimos atrasados</h2>

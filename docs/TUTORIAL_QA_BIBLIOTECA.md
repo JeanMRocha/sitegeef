@@ -29,7 +29,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    confirme que a primeira reserva recebe o exemplar antes das seguintes. Abra
    o empréstimo, confira o histórico e teste a renovação. Em `/admin/biblioteca/regras`,
    reduza temporariamente o limite para uma renovação e confirme que a segunda
-   é recusada; restaure o valor configurado pela instituição ao final.
+   é recusada. Para validar multas, configure R$ 2 por dia e teto de R$ 5, crie
+   um empréstimo atrasado e devolva-o; confira a multa em `/admin/biblioteca/multas`
+   e no painel do leitor. Restaure os valores institucionais ao final.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
    deve abrir os dados financeiros. Registre também uma venda pendente, abra
@@ -38,9 +40,12 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    Como `fixture-financeiro`, abra `/admin/financeiro/configuracoes/livraria`,
    selecione uma conta de receita e confira que a classificação se propaga aos
    lançamentos anteriores e aos recebimentos seguintes.
-7. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
+7. Como `fixture-financeiro`, abra `/admin/financeiro/configuracoes/biblioteca`,
+   configure conta e centro, receba uma multa em `/admin/financeiro/multas-biblioteca`
+   e confira a origem `biblioteca` no razão.
+8. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
-8. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os
+9. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os
    contadores do acervo, as listas de empréstimos e a exportação CSV; os demais
    perfis devem receber bloqueio ao tentar acessar o endpoint de exportação.
 

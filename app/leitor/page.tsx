@@ -28,6 +28,14 @@ type LeitorReserva = {
   } | null;
 };
 
+type LeitorMultaBiblioteca = {
+  id: string;
+  dias_atraso: number;
+  valor_total: number;
+  status: string;
+  criada_em: string;
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
 
@@ -72,6 +80,10 @@ export default async function LeitorPage() {
           queue: "Queue position",
           waiting: "ago",
           noReservations: "You don't have pending reservations.",
+          finesTitle: 'Library fines',
+          finePending: 'Pending',
+          finePaid: 'Paid',
+          noFines: 'You have no library fines.',
         }
       : {
           hello: "Olá",
@@ -92,12 +104,17 @@ export default async function LeitorPage() {
           queue: "Posição na fila",
           waiting: "aguardando",
           noReservations: "Você não tem reservas pendentes.",
+          finesTitle: 'Multas da Biblioteca',
+          finePending: 'Pendente',
+          finePaid: 'Paga',
+          noFines: 'Você não tem multas da Biblioteca.',
         };
 
   const area = await getCachedUserArea(user.id);
   const pessoa = area.pessoa;
   const emprestimos = (area.emprestimos as LeitorEmprestimo[]) ?? [];
   const reservas = (area.reservas as LeitorReserva[]) ?? [];
+  const multas = (area.multasBiblioteca as LeitorMultaBiblioteca[]) ?? [];
 
   if (!area.usuario) {
     return (
@@ -164,6 +181,16 @@ export default async function LeitorPage() {
 
       <div className="area-body">
         <div className="area-content">
+          <section className="area-section">
+            <h2 className="area-section-title">{copy.finesTitle}</h2>
+            {multas.length ? <div className="area-panel-grid">{multas.map((fine) => (
+              <article key={fine.id} className="area-panel-item">
+                <strong>{fine.status === 'paga' ? copy.finePaid : copy.finePending}</strong>
+                <p>{fine.dias_atraso} {copy.days} · {new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(fine.valor_total)}</p>
+                <p className="text-xs-muted">{new Date(fine.criada_em).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR')}</p>
+              </article>
+            ))}</div> : <p className="text-sm-muted">{copy.noFines}</p>}
+          </section>
           <section className="area-section">
             <h2 className="area-section-title">{copy.loansTitle}</h2>
             {emprestimosAtivos.length > 0 ? (

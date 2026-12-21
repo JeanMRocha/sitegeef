@@ -9,6 +9,8 @@ async function saveRules(formData: FormData) {
     prazo_padrao_dias: Number(formData.get('prazo_padrao_dias')),
     max_renovacoes: Number(formData.get('max_renovacoes')),
     exige_associacao_ativa: formData.get('exige_associacao_ativa') === 'on',
+    multa_atraso_dia: Number(formData.get('multa_atraso_dia')),
+    multa_atraso_maxima: Number(formData.get('multa_atraso_maxima')),
   });
 }
 
@@ -36,6 +38,14 @@ export default async function BibliotecaRegrasPage() {
             <input name="exige_associacao_ativa" type="checkbox" defaultChecked={settings.exige_associacao_ativa} />
             Exigir associação ativa à Biblioteca para novos empréstimos e renovações
           </label>
+          <div className="admin-form-group">
+            <label htmlFor="multa_atraso_dia">Multa por dia de atraso (R$)</label>
+            <input id="multa_atraso_dia" name="multa_atraso_dia" type="number" min="0" step="0.01" required defaultValue={settings.multa_atraso_dia} />
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="multa_atraso_maxima">Multa máxima por empréstimo (R$; 0 = sem teto)</label>
+            <input id="multa_atraso_maxima" name="multa_atraso_maxima" type="number" min="0" step="0.01" required defaultValue={settings.multa_atraso_maxima} />
+          </div>
           <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
           <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>

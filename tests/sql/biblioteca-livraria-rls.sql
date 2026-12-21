@@ -117,6 +117,7 @@ begin
 end;
 $$;
 reset role;
+update public.usuarios_sistema set pessoa_id = current_setting('test.associacao_pessoa_id')::uuid where id = :'leitura_user_id'::uuid;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
 do $$
@@ -362,7 +363,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select set_config('test.atomic_pessoa_nao_associada', :'atomic_pessoa_dois_id', true);
 select set_config('test.atomic_exemplar_id', :'atomic_exemplar_id', true);
-update public.biblioteca_configuracoes set exige_associacao_ativa = true where id is true;
+update public.biblioteca_configuracoes
+set exige_associacao_ativa = true, multa_atraso_dia = 2, multa_atraso_maxima = 5 where id is true;
 do $$
 declare
   v_denied boolean := false;
@@ -433,7 +435,30 @@ begin
   end if;
 end;
 $$;
+update public.emprestimos set prazo_devolucao = current_date - 3 where id = current_setting('test.atomic_emprestimo_id')::uuid;
 select public.library_return_loan(:'atomic_emprestimo_id'::uuid);
+select id::text as qa_fine_id from public.biblioteca_multas where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid \gset
+select set_config('test.qa_fine_id', :'qa_fine_id', true);
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_multas where id = current_setting('test.qa_fine_id')::uuid and dias_atraso = 3 and valor_total = 5 and status = 'pendente') then
+    raise exception 'multa por atraso não aplicou contagem e teto configurados';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_multas where id = current_setting('test.qa_fine_id')::uuid) then
+    raise exception 'leitor não consultou a própria multa';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 do $$
 begin
   if not exists (
@@ -518,6 +543,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 select public.finance_configure_livraria(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
+select public.finance_configure_biblioteca_multas(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
+select public.biblioteca_registrar_pagamento_multa(current_setting('test.qa_fine_id')::uuid, 'pix');
+select public.biblioteca_registrar_pagamento_multa(current_setting('test.qa_fine_id')::uuid, 'pix');
 insert into public.movimentos_financeiros (tipo, categoria, descricao, valor, data, lancado_por)
 values ('entrada', 'qa_manual', 'Lançamento manual QA', 1, current_date, auth.uid()) returning id::text as qa_manual_movement_id \gset
 select set_config('test.qa_manual_movement_id', :'qa_manual_movement_id', true);
@@ -559,6 +587,9 @@ begin
       and centro_custo_id = current_setting('test.qa_centro_custo_id')::uuid
   ) then
     raise exception 'mapeamento financeiro não foi aplicado a nova venda paga';
+  end if;
+  if (select count(*) from public.movimentos_financeiros where origem_modulo = 'biblioteca' and origem_tipo = 'multa_biblioteca' and origem_id = current_setting('test.qa_fine_id')::uuid) <> 1 then
+    raise exception 'pagamento da multa não foi registrado exatamente uma vez';
   end if;
   if exists (
     select 1 from public.movimentos_financeiros

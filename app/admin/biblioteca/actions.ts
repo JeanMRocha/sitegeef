@@ -59,10 +59,14 @@ export async function saveBibliotecaConfiguracoes(input: {
   prazo_padrao_dias: number;
   max_renovacoes: number;
   exige_associacao_ativa: boolean;
+  multa_atraso_dia: number;
+  multa_atraso_maxima: number;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
-    || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20) {
+    || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20
+    || !Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0
+    || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0) {
     throw new Error('Prazo ou limite de renovações inválido.');
   }
   const supabase = await createClient();
@@ -70,6 +74,8 @@ export async function saveBibliotecaConfiguracoes(input: {
     prazo_padrao_dias: input.prazo_padrao_dias,
     max_renovacoes: input.max_renovacoes,
     exige_associacao_ativa: input.exige_associacao_ativa,
+    multa_atraso_dia: input.multa_atraso_dia,
+    multa_atraso_maxima: input.multa_atraso_maxima,
     atualizado_por: (await supabase.auth.getUser()).data.user?.id ?? null,
     atualizado_em: new Date().toISOString(),
   }).eq('id', true);
@@ -81,7 +87,7 @@ export async function saveBibliotecaConfiguracoes(input: {
 async function loadBibliotecaReport() {
   const supabase = createServiceRoleClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados] = await Promise.all([
+  const [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas] = await Promise.all([
     supabase.from('obras').select('id', { count: 'exact', head: true }).eq('ativo', true),
     supabase.from('exemplares').select('id', { count: 'exact', head: true }),
     supabase.from('exemplares').select('id', { count: 'exact', head: true }).eq('situacao', 'disponivel'),
@@ -92,8 +98,9 @@ async function loadBibliotecaReport() {
     supabase.from('emprestimos').select('id, prazo_devolucao, pessoas(nome), exemplares(codigo, obra:obras(titulo))', { count: 'exact' }).eq('status', 'em_aberto').lt('prazo_devolucao', today).order('prazo_devolucao').limit(200),
     supabase.from('reservas').select('id', { count: 'exact', head: true }).eq('status', 'aguardando'),
     supabase.from('biblioteca_associacoes').select('id', { count: 'exact', head: true }).eq('status', 'ativo'),
+    supabase.from('biblioteca_multas').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
   ]);
-  const errors = [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados].filter((result) => result.error);
+  const errors = [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas].filter((result) => result.error);
   if (errors.length) throw new Error('Não foi possível gerar o relatório da Biblioteca.');
   return {
     geradoEm: new Date().toISOString(),
@@ -109,6 +116,7 @@ async function loadBibliotecaReport() {
     emprestimosAtrasadosCount: atrasados.count ?? 0,
     reservasAguardando: reservas.count ?? 0,
     associadosAtivos: associados.count ?? 0,
+    multasPendentes: multas.count ?? 0,
   };
 }
 
@@ -117,6 +125,16 @@ const getBibliotecaReportCached = unstable_cache(loadBibliotecaReport, ['admin-b
 export async function getBibliotecaRelatorio() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   return getBibliotecaReportCached();
+}
+
+export async function getBibliotecaMultas() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('biblioteca_multas')
+    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, status, criada_em, paga_em, pessoas(nome)')
+    .order('criada_em', { ascending: false });
+  if (error) return [];
+  return data ?? [];
 }
 
 export async function getObraById(id: string) {
