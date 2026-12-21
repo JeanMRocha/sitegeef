@@ -117,6 +117,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 10. Configuração administrativa do prazo padrão, limite de renovações e
     exigência de associação ativa; renovação transacional respeita o limite e
     registra a alteração na auditoria.
+11. Relatório protegido de acervo, circulação, empréstimos atrasados, fila de
+    reservas e associações ativas.
 
 ## Próximas etapas de implementação
 
@@ -125,8 +127,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    existem, com padrão local de 14 dias, uma renovação e associação opcional.
 2. Definir regras e conta contábil para receita da Livraria; então implementar
    recebimento de vendas pendentes e cobrança/baixa de multas da Biblioteca.
-3. Completar relatórios operacionais de acervo, circulação, atrasos e inventário
-   e revisar o fluxo de baixa/conservação de exemplares.
+3. Adicionar exportação de relatórios e cobertura específica para totais acima
+   de 200 empréstimos; as listas de circulação exibem os 200 vencimentos mais
+   próximos e os contadores usam a contagem integral do banco.
 4. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
 5. Planejar migração das flags legadas para RBAC e revisão periódica de acessos
