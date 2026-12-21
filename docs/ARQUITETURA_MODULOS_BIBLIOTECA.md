@@ -21,7 +21,8 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   mesmo `pessoa_id`.
 - `biblioteca_associacoes` mantém o histórico de adesões e permite uma única
   adesão ativa por pessoa. O cadastro contém vigência, estado e observação;
-  não presume mensalidade nem altera ainda a elegibilidade de empréstimo.
+  não presume mensalidade. A regra de elegibilidade é definida na configuração
+  própria da Biblioteca GEEF.
 - `biblioteca_associacao_eventos` registra criação e mudanças de cada adesão
   com operador, horário e nomes dos campos alterados. O log não armazena valores
   de observação, não pode ser consultado pela Livraria e impede apagar a adesão.
@@ -36,7 +37,9 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   autorizadas. O acesso geral a dados pessoais continua sob o controle do
   módulo Pessoas.
 - Empréstimo exige pessoa ativa. Regras de elegibilidade por associação ficam
-  no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa.
+  no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa. O
+  RPC transacional de empréstimo valida essa regra e a mesma política é usada
+  ao confirmar uma reserva.
 - A exigência de associação vigente para empréstimo é configurável nas regras
   da unidade Biblioteca GEEF. O runtime atual tem uma única unidade; uma
   expansão para filiais requer associar exemplares, membros e regras a cada
