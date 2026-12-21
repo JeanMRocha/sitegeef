@@ -832,7 +832,7 @@ select set_config('test.qa_inventory_location_id', :'qa_inventory_location_id', 
 select set_config('test.qa_inventory_subject_id', :'qa_inventory_subject_id', true);
 select public.biblioteca_inventario_iniciar(
   'Inventário QA filtrado', 'Validação de filtros',
-  :'qa_inventory_location_id'::uuid, :'qa_inventory_subject_id'::uuid
+  :'qa_inventory_location_id'::uuid, :'qa_inventory_subject_id'::uuid, 'emprestado'
 )::text as qa_filtered_inventory_id \gset
 select set_config('test.qa_filtered_inventory_id', :'qa_filtered_inventory_id', true);
 do $$
@@ -842,6 +842,7 @@ begin
     where id = current_setting('test.qa_filtered_inventory_id')::uuid
       and localizacao_id = current_setting('test.qa_inventory_location_id')::uuid
       and assunto_id = current_setting('test.qa_inventory_subject_id')::uuid
+      and situacao_exemplar = 'emprestado'
   ) then
     raise exception 'inventário não persistiu filtros de localização e assunto';
   end if;
@@ -851,6 +852,7 @@ begin
     join public.catalogo_livros livro on livro.id = obra.livro_id
     where exemplar.localizacao_id = current_setting('test.qa_inventory_location_id')::uuid
       and livro.assunto_principal_id = current_setting('test.qa_inventory_subject_id')::uuid
+      and exemplar.situacao = 'emprestado'
   ) then
     raise exception 'snapshot filtrado tem quantidade diferente dos exemplares elegíveis';
   end if;
