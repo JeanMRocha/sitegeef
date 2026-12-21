@@ -4923,6 +4923,10 @@ a.button.musica-icon-button {
   overflow-x: auto;
 }
 
+.library-report-scroll-hint {
+  display: none;
+}
+
 .inline-status {
   display: inline-flex;
   align-items: center;
@@ -9328,10 +9332,21 @@ a.button.musica-icon-button {
 
   .admin-table-wrapper,
   .table-responsive,
-  .overflow-x-auto {
+  .overflow-x-auto,
+  .library-report-table-wrap {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .library-report-table-wrap:focus-visible {
+    outline: 2px solid var(--input-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .library-report-scroll-hint {
+    display: block;
+    margin: 0.5rem 0 0;
   }
 }
 
