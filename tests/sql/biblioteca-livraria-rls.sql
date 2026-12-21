@@ -6,6 +6,7 @@ select id::text as livraria_user_id from auth.users where email = 'fixture-livra
 select id::text as financeiro_user_id from auth.users where email = 'fixture-financeiro@geef.local' \gset
 select id::text as admin_user_id from auth.users where email = 'fixture-admin@geef.local' \gset
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
+select id::text as qa_catalog_book_id from public.catalogo_livros where titulo = 'Acervo sintético de QA' limit 1 \gset
 
 do $$
 begin
@@ -18,11 +19,34 @@ begin
 end;
 $$;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+insert into public.catalogo_identificadores (livro_id, tipo, valor)
+values (:'qa_catalog_book_id'::uuid, 'outro', 'GEEF-QA-ALT-2026');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+select set_config('qa.catalog_book_id', :'qa_catalog_book_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    insert into public.catalogo_identificadores (livro_id, tipo, valor)
+    values (current_setting('qa.catalog_book_id')::uuid, 'outro', 'GEEF-QA-LIVRARIA-NEGADO');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'Livraria escreveu identificador bibliográfico alternativo'; end if;
+end;
+$$;
+reset role;
 set local role anon;
 do $$
 begin
   if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe QA')) then
     raise exception 'busca pública indexada não encontrou título de autor do fixture';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('GEEF-QA-ALT-2026')) then
+    raise exception 'busca pública não encontrou identificador alternativo';
   end if;
   if exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe%QA')) then
     raise exception 'busca pública não escapou curinga fornecido pelo usuário';
