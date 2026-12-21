@@ -35,6 +35,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    deve abrir os dados financeiros. Registre também uma venda pendente, abra
    `/admin/livraria/vendas-pendentes` e receba-a; confira que aparece uma única
    vez no razão após a confirmação.
+   Como `fixture-financeiro`, abra `/admin/financeiro/configuracoes/livraria`,
+   selecione uma conta de receita e confira que a classificação se propaga aos
+   lançamentos anteriores e aos recebimentos seguintes.
 7. Entre com o administrador e abra `/admin/usuarios/<id>` para atribuir papéis,
    configurar uma exceção e conferir a trilha de auditoria.
 8. Abra `/admin/biblioteca/relatorios` como perfil Biblioteca e confira os

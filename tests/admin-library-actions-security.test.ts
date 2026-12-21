@@ -20,6 +20,7 @@ import {
   createConta, createCentroCusto, createMovimento, deleteMovimento,
   getCentroCustoById, getCentrosCusto, getContaById,
   getMovimentoById, getMovimentosFinanceiros, getPlanoContas,
+  getLivrariaFinanceiroConfig, saveLivrariaFinanceiroConfig,
   getRelatorioFinanceiro, getSaldoMes, toggleContaStatus,
   toggleCentroCustoStatus, updateCentroCusto, updateConta, updateMovimento,
 } from '@/app/admin/financeiro/actions';
@@ -77,6 +78,8 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['edição de movimento', () => updateMovimento('movement-id', { descricao: 'QA' })],
     ['exclusão de movimento', () => deleteMovimento('movement-id')],
     ['mudança de estado de conta', () => toggleContaStatus('account-id', true)],
+    ['consulta de integração contábil da Livraria', () => getLivrariaFinanceiroConfig()],
+    ['alteração de integração contábil da Livraria', () => saveLivrariaFinanceiroConfig('account-id')],
   ])('protege %s com o escopo financeiro', async (_name, action) => {
     await expect(action()).rejects.toThrow('Access denied');
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);

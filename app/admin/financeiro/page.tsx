@@ -34,6 +34,7 @@ async function FinanceiroContent() {
             {new Date(anoAtual, mesAtual - 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
           </p>
         </div>
+        <Link href="/admin/financeiro/configuracoes/livraria" className="admin-btn admin-btn-secondary">Integração Livraria</Link>
       </div>
 
       <section className="area-section">

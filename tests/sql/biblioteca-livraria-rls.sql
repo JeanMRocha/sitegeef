@@ -495,6 +495,38 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+insert into public.plano_contas (codigo, nome, tipo) values ('QA-LIVRARIA', 'Receita QA Livraria', 'receita') returning id::text as qa_conta_receita_id \gset
+insert into public.centros_custo (nome) values ('QA Livraria') returning id::text as qa_centro_custo_id \gset
+select set_config('test.qa_conta_receita_id', :'qa_conta_receita_id', true);
+select set_config('test.qa_centro_custo_id', :'qa_centro_custo_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.finance_configure_livraria(current_setting('test.qa_conta_receita_id')::uuid, current_setting('test.qa_centro_custo_id')::uuid);
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou mapeamento contábil'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+select public.finance_configure_livraria(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+select (public.store_create_product('QA venda mapeada', null, null, null, 1, 2, null, 12.50, null)).id::text as future_mapped_product_id \gset
+select (public.store_register_movement(:'future_mapped_product_id'::uuid, null, 'venda', 1, null, null, 'pix', 'pago', null)).id::text as future_mapped_movement_id \gset
+select set_config('test.future_mapped_movement_id', :'future_mapped_movement_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 do $$
 begin
   if not exists (
@@ -509,6 +541,21 @@ begin
       where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
         and origem_id = current_setting('test.pending_movement_id')::uuid) <> 1 then
     raise exception 'recebimento pendente não gerou lançamento único';
+  end if;
+  if exists (
+    select 1 from public.movimentos_financeiros
+    where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
+      and (conta_id is distinct from current_setting('test.qa_conta_receita_id')::uuid or centro_custo_id is distinct from current_setting('test.qa_centro_custo_id')::uuid)
+  ) then
+    raise exception 'mapeamento da Livraria não foi aplicado aos lançamentos de origem';
+  end if;
+  if not exists (
+    select 1 from public.movimentos_financeiros
+    where origem_id = current_setting('test.future_mapped_movement_id')::uuid
+      and conta_id = current_setting('test.qa_conta_receita_id')::uuid
+      and centro_custo_id = current_setting('test.qa_centro_custo_id')::uuid
+  ) then
+    raise exception 'mapeamento financeiro não foi aplicado a nova venda paga';
   end if;
 end;
 $$;

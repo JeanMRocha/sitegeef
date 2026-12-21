@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { applyDateRangeFilter } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
@@ -113,6 +114,28 @@ export async function getCentrosCusto(ativo?: boolean) {
   if (error) return [];
 
   return data || [];
+}
+
+export async function getLivrariaFinanceiroConfig() {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('livraria_financeiro_configuracoes').select('conta_receita_id, centro_custo_id').eq('id', true).maybeSingle();
+  if (error) throw new Error('Não foi possível carregar a integração da Livraria.');
+  return data;
+}
+
+export async function saveLivrariaFinanceiroConfig(contaId: string, centroCustoId?: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  if (!contaId) throw new Error('Selecione uma conta de receita.');
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_configure_livraria', {
+    p_conta_receita_id: contaId,
+    p_centro_custo_id: centroCustoId || null,
+  });
+  if (error || data !== true) throw new Error('Não foi possível salvar o mapeamento contábil da Livraria.');
+  revalidatePath('/admin/financeiro');
+  revalidatePath('/admin/financeiro/configuracoes/livraria');
+  revalidatePath('/admin/financeiro/lancamentos');
 }
 
 export async function getCentroCustoById(id: string) {
