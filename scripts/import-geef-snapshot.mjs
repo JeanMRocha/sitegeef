@@ -52,6 +52,7 @@ function fixtureUuid(email) {
 const fixtureRoles = [
   { email: 'fixture-admin@geef.local', name: 'QA Administrador', role: 'administrador', flags: ['pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas', 'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse'] },
   { email: 'fixture-biblioteca@geef.local', name: 'QA Biblioteca', role: 'bibliotecario', flags: ['pode_biblioteca'] },
+  { email: 'fixture-livraria@geef.local', name: 'QA Livraria', role: 'livraria', flags: ['pode_livraria'] },
   { email: 'fixture-financeiro@geef.local', name: 'QA Financeiro', role: 'financeiro', flags: ['pode_financeiro'] },
   { email: 'fixture-atendimento@geef.local', name: 'QA Atendimento', role: 'coord_atendimento', flags: ['pode_atendimento'] },
   { email: 'fixture-leitura@geef.local', name: 'QA Leitura', role: 'leitor', flags: [] },

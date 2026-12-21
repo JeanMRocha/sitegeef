@@ -37,9 +37,28 @@ npm run db:local:import
 A importação substitui os dados de todas as tabelas `public` locais pelos dados
 sanitizados do snapshot e cria contas sintéticas em `auth.users`. Ela não altera
 o projeto remoto. As credenciais locais ficam em `.local-geef/QA_ACCOUNTS.md`.
-As cinco contas fixture usam senha compartilhada apenas no arquivo local. O
-importador preenche os campos de identidade exigidos pelo GoTrue local; os cinco
-logins foram verificados via endpoint local de senha.
+As seis contas fixture usam senha compartilhada apenas no arquivo local. O
+importador preenche os campos de identidade exigidos pelo GoTrue local; as seis
+hierarquias (administrador, biblioteca, livraria, financeiro, atendimento e
+leitura) ficam disponíveis para QA.
+
+## Segurança de Biblioteca e Livraria
+
+A migration `20261221000000_biblioteca_livraria_rls.sql` habilita RLS nas tabelas
+de catálogo, exemplares, empréstimos, reservas, produtos e movimentos. O catálogo
+público permite apenas leitura de obras ativas e exemplares disponíveis. Acesso
+de equipe depende do papel ou flag correspondente em `usuarios_sistema`.
+
+Para executar os testes de isolamento no banco local:
+
+```powershell
+npm run db:local:test-rls
+```
+
+O teste assume que o snapshot sanitizado e as contas fixture foram importados.
+Ele cria registros marcadores dentro de uma transação e termina com `ROLLBACK`.
+Essa migration foi validada no stack local e ainda não foi aplicada ao projeto
+remoto.
 
 ## Reconciliação local
 
@@ -62,6 +81,6 @@ fluxo gated documentado em `docs/SUPABASE_MIGRATION_SOURCE_OF_TRUTH.md`.
 O replay local foi conferido com 39 migrations e 77 tabelas físicas em
 `public`. O snapshot local inclui 21 tabelas com registros, sanitizados antes
 da importação, e contas sintéticas que preservam os perfis para QA.
-O manifesto registra 349 linhas de origem. O importador também cria cinco
+O manifesto registra 349 linhas de origem. O importador também cria seis
 contas fixture; os gatilhos de Auth e as tabelas auxiliares de perfis/usuários
 podem elevar as contagens finais dessas tabelas locais.
