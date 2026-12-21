@@ -54,7 +54,7 @@ export async function getReservas(page = 1) {
 
 export async function getReservaById(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('reservas')

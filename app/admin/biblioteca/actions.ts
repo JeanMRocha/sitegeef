@@ -48,7 +48,7 @@ export async function getObras(page = 1, search?: string) {
 
 export async function getObraById(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('obras')
@@ -160,7 +160,7 @@ export async function toggleObraStatus(id: string, ativo: boolean) {
 
 export async function getExemplarById(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('exemplares')

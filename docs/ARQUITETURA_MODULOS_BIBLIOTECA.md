@@ -1,0 +1,111 @@
+# Arquitetura modular: Biblioteca, Livraria e domínios compartilhados
+
+## Objetivo
+
+Implementar um módulo independente de Biblioteca no GEEF, manter seus limites
+de negócio claros e permitir evolução de Livraria, Pessoas, Finanças e RBAC sem
+duplicar identidade ou misturar regras institucionais.
+
+Este documento é o mapa vivo das próximas etapas. As migrations novas são
+validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
+
+## Limites de domínio
+
+### Pessoas e associação
+
+- `pessoas` continua sendo o cadastro de identidade compartilhado.
+- `pessoa_vinculos` representa vínculos institucionais genéricos do GEEF, como
+  voluntário ou tarefeiro. Não representa inscrição ou associação à Biblioteca.
+- A associação institucional do GEEF e a associação de leitor da Biblioteca
+  devem ter registros, estados, vigências e regras próprios, relacionados ao
+  mesmo `pessoa_id`.
+- Empréstimo exige pessoa ativa. Regras de elegibilidade por associação ficam
+  no serviço de domínio da Biblioteca, sem alterar o cadastro da pessoa.
+
+### Biblioteca
+
+- É responsável pelo catálogo bibliográfico, exemplares físicos, fila de
+  reservas, empréstimos, devoluções e condições de conservação.
+- O exemplar é a unidade rastreável. ISBN identifica edição; código interno
+  identifica cada cópia.
+- Empréstimo, devolução e reserva são operações transacionais com bloqueio das
+  linhas de exemplar, obra e fila relevantes.
+- Controle de acesso usa `pode_biblioteca` ou perfil `bibliotecario`, com RLS
+  como segunda barreira.
+
+### Livraria
+
+- É responsável por produtos para venda, saldo de estoque, movimentos de
+  entrada/saída, formas de pagamento e relatório de vendas.
+- A venda movimenta estoque e registra o movimento na mesma transação.
+- Perdas, danos, doações, entradas e transferências têm regras explícitas de
+  sinal de estoque. Estoque não pode ficar negativo.
+- Controle de acesso usa `pode_livraria` ou perfil `livraria`, com RLS.
+
+### Catálogo compartilhado
+
+O schema legado mantém `obras` e `produtos_livraria` com campos bibliográficos
+repetidos. A direção da migração é um registro mestre de livro/edição comum,
+com relacionamentos específicos de Biblioteca e Livraria. A consolidação deve
+preservar todos os IDs e históricos e tratar conflitos de ISBN, título e autor
+antes de exigir unicidade. Até essa etapa, os dois contextos permanecem
+separados e as operações não presumem que um produto de venda já seja exemplar
+de empréstimo.
+
+### Finanças
+
+- `movimentos_financeiros` é o razão geral usado pelo módulo Financeiro.
+- `movimentos_livraria` registra operação de estoque/venda e ainda não é o
+  razão financeiro.
+- A integração futura deve registrar origem tipada (`biblioteca`, `livraria`,
+  `eventos`, `tarefeiros` ou `institucional`) e referência idempotente ao evento
+  de origem. Cada módulo conserva seu subledger e suas regras de aprovação;
+  conciliação e relatórios consolidados leem o razão geral.
+- Não lançar uma venda ou pagamento duas vezes. A integração precisa de uma
+  chave única de origem e de uma transação que grave o subledger e o lançamento
+  financeiro.
+
+### Usuários e RBAC
+
+- Supabase Auth autentica a pessoa usuária; `usuarios_sistema` mantém o perfil e
+  permissões atuais para compatibilidade.
+- A evolução deve permitir múltiplos papéis, permissões nomeadas, escopo por
+  módulo e exceções auditáveis. As flags atuais serão mapeadas para permissões
+  explícitas antes de qualquer remoção.
+- Acesso é validado na página, em cada Server Action e na política RLS/RPC.
+  Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
+  mutações usam sessão autenticada e operações transacionais.
+
+## Entregas já concluídas
+
+1. Banco Supabase local isolado, snapshot sanitizado e seis contas fixture.
+2. Verificação de permissões repetida nas Server Actions de Biblioteca e
+   Livraria.
+3. RLS em catálogo, exemplares, empréstimos, reservas, produtos e movimentos.
+4. RPCs transacionais para empréstimo, devolução, reserva e movimento de
+   estoque.
+5. Testes locais SQL para hierarquias, FIFO, estoque negativo e rollback.
+
+## Próximas etapas de implementação
+
+1. Unificar o catálogo bibliográfico e ligar produtos/exemplares preservando o
+   histórico legado.
+2. Criar o cadastro de associação de leitor da Biblioteca separado dos vínculos
+   institucionais GEEF; implementar elegibilidade, renovação e auditoria.
+3. Integrar vendas, multas e pagamentos de Biblioteca/Livraria ao razão
+   financeiro com chave de origem idempotente e RLS por escopo.
+4. Normalizar RBAC com papéis, permissões, atribuições múltiplas e trilha de
+   auditoria; migrar flags sem remover compatibilidade prematuramente.
+5. Completar fluxos de interface, relatórios, tutoriais operacionais, testes
+   automatizados e QA visual para cada módulo.
+
+## Gates de entrega
+
+- Cada etapa recebe um commit pequeno e revisável antes de avançar.
+- Migrations novas são declaradas no manifesto e reproduzidas com
+  `npm run db:local:prepare` e `npm run db:local:reset`.
+- Testes de segurança usam apenas contas sintéticas locais.
+- Não aplicar migrations ao projeto remoto neste fluxo; o gate remoto continua
+  apenas leitura até uma etapa explícita de implantação.
+- Toda gravação financeira deve ter teste de atomicidade, idempotência e
+  permissão positiva/negativa.

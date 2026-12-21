@@ -54,7 +54,7 @@ export async function getEmprestimos(page = 1) {
 
 export async function getEmprestimoById(id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = createServiceRoleClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('emprestimos')
