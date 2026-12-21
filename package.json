@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "next dev -p 3500",
+    "dev:local:qa": "node scripts/start-local-biblioteca-qa.mjs",
     "autoreflex:serve": "node scripts/autoreflex-local.mjs",
     "autoreflex:up": "node scripts/autoreflex-up.mjs",
     "autoreflex:start": "node scripts/autoreflex-lifecycle.mjs start",

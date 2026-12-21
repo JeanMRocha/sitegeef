@@ -1,0 +1,69 @@
+import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const statusCommand = process.platform === 'win32'
+  ? spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', 'npx supabase status --workdir .local-geef -o env'], {
+    cwd: root,
+    encoding: 'utf8',
+    windowsHide: true,
+  })
+  : spawnSync('npx', ['supabase', 'status', '--workdir', '.local-geef', '-o', 'env'], {
+    cwd: root,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+const status = statusCommand;
+
+if (status.error || status.status !== 0) {
+  throw new Error('Não foi possível consultar o Supabase local. Execute npm run db:local:start primeiro.');
+}
+
+const values = Object.fromEntries(status.stdout.split(/\r?\n/).flatMap((line) => {
+  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+  return match ? [[match[1], match[2].replace(/^"|"$/g, '')]] : [];
+}));
+const apiUrl = new URL(values.API_URL ?? '');
+if (!['127.0.0.1', 'localhost', '::1'].includes(apiUrl.hostname)) {
+  throw new Error('QA interrompido: o Supabase informado não está em localhost.');
+}
+if (!values.ANON_KEY || !values.SERVICE_ROLE_KEY) {
+  throw new Error('O Supabase local não forneceu as chaves necessárias.');
+}
+
+const argPortIndex = process.argv.indexOf('--port');
+const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--port='.length)
+  ?? (argPortIndex >= 0 ? process.argv[argPortIndex + 1] : null)
+  ?? process.env.GEEF_LOCAL_QA_PORT
+  ?? '3501';
+if (!/^\d{2,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+  throw new Error('Porta local inválida.');
+}
+
+const localEnv = {
+  ...process.env,
+  NEXT_PUBLIC_SUPABASE_URL: apiUrl.origin,
+  GEEF_SUPABASE_URL: apiUrl.origin,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: values.ANON_KEY,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: values.PUBLISHABLE_KEY ?? values.ANON_KEY,
+  SUPABASE_SERVICE_ROLE_KEY: values.SERVICE_ROLE_KEY,
+  GEEF_SUPABASE_SERVICE_ROLE_KEY: values.SERVICE_ROLE_KEY,
+};
+const nextCli = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+console.log(`Iniciando QA da Biblioteca em http://127.0.0.1:${port} com Supabase local.`);
+const server = spawn(process.execPath, [nextCli, 'dev', '-p', port], {
+  cwd: root,
+  env: localEnv,
+  stdio: 'inherit',
+  windowsHide: true,
+});
+
+server.on('error', (error) => {
+  console.error(`Não foi possível iniciar o servidor local: ${error.message}`);
+  process.exitCode = 1;
+});
+server.on('exit', (code, signal) => {
+  if (signal) process.kill(process.pid, signal);
+  else process.exitCode = code ?? 1;
+});

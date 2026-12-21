@@ -45,6 +45,11 @@ Os endereços sintéticos também são incluídos na allowlist local de login. U
 empréstimo com código `QA-BIB-001` exercita os relatórios e a área do leitor
 sem depender de dados pessoais do snapshot.
 
+Para iniciar o site com o Supabase local, execute `npm run dev:local:qa` e abra
+`http://127.0.0.1:3501`. O comando carrega as chaves do stack local em memória,
+valida que a URL é localhost e não reutiliza o `.env` remoto. A porta pode ser
+alterada com `npm run dev:local:qa -- --port 3502`.
+
 ## Segurança, catálogo, leitores e finanças
 
 As migrations `20261221000000_biblioteca_livraria_rls.sql` e

@@ -10,7 +10,12 @@ npm run autoreflex:status
 npm run db:local:prepare
 npm run db:local:start
 npm run db:local:import
+npm run dev:local:qa
 ```
+
+O site local de QA abre em `http://127.0.0.1:3501` e usa as chaves do Supabase
+Docker local em memória. Não use a porta 3500 para QA autenticado: o comando
+`npm run dev` carrega as variáveis do `.env` do projeto.
 
 As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
 pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
