@@ -46,6 +46,7 @@ export async function getProdutoById(id: string) {
     .select(
       `
       *,
+      livro:catalogo_livros (isbn),
       movimentos:movimentos_livraria (id, tipo, quantidade, valor_unit, forma_pagamento, data_criacao:criado_em, pessoas (nome))
     `
     )
@@ -61,6 +62,7 @@ export async function getProdutoById(id: string) {
 export async function createProduto(formData: {
   titulo: string;
   autor?: string;
+  isbn?: string;
   categoria?: string;
   capa_url?: string;
   qtd_estoque?: number;
@@ -70,25 +72,17 @@ export async function createProduto(formData: {
 }) {
   await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from('produtos_livraria')
-    .insert([
-      {
-        titulo: formData.titulo,
-        autor: formData.autor || null,
-        categoria: formData.categoria || null,
-        capa_url: formData.capa_url || null,
-        qtd_estoque: formData.qtd_estoque || 0,
-        estoque_minimo: formData.estoque_minimo || 2,
-        valor_custo: formData.valor_custo || null,
-        valor_venda: formData.valor_venda || null,
-        status: 'disponivel',
-        ativo: true,
-      },
-    ])
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc('store_create_product', {
+    p_titulo: formData.titulo,
+    p_autor: formData.autor || null,
+    p_categoria: formData.categoria || null,
+    p_capa_url: formData.capa_url || null,
+    p_qtd_estoque: formData.qtd_estoque ?? 0,
+    p_estoque_minimo: formData.estoque_minimo ?? 2,
+    p_valor_custo: formData.valor_custo ?? null,
+    p_valor_venda: formData.valor_venda ?? null,
+    p_isbn: formData.isbn || null,
+  });
 
   if (error) return null;
 
@@ -100,6 +94,7 @@ export async function updateProduto(
   formData: {
     titulo?: string;
     autor?: string;
+    isbn?: string;
     categoria?: string;
     capa_url?: string;
     qtd_estoque?: number;
@@ -111,15 +106,20 @@ export async function updateProduto(
 ) {
   await requireModuleAccess('pode_livraria', ['livraria']);
   const supabase = await createClient();
+  const { data, error } = await supabase.rpc('store_update_product', {
+    p_produto_id: id,
+    p_titulo: formData.titulo ?? '',
+    p_autor: formData.autor || null,
+    p_categoria: formData.categoria || null,
+    p_capa_url: formData.capa_url || null,
+    p_qtd_estoque: formData.qtd_estoque ?? null,
+    p_estoque_minimo: formData.estoque_minimo ?? null,
+    p_valor_custo: formData.valor_custo ?? null,
+    p_valor_venda: formData.valor_venda ?? null,
+    p_isbn: formData.isbn || null,
+  });
 
-  const { error } = await supabase
-    .from('produtos_livraria')
-    .update({
-      ...formData,
-    })
-    .eq('id', id);
-
-  if (error) return { success: false };
+  if (error || data !== true) return { success: false };
 
   invalidateUserAreaCache();
   return { success: true };

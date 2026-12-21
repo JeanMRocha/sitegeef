@@ -19,10 +19,12 @@ end;
 $$;
 
 reset role;
-insert into public.obras (titulo, ativo) values ('__qa_rls_biblioteca__', true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select (public.library_create_work('__qa_rls_biblioteca__')).id as rls_obra_id \gset
+reset role;
 insert into public.exemplares (obra_id, codigo, situacao)
-select id, '__qa_rls_biblioteca__', 'emprestado'
-from public.obras where titulo = '__qa_rls_biblioteca__';
+values (:'rls_obra_id'::uuid, '__qa_rls_biblioteca__', 'emprestado');
 insert into public.emprestimos (exemplar_id, pessoa_id, prazo_devolucao, status)
 select exemplar.id, pessoa.id, current_date + 7, 'em_aberto'
 from public.exemplares exemplar
@@ -57,7 +59,7 @@ begin
   if not public.can_access_library_module('livraria') then
     raise exception 'fixture-livraria não recebeu acesso ao módulo';
   end if;
-  insert into public.produtos_livraria (titulo) values ('__qa_rls_livraria__');
+  perform public.store_create_product('__qa_rls_livraria__');
 end;
 $$;
 
@@ -85,12 +87,62 @@ end;
 $$;
 
 reset role;
-insert into public.produtos_livraria (titulo, qtd_estoque, valor_venda, ativo)
-values ('__qa_atomic_livraria__', 2, 12.50, true);
-select id::text as atomic_produto_id from public.produtos_livraria where titulo = '__qa_atomic_livraria__' \gset
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select (public.library_create_work('__qa_catalogo_compartilhado__', 'Autor QA', null, null, 'QA', null, null, 'adulto')).id as shared_obra_id \gset
+select set_config('test.shared_obra_id', :'shared_obra_id', true) \gset
+
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+select (public.store_create_product('__qa_catalogo_compartilhado__', 'Autor QA', 'QA', null, 0, 2, null, 4.50, null)).id as shared_produto_id \gset
+select set_config('test.shared_produto_id', :'shared_produto_id', true) \gset
+
+reset role;
+do $$
+begin
+  if (select livro_id from public.obras where id = current_setting('test.shared_obra_id')::uuid)
+     is distinct from (select livro_id from public.produtos_livraria where id = current_setting('test.shared_produto_id')::uuid) then
+    raise exception 'Biblioteca e Livraria criaram cópias duplicadas do cadastro mestre';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.library_update_work(current_setting('test.shared_obra_id')::uuid, '__qa_catalogo_atualizado__', 'Autor QA');
+reset role;
+do $$
+begin
+  if not exists (
+    select 1 from public.catalogo_livros livro
+    join public.obras obra on obra.livro_id = livro.id
+    join public.produtos_livraria produto on produto.livro_id = livro.id
+    where obra.id = current_setting('test.shared_obra_id')::uuid
+      and produto.id = current_setting('test.shared_produto_id')::uuid
+      and livro.titulo = '__qa_catalogo_atualizado__'
+      and produto.titulo = livro.titulo
+  ) then
+    raise exception 'alteração do cadastro mestre não propagou para os dois módulos';
+  end if;
+end;
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+select (public.store_create_product('__qa_atomic_livraria__', null, null, null, 2, 2, null, 12.50, null)).id::text as atomic_produto_id \gset
 select set_config('test.atomic_produto_id', :'atomic_produto_id', true) \gset
+do $$
+begin
+  if not exists (
+    select 1 from public.movimentos_livraria
+    where produto_id = current_setting('test.atomic_produto_id')::uuid
+      and tipo = 'entrada' and quantidade = 2 and valor_unit = 12.50
+  ) then
+    raise exception 'estoque inicial não criou movimento de entrada';
+  end if;
+end;
+$$;
 select public.store_register_movement(:'atomic_produto_id'::uuid, null, 'venda', 1);
 do $$
 declare
@@ -143,12 +195,12 @@ begin
 end;
 $$;
 
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select (public.library_create_work('__qa_atomic_biblioteca__')).id::text as atomic_obra_id \gset
 reset role;
-insert into public.obras (titulo, ativo) values ('__qa_atomic_biblioteca__', true);
 insert into public.exemplares (obra_id, codigo, situacao)
-select id, '__qa_atomic_biblioteca__', 'disponivel'
-from public.obras where titulo = '__qa_atomic_biblioteca__';
-select id::text as atomic_obra_id from public.obras where titulo = '__qa_atomic_biblioteca__' \gset
+values (:'atomic_obra_id'::uuid, '__qa_atomic_biblioteca__', 'disponivel');
 select id::text as atomic_exemplar_id from public.exemplares where codigo = '__qa_atomic_biblioteca__' \gset
 select id::text as atomic_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
 select id::text as atomic_pessoa_dois_id from public.pessoas where status = 'ativo' and id <> :'atomic_pessoa_id'::uuid limit 1 \gset

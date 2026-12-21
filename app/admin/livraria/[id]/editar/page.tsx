@@ -15,6 +15,7 @@ async function handleSubmit(id: string, formData: FormData) {
     await updateProduto(id, {
       titulo: formData.get('titulo') as string,
       autor: (formData.get('autor') as string) || undefined,
+      isbn: (formData.get('isbn') as string) || undefined,
       categoria: (formData.get('categoria') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       qtd_estoque: parseInt((formData.get('qtd_estoque') as string) || '0'),
@@ -61,6 +62,10 @@ async function EditarContent({ id }: { id: string }) {
               <label className="profile-form-field">
                 <span>Autor</span>
                 <input type="text" name="autor" placeholder="Ex: Allan Kardec" defaultValue={produto.autor || ''} className="profile-form-input" />
+              </label>
+              <label className="profile-form-field">
+                <span>ISBN da edição</span>
+                <input type="text" name="isbn" defaultValue={produto.livro?.isbn || ''} className="profile-form-input" />
               </label>
               <label className="profile-form-field">
                 <span>Categoria</span>

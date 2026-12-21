@@ -80,24 +80,16 @@ export async function createObra(formData: {
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from('obras')
-    .insert([
-      {
-        titulo: formData.titulo,
-        autor: formData.autor || null,
-        editora: formData.editora || null,
-        isbn: formData.isbn || null,
-        categoria: formData.categoria || null,
-        sinopse: formData.sinopse || null,
-        capa_url: formData.capa_url || null,
-        publico: formData.publico || 'adulto',
-        ativo: true,
-      },
-    ])
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc('library_create_work', {
+    p_titulo: formData.titulo,
+    p_autor: formData.autor || null,
+    p_editora: formData.editora || null,
+    p_isbn: formData.isbn || null,
+    p_categoria: formData.categoria || null,
+    p_sinopse: formData.sinopse || null,
+    p_capa_url: formData.capa_url || null,
+    p_publico: formData.publico || 'adulto',
+  });
 
   if (error) {
     return null;
@@ -123,15 +115,19 @@ export async function updateObra(
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_update_work', {
+    p_obra_id: id,
+    p_titulo: formData.titulo ?? '',
+    p_autor: formData.autor || null,
+    p_editora: formData.editora || null,
+    p_isbn: formData.isbn || null,
+    p_categoria: formData.categoria || null,
+    p_sinopse: formData.sinopse || null,
+    p_capa_url: formData.capa_url || null,
+    p_publico: formData.publico || null,
+  });
 
-  const { error } = await supabase
-    .from('obras')
-    .update({
-      ...formData,
-    })
-    .eq('id', id);
-
-  if (error) {
+  if (error || data !== true) {
     return { success: false };
   }
 
@@ -143,13 +139,12 @@ export async function updateObra(
 export async function toggleObraStatus(id: string, ativo: boolean) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_set_work_active', {
+    p_obra_id: id,
+    p_ativo: ativo,
+  });
 
-  const { error } = await supabase
-    .from('obras')
-    .update({ ativo })
-    .eq('id', id);
-
-  if (error) {
+  if (error || data !== true) {
     return { success: false };
   }
 

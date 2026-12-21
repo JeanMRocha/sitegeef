@@ -14,6 +14,7 @@ async function handleSubmit(formData: FormData) {
     const produto = await createProduto({
       titulo: formData.get('titulo') as string,
       autor: (formData.get('autor') as string) || undefined,
+      isbn: (formData.get('isbn') as string) || undefined,
       categoria: (formData.get('categoria') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       qtd_estoque: parseInt((formData.get('qtd_estoque') as string) || '0'),
@@ -54,6 +55,11 @@ export default function NovoProdutoPage() {
               placeholder="Ex: O Evangelho Segundo o Espiritismo"
               required
             />
+          </div>
+
+          <div className="admin-form-group">
+            <label>ISBN da edição</label>
+            <input type="text" name="isbn" placeholder="978-..." />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
