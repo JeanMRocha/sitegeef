@@ -285,6 +285,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 42. O resumo agregado de visitas é consultável; registrar contagens e corrigir
     valores só aparece com `pode_biblioteca_operar`, cuja validação também é
     repetida pela ação do servidor.
+43. Manutenção de autoridades compartilhadas, campos personalizados e situações
+    de exemplares mostra controles de escrita apenas a operadores. Relações de
+    assunto exigem operação também na entrada direta da rota.
 
 ## Próximas etapas de implementação
 

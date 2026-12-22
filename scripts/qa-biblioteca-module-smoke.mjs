@@ -436,6 +436,10 @@ try {
       && await page.getByRole("link", { name: "Adicionar reserva", exact: true }).count() !== 1) {
       throw new Error("A listagem de reservas não oferece criação ao operador da Biblioteca.");
     }
+    if (route === "/admin/biblioteca/cadastros"
+      && await page.locator('form input[name="nome"]').count() < 1) {
+      throw new Error("Cadastros do catálogo não oferecem manutenção ao operador da Biblioteca.");
+    }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
         || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {
