@@ -5,8 +5,9 @@ const port = process.env.GEEF_LOCAL_QA_PORT ?? "3501";
 const baseUrl = `http://127.0.0.1:${port}`;
 const credentials = await readFile(".local-geef/QA_ACCOUNTS.md", "utf8");
 const email = credentials.match(/^- (fixture-biblioteca@geef\.local):/m)?.[1];
+const readerEmail = credentials.match(/^- (fixture-leitura@geef\.local):/m)?.[1];
 const password = credentials.match(/^Senha compartilhada: `([^`]+)`/m)?.[1];
-if (!email || !password) throw new Error("Fixture local da Biblioteca não foi encontrado.");
+if (!email || !readerEmail || !password) throw new Error("Fixtures locais da Biblioteca não foram encontradas.");
 
 const routes = [
   "/admin/biblioteca",
@@ -109,8 +110,36 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  const readerPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  readerPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await readerPage.goto(`${baseUrl}/login?next=%2Fleitor%2Fhistorico`);
+  await readerPage.locator("#email").fill(readerEmail);
+  await readerPage.locator("#password").fill(password);
+  await readerPage.locator("button.login-submit").click();
+  await readerPage.waitForURL("**/leitor/historico", { timeout: 15_000 });
+  const readerHistoryResponse = await readerPage.goto(`${baseUrl}/leitor/historico?page=999`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const readerHistoryTitle = (await readerPage.locator("h1").first().innerText()).trim();
+  if (readerHistoryResponse?.status() !== 200 || !readerHistoryTitle.includes("Empréstimos devolvidos")) {
+    throw new Error("Histórico privado de empréstimos do leitor não carregou.");
+  }
+  if (await readerPage.getByText("Empréstimo devolvido de exemplo").count() !== 1) {
+    throw new Error("O histórico do leitor não exibiu o empréstimo sintético vinculado à própria pessoa.");
+  }
+  if (await readerPage.getByText("Histórico de outra pessoa QA").count() !== 0) {
+    throw new Error("O histórico do leitor exibiu devolução pertencente a outra pessoa.");
+  }
+  await readerPage.setViewportSize({ width: 390, height: 844 });
+  const historyMobileWidth = await readerPage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  if (historyMobileWidth.content > historyMobileWidth.viewport + 1) throw new Error(`Histórico do leitor excede viewport móvel: ${historyMobileWidth.content}/${historyMobileWidth.viewport}px.`);
+  await readerPage.setViewportSize({ width: 1280, height: 900 });
+  await readerPage.goto(`${baseUrl}/leitor`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (await readerPage.getByRole("link", { name: "Ver histórico de devoluções" }).count() !== 1) {
+    throw new Error("A área do leitor não oferece acesso ao histórico de empréstimos.");
+  }
+  results.push({ route: "/leitor/historico", title: readerHistoryTitle });
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
-  console.log(`Smoke autenticado Biblioteca aprovado: ${results.length} rotas, título principal único em cada rota, sem exceções.`);
+  console.log(`Smoke autenticado Biblioteca e leitor aprovado: ${results.length} rotas, títulos válidos e sem exceções.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);
 } finally {
   await browser.close();

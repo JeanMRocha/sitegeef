@@ -121,6 +121,23 @@ statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, l
 statements.push(`insert into public.biblioteca_associacoes (pessoa_id, status, inicio_em) values (${sql(reportMemberPersonId)}, 'ativo', current_date - 30);`);
 statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, prazo_devolucao, status, observacao) values (${sql(reportLoanId)}, ${sql(reportCopyId)}, ${sql(reportMemberPersonId)}, current_date + 7, 'em_aberto', 'Fixture sintética para relatórios locais.');`);
 
+const readerHistoryBookId = fixtureUuid('fixture-reader-history-book');
+const readerHistoryWorkId = fixtureUuid('fixture-reader-history-work');
+const readerHistoryCopyId = fixtureUuid('fixture-reader-history-copy');
+const readerHistoryLoanId = fixtureUuid('fixture-reader-history-loan');
+statements.push(`insert into public.catalogo_livros (id, titulo, autor, editora, categoria, ativo) values (${sql(readerHistoryBookId)}, 'Empréstimo devolvido de exemplo', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.obras (id, livro_id, titulo, autor, editora, categoria, ativo) values (${sql(readerHistoryWorkId)}, ${sql(readerHistoryBookId)}, 'Empréstimo devolvido de exemplo', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values (${sql(readerHistoryCopyId)}, ${sql(readerHistoryWorkId)}, 'QA-LEITOR-HIST-001', 'disponivel', 'Acervo de teste local');`);
+statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, data_retirada, prazo_devolucao, data_devolucao, status, observacao) values (${sql(readerHistoryLoanId)}, ${sql(readerHistoryCopyId)}, ${sql(qaReaderPersonId)}, current_date - 30, current_date - 16, current_date - 15, 'devolvido', 'Fixture sintética para histórico do leitor.');`);
+const otherHistoryBookId = fixtureUuid('fixture-other-reader-history-book');
+const otherHistoryWorkId = fixtureUuid('fixture-other-reader-history-work');
+const otherHistoryCopyId = fixtureUuid('fixture-other-reader-history-copy');
+const otherHistoryLoanId = fixtureUuid('fixture-other-reader-history-loan');
+statements.push(`insert into public.catalogo_livros (id, titulo, autor, editora, categoria, ativo) values (${sql(otherHistoryBookId)}, 'Histórico de outra pessoa QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.obras (id, livro_id, titulo, autor, editora, categoria, ativo) values (${sql(otherHistoryWorkId)}, ${sql(otherHistoryBookId)}, 'Histórico de outra pessoa QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
+statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values (${sql(otherHistoryCopyId)}, ${sql(otherHistoryWorkId)}, 'QA-OUTRO-HIST-001', 'disponivel', 'Acervo de teste local');`);
+statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, data_retirada, prazo_devolucao, data_devolucao, status, observacao) values (${sql(otherHistoryLoanId)}, ${sql(otherHistoryCopyId)}, ${sql(reportMemberPersonId)}, current_date - 30, current_date - 16, current_date - 15, 'devolvido', 'Fixture sintética de outra pessoa.');`);
+
 statements.push("insert into public.rbac_permissions (permission_key, nome, modulo) values ('pode_biblioteca_consultar', 'Consultar Biblioteca', 'biblioteca'), ('pode_biblioteca_operar', 'Operar Biblioteca', 'biblioteca'), ('pode_aprovar_aquisicoes_biblioteca', 'Aprovar aquisições da Biblioteca', 'biblioteca') on conflict (permission_key) do nothing;");
 statements.push('select public.rbac_reconcile_legacy_profiles();');
 statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");

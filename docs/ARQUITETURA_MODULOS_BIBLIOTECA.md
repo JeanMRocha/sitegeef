@@ -210,6 +210,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     circulação vigente, respeita a associação exigida e o limite de renovações,
     e mantém a auditoria existente. A permissão não permite renovar empréstimo
     de outra pessoa nem consultar diretamente a tabela de circulação.
+27. O portal `/leitor/historico` lista devoluções da pessoa autenticada em
+    páginas de 20 registros. A consulta usa a identidade vinculada à sessão e
+    filtra pessoa e estado no servidor; o leitor não recebe acesso SQL direto à
+    tabela de empréstimos. O bootstrap local inclui uma devolução sintética para
+    exercitar a tela.
 
 ## Próximas etapas de implementação
 

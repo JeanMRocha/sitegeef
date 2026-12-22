@@ -68,6 +68,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    aberto. Confira o novo prazo. A renovação deve falhar se o limite configurado
    tiver sido atingido; uma tentativa de renovar empréstimo de outra pessoa é
    rejeitada pelo banco mesmo que a ação de servidor seja chamada diretamente.
+   Abra **Ver histórico de devoluções** e confira a obra sintética
+   `Empréstimo devolvido de exemplo`. Tente `?page=999`; a tela deve continuar
+   mostrando a última página válida e os registros apenas daquela pessoa. A obra
+   `Histórico de outra pessoa QA` deve permanecer oculta.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
    deve abrir os dados financeiros. Registre também uma venda pendente, abra
@@ -150,10 +154,12 @@ npm run migration:gate
 
 O teste de renovação cobre RLS de leitura direta, execução autenticada, conta sem
 pessoa vinculada, titularidade do empréstimo, limite, fechamentos e trilha de
-auditoria. O teste SQL geral cobre acesso positivo e negativo por perfil,
-reserva própria, cancelamento, fila FIFO, estoque, razão financeiro, override
-RBAC e sincronização do perfil legado. `migration:gate` consulta o histórico
-remoto em modo somente leitura e valida o manifesto; não aplica migrations.
+auditoria. O smoke autenticado inclui a área de leitor, a paginação do histórico,
+o fixture de devolução e o viewport móvel. O teste SQL geral cobre acesso
+positivo e negativo por perfil, reserva própria, cancelamento, fila FIFO,
+estoque, razão financeiro, override RBAC e sincronização do perfil legado.
+`migration:gate` consulta o histórico remoto em modo somente leitura e valida o
+manifesto; não aplica migrations.
 
 ## Versões e commits
 
