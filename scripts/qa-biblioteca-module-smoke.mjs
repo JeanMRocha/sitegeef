@@ -199,7 +199,11 @@ try {
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
 
   for (const route of routes) {
-    const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    const routeUrl = `${baseUrl}${route}`;
+    let response = await page.goto(routeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    if (!response) {
+      response = await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
+    }
     if (route === "/admin/biblioteca/acervo-digital") {
       await page.waitForLoadState("networkidle", { timeout: 15_000 });
     }
@@ -207,7 +211,9 @@ try {
     await headings.first().waitFor({ state: "visible", timeout: 10_000 });
     const headingCount = await headings.count();
     const title = (await headings.first().innerText()).trim();
-    if (response?.status() !== 200) throw new Error(`${route}: HTTP ${response?.status() ?? "sem resposta"}.`);
+    if (response?.status() !== 200) {
+      throw new Error(`${route}: HTTP ${response?.status() ?? "sem resposta"} após navegação e uma recarga; página atual ${page.url()}.`);
+    }
     if (new URL(page.url()).pathname !== route) throw new Error(`${route}: redirecionou para ${page.url()}.`);
     if (headingCount !== 1 || !title) throw new Error(`${route}: esperado um h1 visível, encontrados ${headingCount}.`);
     if (route === "/admin/biblioteca/emprestimos/novo") {

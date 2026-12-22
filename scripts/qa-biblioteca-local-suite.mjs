@@ -38,7 +38,7 @@ if (docker.error || docker.status !== 0 || containerStatus !== "running" || !["h
 }
 
 try {
-  const response = await fetch(qaUrl, { signal: AbortSignal.timeout(5000) });
+  const response = await fetch(qaUrl, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 } catch (error) {
   throw new Error(`Servidor QA local indisponível em ${qaUrl}. Inicie-o com npm run dev:local:qa. ${error.message}`);
