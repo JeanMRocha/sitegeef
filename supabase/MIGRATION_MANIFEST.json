@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224250000_biblioteca_copias_interbibliotecas.sql", "state": "pending" },
     { "file": "20261224240000_biblioteca_custodia_interbibliotecas.sql", "state": "pending" },
     { "file": "20261224230000_biblioteca_interbibliotecas.sql", "state": "pending" },
     { "file": "20261224140000_biblioteca_exportar_associacoes.sql", "state": "prepared_local" },

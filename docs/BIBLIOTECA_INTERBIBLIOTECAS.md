@@ -26,12 +26,28 @@ ou registrar a devolução libera o exemplar novamente. A atualização é
 transacional e concorre com a criação de empréstimos sob o bloqueio da linha do
 exemplar.
 
+Quando uma obra solicitada pelo GEEF chega da parceira, a transição cria um
+exemplar temporário rastreável na circulação normal, vinculado à solicitação e
+com origem institucional identificada. O código começa com `IB-`; se a obra já
+existe no catálogo, a cópia usa o registro bibliográfico correspondente. Caso
+contrário, o fluxo cria a obra com título, autoria e ISBN informados no pedido.
+O leitor pode receber a cópia pelos fluxos normais de empréstimo e reserva. A
+Biblioteca não pode emprestá-la a uma segunda instituição. A cópia é excluída
+dos inventários patrimoniais GEEF enquanto estiver sob empréstimo da parceira.
+
+Ao devolvê-la à instituição parceira, o banco exige que não haja empréstimo
+local em aberto nem reserva pendente, registra operador/data e muda o exemplar
+para `interbiblioteca_devolvida`, que o retira da circulação e do inventário.
+O vínculo preserva a trilha mesmo depois da devolução.
+
 ## QA local
 
 `npm run db:local:test-interbibliotecas` verifica a sequência permitida,
 negação de transição terminal, trilha de auditoria, bloqueio do empréstimo
-local, liberação por devolução e cancelamento, além da negação ao perfil
-Financeiro no Supabase Docker local. Nenhuma migration remota é aplicada.
+local concedido pelo GEEF, criação e empréstimo local da cópia recebida,
+impedimento de devolução à parceira durante empréstimo aberto, retirada de
+circulação e cancelamento, além da negação ao perfil Financeiro no Supabase
+Docker local. Nenhuma migration remota é aplicada.
 O smoke `npm run qa:local:library-module` abre a rota autenticada como operador;
 `npm run qa:local:library-consult-only` confirma que o perfil de consulta não
 recebe controles de escrita. O fluxo de gravação no navegador ainda não tem
