@@ -49,6 +49,11 @@ somente itens que vencem hoje. Empréstimos vencidos geram um único aviso por
 empréstimo. A execução do workflow pode enfileirar e enviar os avisos nos cinco
 minutos seguintes.
 
+Em cada execução, o dispatcher também encerra as associações cujo último dia
+inclusivo já passou. A mudança cria o evento normal de auditoria da associação
+e execuções seguintes não repetem a transição. Associações suspensas e
+associações sem data final ficam inalteradas.
+
 O RPC de geração só pode ser executado com service role. Ele exige autorização
 de notificação, pessoa ativa e endereço de e-mail válido. A fila é idempotente;
 desativar o recurso, retirar a autorização ou renovar o empréstimo cancela
@@ -88,6 +93,7 @@ implementada.
 ```powershell
 npx vitest run tests/email-service.test.ts
 npm run db:local:test-reminders
+npm run db:local:test-association-expiry
 npm run type-check
 npx --yes deno check supabase/functions/send-pending-notifications/index.ts
 ```

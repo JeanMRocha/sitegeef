@@ -32,8 +32,9 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
   associação nova ou renovada não informa fim manual. O tipo não define
   cobrança nem elegibilidade; desativá-lo preserva a classificação histórica.
 - Renovação manual encerra a vigência anterior no dia anterior à nova e cria
-  outro registro na mesma transação; a equipe informa as datas. Automação de
-  prazo permanece fora da política até confirmação institucional.
+  outro registro na mesma transação; a equipe informa as datas. O dispatcher
+  agenda o encerramento automático depois do último dia inclusivo da vigência,
+  preservando estado anterior, novo estado e horário no histórico.
 - A equipe da Biblioteca consulta apenas nome e estado da pessoa pelas RPCs
   autorizadas. O acesso geral a dados pessoais continua sob o controle do
   módulo Pessoas.

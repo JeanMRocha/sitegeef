@@ -164,6 +164,7 @@ O teste SQL usa transaction/rollback e as contas locais importadas:
 npm run db:local:test-rls
 npm run db:local:test-reader-renewal
 npm run db:local:test-reminders
+npm run db:local:test-association-expiry
 npm test
 npm run type-check
 npm run build
@@ -458,11 +459,17 @@ e que o usuário da Livraria não consegue ler nem alterar o calendário.
 4. Desative os lembretes e salve. Uma próxima execução do dispatcher cancela os
    e-mails da Biblioteca que ainda estiverem pendentes.
 
+O encerramento automático das associações roda no dispatcher agendado. O dia
+final cadastrado permanece vigente até o fim; no dia seguinte, o estado passa
+para **Encerrado** e o histórico registra a transição. Execute
+`npm run db:local:test-association-expiry` para confirmar idempotência, proteção
+de associações suspensas e vigentes, autorização de service role e auditoria.
+
 O teste usa e-mails `qa.geef.local` e executa em transaction/rollback; não
 conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
 do dispatcher agendado e da configuração do provedor no ambiente real.
 
-Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 16
+Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 17
 passos, incluindo 341 testes Vitest, verificação de tipos, smoke autenticado de
 30 rotas e volume de relatórios (200 linhas na lista e 205 no CSV, sem overflow
 horizontal a 390 px). `npx --yes deno check

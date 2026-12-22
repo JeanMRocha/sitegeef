@@ -91,6 +91,13 @@ function generateHtmlEmail(titulo: string, mensagem: string, tipo: string): stri
 async function processPendingNotifications() {
   console.log('Processing pending notifications...');
 
+  const { data: associationsClosed, error: associationExpiryError } = await supabase.rpc('biblioteca_encerrar_associacoes_vencidas');
+  if (associationExpiryError) {
+    console.error('Error closing expired library associations:', associationExpiryError);
+    throw associationExpiryError;
+  }
+  console.log(`Expired library associations closed: ${associationsClosed ?? 0}`);
+
   const { data: remindersGenerated, error: reminderError } = await supabase.rpc('biblioteca_gerar_lembretes_email');
   if (reminderError) {
     console.error('Error generating library reminders:', reminderError);
@@ -125,7 +132,7 @@ async function processPendingNotifications() {
 
   if (!notificacoes || notificacoes.length === 0) {
     console.log('No pending notifications to process');
-    return { remindersGenerated: remindersGenerated ?? 0, processed: 0, successful: 0, failed: 0 };
+    return { associationsClosed: associationsClosed ?? 0, remindersGenerated: remindersGenerated ?? 0, processed: 0, successful: 0, failed: 0 };
   }
 
   console.log(`Found ${notificacoes.length} pending notifications`);
@@ -230,6 +237,7 @@ async function processPendingNotifications() {
   }
 
   const result = {
+    associationsClosed: associationsClosed ?? 0,
     remindersGenerated: remindersGenerated ?? 0,
     processed: notificacoes.length,
     successful,

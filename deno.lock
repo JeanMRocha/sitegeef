@@ -1,0 +1,42 @@
+{
+  "version": "5",
+  "redirects": {
+    "https://esm.sh/@supabase/supabase-js@2": "https://esm.sh/@supabase/supabase-js@2.121.0"
+  },
+  "remote": {
+    "https://esm.sh/@supabase/supabase-js@2.121.0": "08b9b5f91e81806f5b8bbeea9951f7e8c271694b56f67faee42af1bb96be1242"
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@radix-ui/react-tabs@^1.1.21",
+        "npm:@supabase/ssr@~0.6.1",
+        "npm:@supabase/supabase-js@^2.102.0",
+        "npm:@types/node@22",
+        "npm:@types/react-dom@19",
+        "npm:@types/react@19",
+        "npm:@typescript-eslint/eslint-plugin@7",
+        "npm:@typescript-eslint/parser@7",
+        "npm:@vitest/coverage-v8@1",
+        "npm:@vitest/ui@1",
+        "npm:dotenv@^17.4.2",
+        "npm:eslint-config-next@15",
+        "npm:eslint-plugin-react@^7.33.0",
+        "npm:eslint@^8.50.0",
+        "npm:fast-xml-parser@^5.12.1",
+        "npm:ipaddr.js@^2.5.0",
+        "npm:marc8@^0.0.4",
+        "npm:next@15",
+        "npm:pg@^8.20.0",
+        "npm:playwright@^1.62.1",
+        "npm:postgres@^3.4.9",
+        "npm:prettier@^3.1.0",
+        "npm:react-dom@19",
+        "npm:react@19",
+        "npm:supabase@^2.98.2",
+        "npm:typescript@5",
+        "npm:vitest@1"
+      ]
+    }
+  }
+}

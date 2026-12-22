@@ -38,17 +38,21 @@ empréstimo.
   reservas ou limitar quantas reservas aguardando/confirmadas uma pessoa mantém;
   zero significa sem teto. Sem associação vigente, a Biblioteca permite reserva
   sem limite, preservando o comportamento anterior.
-- **Nova vigência** encerra a associação ativa no dia anterior ao novo início e
-  cria outra linha de histórico atomicamente. A equipe informa as datas e pode
-  escolher um tipo ativo. Se o tipo tiver prazo e não for informada data final,
-  o sistema calcula o fim inclusivo a partir da nova data inicial; um fim
-  informado manualmente prevalece. Alterar o prazo do tipo não muda associações
-  anteriores. O novo início não pode estar no futuro nem se sobrepor à vigência
-  anterior.
+- **Nova vigência** encerra a associação anterior no dia antes do novo início e
+  cria outra linha de histórico atomicamente. A ação aceita associação ativa
+  vencida ou já encerrada automaticamente depois do prazo. A equipe informa as
+  datas e pode escolher um tipo ativo. Se o tipo tiver prazo e não for informada
+  data final, o sistema calcula o fim inclusivo a partir da nova data inicial;
+  um fim informado manualmente prevalece. Alterar o prazo do tipo não muda
+  associações anteriores. O novo início não pode estar no futuro nem se
+  sobrepor à vigência anterior.
 - A tela distingue **Vigente**, **A iniciar**, **Vencida**, **Suspensa** e
   **Encerrada** usando o estado registrado e as datas de início/fim. A data final
-  é inclusiva, como na verificação de elegibilidade da circulação. O relatório
-  conta como ativas somente associações dentro da vigência hoje.
+  é inclusiva, como na verificação de elegibilidade da circulação. O dispatcher
+  encerra automaticamente o estado no primeiro dia após o fim da vigência e o
+  trigger grava a mudança no histórico. A repetição é idempotente; associações
+  suspensas ou sem data final não são alteradas. O relatório conta como ativas
+  somente associações dentro da vigência hoje.
 - Uma associação vigente pode ter a circulação bloqueada sem ser suspensa nem
   encerrada. A equipe pode bloquear e liberar separadamente; o banco impede
   novos empréstimos, renovações, novas reservas e confirmação de reservas
@@ -77,9 +81,10 @@ histórico tem a mesma checagem e o perfil Livraria não pode consultá-lo. O
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
 
-As migrations de tipos, renovação, auditoria, carteirinha e bloqueio de
-circulação foram marcadas como `prepared_local`. Validar com
+As migrations de tipos, renovação, auditoria, carteirinha, bloqueio de
+circulação e encerramento automático foram marcadas como `prepared_local`. Validar com
 `npm run db:local:prepare`, `npm run db:local:reset`, `npm run db:local:test-rls`,
 `npm run db:local:test-circulation-policy` e
-`npm run db:local:test-reservation-policy`. Não aplicar ao Supabase remoto sem
+`npm run db:local:test-reservation-policy`. O teste específico é
+`npm run db:local:test-association-expiry`. Não aplicar ao Supabase remoto sem
 passar pelo gate de migration e autorização operacional correspondente.
