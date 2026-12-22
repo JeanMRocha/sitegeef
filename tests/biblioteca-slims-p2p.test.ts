@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
+
+const { listPublicLibraryBooks } = vi.hoisted(() => ({ listPublicLibraryBooks: vi.fn() }));
+vi.mock("@/lib/biblioteca/public-biblioteca", () => ({ listPublicLibraryBooks }));
+
+import { GET } from "@/app/index.php/route";
+import { findSlimsP2pBook, slimsP2pId, serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
+import type { PublicLibraryBook } from "@/lib/biblioteca/public-biblioteca";
+
+const book = {
+  id: "11111111-2222-4333-8444-555555555555",
+  titulo: "Ação & memória <local>",
+  autor: "Autora GEEF",
+  editora: "Editora GEEF",
+  categoria: "Livro",
+  sinopse: "Descrição reservada para o catálogo público.",
+  capa_url: null,
+  publico: "adultos",
+  livro: [{ isbn: "9780000000000", idioma: "Português", serie: null, edicao: "2ª edição", ano_publicacao: 2026, descricao_fisica: "120 páginas", local_publicacao: "Recife", classificacao: "133.9", numero_chamada: "K18", atualizado_em: null }],
+  exemplares: [{ id: "copy-secret", situacao: "emprestado" }],
+  documentos_digitais: [{ id: "digital-secret", titulo: "Arquivo restrito", nome_arquivo: "restrito.pdf" }],
+  assuntos: [{ id: "subject-1", nome: "História", principal: true }],
+  marcadores: [],
+  campos_personalizados: [],
+} satisfies PublicLibraryBook;
+
+function parse(xml: string) {
+  expect(XMLValidator.validate(xml)).toBe(true);
+  return new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", removeNSPrefix: true, parseTagValue: false }).parse(xml);
+}
+
+describe("compatibilidade pública SLiMS P2P", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("serve resultado MODS paginado com ID numérico estável e dados públicos", () => {
+    const xml = serializeSlimsP2pResults([book], 21, 2);
+    const parsed = parse(xml).modsCollection;
+    const record = parsed.mods;
+    expect(record["@_ID"]).toBe(slimsP2pId(book.id));
+    expect(Number(record["@_ID"])).toBeGreaterThan(0);
+    expect(parsed.resultInfo.modsResultNum).toBe("21");
+    expect(parsed.resultInfo.modsResultPage).toBe("2");
+    expect(record.titleInfo.title).toBe(book.titulo);
+    expect(record.identifier).toMatchObject({ "@_type": "isbn", "#text": "9780000000000" });
+    expect(xml).not.toContain("copy-secret");
+    expect(xml).not.toContain("digital-secret");
+    expect(xml).not.toContain("restrito.pdf");
+    expect(findSlimsP2pBook([book], record["@_ID"])).toEqual(book);
+  });
+
+  it("atende a consulta index.php?resultXML e filtra o campo recebido do SLiMS", async () => {
+    listPublicLibraryBooks.mockResolvedValue([book]);
+    const request = new Request("https://geef.example/index.php?resultXML=true&search=Search&page=1&title=A%C3%A7%C3%A3o");
+    const response = await GET(request);
+    const xml = await response.text();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/xml");
+    expect(listPublicLibraryBooks).toHaveBeenCalledWith({ titulo: "Ação" });
+    expect(parse(xml).modsCollection.mods["@_ID"]).toBe(slimsP2pId(book.id));
+  });
+
+  it("atende o detalhe inXML pelo ID opaco numérico e recusa IDs inválidos", async () => {
+    const id = slimsP2pId(book.id);
+    listPublicLibraryBooks.mockResolvedValue([book]);
+    const response = await GET(new Request(`https://geef.example/index.php?p=show_detail&inXML=true&id=${id}`));
+    expect(response.status).toBe(200);
+    expect(parse(await response.text()).modsCollection.mods["@_ID"]).toBe(id);
+    const invalid = await GET(new Request("https://geef.example/index.php?inXML=true&id=../../etc/passwd"));
+    expect(invalid.status).toBe(400);
+  });
+
+  it("não revela metadata privada quando o catálogo público está indisponível", async () => {
+    listPublicLibraryBooks.mockRejectedValue(new Error("private database detail"));
+    const response = await GET(new Request("https://geef.example/index.php?resultXML=true&keywords=obra"));
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("private database detail");
+  });
+
+  it("permite serializar o registro de detalhe sem alterar a identificação numérica", () => {
+    const parsed = parse(serializeSlimsP2pDetail(book));
+    expect(parsed.modsCollection.mods["@_ID"]).toBe(slimsP2pId(book.id));
+    expect(parsed.modsCollection.mods.subject.topic).toBe("História");
+  });
+});
