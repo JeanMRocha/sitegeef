@@ -9,6 +9,14 @@ select id::text as qa_catalog_book_id from public.catalogo_livros where titulo =
 
 do $$
 begin
+  if not exists (select 1 from public.catalogo_livro_assuntos rel join public.catalogo_livros livro on livro.id = rel.livro_id where livro.titulo = 'Acervo sintético de QA' and rel.principal) then
+    raise exception 'assunto principal do catálogo importado não foi sincronizado';
+  end if;
+end;
+$$;
+
+do $$
+begin
   if not exists (select 1 from public.pessoas_allowlist where lower(email) = 'fixture-biblioteca@geef.local' and ativo) then
     raise exception 'fixture-biblioteca não foi incluído na allowlist local de login';
   end if;
@@ -1739,6 +1747,7 @@ $$;
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia A') returning id::text as qa_subject_a \gset
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia B') returning id::text as qa_subject_b \gset
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia C') returning id::text as qa_subject_c \gset
+select id::text as qa_subject_work_id from public.obras where livro_id = :'qa_catalog_book_id'::uuid limit 1 \gset
 select set_config('test.qa_subject_a', :'qa_subject_a', true);
 select set_config('test.qa_subject_b', :'qa_subject_b', true);
 select set_config('test.qa_subject_c', :'qa_subject_c', true);
@@ -1756,12 +1765,32 @@ begin
 end;
 $$;
 select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_c'::uuid, 'relacionado', true);
+select public.library_set_work_subjects(:'qa_subject_work_id'::uuid,
+  array[:'qa_subject_a'::uuid, :'qa_subject_b'::uuid, :'qa_subject_c'::uuid]);
 do $$
 begin
   if (select count(*) from public.catalogo_assunto_relacoes where tipo = 'relacionado'
       and ((assunto_id = current_setting('test.qa_subject_a')::uuid and relacionado_id = current_setting('test.qa_subject_c')::uuid)
         or (assunto_id = current_setting('test.qa_subject_c')::uuid and relacionado_id = current_setting('test.qa_subject_a')::uuid))) <> 2 then
     raise exception 'relação de assunto não foi gravada nos dois sentidos';
+  end if;
+  if (select count(*) from public.catalogo_livro_assuntos where livro_id = current_setting('qa.catalog_book_id')::uuid) <> 3 then
+    raise exception 'obra não recebeu todos os assuntos selecionados';
+  end if;
+  if (select count(*) from public.catalogo_livro_assuntos where livro_id = current_setting('qa.catalog_book_id')::uuid and principal) <> 1 then
+    raise exception 'obra deve manter exatamente um assunto principal';
+  end if;
+end;
+$$;
+reset role;
+set local role anon;
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_categoria => 'QA assunto hierarquia C')) then
+    raise exception 'OPAC não encontrou obra por assunto secundário';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_busca => 'QA assunto hierarquia B')) then
+    raise exception 'busca geral do OPAC não encontrou assunto secundário';
   end if;
 end;
 $$;
@@ -1782,6 +1811,9 @@ begin
   if exists (select 1 from public.catalogo_assunto_relacoes) then
     raise exception 'Livraria consultou relações internas do vocabulário da Biblioteca';
   end if;
+  if (select count(*) from public.catalogo_livro_assuntos where livro_id = current_setting('qa.catalog_book_id')::uuid) <> 3 then
+    raise exception 'Livraria não recebeu os assuntos compartilhados da obra';
+  end if;
   begin
     perform public.biblioteca_pedido_aquisicao_criar(null, 'tentativa pela Livraria');
     raise exception 'Livraria criou pedido de aquisição da Biblioteca';
@@ -1792,8 +1824,13 @@ begin
     raise exception 'Livraria alterou o vocabulário controlado da Biblioteca';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.library_set_work_subjects(null, '{}'::uuid[]);
+    raise exception 'Livraria alterou os assuntos atribuídos a uma obra';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, relações entre assuntos, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, múltiplos assuntos e hierarquia, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

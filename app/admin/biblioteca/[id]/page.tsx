@@ -226,6 +226,7 @@ async function EditObraContent({ id }: { id: string }) {
             </div>
             <div className="admin-form-group">
               <label>Categoria</label>
+              <Link href={`/admin/biblioteca/${id}/assuntos`} className="profile-form-btn profile-form-btn-secondary">Gerenciar múltiplos assuntos</Link>
               <select
                 name="assunto_id"
                 defaultValue={obra.catalogReferences?.assunto_principal_id ?? ''}

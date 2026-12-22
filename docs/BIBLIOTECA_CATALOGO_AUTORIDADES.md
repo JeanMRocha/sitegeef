@@ -8,6 +8,9 @@
 - `catalogo_assunto_relacoes` registra assunto mais amplo, termo relacionado e
   ver também. Referências cruzadas são simétricas, enquanto a hierarquia é
   direcional e rejeita ciclos. A Livraria não lê nem altera essas relações.
+- `catalogo_livro_assuntos` permite atribuir até 50 assuntos ativos a uma obra,
+  mantendo um principal para os formulários, relatórios e importações legados.
+  Novas obras e alterações no campo de categoria também mantêm essa associação.
 - `catalogo_locais_publicacao` mantém lugares de publicação controlados, ligados
   a `catalogo_livros.local_publicacao_id`; o rótulo sincronizado é usado no
   OPAC e no intercâmbio CSV.
@@ -17,6 +20,8 @@
 - `catalogo_livro_autores` permite vários créditos por livro e registra ordem e
   papel. O campo textual legado `autor` é mantido como autor principal para
   compatibilidade com a busca, relatórios e formulários existentes.
+- A edição da obra permite atribuir vários assuntos e marcar o principal. O
+  OPAC mostra todos os assuntos ativos e busca por qualquer assunto atribuído.
 - `biblioteca_localizacoes` normaliza o local físico. Cada exemplar mantém o
   texto legado `localizacao` junto de `localizacao_id`.
 - `catalogo_tipos_materiais`, `catalogo_colecoes`, `catalogo_idiomas` e

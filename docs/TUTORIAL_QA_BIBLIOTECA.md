@@ -245,3 +245,18 @@ completo, geração de exemplares e isolamento da Livraria por RLS.
 4. Remova uma referência bidirecional e confirme que os dois sentidos somem.
 5. Entre como `fixture-livraria@geef.local`: a lista deve ficar vazia e as
    alterações devem ser recusadas no banco.
+
+## Vários assuntos por obra
+
+1. Entre como `fixture-biblioteca@geef.local`, abra uma obra e escolha
+   **Gerenciar múltiplos assuntos**.
+2. Marque três assuntos e selecione um como principal. Salve e confirme no
+   OPAC que os três assuntos ativos aparecem na ficha.
+3. Pesquise no catálogo público por um dos assuntos secundários e confirme que
+   a obra aparece. A categoria principal anterior deve continuar preenchida
+   para telas e relatórios legados.
+4. Desmarque o assunto principal e selecione outro assunto principal. Confirme
+   que a obra continua com exatamente um assunto principal.
+5. Entre como `fixture-livraria@geef.local`: os assuntos vinculados a obras
+   compartilhadas podem ser lidos, mas a atribuição e alteração devem ser
+   recusadas.
