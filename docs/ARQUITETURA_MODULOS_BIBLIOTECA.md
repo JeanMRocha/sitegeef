@@ -308,10 +308,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     fluxo não cria nem atualiza pessoas e não devolve os e-mails consultados na
     resposta.
 49. O intercâmbio entre bibliotecas mantém instituições, solicitações e eventos
-    em tabelas próprias. A tela permite cadastro e transições; RPCs transacionais
-    validam RBAC e RLS impede escrita direta. O QA de navegador cobre a leitura
-    e separação entre operador/consulta. Integração de custódia física segue
-    pendente.
+    em tabelas próprias. A tela permite cadastro, vínculo de exemplar e
+    transições; RPCs transacionais validam RBAC, reserva o exemplar ao aprovar e
+    o libera no cancelamento pré-envio ou na devolução. O empréstimo local é
+    bloqueado enquanto a custódia está aberta. O intercâmbio ainda não cria uma
+    cópia local temporária para obras recebidas de instituições externas.
 
 ## Próximas etapas de implementação
 

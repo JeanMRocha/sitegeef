@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { checkModuleAccess, requireModuleAccess } from '@/lib/auth/permissions';
-import { createInterlibraryRequest, createPartner, transitionInterlibraryRequest } from './actions';
+import { createPartner, transitionInterlibraryRequest } from './actions';
+import { NewInterlibraryRequestForm } from './new-request-form';
 
 export const metadata = { title: 'Intercâmbio entre bibliotecas - GEEF' };
 
@@ -24,13 +25,19 @@ export default async function InterbibliotecasPage({ searchParams }: {
   const params = await searchParams;
   const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
-  const [{ data: partners, error: partnerError }, { data: requests, error: requestError }] = await Promise.all([
+  const [{ data: partners, error: partnerError }, { data: requests, error: requestError }, { data: availableItems, error: itemsError }] = await Promise.all([
     (supabase as any).from('biblioteca_instituicoes_interbibliotecas').select('id,nome,sigla,ativo').order('nome').limit(1000),
     (supabase as any).from('biblioteca_solicitacoes_interbibliotecas')
       .select('id,direcao,titulo_referencia,autor_referencia,isbn_referencia,status,data_prevista_retorno,data_envio,data_recebimento,data_devolucao,observacao,criado_em,biblioteca_instituicoes_interbibliotecas(nome),pessoas(nome),biblioteca_interbibliotecas_eventos(acao,status_anterior,status_novo,motivo,realizado_em)')
       .order('criado_em', { ascending: false }).limit(200),
+    (supabase as any).from('exemplares').select('id,codigo,obra_id,obras!inner(titulo,autor,isbn,ativo)')
+      .eq('situacao', 'disponivel').eq('obras.ativo', true).order('codigo').limit(2000),
   ]);
   const availablePartners = (partners ?? []).filter((partner: any) => partner.ativo);
+  const itemsForSelect = (availableItems ?? []).map((item: any) => {
+    const work = Array.isArray(item.obras) ? item.obras[0] : item.obras;
+    return { id: item.id, codigo: item.codigo, titulo: work?.titulo ?? 'Obra sem título', autor: work?.autor ?? null, isbn: work?.isbn ?? null };
+  });
   const requestsFailed = Boolean(requestError);
   return <div className="area-page">
     <div className="admin-page-header"><div><span className="admin-dashboard-kicker">Biblioteca</span><h1 className="admin-page-title">Intercâmbio entre bibliotecas</h1><p className="admin-page-subtitle">Acompanhe solicitações de empréstimo com instituições parceiras, separadas das reservas dos leitores.</p></div></div>
@@ -46,16 +53,11 @@ export default async function InterbibliotecasPage({ searchParams }: {
       <label className="profile-form-field"><span>Observação interna</span><input name="observacao" maxLength={1000} className="profile-form-input" /></label>
       <button type="submit" className="profile-form-btn profile-form-btn-primary">Cadastrar instituição</button>
     </form><p className="text-sm-muted">{availablePartners.length} instituição(ões) ativa(s). Os dados de contato não são exibidos na listagem.</p></section>}
-    {canOperate && <section className="area-section"><h2>Nova solicitação</h2>{availablePartners.length ? <form action={createInterlibraryRequest} className="admin-form module-grid align-start">
-      <label className="profile-form-field"><span>Instituição parceira</span><select name="instituicao_id" required defaultValue="" className="profile-form-input"><option value="" disabled>Selecione</option>{availablePartners.map((partner: any) => <option key={partner.id} value={partner.id}>{partner.nome}{partner.sigla ? ` (${partner.sigla})` : ''}</option>)}</select></label>
-      <label className="profile-form-field"><span>Direção</span><select name="direcao" className="profile-form-input"><option value="saida">Solicitar empréstimo a outra biblioteca</option><option value="entrada">Receber pedido de outra biblioteca</option></select></label>
-      <label className="profile-form-field"><span>Título</span><input name="titulo_referencia" required maxLength={300} className="profile-form-input" /></label>
-      <label className="profile-form-field"><span>Autor</span><input name="autor_referencia" maxLength={300} className="profile-form-input" /></label>
-      <label className="profile-form-field"><span>ISBN ou identificador</span><input name="isbn_referencia" maxLength={32} className="profile-form-input" /></label>
-      <label className="profile-form-field"><span>Data prevista para devolução</span><input type="date" name="data_prevista_retorno" className="profile-form-input" /></label>
-      <label className="profile-form-field"><span>Observação</span><input name="observacao" maxLength={2000} className="profile-form-input" /></label>
-      <button type="submit" className="profile-form-btn profile-form-btn-primary">Registrar solicitação</button>
-    </form> : <p>Cadastre uma instituição parceira ativa antes de registrar solicitações.</p>}</section>}
+    {canOperate && <section className="area-section"><h2>Nova solicitação</h2>{availablePartners.length ? <>
+      <NewInterlibraryRequestForm partners={availablePartners.map((partner: any) => ({ id: partner.id, nome: partner.nome, sigla: partner.sigla }))} availableItems={itemsForSelect} />
+      {itemsError && <p role="alert" className="text-sm-muted">Não foi possível consultar os exemplares do acervo.</p>}
+      {!itemsError && !itemsForSelect.length && <p className="text-sm-muted">Não há exemplares disponíveis no momento. Pedidos enviados a outra biblioteca ainda podem ser registrados.</p>}
+    </> : <p>Cadastre uma instituição parceira ativa antes de registrar solicitações.</p>}</section>}
     <section className="area-section"><h2>Solicitações recentes</h2>{!requestsFailed && !requests?.length ? <div className="area-empty"><p>Nenhuma solicitação interbibliotecas registrada.</p></div> : <div className="module-grid">
       {(requests ?? []).map((request: any) => {
         const partner = Array.isArray(request.biblioteca_instituicoes_interbibliotecas) ? request.biblioteca_instituicoes_interbibliotecas[0] : request.biblioteca_instituicoes_interbibliotecas;
@@ -69,6 +71,6 @@ export default async function InterbibliotecasPage({ searchParams }: {
         </article>;
       })}
     </div>}</section>
-    <p className="text-sm-muted">Esta etapa registra o andamento e o histórico. Ela ainda não altera a situação do exemplar nem cria um empréstimo local; a custódia física permanece explícita até a etapa de integração.</p>
+    <p className="text-sm-muted">Ao aprovar um pedido recebido, o exemplar GEEF muda para “Em empréstimo interbibliotecas” e fica bloqueado contra empréstimo ou reserva local. Cancelar antes do envio ou registrar a devolução o libera. Pedidos enviados a outra instituição não alteram o acervo GEEF.</p>
   </div>;
 }

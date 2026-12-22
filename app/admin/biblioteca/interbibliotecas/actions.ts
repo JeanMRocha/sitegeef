@@ -39,6 +39,8 @@ export async function createInterlibraryRequest(formData: FormData) {
   const personId = text(formData, 'pessoa_id', 36);
   const workId = text(formData, 'obra_id', 36);
   const itemId = text(formData, 'exemplar_id', 36);
+  if (direction === 'entrada' && !itemId) redirect(`${route}?erro=solicitacao`);
+  if (direction !== 'entrada' && direction !== 'saida') redirect(`${route}?erro=solicitacao`);
   if (!/^[0-9a-f-]{36}$/i.test(partnerId) || (personId && !/^[0-9a-f-]{36}$/i.test(personId))
     || (workId && !/^[0-9a-f-]{36}$/i.test(workId)) || (itemId && !/^[0-9a-f-]{36}$/i.test(itemId))) {
     redirect(`${route}?erro=solicitacao`);

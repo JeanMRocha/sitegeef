@@ -18,16 +18,19 @@ estado novo e motivo opcional na tabela de eventos.
 Consulta exige `pode_biblioteca_consultar`; gravação exige
 `pode_biblioteca_operar` dentro das funções PostgreSQL. As tabelas não permitem
 escrita direta por sessões autenticadas e não concedem acesso a `anon`. Este
-fluxo não altera exemplares ou empréstimos locais: o vínculo com o exemplar é
-referencial. A tela administrativa permite criar instituição e pedido,
-acompanhar a sequência de estados e consultar a trilha. A integração do
-transporte e da custódia física ainda exige regras próprias e aceite de ponta a
-ponta.
+Pedidos enviados a outra biblioteca não alteram os exemplares GEEF. Para um
+pedido recebido, a aprovação marca o exemplar vinculado como
+`interbiblioteca`, bloqueando empréstimos e reservas locais. O banco rejeita a
+aprovação se houver empréstimo ou reserva local ativo. Cancelar antes do envio
+ou registrar a devolução libera o exemplar novamente. A atualização é
+transacional e concorre com a criação de empréstimos sob o bloqueio da linha do
+exemplar.
 
 ## QA local
 
 `npm run db:local:test-interbibliotecas` verifica a sequência permitida,
-negação de transição terminal, trilha de auditoria e negação ao perfil
+negação de transição terminal, trilha de auditoria, bloqueio do empréstimo
+local, liberação por devolução e cancelamento, além da negação ao perfil
 Financeiro no Supabase Docker local. Nenhuma migration remota é aplicada.
 O smoke `npm run qa:local:library-module` abre a rota autenticada como operador;
 `npm run qa:local:library-consult-only` confirma que o perfil de consulta não
