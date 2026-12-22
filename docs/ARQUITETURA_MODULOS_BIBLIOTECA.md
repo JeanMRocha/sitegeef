@@ -201,6 +201,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     e getters; mudanças de catálogo, associações, circulação, inventário,
     aquisições, cadastros e assinaturas exigem a permissão operacional. Perfis
     legados mantêm compatibilidade e negações explícitas prevalecem.
+25. Aprovar pedidos de aquisição tem a permissão RBAC própria
+    `pode_aprovar_aquisicoes_biblioteca`; a ação e a RPC do banco exigem o
+    mesmo privilégio, separado de solicitar/cancelar/receber. Faixas de valor e
+    empenho continuam sem configuração até definição institucional.
 
 ## Próximas etapas de implementação
 

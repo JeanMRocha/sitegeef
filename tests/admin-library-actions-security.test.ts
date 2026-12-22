@@ -17,7 +17,7 @@ vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() })
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
 import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoCirculacao, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
-import { getAcquisitionReport, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote } from '@/app/admin/biblioteca/aquisicoes/actions';
+import { getAcquisitionReport, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote, transitionAcquisitionOrder } from '@/app/admin/biblioteca/aquisicoes/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
@@ -73,6 +73,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['relatório de aquisições', () => getAcquisitionReport()],
     ['configuração do mínimo de cotações', () => saveMinimumAcquisitionQuotes(new FormData())],
     ['seleção de cotação de aquisição', () => selectAcquisitionQuote('quote-id')],
+    ['aprovação de aquisição', () => transitionAcquisitionOrder('order-id', 'aprovar')],
     ['consulta da tendência mensal', () => getBibliotecaRelatorioTendencia()],
     ['exportação completa de empréstimos da Biblioteca', () => getBibliotecaEmprestimosParaExportacao()],
     ['consulta de multas da Biblioteca', () => getBibliotecaMultas()],
@@ -111,6 +112,17 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     })).rejects.toThrow('pode_biblioteca_operar');
     expect(requireModuleAccess).toHaveBeenLastCalledWith('pode_biblioteca_operar', ['bibliotecario']);
     expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('exige permissão específica para aprovar e permissão de operação para solicitar', async () => {
+    requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_aprovar_aquisicoes_biblioteca required'));
+    await expect(transitionAcquisitionOrder('order-id', 'aprovar')).rejects.toThrow('pode_aprovar_aquisicoes_biblioteca');
+    expect(requireModuleAccess).toHaveBeenLastCalledWith('pode_aprovar_aquisicoes_biblioteca', ['administrador']);
+
+    requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_biblioteca_operar required'));
+    await expect(transitionAcquisitionOrder('order-id', 'solicitar')).rejects.toThrow('pode_biblioteca_operar');
+    expect(requireModuleAccess).toHaveBeenLastCalledWith('pode_biblioteca_operar', ['administrador']);
     expect(createClient).not.toHaveBeenCalled();
   });
 

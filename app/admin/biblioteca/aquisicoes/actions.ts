@@ -157,7 +157,7 @@ export async function selectAcquisitionQuote(quoteId: string) {
 }
 
 export async function transitionAcquisitionOrder(orderId: string, action: 'solicitar' | 'aprovar' | 'cancelar', formData?: FormData) {
-  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  await requireModuleAccess(action === 'aprovar' ? 'pode_aprovar_aquisicoes_biblioteca' : 'pode_biblioteca_operar', ['administrador']);
   const reason = String(formData?.get('motivo') ?? '').trim();
   if (action === 'cancelar' && reason.length < 3) throw new Error('Informe o motivo do cancelamento.');
   const supabase = await createClient();

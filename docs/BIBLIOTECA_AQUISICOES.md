@@ -34,9 +34,15 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
 
 ## Segurança e integridade
 
-- A página exige a permissão da Biblioteca e o perfil `bibliotecario`.
+- A página exige `pode_biblioteca_consultar`; o perfil legado `bibliotecario`
+  mantém acesso pela compatibilidade RBAC.
 - Escritas são feitas por funções transacionais com `auth.uid()` e verificação
-  da permissão efetiva `pode_biblioteca`; tabelas não concedem escrita direta.
+  da permissão efetiva `pode_biblioteca_operar`; tabelas não concedem escrita
+  direta.
+- Solicitar, cancelar, cotar e receber exigem operação da Biblioteca. Aprovar
+  exige ainda a permissão RBAC `pode_aprovar_aquisicoes_biblioteca`, atribuível
+  a papéis personalizados. A interface oculta a aprovação para os demais e a
+  RPC repete a checagem no banco.
 - A aprovação, recebimentos e cancelamento ficam em eventos append-only.
 - Cotações completas são imutáveis; a seleção fica limitada aos estados
   `rascunho` e `solicitado`, grava auditoria e atualiza fornecedor/preços
@@ -51,10 +57,12 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
 
 ## Limite funcional atual
 
-O fluxo registra aprovação operacional e cotação concorrente. O pagamento é
+O fluxo registra aprovação operacional e cotação concorrente. O papel com
+permissão de aprovação é configurado pela administração RBAC. O pagamento é
 feito separadamente pelo Financeiro, por parcelas, com conta de despesa, centro
-de custo e movimento vinculado à origem da aquisição. Alçada por valor e
-empenho orçamentário dependem de política institucional.
+de custo e movimento vinculado à origem da aquisição. Faixas de alçada por
+valor e empenho orçamentário dependem de política institucional ainda não
+informada.
 
 ## Relatório de aquisições
 

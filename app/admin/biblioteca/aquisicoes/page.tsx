@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 import { createAcquisitionOrder, addAcquisitionOrderItem, getAcquisitionOrders, receiveAcquisitionOrderItem, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote, transitionAcquisitionOrder } from './actions';
 
 export const metadata = { title: 'Pedidos de aquisição - Biblioteca GEEF' };
@@ -8,6 +9,7 @@ const statusNames: Record<string, string> = {
 };
 
 export default async function BibliotecaAquisicoesPage() {
+  const canApproveAcquisitions = await checkModuleAccess('pode_aprovar_aquisicoes_biblioteca', ['administrador']);
   const { orders, suppliers, works, minimumQuotes } = await getAcquisitionOrders();
   async function createOrder(formData: FormData) { 'use server'; await createAcquisitionOrder(formData); }
   async function saveMinimum(formData: FormData) { 'use server'; await saveMinimumAcquisitionQuotes(formData); }
@@ -60,7 +62,7 @@ export default async function BibliotecaAquisicoesPage() {
             </section>
             {order.status === 'rascunho' && <><form action={async (formData: FormData) => { 'use server'; await addAcquisitionOrderItem(order.id, formData); }} className="module-grid align-start"><label className="profile-form-field"><span>Adicionar título</span><select name="obra_id" required className="profile-form-input"><option value="">Selecione uma obra</option>{works.map((work: any) => <option key={work.id} value={work.id}>{work.titulo}{work.isbn ? ` · ${work.isbn}` : ''}</option>)}</select></label><label className="profile-form-field"><span>Quantidade</span><input type="number" name="quantidade" min="1" max="1000" defaultValue="1" required className="profile-form-input" /></label><label className="profile-form-field"><span>Preço unitário (R$)</span><input type="number" name="preco_unitario" min="0" step="0.01" className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Adicionar título</button></form>
               {orderItems.length > 0 && <form action={async () => { 'use server'; await transitionAcquisitionOrder(order.id, 'solicitar'); }}><button type="submit" className="profile-form-btn profile-form-btn-primary">Enviar para aprovação</button></form>}</>}
-            {order.status === 'solicitado' && <form action={async () => { 'use server'; await transitionAcquisitionOrder(order.id, 'aprovar'); }}><button type="submit" className="profile-form-btn profile-form-btn-primary">Aprovar pedido</button></form>}
+            {order.status === 'solicitado' && canApproveAcquisitions && <form action={async () => { 'use server'; await transitionAcquisitionOrder(order.id, 'aprovar'); }}><button type="submit" className="profile-form-btn profile-form-btn-primary">Aprovar pedido</button></form>}
             {['rascunho', 'solicitado', 'aprovado', 'parcial'].includes(order.status) && <details><summary>Cancelar pedido</summary><form action={async (formData: FormData) => { 'use server'; await transitionAcquisitionOrder(order.id, 'cancelar', formData); }} className="module-grid align-start"><label className="profile-form-field"><span>Motivo</span><input name="motivo" minLength={3} maxLength={500} required className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Confirmar cancelamento</button></form></details>}
           </article>;
         })}

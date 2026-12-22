@@ -6,6 +6,7 @@ select id::text as financeiro_user_id from auth.users where email = 'fixture-fin
 select id::text as admin_user_id from auth.users where email = 'fixture-admin@geef.local' \gset
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
 select id::text as qa_catalog_book_id from public.catalogo_livros where titulo = 'Acervo sintético de QA' limit 1 \gset
+select id::text as approval_permission_id from public.rbac_permissions where permission_key = 'pode_aprovar_aquisicoes_biblioteca' \gset
 
 do $$
 begin
@@ -1888,6 +1889,13 @@ begin
   end if;
 end;
 $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin_user_id', true);
+select public.rbac_set_permission_override(:'biblioteca_user_id'::uuid, :'approval_permission_id'::uuid, true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_fornecedores (nome) values ('Fornecedor Pedido QA') returning id::text as qa_acquisition_supplier_id \gset
 select id::text as qa_acquisition_work_id from public.obras where titulo = 'Acervo sintético de QA' limit 1 \gset
 select public.biblioteca_pedido_aquisicao_criar(:'qa_acquisition_supplier_id'::uuid, 'Pedido de teste com recebimento parcial')::text as qa_acquisition_order_id \gset
@@ -1906,6 +1914,22 @@ select public.biblioteca_pedido_aquisicao_registrar_cotacao(
 select set_config('test.qa_selected_quote_id', :'qa_selected_quote_id', true);
 select set_config('test.qa_first_quote_id', :'qa_first_quote_id', true);
 select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'solicitar');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_pedido_aquisicao_transicionar(current_setting('test.qa_acquisition_order_id')::uuid, 'aprovar');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'usuário sem permissão aprovou pedido da Biblioteca'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 do $$
 declare v_denied boolean := false;
 begin

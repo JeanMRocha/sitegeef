@@ -26,6 +26,13 @@ legado `pode_biblioteca` continua equivalendo à operação para manter os perfi
 existentes; um override explícito de operação prevalece sobre essa
 compatibilidade.
 
+Para aquisições, `Aprovar aquisições da Biblioteca` é uma permissão própria.
+Operadores podem preparar, solicitar e cancelar pedidos; somente o papel
+autorizado aprova. A decisão fica no servidor e na RPC de transição. Atribua
+essa permissão na administração de papéis conforme a autoridade institucional.
+O papel aprovador também precisa de **Consultar Biblioteca** para abrir os
+pedidos; não precisa de **Operar Biblioteca** só para aprovar.
+
 ## Verificação local
 
 ```powershell

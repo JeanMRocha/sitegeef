@@ -138,6 +138,7 @@ describe('lib/auth/permissions', () => {
         pode_biblioteca: false,
         pode_biblioteca_consultar: false,
         pode_biblioteca_operar: false,
+        pode_aprovar_aquisicoes_biblioteca: false,
         pode_livraria: false,
         pode_financeiro: false,
         pode_pessoas: false,
