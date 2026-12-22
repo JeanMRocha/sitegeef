@@ -530,3 +530,19 @@ Capturas locais, ignoradas pelo Git:
 - Na mesma rodada, o smoke autenticado gravou as configurações sintéticas de
   receita das multas e despesa das aquisições da Biblioteca. As classificações
   anteriores foram restauradas com as da Livraria após o teste.
+
+## Estabilização do QA integrado — 22/12/2026
+
+- Uma execução fria excedeu o limite anterior de cinco segundos ao consultar a
+  primeira rota do servidor QA. O pré-check agora aguarda até 30 segundos para
+  permitir a compilação inicial do Next.js. O smoke de rotas também tenta uma
+  recarga uma vez quando `page.goto` não fornece resposta HTTP; a rota ainda
+  precisa responder 200 na recarga para a verificação passar.
+- A suíte integrada passou nas 15 etapas depois das alterações: 11 verificações
+  SQL/RLS/concorrência, 43 arquivos Vitest com 337 testes, type-check, 30 rotas
+  autenticadas e teste de volume (200 linhas na tela, 205 no CSV, sem overflow
+  horizontal em 390 px).
+- A falha fria inicial foi reproduzida no pré-check e desapareceu com o limite
+  ampliado. Não houve erro de rota no smoke após o Next.js terminar a compilação.
+- O ajuste foi registrado no commit `273c2b7`. A execução ficou limitada ao
+  Supabase Docker local e não leu nem escreveu no projeto remoto.
