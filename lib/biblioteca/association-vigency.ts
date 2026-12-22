@@ -12,6 +12,15 @@ export function getLibraryAssociationVigency(
   return 'vigente';
 }
 
+export function canRenewLibraryAssociation(
+  association: LibraryAssociationRecord,
+  today = new Date().toISOString().slice(0, 10),
+): boolean {
+  if (association.inicio_em >= today) return false;
+  if (association.status === 'ativo') return !association.fim_em || association.fim_em < today;
+  return association.status === 'encerrado' && association.fim_em !== null && association.fim_em < today;
+}
+
 export const libraryAssociationVigencyLabels: Record<LibraryAssociationVigency, string> = {
   vigente: 'Vigente', a_iniciar: 'A iniciar', vencida: 'Vencida', suspensa: 'Suspensa', encerrada: 'Encerrada',
 };

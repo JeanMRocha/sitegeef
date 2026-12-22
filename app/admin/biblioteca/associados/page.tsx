@@ -6,7 +6,11 @@ import {
   updateBibliotecaAssociacaoStatus,
   updateBibliotecaAssociacaoTipo,
 } from '../actions';
-import { getLibraryAssociationVigency, libraryAssociationVigencyLabels } from '@/lib/biblioteca/association-vigency';
+import {
+  canRenewLibraryAssociation,
+  getLibraryAssociationVigency,
+  libraryAssociationVigencyLabels,
+} from '@/lib/biblioteca/association-vigency';
 
 export const metadata = { title: 'Associados da Biblioteca - Admin GEEF' };
 
@@ -95,9 +99,7 @@ export default async function AssociadosBibliotecaPage({
                   <td>
                     <Link href={`/admin/biblioteca/associados/${item.id}/carteirinha`} className="profile-form-btn profile-form-btn-secondary">Carteirinha · {item.codigo_cartao}</Link>
                     <Link href={`/admin/biblioteca/associados/${item.id}/historico`} className="profile-form-btn profile-form-btn-secondary">Histórico</Link>
-                    {item.inicio_em < hoje
-                      && ((item.status === 'ativo' && (!item.fim_em || item.fim_em < hoje))
-                        || (item.status === 'encerrado' && item.fim_em !== null && item.fim_em < hoje))
+                    {canRenewLibraryAssociation(item, hoje)
                       && <Link href={`/admin/biblioteca/associados/${item.id}/renovar`} className="profile-form-btn profile-form-btn-secondary">Nova vigência</Link>}
                     <form action={saveAssociationStatus.bind(null, item.id)} className="module-grid align-start">
                       <select name="status" defaultValue={item.status} className="profile-form-input">
