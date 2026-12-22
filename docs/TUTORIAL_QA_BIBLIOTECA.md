@@ -16,6 +16,8 @@ npm run dev:local:qa
 O site local de QA abre em `http://127.0.0.1:3501` e usa as chaves do Supabase
 Docker local em memória. Não use a porta 3500 para QA autenticado: o comando
 `npm run dev` carrega as variáveis do `.env` do projeto.
+O servidor QA usa `.next-local-qa`, separado de `.next`, para não conflitar com
+o site público em `3500` nem com o diretório de build.
 
 As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
 pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
@@ -87,6 +89,19 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
     **Suspenso** e compare o cruzamento de associação antes/depois. Confirme o
     snapshot antigo/novo na trilha; movimentos anteriores ao marco de auditoria
     devem cair em **Histórico de situação indisponível**.
+
+## Busca avançada no catálogo público
+
+1. Abra `/biblioteca/livros` no QA local. Use **Buscar no catálogo** para
+   procurar um termo em qualquer campo indexado.
+2. Expanda **Busca avançada**, preencha dois ou mais critérios e envie. Os
+   critérios devem ser combinados; por exemplo, título e autor incompatíveis
+   não podem retornar a obra.
+3. Confira os filtros de editora, categoria, ISBN/identificador, idioma e série.
+   O identificador alternativo sintético `GEEF-QA-ALT-2026` também deve ser
+   encontrado pelo campo ISBN/identificador.
+4. Digite `%` ou `_` no termo. Esses caracteres são tratados como texto literal,
+   não como curingas SQL. Use **Limpar filtros** para voltar ao catálogo completo.
 
 ## Testes automatizados
 

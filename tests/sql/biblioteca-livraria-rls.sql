@@ -21,7 +21,7 @@ $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.catalogo_identificadores (livro_id, tipo, valor)
-values (:'qa_catalog_book_id'::uuid, 'outro', 'GEEF-QA-ALT-2026');
+values (:'qa_catalog_book_id'::uuid, 'outro', 'GEEF-QA-RLS-ALT-2026');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -44,8 +44,20 @@ begin
   if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe QA')) then
     raise exception 'busca pública indexada não encontrou título de autor do fixture';
   end if;
-  if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('GEEF-QA-ALT-2026')) then
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_publico('GEEF-QA-RLS-ALT-2026')) then
     raise exception 'busca pública não encontrou identificador alternativo';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_titulo => 'Acervo sintético', p_autor => 'Equipe QA', p_editora => 'GEEF QA', p_categoria => 'QA')) then
+    raise exception 'busca avançada não combinou título, autor, editora e categoria';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_isbn => 'GEEF-QA-ALT-2026')) then
+    raise exception 'busca avançada não encontrou identificador alternativo';
+  end if;
+  if exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_titulo => 'Acervo sintético', p_autor => 'Autor inexistente')) then
+    raise exception 'busca avançada ignorou filtros combinados';
+  end if;
+  if exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_autor => 'Equipe%QA')) then
+    raise exception 'busca avançada não escapou curinga fornecido pelo usuário';
   end if;
   if exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe%QA')) then
     raise exception 'busca pública não escapou curinga fornecido pelo usuário';
@@ -1445,4 +1457,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'

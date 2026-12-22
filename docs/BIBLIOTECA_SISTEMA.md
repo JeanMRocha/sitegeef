@@ -2,11 +2,14 @@
 
 ## Busca e indexação
 
-A busca pública consulta o banco pelo título, autor, editora, categoria e ISBN.
-Índices trigram permitem pesquisa por trecho e são mantidos pelo PostgreSQL em
-cada gravação; não há rotina manual de reindexação do catálogo. A aplicação
-continua carregando e apresentando somente obras ativas. Uma falha na busca
-retorna uma lista vazia e fica coberta pelo teste SQL local.
+A busca pública inclui campo simples em título, autor, editora, categoria,
+idioma, série, ISBN e identificadores alternativos. A busca avançada combina
+filtros por título, autor, editora, categoria, ISBN/identificador, idioma e
+série. Os critérios são aplicados juntos no PostgreSQL; curingas fornecidos no
+texto são escapados e as consultas retornam somente registros ativos. Índices
+trigram são mantidos pelo PostgreSQL em cada gravação; não há rotina manual de
+reindexação do catálogo. Uma falha da consulta retorna uma lista vazia e fica
+coberta pelo teste SQL local.
 
 Não execute `REINDEX` como tarefa rotineira. Use manutenção de índice apenas
 após diagnóstico de corrupção ou bloat pelo responsável técnico do banco.

@@ -8,11 +8,34 @@ export const metadata: Metadata = {
   description: "Consulte os livros disponíveis no acervo da biblioteca do GEEF.",
 };
 
-type SearchParams = { busca?: string };
+type SearchValue = string | string[] | undefined;
+type SearchParams = {
+  busca?: SearchValue;
+  titulo?: SearchValue;
+  autor?: SearchValue;
+  editora?: SearchValue;
+  categoria?: SearchValue;
+  isbn?: SearchValue;
+  idioma?: SearchValue;
+  serie?: SearchValue;
+};
 
 export default async function BibliotecaLivrosPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const { busca = "" } = await searchParams;
-  const books = await listPublicLibraryBooks(busca);
+  const params = await searchParams;
+  const value = (entry: SearchValue) => (Array.isArray(entry) ? entry[0] : entry ?? '').trim().slice(0, 120);
+  const filters = {
+    busca: value(params.busca),
+    titulo: value(params.titulo),
+    autor: value(params.autor),
+    editora: value(params.editora),
+    categoria: value(params.categoria),
+    isbn: value(params.isbn),
+    idioma: value(params.idioma),
+    serie: value(params.serie),
+  };
+  const hasSearch = Object.values(filters).some(Boolean);
+  const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => key !== 'busca' && Boolean(entry));
+  const books = await listPublicLibraryBooks(filters);
 
   return (
     <main className="public-page public-page--animated biblioteca-books-page">
@@ -36,18 +59,33 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <p>{books.length} {books.length === 1 ? "livro encontrado" : "livros encontrados"}</p>
           </div>
           <form method="get" className="biblioteca-books-search" role="search">
-            <label htmlFor="biblioteca-books-search-input">Buscar por título, autor, editora, categoria, idioma, série ou ISBN</label>
+            <label htmlFor="biblioteca-books-search-input">Buscar no catálogo</label>
             <div>
-              <input id="biblioteca-books-search-input" name="busca" defaultValue={busca} placeholder="Buscar livros..." />
+              <input id="biblioteca-books-search-input" name="busca" maxLength={120} defaultValue={filters.busca} placeholder="Buscar livros..." />
+            </div>
+            <details className="biblioteca-books-search-advanced" open={hasAdvancedSearch || undefined}>
+              <summary>Busca avançada</summary>
+              <div className="biblioteca-books-search-fields">
+                <label>Título<input name="titulo" maxLength={120} defaultValue={filters.titulo} /></label>
+                <label>Autor<input name="autor" maxLength={120} defaultValue={filters.autor} /></label>
+                <label>Editora<input name="editora" maxLength={120} defaultValue={filters.editora} /></label>
+                <label>Categoria<input name="categoria" maxLength={120} defaultValue={filters.categoria} /></label>
+                <label>ISBN ou identificador<input name="isbn" maxLength={120} defaultValue={filters.isbn} /></label>
+                <label>Idioma<input name="idioma" maxLength={120} defaultValue={filters.idioma} /></label>
+                <label>Série<input name="serie" maxLength={120} defaultValue={filters.serie} /></label>
+              </div>
+            </details>
+            <div className="biblioteca-books-search-actions">
               <button type="submit" className="button button-primary">Buscar</button>
+              {hasSearch && <Link href="/biblioteca/livros" className="button button-secondary">Limpar filtros</Link>}
             </div>
           </form>
         </div>
 
         {books.length === 0 ? (
           <div className="biblioteca-books-empty">
-            <h2>{busca ? "Nenhum livro encontrado" : "Nenhum livro cadastrado"}</h2>
-            <p>{busca ? "Tente outro título, autor ou categoria." : "O catálogo será exibido assim que houver obras cadastradas no acervo."}</p>
+            <h2>{hasSearch ? "Nenhum livro encontrado" : "Nenhum livro cadastrado"}</h2>
+            <p>{hasSearch ? "Tente ajustar os termos ou remover algum filtro." : "O catálogo será exibido assim que houver obras cadastradas no acervo."}</p>
           </div>
         ) : (
           <div className="biblioteca-books-grid">

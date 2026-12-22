@@ -4061,6 +4061,48 @@ a.button.musica-icon-button {
   padding: 0.65rem 0.8rem;
 }
 
+.biblioteca-books-search-advanced {
+  margin-top: 0.65rem;
+}
+
+.biblioteca-books-search-advanced summary {
+  color: var(--color-primary, #16451d);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 650;
+  padding: 0.35rem 0;
+}
+
+.biblioteca-books-search-fields {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0.5rem 0 0.7rem;
+}
+
+.biblioteca-books-search-fields label {
+  color: var(--color-text, #1b271a);
+  display: grid;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.biblioteca-books-search-fields input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.biblioteca-books-search-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
 .biblioteca-books-grid {
   display: grid;
   gap: 0.75rem;
@@ -4178,6 +4220,10 @@ a.button.musica-icon-button {
 
   .biblioteca-books-search > div {
     align-items: stretch;
+  }
+
+  .biblioteca-books-search-fields {
+    grid-template-columns: 1fr;
   }
 
   .biblioteca-books-grid {

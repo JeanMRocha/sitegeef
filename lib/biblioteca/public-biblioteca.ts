@@ -15,12 +15,33 @@ export type PublicLibraryBook = {
   documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
 };
 
-async function loadPublicLibraryBooks(search?: string) {
+export type PublicLibrarySearch = {
+  busca?: string;
+  titulo?: string;
+  autor?: string;
+  editora?: string;
+  categoria?: string;
+  isbn?: string;
+  idioma?: string;
+  serie?: string;
+};
+
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
-  if (search?.trim()) {
+  const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
+  if (Object.values(filters).some(Boolean)) {
     const { data: matches, error: searchError } = await (supabase as any)
-      .rpc("biblioteca_buscar_catalogo_publico", { p_busca: search.trim().slice(0, 120) });
+      .rpc('biblioteca_buscar_catalogo_avancada', {
+        p_busca: filters.busca || null,
+        p_titulo: filters.titulo || null,
+        p_autor: filters.autor || null,
+        p_editora: filters.editora || null,
+        p_categoria: filters.categoria || null,
+        p_isbn: filters.isbn || null,
+        p_idioma: filters.idioma || null,
+        p_serie: filters.serie || null,
+      });
     if (searchError) return [];
     bookIds = (matches ?? []) as string[];
     if (!bookIds.length) return [];
@@ -73,9 +94,10 @@ const getCachedPublicLibraryBooks = unstable_cache(() => loadPublicLibraryBooks(
   tags: ["public-library-books"],
 });
 
-export async function listPublicLibraryBooks(search?: string) {
-  if (!search?.trim()) return getCachedPublicLibraryBooks();
-  return loadPublicLibraryBooks(search.trim());
+export async function listPublicLibraryBooks(search?: string | PublicLibrarySearch) {
+  const filters = typeof search === 'string' ? { busca: search } : search;
+  if (!filters || !Object.values(filters).some((value) => value?.trim())) return getCachedPublicLibraryBooks();
+  return loadPublicLibraryBooks(filters);
 }
 
 export function countAvailableLibraryCopies(book: PublicLibraryBook) {
