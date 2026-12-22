@@ -43,10 +43,12 @@ empréstimo.
   conta como ativas somente associações dentro da vigência hoje.
 - A ação **Histórico** registra criação, renovação, mudança de estado, tipo,
   vigência e demais campos alterados, com operador e horário. A trilha não copia
-  observações nem outros valores pessoais. Associações anteriores à migration
-  recebem um evento de referência que identifica o estado inicial conhecido,
-  sem alegar que os eventos antigos foram reconstruídos. Registros não podem ser
-  excluídos; encerre a vigência para preservar a história.
+  observações nem outros valores pessoais. Para movimentos posteriores ao marco
+  de ativação, cada evento preserva estado e datas de vigência anteriores/novas;
+  o relatório consegue reconstruir o último estado conhecido na retirada.
+  Eventos anteriores não são inventados: movimentos antes desse marco aparecem
+  com situação histórica indisponível. Registros não podem ser excluídos;
+  encerre a vigência para preservar a história.
 - A elegibilidade é configurável nas regras da unidade **Biblioteca GEEF**.
   Hoje o projeto opera uma única unidade da Biblioteca; a opção exige ou não
   uma associação vigente para novos empréstimos e renovações.

@@ -1133,8 +1133,8 @@ begin
   ) then
     raise exception 'relatório de circulação não identificou associação vigente na retirada';
   end if;
-  if (select count(*) from public.library_report_association_breakdown(current_date, current_date, null, null)) <> 2 then
-    raise exception 'relatório por associação não preservou grupos vazios';
+  if (select count(*) from public.library_report_association_breakdown(current_date, current_date, null, null)) <> 3 then
+    raise exception 'relatório por associação não preservou os três grupos históricos';
   end if;
   begin
     perform * from public.library_report_association_breakdown(current_date, current_date - 1, null, null);
@@ -1154,6 +1154,29 @@ begin
   exception when sqlstate '22023' then
     null;
   end;
+end;
+$$;
+select associacao.id::text as qa_report_association_id
+from public.biblioteca_listar_associacoes_v2(null) associacao
+where associacao.pessoa_id = (
+  select emprestimo.pessoa_id from public.emprestimos emprestimo
+  join public.exemplares exemplar on exemplar.id = emprestimo.exemplar_id
+  where exemplar.codigo = 'QA-BIB-001' and emprestimo.data_retirada = current_date
+  limit 1
+)
+  and associacao.status = 'ativo'
+  and associacao.inicio_em <= current_date
+  and (associacao.fim_em is null or associacao.fim_em >= current_date)
+order by associacao.id
+limit 1 \gset
+select set_config('test.qa_report_association_id', :'qa_report_association_id', true);
+select public.biblioteca_atualizar_associacao_status(:'qa_report_association_id'::uuid, 'suspenso', null);
+do $$
+begin
+  if not exists (
+    select 1 from public.library_report_association_breakdown(current_date, current_date, null, null)
+    where grupo = 'Fora da vigência cadastrada' and emprestimos > 0
+  ) then raise exception 'relatório não aplicou o estado suspenso na retirada'; end if;
 end;
 $$;
 reset role;

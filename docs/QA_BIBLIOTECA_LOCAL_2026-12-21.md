@@ -408,3 +408,13 @@ Capturas locais, ignoradas pelo Git:
   fórmulas de planilha.
 - A exportação CSV de bibliografia e exemplares segue documentada como
   intercâmbio somente de saída; a importação CSV continua pendente.
+
+## Verificação posterior — estado da associação na retirada
+
+- A migration `20261221440000` grava baseline e snapshots antigos/novos de
+  estado e vigência sem copiar observações. O relatório usa o snapshot mais
+  recente até a data da retirada e identifica como indisponíveis movimentos
+  anteriores ao baseline.
+- O teste SQL local verifica grupo vigente, mudança para suspenso refletida na
+  retirada, registro dos valores anterior/novo, grupos vazios e bloqueio da
+  Livraria. O histórico de antes da ativação não é reconstruído.

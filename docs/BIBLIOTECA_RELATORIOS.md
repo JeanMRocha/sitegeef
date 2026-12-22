@@ -54,11 +54,12 @@ agregação, datasets, métricas e fórmulas pessoais.
 O construtor permite escolher quais conjuntos entram na visualização, impressão
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
 **Empréstimos atrasados**, **Empréstimos em aberto**, **Tendências mensais de
-circulação**, **Circulação conforme datas de associação** e **Financeiro da
-circulação**. O conjunto de associação classifica cada retirada pelas datas de
-vigência cadastradas e detalha empréstimos, pessoas, devolvidos, abertos e
-atrasados. O histórico atual não guarda os valores anteriores de status; essa
-visão não reconstrói suspensões históricas nem substitui a regra de elegibilidade.
+circulação**, **Circulação conforme estado da associação** e **Financeiro da
+circulação**. O conjunto de associação usa o último estado e as datas de
+vigência auditadas até a retirada, e detalha empréstimos, pessoas, devolvidos,
+abertos e atrasados. Movimentos anteriores ao marco de ativação da captura de
+estados aparecem como histórico indisponível; o relatório não substitui a regra
+de elegibilidade.
 O conjunto financeiro agrega geração e pendência pela data de criação da multa e
 recebimentos pela data do movimento no razão. Período, localização e assunto
 seguem os vínculos de origem descritos na seção financeira. A seleção acompanha os

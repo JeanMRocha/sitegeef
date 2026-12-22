@@ -6,6 +6,7 @@ export const metadata = { title: 'Histórico da associação - Biblioteca GEEF' 
 
 const actionLabels: Record<string, string> = {
   historico_importado: 'Registro existente na ativação da auditoria',
+  estado_base: 'Estado de referência na ativação do histórico',
   criada: 'Associação criada',
   status_alterado: 'Estado alterado',
   tipo_alterado: 'Tipo de associação alterado',
