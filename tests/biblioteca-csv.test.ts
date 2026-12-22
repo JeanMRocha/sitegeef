@@ -40,6 +40,22 @@ describe('exportação CSV do catálogo', () => {
     expect(record).not.toHaveProperty('codigos_exemplares');
   });
 
+  it('importa campos bibliográficos personalizados exportados como JSON', () => {
+    const headers = 'livro_id,titulo,autores,editora,isbn,assunto,sinopse,publico,tipo_material,colecao,idioma,serie,identificadores_alternativos,codigos_exemplares,campos_personalizados';
+    const fields = JSON.stringify({ 'Coleção interna': 'Acervo, edição "QA"', 'Ano de catalogação': '2026' });
+    const csv = serializeBibliotecaCsv([headers.split(','), ['ignored', 'Obra QA', 'Equipe', 'Editora', '', 'Assunto', 'Resumo', 'Adulto', 'Livro', '', '', '', '', '', fields]]);
+    const [record] = validateBibliotecaImportCsv(csv);
+    expect(record.campos_personalizados).toEqual({ 'Coleção interna': 'Acervo, edição "QA"', 'Ano de catalogação': '2026' });
+    expect(record).not.toHaveProperty('livro_id');
+  });
+
+  it('rejeita JSON ou valores personalizados fora dos limites', () => {
+    const headers = 'titulo,autores,editora,isbn,assunto,sinopse,publico,campos_personalizados'.split(',');
+    const makeCsv = (custom: string) => serializeBibliotecaCsv([headers, ['Obra', 'Equipe', '', '', '', '', '', custom]]);
+    expect(() => validateBibliotecaImportCsv(makeCsv('not-json'))).toThrow('JSON válido');
+    expect(() => validateBibliotecaImportCsv(makeCsv(JSON.stringify({ 'Campo longo': 'x'.repeat(1001) })))).toThrow('valor de campo personalizado inválido');
+  });
+
   it('valida códigos únicos e impede copiar estado de empréstimo sem vínculo', () => {
     const header = 'codigo_exemplar,obra_id,titulo,autor,isbn,situacao,conservacao,localizacao,origem\r\n';
     expect(validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toHaveLength(1);

@@ -9,6 +9,7 @@ vi.mock('@/lib/auth/permissions', () => ({ requireModuleAccess }));
 vi.mock('@/lib/supabase/service-role', () => ({ createServiceRoleClient }));
 
 import { GET } from '@/app/api/admin/biblioteca/catalogo/exportar/route';
+import { parseBibliotecaCsv } from '@/lib/biblioteca/csv';
 
 describe('exportação administrativa do catálogo da Biblioteca', () => {
   beforeEach(() => {
@@ -28,5 +29,35 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia'));
     expect(response.status).toBe(403);
     expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it('exporta valores personalizados públicos e internos na coluna de intercâmbio', async () => {
+    const work = { id: 'work-1', livro: [{ id: 'book-1', titulo: 'Obra QA', autor: 'Equipe QA', editora: null, isbn: null, categoria: null, sinopse: null, publico: null, tipo_material: null, colecao: null, idioma: null, serie: null }] };
+    const from = vi.fn((table: string) => {
+      let selection = '';
+      const query = {
+        select: (value: string) => { selection = value; return query; },
+        order: () => query,
+        range: async () => ({ data: [work], error: null }),
+        in: async () => {
+          if (table === 'obras' && selection.includes('exemplares(codigo)')) return { data: [{ livro_id: 'book-1', exemplares: [] }], error: null };
+          if (table === 'catalogo_livro_campos_personalizados') return { data: [
+            { livro_id: 'book-1', valor: 'Público QA', campo: { nome: 'Acervo', ativo: true } },
+            { livro_id: 'book-1', valor: 'Interno QA', campo: { nome: 'Nota privada', ativo: true } },
+          ], error: null };
+          return { data: [], error: null };
+        },
+      };
+      return query;
+    });
+    createServiceRoleClient.mockReturnValue({ from });
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia'));
+    const rows = parseBibliotecaCsv(await response.text());
+    const customColumn = rows[0].indexOf('campos_personalizados');
+
+    expect(response.status).toBe(200);
+    expect(customColumn).toBeGreaterThan(-1);
+    expect(JSON.parse(rows[1][customColumn])).toEqual({ Acervo: 'Público QA', 'Nota privada': 'Interno QA' });
   });
 });

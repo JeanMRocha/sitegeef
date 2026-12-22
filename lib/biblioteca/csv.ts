@@ -62,6 +62,24 @@ function parseAlternateIdentifiers(value: string, line: number) {
   });
 }
 
+function parseCustomCatalogFields(value: string, line: number) {
+  if (!value.trim()) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch { throw new Error(`Linha ${line}: campos personalizados precisam estar em JSON válido.`); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).length > 50) {
+    throw new Error(`Linha ${line}: campos personalizados precisam ser um objeto com até 50 valores.`);
+  }
+  const fields: Record<string, string> = {};
+  for (const [name, raw] of Object.entries(parsed)) {
+    const key = name.trim();
+    if (key.length < 2 || key.length > 120 || typeof raw !== 'string' || raw.length > 1000 || Object.hasOwn(fields, key)) {
+      throw new Error(`Linha ${line}: definição ou valor de campo personalizado inválido.`);
+    }
+    fields[key] = raw;
+  }
+  return fields;
+}
+
 export function validateBibliotecaImportCsv(input: string) {
   const rows = parseBibliotecaCsv(input);
   const headers = rows.shift()?.map((header) => header.trim().toLowerCase()) ?? [];
@@ -80,7 +98,8 @@ export function validateBibliotecaImportCsv(input: string) {
     return {
       titulo, autor: autorPrincipal, autores, editora: get('editora'), isbn: get('isbn'), categoria: get('assunto'),
       sinopse: get('sinopse'), publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
-      idioma: get('idioma'), serie: get('serie'), identificadores, linha,
+      idioma: get('idioma'), serie: get('serie'), identificadores,
+      campos_personalizados: parseCustomCatalogFields(get('campos_personalizados'), linha), linha,
     };
   });
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 obras.');

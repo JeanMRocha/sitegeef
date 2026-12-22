@@ -102,6 +102,7 @@
     ,{ "file": "20261223000000_biblioteca_busca_avancada_opac.sql", "state": "prepared_local" }
     ,{ "file": "20261223010000_catalogo_marcadores.sql", "state": "prepared_local" }
     ,{ "file": "20261223020000_catalogo_campos_personalizados.sql", "state": "prepared_local" }
+    ,{ "file": "20261223030000_biblioteca_csv_campos_personalizados.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

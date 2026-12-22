@@ -63,17 +63,20 @@ export async function GET(request: Request) {
     const authorData: unknown[] = [];
     const identifierData: unknown[] = [];
     const itemData: unknown[] = [];
+    const customFieldData: unknown[] = [];
     for (let start = 0; start < bookIds.length; start += 200) {
       const batch = bookIds.slice(start, start + 200);
-      const [authorRows, identifierRows, itemRows] = await Promise.all([
+      const [authorRows, identifierRows, itemRows, customRows] = await Promise.all([
         supabase.from('catalogo_livro_autores').select('livro_id,ordem,papel,autor:catalogo_autores(nome)').in('livro_id', batch),
         supabase.from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', batch),
         supabase.from('obras').select('livro_id,exemplares(codigo)').in('livro_id', batch),
+        supabase.from('catalogo_livro_campos_personalizados').select('livro_id,valor,campo:catalogo_campos_personalizados(nome,ativo)').in('livro_id', batch),
       ]);
-      if (authorRows.error || identifierRows.error || itemRows.error) throw new Error('Falha ao carregar autoridades ou exemplares do catálogo.');
+      if (authorRows.error || identifierRows.error || itemRows.error || customRows.error) throw new Error('Falha ao carregar autoridades, campos ou exemplares do catálogo.');
       authorData.push(...(authorRows.data ?? []));
       identifierData.push(...(identifierRows.data ?? []));
       itemData.push(...(itemRows.data ?? []));
+      customFieldData.push(...(customRows.data ?? []));
     }
     const byBook = <T extends { livro_id: string }>(rows: T[]) => rows.reduce((map, row) => {
       const bucket = map.get(row.livro_id) ?? [];
@@ -84,6 +87,7 @@ export async function GET(request: Request) {
     const authors = byBook(authorData as Array<{ livro_id: string; ordem: number; papel: string; autor?: { nome?: string } | { nome?: string }[] | null }>);
     const identifiers = byBook(identifierData as Array<{ livro_id: string; tipo: string; valor: string }>);
     const itemCodes = byBook(itemData.flatMap((row: any) => (row.exemplares ?? []).map((item: { codigo: string }) => ({ livro_id: row.livro_id, codigo: item.codigo }))));
+    const customFields = byBook(customFieldData as Array<{ livro_id: string; valor: string; campo?: { nome?: string; ativo?: boolean } | { nome?: string; ativo?: boolean }[] | null }>);
     const rows = works.map((raw) => {
       const row = raw as any;
       const book = row.livro;
@@ -93,10 +97,14 @@ export async function GET(request: Request) {
       });
       const alternateIds = (identifiers.get(book.id) ?? []).map((entry) => `${entry.tipo}:${entry.valor}`);
       const codes = [...new Set((itemCodes.get(book.id) ?? []).map((entry) => entry.codigo))];
-      return [book.id, book.titulo, authorNames.join(' | ') || book.autor, book.editora, book.isbn, book.categoria, book.sinopse, book.publico, book.tipo_material, book.colecao, book.idioma, book.serie, alternateIds.join(' | '), codes.join(' | ')];
+      const customValues = Object.fromEntries((customFields.get(book.id) ?? []).flatMap((entry) => {
+        const field = Array.isArray(entry.campo) ? entry.campo[0] : entry.campo;
+        return field?.ativo && field.nome ? [[field.nome, entry.valor]] : [];
+      }));
+      return [book.id, book.titulo, authorNames.join(' | ') || book.autor, book.editora, book.isbn, book.categoria, book.sinopse, book.publico, book.tipo_material, book.colecao, book.idioma, book.serie, alternateIds.join(' | '), codes.join(' | '), JSON.stringify(customValues)];
     });
     return csvResponse([
-      ['livro_id', 'titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico', 'tipo_material', 'colecao', 'idioma', 'serie', 'identificadores_alternativos', 'codigos_exemplares'],
+      ['livro_id', 'titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico', 'tipo_material', 'colecao', 'idioma', 'serie', 'identificadores_alternativos', 'codigos_exemplares', 'campos_personalizados'],
       ...rows,
     ], 'biblioteca-bibliografia.csv');
   } catch (error) {

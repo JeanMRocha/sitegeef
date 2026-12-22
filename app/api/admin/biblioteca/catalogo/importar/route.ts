@@ -22,7 +22,10 @@ export async function POST(request: Request) {
       const { data, error } = await authenticated.rpc('library_import_catalog_csv', {
         p_items: records.map(({ linha: _linha, ...record }) => record),
       });
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (error.code === '23514' || error.code === '22023') return Response.json({ error: error.message }, { status: 400 });
+        throw new Error(error.message);
+      }
       if (data?.created) revalidatePath('/admin/biblioteca');
       return Response.json({ result: data });
     }

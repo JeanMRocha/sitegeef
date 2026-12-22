@@ -1120,6 +1120,16 @@ insert into public.catalogo_campos_personalizados (nome, tipo, exibir_no_opac)
 values ('QA Campo público', 'texto', true) returning id::text as qa_custom_field_id \gset
 select set_config('test.qa_custom_field_id', :'qa_custom_field_id', true);
 select public.library_set_work_custom_fields(:'qa_work_id'::uuid, jsonb_build_object(:'qa_custom_field_id', 'Acervo catalogado QA'));
+select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
+  'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
+  'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor importado QA')
+)))::text as qa_custom_csv_import \gset
+select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
+  'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
+  'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor que não deve sobrescrever')
+)))::text as qa_custom_csv_repeat \gset
+select set_config('test.qa_custom_csv_import', :'qa_custom_csv_import', true);
+select set_config('test.qa_custom_csv_repeat', :'qa_custom_csv_repeat', true);
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -1200,6 +1210,16 @@ begin
   if not exists (select 1 from public.catalogo_livro_campos_personalizados where campo_id = current_setting('test.qa_custom_field_id')::uuid and valor = 'Acervo catalogado QA') then
     raise exception 'valor original foi perdido após rejeitar valor inválido';
   end if;
+  if current_setting('test.qa_custom_csv_import')::jsonb->>'created' <> '1'
+    or current_setting('test.qa_custom_csv_repeat')::jsonb->>'skipped_existing' <> '1' then
+    raise exception 'importação personalizada não manteve inclusão sem sobrescrita';
+  end if;
+  if not exists (
+    select 1 from public.catalogo_livro_campos_personalizados field_value
+    join public.catalogo_livros book on book.id = field_value.livro_id
+    where book.isbn = '9780000000197' and field_value.campo_id = current_setting('test.qa_custom_field_id')::uuid
+      and field_value.valor = 'Valor importado QA'
+  ) then raise exception 'importação não gravou campo personalizado'; end if;
 end;
 $$;
 select associacao.id::text as qa_report_association_id
