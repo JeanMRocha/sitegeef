@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getEmprestimoById, getEmprestimoEventos, getBibliotecaLoanRules, updateEmprestimo, devolverEmprestimo } from '../actions';
+import { getEmprestimoById, getEmprestimoEventos, getEffectiveBibliotecaLoanRules, updateEmprestimo, devolverEmprestimo } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
@@ -11,6 +11,8 @@ export const metadata = {
 
 type EmprestimoDetalhe = {
   id: string;
+  pessoa_id: string;
+  exemplar_id: string;
   data_retirada: string;
   prazo_devolucao: string;
   renovacoes?: number;
@@ -59,11 +61,13 @@ async function handleDevolver(id: string) {
 
 async function EmprestimoContent({ id }: { id: string }) {
   const emprestimo = (await getEmprestimoById(id)) as EmprestimoDetalhe | null;
-  const eventos = await getEmprestimoEventos(id);
-  const rules = await getBibliotecaLoanRules();
   if (!emprestimo) {
     notFound();
   }
+  const [eventos, rules] = await Promise.all([
+    getEmprestimoEventos(id),
+    getEffectiveBibliotecaLoanRules(emprestimo.pessoa_id, emprestimo.exemplar_id),
+  ]);
   const today = new Date().toISOString().split('T')[0];
   const vencido = emprestimo.prazo_devolucao < today;
 
@@ -147,7 +151,7 @@ async function EmprestimoContent({ id }: { id: string }) {
           </div>
           <div>
             <p className="text-xs-muted">Renovações</p>
-            <p className="text-sm-500">{emprestimo.renovacoes ?? 0} de {rules.max_renovacoes}</p>
+            <p className="text-sm-500">{emprestimo.renovacoes ?? 0} de {rules?.max_renovacoes ?? 0}</p>
           </div>
         </div>
       </div>

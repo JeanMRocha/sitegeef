@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { createEmprestimo, getPessoasDisponiveis, getExemplaresdisponveisParaEmprestimo, getBibliotecaLoanRules } from '../actions';
+import { createEmprestimo, getPessoasDisponiveis, getExemplaresdisponveisParaEmprestimo } from '../actions';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
 import { PersonSelectWithCardLookup } from './person-select-with-card-lookup';
@@ -30,7 +30,7 @@ async function handleSubmit(formData: FormData) {
       exemplar_id: formData.get('exemplar_id') as string,
       pessoa_id: formData.get('pessoa_id') as string,
       data_retirada: (formData.get('data_retirada') as string) || undefined,
-      prazo_devolucao: formData.get('prazo_devolucao') as string,
+      prazo_devolucao: (formData.get('prazo_devolucao') as string) || undefined,
     });
 
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${emprestimo.id}`, { variant: 'success', message: 'Empréstimo criado.' }));
@@ -44,8 +44,6 @@ async function handleSubmit(formData: FormData) {
 export default async function NovoEmprestimoPage() {
   const pessoas = (await getPessoasDisponiveis()) as PessoaOption[];
   const exemplares = (await getExemplaresdisponveisParaEmprestimo()) as ExemplarOption[];
-  const rules = await getBibliotecaLoanRules();
-
   return (
     <div>
       {/* Header */}
@@ -88,14 +86,13 @@ export default async function NovoEmprestimoPage() {
           </div>
 
           <div className="admin-form-group">
-            <label>Prazo de Devolução * ({rules.prazo_padrao_dias} dias padrão)</label>
+            <label>Prazo de Devolução (opcional)</label>
             <input
               type="date"
               name="prazo_devolucao"
-              defaultValue={rules.prazo_sugerido}
-              required
+              defaultValue=""
             />
-            <p className="text-sm-muted">Se o prazo escolhido coincidir com um fechamento cadastrado, o sistema o ajustará para o próximo dia aberto.</p>
+            <p className="text-sm-muted">Deixe em branco para aplicar automaticamente a regra do tipo de associação, material e coleção. Uma data informada não pode ultrapassar o prazo permitido. Fechamentos cadastrados prorrogam o vencimento para o próximo dia aberto.</p>
           </div>
 
           <div className="form-actions-row">

@@ -89,15 +89,32 @@ export async function createEmprestimo(formData: {
   exemplar_id: string;
   pessoa_id: string;
   data_retirada?: string;
-  prazo_devolucao: string;
+  prazo_devolucao?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const retirada = formData.data_retirada || new Date().toISOString().slice(0, 10);
+  let prazoDevolucao = formData.prazo_devolucao || '';
+  if (!prazoDevolucao) {
+    const { data: politica, error: policyError } = await supabase.rpc('biblioteca_resolver_regras_circulacao', {
+      p_pessoa_id: formData.pessoa_id,
+      p_exemplar_id: formData.exemplar_id,
+      p_data: retirada,
+    });
+    const dias = (politica as Array<{ prazo_dias: number }> | null)?.[0]?.prazo_dias;
+    if (policyError || !dias) return null;
+    const { data: calculado, error: dateError } = await supabase.rpc('library_calculate_due_date', {
+      p_data_retirada: retirada,
+      p_dias: dias,
+    });
+    if (dateError || !calculado) return null;
+    prazoDevolucao = calculado as string;
+  }
   const { data: emprestimo, error } = await supabase.rpc('library_create_loan', {
     p_exemplar_id: formData.exemplar_id,
     p_pessoa_id: formData.pessoa_id,
-    p_prazo_devolucao: formData.prazo_devolucao,
-    p_data_retirada: formData.data_retirada || new Date().toISOString().split('T')[0],
+    p_prazo_devolucao: prazoDevolucao,
+    p_data_retirada: retirada,
   });
 
   if (error) return null;
@@ -105,6 +122,18 @@ export async function createEmprestimo(formData: {
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return emprestimo;
+}
+
+export async function getEffectiveBibliotecaLoanRules(pessoaId: string, exemplarId: string, data?: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data: result, error } = await supabase.rpc('biblioteca_resolver_regras_circulacao', {
+    p_pessoa_id: pessoaId,
+    p_exemplar_id: exemplarId,
+    p_data: data || new Date().toISOString().slice(0, 10),
+  });
+  if (error) throw new Error('Não foi possível resolver a regra de circulação.');
+  return (result as Array<{ prazo_dias: number; max_renovacoes: number; limite_emprestimos_pessoa: number; regra_id: string | null }> | null)?.[0] ?? null;
 }
 
 export async function updateEmprestimo(
@@ -126,20 +155,6 @@ export async function updateEmprestimo(
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return { success: true };
-}
-
-export async function getBibliotecaLoanRules() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-  const supabase = await createClient();
-  const { data } = await supabase.from('biblioteca_configuracoes').select('prazo_padrao_dias, max_renovacoes, exige_associacao_ativa').eq('id', true).single();
-  const rules = data ?? { prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false };
-  const dataRetirada = new Date().toISOString().slice(0, 10);
-  const { data: prazoSugerido, error } = await supabase.rpc('library_calculate_due_date', {
-    p_data_retirada: dataRetirada,
-    p_dias: rules.prazo_padrao_dias,
-  });
-  if (error || !prazoSugerido) throw new Error('Não foi possível calcular o prazo com o calendário da Biblioteca.');
-  return { ...rules, prazo_sugerido: prazoSugerido };
 }
 
 export async function devolverEmprestimo(id: string) {

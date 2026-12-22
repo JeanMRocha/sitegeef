@@ -106,6 +106,44 @@ export async function getBibliotecaDatasFechadas() {
   return data ?? [];
 }
 
+export async function getBibliotecaRegrasCirculacao() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_listar_regras_circulacao');
+  if (error) throw new Error('Não foi possível carregar as regras específicas de circulação.');
+  return data ?? [];
+}
+
+export async function saveBibliotecaRegraCirculacao(formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const id = String(formData.get('id') || '') || null;
+  const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
+  const tipoMaterialId = String(formData.get('tipo_material_id') || '') || null;
+  const colecaoId = String(formData.get('colecao_id') || '') || null;
+  const prazoDias = Number(formData.get('prazo_dias'));
+  const maxRenovacoes = Number(formData.get('max_renovacoes'));
+  const limite = Number(formData.get('limite_emprestimos_pessoa'));
+  if (!tipoAssociacaoId && !tipoMaterialId && !colecaoId) throw new Error('Escolha ao menos um escopo para a regra.');
+  if (!Number.isInteger(prazoDias) || prazoDias < 1 || prazoDias > 365 || !Number.isInteger(maxRenovacoes) || maxRenovacoes < 0 || maxRenovacoes > 20 || !Number.isInteger(limite) || limite < 0 || limite > 100) throw new Error('Prazo, renovações ou limite inválido.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_salvar_regra_circulacao', {
+    p_id: id, p_tipo_associacao_id: tipoAssociacaoId, p_tipo_material_id: tipoMaterialId,
+    p_colecao_id: colecaoId, p_prazo_dias: prazoDias, p_max_renovacoes: maxRenovacoes,
+    p_limite_emprestimos_pessoa: limite,
+  });
+  if (error) throw new Error('Não foi possível salvar a regra específica de circulação.');
+  revalidatePath('/admin/biblioteca/regras');
+}
+
+export async function removeBibliotecaRegraCirculacao(id: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Regra inválida.');
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_remover_regra_circulacao', { p_id: id });
+  if (error || data !== true) throw new Error('Não foi possível remover a regra específica.');
+  revalidatePath('/admin/biblioteca/regras');
+}
+
 export async function addBibliotecaDataFechada(data: string, motivo: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const normalizedReason = motivo.trim();

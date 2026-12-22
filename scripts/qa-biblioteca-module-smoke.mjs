@@ -50,11 +50,20 @@ try {
     if (headingCount !== 1 || !title) throw new Error(`${route}: esperado um h1 visível, encontrados ${headingCount}.`);
     if (route === "/admin/biblioteca/emprestimos/novo") {
       const dueDate = await page.locator('input[name="prazo_devolucao"]').inputValue();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Novo empréstimo não calculou prazo sugerido pelo calendário.");
+      const policyHint = await page.locator('input[name="prazo_devolucao"]').locator("xpath=following-sibling::p").innerText();
+      if (dueDate !== "" || !policyHint.includes("regra do tipo de associação, material e coleção")) {
+        throw new Error("Novo empréstimo não delega o cálculo do prazo à regra efetiva selecionada.");
+      }
     }
     if (route === "/admin/biblioteca/regras") {
       if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
+      }
+      if (await page.getByRole("heading", { name: "Regras por associação e acervo" }).count() !== 1
+        || await page.locator('select[name="tipo_associacao_id"]').count() !== 1
+        || await page.locator('select[name="tipo_material_id"]').count() !== 1
+        || await page.locator('select[name="colecao_id"]').count() !== 1) {
+        throw new Error("Regras da Biblioteca não exibem os três critérios de circulação.");
       }
       await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario.png", fullPage: true });
     }
