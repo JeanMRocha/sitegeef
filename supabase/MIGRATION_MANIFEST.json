@@ -11,7 +11,6 @@
   },
   "local_files": [
     { "file": "20261223360000_rbac_aprovar_aquisicoes_biblioteca.sql", "state": "prepared_local" },
-    { "file": "20261223360000_rbac_aprovar_aquisicoes_biblioteca.sql", "state": "prepared_local" },
     { "file": "20261223350000_rbac_biblioteca_consulta_operacao.sql", "state": "prepared_local" },
     { "file": "20261223340000_rbac_papeis_personalizados.sql", "state": "prepared_local" },
     { "file": "20261223330000_biblioteca_bloqueio_circulacao_associacao.sql", "state": "prepared_local" },
