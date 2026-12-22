@@ -140,6 +140,34 @@ function removeOpacPaginationFixture(fixture) {
   if (remaining !== "0") throw new Error("A limpeza da fixture de paginação do OPAC deixou registros no banco local.");
 }
 
+function createOpacVisibilityFixture(runId) {
+  const prefix = `QA OPAC exibição ${runId}`;
+  const featuredId = randomUUID();
+  const hiddenId = randomUUID();
+  runLocalSql(`begin;
+insert into public.catalogo_livros (id, titulo, autor, categoria, ativo, opac_visivel, destaque_opac)
+values
+  ('${randomUUID()}', '${prefix} destaque', 'Equipe QA', 'QA OPAC', true, true, true),
+  ('${randomUUID()}', '${prefix} oculta', 'Equipe QA', 'QA OPAC', true, false, false);
+insert into public.obras (id, livro_id, titulo, autor, categoria, ativo)
+select '${featuredId}'::uuid, livro.id, livro.titulo, livro.autor, livro.categoria, true
+from public.catalogo_livros livro where livro.titulo = '${prefix} destaque';
+insert into public.obras (id, livro_id, titulo, autor, categoria, ativo)
+select '${hiddenId}'::uuid, livro.id, livro.titulo, livro.autor, livro.categoria, true
+from public.catalogo_livros livro where livro.titulo = '${prefix} oculta';
+commit;`, "Não foi possível criar as obras sintéticas de visibilidade do OPAC");
+  return { prefix, featuredId, hiddenId };
+}
+
+function removeOpacVisibilityFixture(fixture) {
+  runLocalSql(`begin; delete from public.obras where id in ('${fixture.featuredId}'::uuid, '${fixture.hiddenId}'::uuid); delete from public.catalogo_livros where titulo like '${fixture.prefix} %'; commit;`, "Não foi possível remover as obras sintéticas de visibilidade do OPAC");
+  const remaining = runLocalSql(
+    `select (select count(*) from public.obras where id in ('${fixture.featuredId}'::uuid, '${fixture.hiddenId}'::uuid)) + (select count(*) from public.catalogo_livros where titulo like '${fixture.prefix} %')`,
+    "Não foi possível confirmar a limpeza das obras sintéticas de visibilidade",
+  ).trim();
+  if (remaining !== "0") throw new Error("A limpeza da fixture de visibilidade do OPAC deixou registros no banco local.");
+}
+
 function createQuickReturnFixture(runId) {
   const ids = { bookId: randomUUID(), workId: randomUUID(), copyId: randomUUID(), loanId: randomUUID() };
   const barcode = `QA-DEVOLUCAO-${runId.slice(0, 12)}`;
@@ -286,10 +314,12 @@ let financeSourceFixture;
 let financeMappingFixture;
 let catalogImportFixture;
 let opacPaginationFixture;
+let opacVisibilityFixture;
 let quickReturnFixture;
 let visitorFixture;
 try {
   const results = [];
+  opacVisibilityFixture = createOpacVisibilityFixture(randomUUID());
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const publicPage = await publicContext.newPage();
   const publicCatalogResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros`, { waitUntil: "domcontentloaded", timeout: 30_000 });
@@ -363,6 +393,29 @@ try {
     throw new Error("O filtro público de disponibilidade não retornou os três exemplares livres com o total correto.");
   }
   results.push({ route: "/biblioteca/livros?disponibilidade=disponiveis", title: "OPAC filtrado por exemplares disponíveis" });
+
+  const visibilityQuery = new URLSearchParams({ titulo: opacVisibilityFixture.prefix });
+  const visibilityResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros?${visibilityQuery}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (visibilityResponse?.status() !== 200
+    || await publicPage.locator("article.biblioteca-book-card").count() !== 1
+    || await publicPage.getByRole("link", { name: `${opacVisibilityFixture.prefix} destaque`, exact: true }).count() !== 1
+    || await publicPage.getByRole("link", { name: `${opacVisibilityFixture.prefix} oculta`, exact: true }).count() !== 0
+    || await publicPage.getByText("1 livro encontrado", { exact: true }).count() !== 1) {
+    throw new Error("O OPAC não ocultou o registro não publicado antes de calcular o total.");
+  }
+  const hiddenDetailResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros/${opacVisibilityFixture.hiddenId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (hiddenDetailResponse?.status() !== 404) throw new Error("O detalhe direto da obra oculta não retornou 404.");
+  const hiddenRssBody = await (await fetch(`${baseUrl}/api/biblioteca/rss`)).text();
+  if (hiddenRssBody.includes(`${opacVisibilityFixture.prefix} oculta`)) {
+    throw new Error("O feed público RSS incluiu uma obra oculta no OPAC.");
+  }
+  const homeResponse = await publicPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (homeResponse?.status() !== 200
+    || await publicPage.getByRole("heading", { name: "Livros em destaque", exact: true }).count() !== 1
+    || await publicPage.getByRole("link", { name: new RegExp(opacVisibilityFixture.prefix) }).count() !== 1) {
+    throw new Error("A página inicial não apresentou somente a obra destacada e visível.");
+  }
+  results.push({ route: "/biblioteca/livros e /", title: "Visibilidade OPAC, detalhe oculto e destaque na home" });
   await publicContext.close();
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -373,6 +426,25 @@ try {
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
+  const hiddenAdminResponse = await page.goto(`${baseUrl}/admin/biblioteca?search=${encodeURIComponent(opacVisibilityFixture.prefix)}&visibility=ocultas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (hiddenAdminResponse?.status() !== 200
+    || await page.getByText(`${opacVisibilityFixture.prefix} oculta`, { exact: true }).count() !== 1
+    || await page.getByText(`${opacVisibilityFixture.prefix} destaque`, { exact: true }).count() !== 0) {
+    throw new Error("O filtro administrativo de obras ocultas não preservou o escopo de busca.");
+  }
+  await page.goto(`${baseUrl}/admin/biblioteca/${opacVisibilityFixture.hiddenId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.locator('input[name="opac_visivel"]').check();
+  await page.locator('input[name="destaque_opac"]').check();
+  await page.getByRole("button", { name: "Salvar exibição pública", exact: true }).click();
+  await page.waitForURL(new RegExp(`/admin/biblioteca/${opacVisibilityFixture.hiddenId}\\?`), { timeout: 15_000 });
+  const updatedPublicPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const updatedHomeResponse = await updatedPublicPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (updatedHomeResponse?.status() !== 200
+    || await updatedPublicPage.getByRole("link", { name: new RegExp(`${opacVisibilityFixture.prefix} oculta`) }).count() !== 1) {
+    throw new Error("A ação autorizada não publicou o destaque atualizado na página inicial.");
+  }
+  await updatedPublicPage.close();
+  results.push({ route: `/admin/biblioteca/${opacVisibilityFixture.hiddenId}`, title: "Edição RBAC da visibilidade e destaque da obra" });
   quickReturnFixture = createQuickReturnFixture(randomUUID());
 
   for (const route of routes) {
@@ -872,9 +944,13 @@ try {
             if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
           } finally {
             try {
-              if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
+              if (opacVisibilityFixture) removeOpacVisibilityFixture(opacVisibilityFixture);
             } finally {
-              if (visitorFixture) removeVisitorFixture(visitorFixture);
+              try {
+                if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
+              } finally {
+                if (visitorFixture) removeVisitorFixture(visitorFixture);
+              }
             }
           }
         }

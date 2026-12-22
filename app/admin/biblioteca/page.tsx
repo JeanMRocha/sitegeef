@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getObras, type BibliotecaCatalogPageRow } from "./actions";
+import { getObras, type BibliotecaCatalogFeatured, type BibliotecaCatalogPageRow, type BibliotecaCatalogVisibility } from "./actions";
 import { Suspense } from "react";
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 import { checkModuleAccess } from '@/lib/auth/permissions';
@@ -13,6 +13,8 @@ type BibliotecaSearchParams = {
   search?: string;
   sort?: string;
   direction?: string;
+  visibility?: string;
+  featured?: string;
 };
 
 async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearchParams }) {
@@ -23,9 +25,11 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
     ? searchParams.sort
     : 'titulo') as "titulo" | "isbn" | "exemplares" | "atualizado_em";
   const direction = searchParams.direction === 'desc' ? 'desc' : 'asc';
+  const visibility = (['todas', 'visiveis', 'ocultas'].includes(searchParams.visibility || '') ? searchParams.visibility : 'todas') as BibliotecaCatalogVisibility;
+  const featured = (['todas', 'destacadas', 'nao_destacadas'].includes(searchParams.featured || '') ? searchParams.featured : 'todas') as BibliotecaCatalogFeatured;
 
   const [{ obras, total, pageSize }, canOperate] = await Promise.all([
-    getObras(page, search, sort, direction),
+    getObras(page, search, sort, direction, visibility, featured),
     checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
   ]);
   const obraList = obras as BibliotecaCatalogPageRow[];
@@ -81,11 +85,27 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                 <option value="desc">Decrescente</option>
               </select>
             </label>
+            <label className="profile-form-field">
+              <span>Exibição no OPAC</span>
+              <select name="visibility" defaultValue={visibility} className="profile-form-input">
+                <option value="todas">Todas</option>
+                <option value="visiveis">Visíveis</option>
+                <option value="ocultas">Ocultas</option>
+              </select>
+            </label>
+            <label className="profile-form-field">
+              <span>Página inicial</span>
+              <select name="featured" defaultValue={featured} className="profile-form-input">
+                <option value="todas">Todas</option>
+                <option value="destacadas">Em destaque</option>
+                <option value="nao_destacadas">Sem destaque</option>
+              </select>
+            </label>
             <div className="area-panel-item">
               <button type="submit" className="profile-form-btn profile-form-btn-primary">Aplicar</button>
             </div>
             <div className="area-panel-item">
-              {search ? <Link href={`/admin/biblioteca?sort=${sort}&direction=${direction}`} className="profile-form-btn profile-form-btn-secondary">Limpar busca</Link> : null}
+              {search || visibility !== 'todas' || featured !== 'todas' ? <Link href={`/admin/biblioteca?sort=${sort}&direction=${direction}`} className="profile-form-btn profile-form-btn-secondary">Limpar filtros</Link> : null}
             </div>
           </form>
         </div>
@@ -95,7 +115,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <div className="table-surface">
           {obraList.length === 0 ? (
             <div className="area-empty">
-              <p>{search ? "Nenhuma obra encontrada." : "Nenhuma obra cadastrada."}</p>
+              <p>{search || visibility !== 'todas' || featured !== 'todas' ? "Nenhuma obra encontrada para estes filtros." : "Nenhuma obra cadastrada."}</p>
               <Link href="/admin/biblioteca/nova-obra" className="profile-form-btn profile-form-btn-primary">
                 Adicionar primeira obra
               </Link>
@@ -110,6 +130,8 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                   <th>Categoria</th>
                   <th>Público</th>
                   <th>Exemplares</th>
+                  <th>OPAC</th>
+                  <th>Destaque</th>
                   <th>Ação</th>
                 </tr>
               </thead>
@@ -128,6 +150,8 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                       </span>
                     </td>
                     <td className="table-cell-center"><strong>{obra.copias || 0}</strong></td>
+                    <td><span className={`inline-status ${obra.opac_visivel ? 'inline-status-success' : 'inline-status-neutral'}`}>{obra.opac_visivel ? 'Visível' : 'Oculta'}</span></td>
+                    <td><span className={`inline-status ${obra.destaque_opac ? 'inline-status-primary' : 'inline-status-neutral'}`}>{obra.destaque_opac ? 'Em destaque' : '—'}</span></td>
                     <td>
                       <Link href={`/admin/biblioteca/${obra.id}`} className="profile-form-btn profile-form-btn-secondary">
                         Editar
@@ -144,7 +168,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
       {totalPages > 1 && (
         <div className="page-pagination">
           {page > 1 && (
-            <Link href={`/admin/biblioteca?page=${page - 1}&sort=${sort}&direction=${direction}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
+            <Link href={`/admin/biblioteca?page=${page - 1}&sort=${sort}&direction=${direction}&visibility=${visibility}&featured=${featured}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
               Anterior
             </Link>
           )}
@@ -152,7 +176,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
             Página {page} de {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={`/admin/biblioteca?page=${page + 1}&sort=${sort}&direction=${direction}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
+            <Link href={`/admin/biblioteca?page=${page + 1}&sort=${sort}&direction=${direction}&visibility=${visibility}&featured=${featured}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
               Próxima
             </Link>
           )}
@@ -165,6 +189,10 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
 type BibliotecaPageParams = {
   page?: string;
   search?: string;
+  sort?: string;
+  direction?: string;
+  visibility?: string;
+  featured?: string;
 };
 
 export default async function BibliotecaPage({ searchParams }: { searchParams: Promise<BibliotecaPageParams> }) {

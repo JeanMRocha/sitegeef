@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getObraById, updateObra, toggleObraStatus, deleteExemplar } from '../actions';
+import { getObraById, updateObra, toggleObraStatus, deleteExemplar, setBibliotecaOpacSettings } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getCatalogReferences } from '../cadastros/actions';
@@ -48,6 +48,8 @@ type ObraDetalhe = {
     descricao_fisica?: string | null;
     classificacao?: string | null;
     numero_chamada?: string | null;
+    opac_visivel?: boolean;
+    destaque_opac?: boolean;
     catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
   } | null;
   exemplares?: ObraExemplar[] | null;
@@ -98,6 +100,19 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
     return;
   }
   redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Status da obra atualizado.' }));
+}
+
+async function handleOpacSettings(id: string, formData: FormData) {
+  'use server';
+  const opacVisivel = formData.get('opac_visivel') === 'on';
+  const destaqueOpac = formData.get('destaque_opac') === 'on';
+  try {
+    await setBibliotecaOpacSettings(id, opacVisivel, opacVisivel && destaqueOpac);
+  } catch (error) {
+    console.error('Erro ao atualizar exibição no OPAC:', error);
+    redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'error', message: 'Não foi possível atualizar a exibição pública.' }));
+  }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/${id}`, { variant: 'success', message: 'Exibição pública atualizada.' }));
 }
 
 async function handleDeleteExemplar(obraId: string, exemplarId: string) {
@@ -296,6 +311,28 @@ async function EditObraContent({ id }: { id: string }) {
         </dl>
         {obra.sinopse && <p>{obra.sinopse}</p>}
       </section>}
+
+      <section className="admin-card form-panel-centered" aria-labelledby="opac-settings-title">
+        <h2 id="opac-settings-title" className="form-card-title">Exibição pública</h2>
+        <p className="text-sm-muted">Controla a presença desta obra no catálogo público e na página inicial. O estado administrativo da obra e os exemplares permanecem separados.</p>
+        {canOperate ? (
+          <form action={handleOpacSettings.bind(null, id)} className="admin-form">
+            <label className="admin-form-group">
+              <span><input type="checkbox" name="opac_visivel" defaultChecked={obra.catalogReferences?.opac_visivel ?? true} /> Exibir no catálogo público (OPAC)</span>
+            </label>
+            <label className="admin-form-group">
+              <span><input type="checkbox" name="destaque_opac" defaultChecked={obra.catalogReferences?.destaque_opac ?? false} /> Destacar na página inicial</span>
+            </label>
+            <p className="text-sm-muted">Uma obra em destaque precisa estar visível no OPAC.</p>
+            <button type="submit" className="admin-btn admin-btn-primary">Salvar exibição pública</button>
+          </form>
+        ) : (
+          <dl className="area-panel-grid grid-auto-220">
+            <div><dt className="text-xs-muted">Catálogo público</dt><dd>{obra.catalogReferences?.opac_visivel === false ? 'Oculta' : 'Visível'}</dd></div>
+            <div><dt className="text-xs-muted">Página inicial</dt><dd>{obra.catalogReferences?.destaque_opac ? 'Em destaque' : 'Sem destaque'}</dd></div>
+          </dl>
+        )}
+      </section>
 
       {/* Exemplares */}
       <div className="admin-card">

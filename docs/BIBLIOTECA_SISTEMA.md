@@ -28,6 +28,17 @@ URLs arbitrárias e HTTP não são carregados no navegador. As imagens usam
 `no-referrer`, e fontes externas não recebem o endereço da página GEEF como
 referência.
 
+Cada ficha do catálogo tem controles independentes para **visível no OPAC** e
+**em destaque na página inicial**. Ocultar uma obra remove a ficha das buscas,
+da lista paginada e do acesso direto ao detalhe público, sem inativar a obra no
+feed RSS, sem inativar a obra no cadastro administrativo nem alterar exemplares,
+estoque ou os intercâmbios OAI-PMH/P2P. O destaque só vale para uma obra ativa e visível; a página inicial
+mostra até seis obras selecionadas e omite a seção quando não há destaques.
+Somente quem possui `pode_biblioteca_operar` pode alterar essas opções, com a
+regra verificada também pela função SQL. Os filtros administrativos do catálogo
+podem localizar obras ocultas e destacadas. QA e roteiro estão em
+[`QA_BIBLIOTECA_OPAC_VISIBILIDADE_DESTAQUE_2026-12-22.md`](QA_BIBLIOTECA_OPAC_VISIBILIDADE_DESTAQUE_2026-12-22.md).
+
 O catálogo público carrega 24 obras por página (ajustável na chamada do
 serviço, até 100) por meio da função SQL
 `biblioteca_buscar_catalogo_publico_paginado_com_disponibilidade`.

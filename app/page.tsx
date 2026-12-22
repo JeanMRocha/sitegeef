@@ -6,6 +6,7 @@ import { getMultilingualCopy } from "@/lib/multilingual";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { normalizeInternalPath } from "@/lib/security";
 import { getPublicContactDataStatic } from "@/lib/site-contact-public";
+import { listFeaturedPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -41,6 +42,7 @@ export default async function Home({ searchParams }: HomePageProps) {
   const resolvedSearchParams = await searchParams;
   const authCode = resolvedSearchParams?.code;
   const contact = getPublicContactDataStatic();
+  const featuredBooks = await listFeaturedPublicLibraryBooks(6);
 
   if (authCode) {
     const nextUrl = normalizeInternalPath(resolvedSearchParams?.next, "/minha-area");
@@ -80,6 +82,23 @@ export default async function Home({ searchParams }: HomePageProps) {
           })}
         </div>
       </section>
+
+      {featuredBooks.length > 0 && <section className="section" aria-labelledby="featured-library-title">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">{locale === 'en' ? 'Library' : 'Biblioteca'}</p>
+            <h2 id="featured-library-title">{locale === 'en' ? 'Featured books' : 'Livros em destaque'}</h2>
+          </div>
+          <Link href="/biblioteca/livros" className="button button-secondary">{locale === 'en' ? 'Browse the catalog' : 'Ver catálogo completo'}</Link>
+        </div>
+        <div className="feature-grid">
+          {featuredBooks.map((book) => <Link key={book.id} href={`/biblioteca/livros/${book.id}`} className="feature-card">
+            <div className="feature-card-top"><span className="eyebrow">{locale === 'en' ? 'From the GEEF collection' : 'Acervo GEEF'}</span></div>
+            <h3>{book.titulo}</h3>
+            <p>{book.autor || (locale === 'en' ? 'Author not informed' : 'Autoria não informada')}</p>
+          </Link>)}
+        </div>
+      </section>}
 
       <section className="section" aria-labelledby="contact-title">
         <div className="section-heading">

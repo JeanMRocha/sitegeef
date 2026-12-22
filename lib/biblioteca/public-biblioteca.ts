@@ -39,14 +39,14 @@ export function orderPublicLibraryWorkIds(workIds: string[], sort: PublicLibrary
   return sort === 'titulo_desc' ? [...workIds].reverse() : workIds;
 }
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[]) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false) {
   if (workIds && workIds.length === 0) return [];
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
   const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
   if (Object.values(filters).some(Boolean)) {
     const { data: matches, error: searchError } = await (supabase as any)
-      .rpc('biblioteca_buscar_catalogo_avancada', {
+      .rpc('biblioteca_buscar_catalogo_visivel_avancada', {
         p_busca: filters.busca || null,
         p_titulo: filters.titulo || null,
         p_autor: filters.autor || null,
@@ -74,6 +74,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     let query = supabase.from('obras')
       .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
       .eq('ativo', true).eq('livro.ativo', true).order('id').limit(1000);
+    if (!includeHidden) query = query.eq('livro.opac_visivel', true);
     if (workId) query = query.eq('id', workId);
     if (workIds) query = query.in('id', workIds);
     if (bookIds) query = query.in('livro_id', bookIds);
@@ -183,7 +184,7 @@ const getCachedPublicLibraryBook = unstable_cache((workId: string) => loadPublic
   revalidate: 60,
   tags: ["public-library-books"],
 });
-const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, true), ["public-library-books-oai-pmh"], {
+const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, true, undefined, undefined, true), ["public-library-books-oai-pmh"], {
   revalidate: 60,
   tags: ["public-library-books"],
 });
@@ -208,7 +209,7 @@ export async function listPublicLibraryBooksPage(
   ) as Record<keyof PublicLibrarySearch, string>;
   const supabase = createServiceRoleClient();
   const fetchPage = async (page: number) => {
-    const { data, error } = await (supabase as any).rpc('biblioteca_buscar_catalogo_publico_paginado_com_disponibilidade', {
+    const { data, error } = await (supabase as any).rpc('library_public_catalog_page', {
       p_busca: filters.busca || null,
       p_titulo: filters.titulo || null,
       p_autor: filters.autor || null,
@@ -248,6 +249,34 @@ export async function getPublicLibraryBook(workId: string) {
 
 export async function listPublicLibraryBooksForOaiPmh() {
   return getCachedOaiPmhBooks();
+}
+
+export async function listPublicLibraryBooksForRss() {
+  return getCachedPublicLibraryBooks();
+}
+
+export type FeaturedPublicLibraryBook = Pick<PublicLibraryBook, 'id' | 'titulo' | 'autor' | 'capa_url'>;
+
+async function loadFeaturedPublicLibraryBooks(limit: number): Promise<FeaturedPublicLibraryBook[]> {
+  try {
+    const supabase = createServiceRoleClient();
+    const { data, error } = await supabase.from('obras')
+      .select('id,titulo,autor,capa_url,ativo,livro:catalogo_livros!inner(ativo,opac_visivel,destaque_opac)')
+      .eq('ativo', true)
+      .eq('livro.ativo', true)
+      .eq('livro.opac_visivel', true)
+      .eq('livro.destaque_opac', true)
+      .order('titulo', { ascending: true })
+      .limit(limit);
+    if (error) return [];
+    return (data ?? []).map((row) => ({ id: row.id, titulo: row.titulo, autor: row.autor, capa_url: row.capa_url }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listFeaturedPublicLibraryBooks(limit = 6) {
+  return loadFeaturedPublicLibraryBooks(Math.max(1, Math.min(Math.floor(limit) || 6, 12)));
 }
 
 export function countAvailableLibraryCopies(book: PublicLibraryBook) {

@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { createClient } from '@/lib/supabase/server';
@@ -24,17 +24,24 @@ export type BibliotecaCatalogPageRow = {
   isbn: string | null;
   copias: number;
   atualizado_em: string | null;
+  opac_visivel: boolean;
+  destaque_opac: boolean;
   total: number;
 };
 
-async function loadObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc') {
+export type BibliotecaCatalogVisibility = 'todas' | 'visiveis' | 'ocultas';
+export type BibliotecaCatalogFeatured = 'todas' | 'destacadas' | 'nao_destacadas';
+
+async function loadObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc', visibility: BibliotecaCatalogVisibility = 'todas', featured: BibliotecaCatalogFeatured = 'todas') {
   const supabase = await createClient();
   const pageSize = 20;
-  const { data, error } = await supabase.rpc('library_admin_catalog_page', {
+  const { data, error } = await supabase.rpc('library_admin_catalog_page_v2', {
     p_page: page,
     p_search: search?.trim() || null,
     p_sort: sort,
     p_direction: direction,
+    p_visibility: visibility,
+    p_featured: featured,
   });
 
   if (error) {
@@ -50,12 +57,38 @@ async function loadObras(page = 1, search?: string, sort: BibliotecaCatalogSort 
   };
 }
 
-export async function getObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc') {
+export async function getObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc', visibility: BibliotecaCatalogVisibility = 'todas', featured: BibliotecaCatalogFeatured = 'todas') {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const safeSort: BibliotecaCatalogSort = ['titulo', 'isbn', 'exemplares', 'atualizado_em'].includes(sort) ? sort : 'titulo';
   const safeDirection = direction === 'desc' ? 'desc' : 'asc';
+  const safeVisibility: BibliotecaCatalogVisibility = ['todas', 'visiveis', 'ocultas'].includes(visibility) ? visibility : 'todas';
+  const safeFeatured: BibliotecaCatalogFeatured = ['todas', 'destacadas', 'nao_destacadas'].includes(featured) ? featured : 'todas';
   const safePage = Number.isSafeInteger(page) ? Math.max(1, Math.min(page, 1_000_000)) : 1;
-  return loadObras(safePage, search, safeSort, safeDirection);
+  return loadObras(safePage, search, safeSort, safeDirection, safeVisibility, safeFeatured);
+}
+
+export async function setBibliotecaOpacSettings(obraId: string, opacVisivel: boolean, destaqueOpac: boolean) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(obraId)) {
+    throw new Error('Obra inválida.');
+  }
+  if (destaqueOpac && !opacVisivel) {
+    throw new Error('Uma obra oculta não pode ficar em destaque na página inicial.');
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_set_work_opac_settings', {
+    p_obra_id: obraId,
+    p_opac_visivel: opacVisivel,
+    p_destaque_opac: destaqueOpac,
+  });
+  if (error || data !== true) throw new Error('Não foi possível atualizar a exibição pública da obra.');
+  invalidateAdminBibliotecaCache();
+  revalidateTag('public-library-books');
+  revalidatePath('/');
+  revalidatePath('/biblioteca/livros');
+  revalidatePath(`/biblioteca/livros/${obraId}`);
+  revalidatePath('/admin/biblioteca');
+  revalidatePath(`/admin/biblioteca/${obraId}`);
 }
 
 export async function getBibliotecaConfiguracoes() {
@@ -544,7 +577,7 @@ export async function getObraById(id: string) {
 
   const { data: catalogReferences } = await supabase
     .from('catalogo_livros')
-    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, local_publicacao_id, edicao, ano_publicacao, descricao_fisica, classificacao, numero_chamada, catalogo_livro_autores(autor_id, ordem)')
+    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, local_publicacao_id, edicao, ano_publicacao, descricao_fisica, classificacao, numero_chamada, opac_visivel, destaque_opac, catalogo_livro_autores(autor_id, ordem)')
     .eq('id', data.livro_id)
     .maybeSingle();
   return { ...data, catalogReferences };

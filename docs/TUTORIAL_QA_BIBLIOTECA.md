@@ -555,3 +555,9 @@ incluindo três obras elegíveis no filtro. A RPC pública funcionou para a sess
 anônima enquanto `SELECT` direto em `public.exemplares` permaneceu revogado. O
 registro completo está em
 [`QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md`](QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md).
+
+Para validar visibilidade e destaque do OPAC, siga
+[`QA_BIBLIOTECA_OPAC_VISIBILIDADE_DESTAQUE_2026-12-22.md`](QA_BIBLIOTECA_OPAC_VISIBILIDADE_DESTAQUE_2026-12-22.md).
+O roteiro cobre filtros administrativos, página inicial, acesso direto a obra
+oculta e negativa da Livraria; o teste SQL é `npm run
+db:local:test-opac-visibility`.

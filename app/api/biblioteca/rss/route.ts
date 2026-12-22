@@ -1,4 +1,4 @@
-import { listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
+import { listPublicLibraryBooksForRss } from '@/lib/biblioteca/public-biblioteca';
 import { buildLibraryRssFeed } from '@/lib/biblioteca/public-metadata';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ function publicOrigin(requestUrl: string) {
 
 export async function GET(request: Request) {
   try {
-    const books = await listPublicLibraryBooksForOaiPmh();
+    const books = await listPublicLibraryBooksForRss();
     return new Response(buildLibraryRssFeed(books, publicOrigin(request.url)), {
       headers: {
         'Content-Type': 'application/rss+xml; charset=utf-8',
