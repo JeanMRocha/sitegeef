@@ -512,13 +512,13 @@ Capturas locais, ignoradas pelo Git:
   ao round-trip bibliográfico, preserva a capa ao criar obra a partir de um
   registro compartilhado e rejeita origens fora do allowlist no RPC.
 - O smoke autenticado cobriu prévia, importação, exportação e rejeição de URL
-  inválida. A suíte integrada passou em 15 comandos, 337 testes e 29 rotas;
+  inválida. A suíte integrada passou em 15 comandos, 337 testes e 30 rotas;
   as contagens de obras/catálogos CSV temporários e vendas sintéticas ficaram
   em zero após a limpeza.
 - A migration foi aplicada apenas ao PostgreSQL Docker local. O projeto remoto
   não foi acessado nem alterado.
 
-## Classificação contábil da Livraria — 22/12/2026
+## Mapeamentos financeiros da Livraria e Biblioteca — 22/12/2026
 
 - O smoke autenticado criou conta de receita e centro de custo temporários,
   salvou o mapeamento pela tela Financeiro e confirmou que a venda da RPC da
@@ -527,3 +527,6 @@ Capturas locais, ignoradas pelo Git:
   vendas, obras e lançamentos sintéticos após a limpeza ficaram em zero.
 - A validação usa dados contábeis sintéticos; receita e centro oficiais ainda
   dependem da definição institucional. Não houve escrita remota.
+- Na mesma rodada, o smoke autenticado gravou as configurações sintéticas de
+  receita das multas e despesa das aquisições da Biblioteca. As classificações
+  anteriores foram restauradas com as da Livraria após o teste.

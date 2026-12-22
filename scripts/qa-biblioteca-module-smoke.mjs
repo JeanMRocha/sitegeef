@@ -58,27 +58,32 @@ function removeCatalogImportFixture(fixture) {
 function createFinanceMappingFixture(runId) {
   const accountCode = `QA-${runId.slice(0, 12)}`;
   const accountName = `QA Livraria ${runId}`;
-  const centerName = `QA Livraria ${runId}`;
+  const fineAccountName = `QA Multas Biblioteca ${runId}`;
+  const expenseAccountName = `QA Aquisição Biblioteca ${runId}`;
+  const centerName = `QA Centro financeiro ${runId}`;
   const previousOutput = runLocalSql(
-    "select coalesce(conta_receita_id::text, '') || '|' || coalesce(centro_custo_id::text, '') from public.livraria_financeiro_configuracoes where id is true",
-    "Não foi possível ler a configuração financeira local da Livraria",
+    "select jsonb_build_object('livraria', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id) from public.livraria_financeiro_configuracoes where id is true), 'biblioteca', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id, 'conta_despesa_aquisicao_id', conta_despesa_aquisicao_id, 'centro_custo_aquisicao_id', centro_custo_aquisicao_id) from public.biblioteca_financeiro_configuracoes where id is true))::text",
+    "Não foi possível ler as configurações financeiras locais",
   ).trim();
-  const previousConfigExists = Boolean(previousOutput);
-  const [previousAccountId, previousCenterId] = previousOutput.split("|").map((value) => value || null);
-  const output = runLocalSql(`begin; insert into public.plano_contas (codigo, nome, tipo) values ('${accountCode}', '${accountName}', 'receita') returning id::text; insert into public.centros_custo (nome) values ('${centerName}') returning id::text; commit;`, "Não foi possível criar classificação sintética de QA");
+  const previous = JSON.parse(previousOutput);
+  const output = runLocalSql(`begin; insert into public.plano_contas (codigo, nome, tipo) values ('${accountCode}', '${accountName}', 'receita') returning id::text; insert into public.plano_contas (codigo, nome, tipo) values ('${accountCode}-M', '${fineAccountName}', 'receita') returning id::text; insert into public.plano_contas (codigo, nome, tipo) values ('${accountCode}-D', '${expenseAccountName}', 'despesa') returning id::text; insert into public.centros_custo (nome) values ('${centerName}') returning id::text; commit;`, "Não foi possível criar classificações sintéticas de QA");
   const ids = [...output.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)].map((match) => match[0]);
-  if (ids.length !== 2) {
-    runLocalSql(`delete from public.plano_contas where codigo = '${accountCode}'; delete from public.centros_custo where nome = '${centerName}';`, "Não foi possível limpar a classificação sintética incompleta");
+  if (ids.length !== 4) {
+    runLocalSql(`delete from public.plano_contas where codigo in ('${accountCode}', '${accountCode}-M', '${accountCode}-D'); delete from public.centros_custo where nome = '${centerName}';`, "Não foi possível limpar as classificações sintéticas incompletas");
     throw new Error("A classificação sintética não retornou os identificadores esperados.");
   }
-  return { accountId: ids[0], centerId: ids[1], accountCode, centerName, previousConfigExists, previousAccountId, previousCenterId };
+  return { accountId: ids[0], fineAccountId: ids[1], expenseAccountId: ids[2], centerId: ids[3], accountCode, centerName, previous };
 }
 
 function removeFinanceMappingFixture(fixture) {
-  const restore = fixture.previousConfigExists
-    ? `update public.livraria_financeiro_configuracoes set conta_receita_id = ${fixture.previousAccountId ? `'${fixture.previousAccountId}'::uuid` : "null"}, centro_custo_id = ${fixture.previousCenterId ? `'${fixture.previousCenterId}'::uuid` : "null"} where id is true;`
+  const sqlUuid = (value) => value ? `'${value}'::uuid` : "null";
+  const restoreLivraria = fixture.previous.livraria
+    ? `update public.livraria_financeiro_configuracoes set conta_receita_id = ${sqlUuid(fixture.previous.livraria.conta_receita_id)}, centro_custo_id = ${sqlUuid(fixture.previous.livraria.centro_custo_id)} where id is true;`
     : `delete from public.livraria_financeiro_configuracoes where id is true and conta_receita_id = '${fixture.accountId}'::uuid;`;
-  runLocalSql(`begin; ${restore} delete from public.plano_contas where id = '${fixture.accountId}'::uuid; delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar a configuração anterior da Livraria");
+  const restoreBiblioteca = fixture.previous.biblioteca
+    ? `update public.biblioteca_financeiro_configuracoes set conta_receita_id = ${sqlUuid(fixture.previous.biblioteca.conta_receita_id)}, centro_custo_id = ${sqlUuid(fixture.previous.biblioteca.centro_custo_id)}, conta_despesa_aquisicao_id = ${sqlUuid(fixture.previous.biblioteca.conta_despesa_aquisicao_id)}, centro_custo_aquisicao_id = ${sqlUuid(fixture.previous.biblioteca.centro_custo_aquisicao_id)} where id is true;`
+    : `delete from public.biblioteca_financeiro_configuracoes where id is true and (conta_receita_id = '${fixture.fineAccountId}'::uuid or conta_despesa_aquisicao_id = '${fixture.expenseAccountId}'::uuid);`;
+  runLocalSql(`begin; ${restoreLivraria} ${restoreBiblioteca} delete from public.plano_contas where id in ('${fixture.accountId}'::uuid, '${fixture.fineAccountId}'::uuid, '${fixture.expenseAccountId}'::uuid); delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar as configurações financeiras anteriores");
 }
 
 function createFinanceSourceFixture(runId) {
@@ -326,6 +331,28 @@ try {
   ).trim();
   if (savedMappingCount !== "1") throw new Error("A tela Financeiro não salvou a conta e o centro de custo sintéticos.");
   results.push({ route: "/admin/financeiro/configuracoes/livraria", title: "Mapeamento financeiro da Livraria" });
+  const libraryFinanceConfigResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/biblioteca`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  if (libraryFinanceConfigResponse?.status() !== 200
+    || await financePage.getByRole("heading", { name: "Integração financeira da Biblioteca", exact: true }).count() !== 1) {
+    throw new Error(`A configuração financeira da Biblioteca não abriu (${libraryFinanceConfigResponse?.status() ?? "sem resposta"}).`);
+  }
+  await financePage.locator('select[name="conta_receita_id"]').selectOption(financeMappingFixture.fineAccountId);
+  await financePage.locator('select[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);
+  await financePage.locator("form").nth(0).getByRole("button", { name: "Salvar integração", exact: true }).click();
+  await financePage.waitForURL("**/admin/financeiro/configuracoes/biblioteca?salvo=1", { timeout: 15_000 });
+  await financePage.locator('select[name="conta_despesa_aquisicao_id"]').selectOption(financeMappingFixture.expenseAccountId);
+  await financePage.locator('select[name="centro_custo_aquisicao_id"]').selectOption(financeMappingFixture.centerId);
+  await financePage.locator("form").nth(1).getByRole("button", { name: "Salvar classificação de aquisições", exact: true }).click();
+  await financePage.waitForURL((url) => url.pathname === "/admin/financeiro/configuracoes/biblioteca" && url.searchParams.get("aquisicao") === "salva", { timeout: 15_000 });
+  const savedLibraryMappingCount = runLocalSql(
+    `select count(*) from public.biblioteca_financeiro_configuracoes where id is true and conta_receita_id = '${financeMappingFixture.fineAccountId}'::uuid and centro_custo_id = '${financeMappingFixture.centerId}'::uuid and conta_despesa_aquisicao_id = '${financeMappingFixture.expenseAccountId}'::uuid and centro_custo_aquisicao_id = '${financeMappingFixture.centerId}'::uuid`,
+    "Não foi possível conferir as classificações financeiras da Biblioteca",
+  ).trim();
+  if (savedLibraryMappingCount !== "1") throw new Error("A tela Financeiro não salvou as classificações de multas e aquisições.");
+  results.push({ route: "/admin/financeiro/configuracoes/biblioteca", title: "Mapeamentos financeiros da Biblioteca" });
   financeSourceFixture = createFinanceSourceFixture(randomUUID());
   const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=livraria`, {
     waitUntil: "domcontentloaded",

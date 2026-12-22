@@ -12,7 +12,7 @@ async function save(formData: FormData) {
 async function saveAcquisition(formData: FormData) {
   'use server';
   await saveBibliotecaAcquisitionFinanceConfig(String(formData.get('conta_despesa_aquisicao_id') ?? ''), String(formData.get('centro_custo_aquisicao_id') ?? '') || undefined);
-  redirect('/admin/financeiro/configuracoes/biblioteca?aquisição=salva');
+  redirect('/admin/financeiro/configuracoes/biblioteca?aquisicao=salva');
 }
 
 export default async function BibliotecaFinanceSettingsPage() {

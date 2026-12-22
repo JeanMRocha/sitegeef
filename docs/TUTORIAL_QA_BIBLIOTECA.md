@@ -429,9 +429,10 @@ capa Open Library, confirma o round-trip e rejeita uma origem externa não
 permitida; a limpeza remove a obra e o registro do catálogo.
 Como Financeiro, cria conta de receita e centro de custo sintéticos, configura
 a integração da Livraria pela tela, cria uma venda pela RPC real e confirma a
-classificação, o filtro e o detalhe somente leitura no razão. A limpeza remove
-produto e movimentos, restaura a configuração anterior e apaga os cadastros QA
-mesmo quando alguma verificação falha.
+classificação, o filtro e o detalhe somente leitura no razão. Também grava os
+mapeamentos sintéticos para multas e despesas de aquisição na tela da Biblioteca.
+A limpeza remove produto e movimentos, restaura as duas configurações anteriores
+e apaga os cadastros QA mesmo quando alguma verificação falha.
 As páginas verificadas em celular devem caber em 390 px sem overflow horizontal
 do documento. As capturas desktop e móvel de Regras
 ficam em `.local-geef/qa-biblioteca-calendario.png` e

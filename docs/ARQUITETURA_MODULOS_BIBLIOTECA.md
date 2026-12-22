@@ -253,9 +253,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     validação das fontes permitidas pelo OPAC no parser e na RPC. O smoke cobre
     prévia, importação, exportação e rejeição de origem externa desconhecida;
     remove a obra sintética ao encerrar.
-35. O smoke verifica a tela de integração contábil como Financeiro e confirma
-    que a venda recebida herda conta e centro de custo configurados. Os cadastros
-    contábeis sintéticos e a configuração são limpos/restaurados no `finally`.
+35. O smoke verifica as telas de integração da Livraria e da Biblioteca como
+    Financeiro. Confirma a conta/centro da venda e grava as classificações de
+    multas e aquisições; os cadastros sintéticos e configurações anteriores são
+    restaurados no `finally`.
 
 ## Próximas etapas de implementação
 
