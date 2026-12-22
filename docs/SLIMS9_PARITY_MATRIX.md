@@ -27,7 +27,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 | Área SLiMS | Estado GEEF | Implementação e lacunas verificáveis |
 |---|---|---|
-| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca simples indexada por trecho e busca avançada que combina título, autor, editora, categoria, ISBN/identificador, idioma, série e campos personalizados públicos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores e papéis, editoras, assuntos, locais de publicação, tipos de material, coleções, localizações, idiomas e séries; campos editoriais de edição, ano e descrição física; marcadores bibliográficos com URL opcional, campos personalizados tipados com visibilidade no OPAC e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 e intercâmbio bibliográfico CSV com prévia, deduplicação, campos personalizados em JSON e dados editoriais (valores internos incluídos apenas para operadores autorizados). Anexos PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG/JPEG, PNG, GIF, OGG, MP3, WMA e CSV ficam em bucket privado com publicação individual, URL assinada curta e acesso condicionado; situações emprestado/reservado não são importadas sem vínculos de circulação. |
+| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca simples indexada por trecho e busca avançada que combina título, autor, editora, categoria, ISBN/identificador, idioma, série e campos personalizados públicos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores e papéis, editoras, assuntos, locais de publicação, tipos de material, coleções, localizações, idiomas e séries; campos editoriais de edição, ano e descrição física; marcadores bibliográficos com URL opcional, campos personalizados tipados com visibilidade no OPAC e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 e intercâmbio bibliográfico CSV com prévia, deduplicação, campos personalizados em JSON e dados editoriais (valores internos incluídos apenas para operadores autorizados). Anexos PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG/JPEG, PNG, GIF, OGG, MP3, WMA e CSV ficam em bucket privado com publicação individual, URL assinada curta e acesso condicionado; situações emprestado/reservado não são importadas sem vínculos de circulação. Pedidos agrupados por fornecedor registram itens/quantidades, solicitação e aprovação, recebimento parcial e incorporação transacional dos exemplares; cotação, alçada e pagamento não estão definidos. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. A carteirinha Code 39 localiza a pessoa nos formulários de empréstimo e reserva; o RPC mantém as validações ao registrar o empréstimo. Não há reserva de sala ou empréstimo interbibliotecas. |
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, eventos auditáveis de criação/alteração com snapshots de estado/vigência, código de carteirinha permanente com Code 39 imprimível e vigência padrão configurável em dias por tipo. Fim manual prevalece; a regra só se aplica a novas associações/renovações e estados anteriores não são recalculados. Elegibilidade é configurável na unidade atual Biblioteca GEEF. Eventos antigos não são reconstruídos; a situação anterior ao marco de auditoria fica indisponível no cruzamento. Associação não pode ser apagada. Renovação manual cria nova vigência e encerra a anterior atomicamente. Não há mensalidade. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, assunto e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |
@@ -38,10 +38,10 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
-1. Bibliography: avaliar cobertura de fluxo de pedido institucional; os metadados de aquisição agora cobrem fornecedor,
-   pedido, recebimento, fatura e valor sem misturar o razão financeiro. O
-   fornecedor já tem cadastro normalizado e compartilhado entre exemplares e
-   assinaturas; pedido institucional agrupado e aprovado ainda não existe.
+1. Bibliography: pedidos agrupados por fornecedor agora cobrem rascunho,
+   solicitação, aprovação, recebimento parcial e criação rastreável dos
+   exemplares. Seguem pendentes cotação concorrente e regras de alçada,
+   empenho e pagamento; valores permanecem separados do razão financeiro.
 2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.
@@ -57,6 +57,8 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
   `docs/BIBLIOTECA_ETIQUETAS.md` e relatórios em
   `docs/BIBLIOTECA_RELATORIOS.md`; busca, backup e recuperação em
   `docs/BIBLIOTECA_SISTEMA.md`.
+- O fluxo de pedidos, as transições, o recebimento e as fronteiras com o
+  Financeiro estão em `docs/BIBLIOTECA_AQUISICOES.md`.
 - Implementações locais e testes não provam migração aplicada, RLS hospedada,
   impressão física, nem regras institucionais ainda não decididas.
 

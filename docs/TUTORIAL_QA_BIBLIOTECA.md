@@ -213,3 +213,22 @@ do snapshot e a negação de leitura pela Livraria em `npm run db:local:test-rls
    nome e confirme que os fascículos existentes continuam com as mesmas datas.
 6. Entre como `fixture-livraria@geef.local`: leitura e escrita do cadastro devem
    ser negadas pelo RLS.
+
+## Pedidos de aquisição
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/aquisicoes`.
+2. Crie um rascunho com fornecedor ativo, adicione uma obra com quantidade 2 e
+   preço unitário opcional. Confirme que um segundo título pode ser adicionado
+   ao mesmo pedido.
+3. Envie o pedido e aprove-o. Antes da aprovação, o recebimento deve ser
+   recusado; depois dela, receba apenas uma unidade e confirme estado parcial.
+4. Receba a unidade restante. Confirme o estado recebido e os exemplares
+   disponíveis, com código, fornecedor, pedido, data e preço no registro.
+5. Tente cancelar outro rascunho sem motivo: a ação deve ser recusada. Cancele
+   com justificativa e confirme os eventos de auditoria.
+6. Entre como `fixture-livraria@geef.local`: pedidos e seus itens devem ficar
+   invisíveis e as funções de escrita devem recusar o perfil.
+
+O teste automatizado exercita solicitação, aprovação, recebimento parcial e
+completo, geração de exemplares e isolamento da Livraria por RLS.

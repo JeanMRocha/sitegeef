@@ -1696,6 +1696,46 @@ begin
   end if;
 end;
 $$;
+insert into public.biblioteca_fornecedores (nome) values ('Fornecedor Pedido QA') returning id::text as qa_acquisition_supplier_id \gset
+select id::text as qa_acquisition_work_id from public.obras where titulo = 'Acervo sintético de QA' limit 1 \gset
+select public.biblioteca_pedido_aquisicao_criar(:'qa_acquisition_supplier_id'::uuid, 'Pedido de teste com recebimento parcial')::text as qa_acquisition_order_id \gset
+select set_config('test.qa_acquisition_order_id', :'qa_acquisition_order_id', true);
+select public.biblioteca_pedido_aquisicao_adicionar_item(:'qa_acquisition_order_id'::uuid, :'qa_acquisition_work_id'::uuid, 2, 18.50)::text as qa_acquisition_item_id \gset
+select set_config('test.qa_acquisition_item_id', :'qa_acquisition_item_id', true);
+select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'solicitar');
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_pedido_aquisicao_receber(current_setting('test.qa_acquisition_item_id')::uuid, 1);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'pedido solicitado recebeu exemplares antes da aprovação'; end if;
+end;
+$$;
+select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'aprovar');
+select public.biblioteca_pedido_aquisicao_receber(:'qa_acquisition_item_id'::uuid, 1);
+do $$
+begin
+  if (select status from public.biblioteca_pedidos_aquisicao where id = current_setting('test.qa_acquisition_order_id')::uuid) <> 'parcial' then
+    raise exception 'recebimento parcial não atualizou estado do pedido';
+  end if;
+  if (select count(*) from public.exemplares where numero_pedido like 'BA-%' and origem = 'aquisicao') <> 1 then
+    raise exception 'recebimento parcial não criou exemplar rastreável';
+  end if;
+end;
+$$;
+select public.biblioteca_pedido_aquisicao_receber(:'qa_acquisition_item_id'::uuid, 1);
+do $$
+begin
+  if (select status from public.biblioteca_pedidos_aquisicao where id = current_setting('test.qa_acquisition_order_id')::uuid) <> 'recebido' then
+    raise exception 'recebimento completo não encerrou pedido';
+  end if;
+  if (select count(*) from public.exemplares where numero_pedido like 'BA-%' and origem = 'aquisicao') <> 2 then
+    raise exception 'quantidade integral não foi incorporada ao acervo';
+  end if;
+end;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -1707,8 +1747,16 @@ begin
   if exists (select 1 from public.biblioteca_periodicidades_seriados where codigo = 'qa_cada_10_dias') then
     raise exception 'Livraria consultou as periodicidades internas da Biblioteca';
   end if;
+  if exists (select 1 from public.biblioteca_pedidos_aquisicao) then
+    raise exception 'Livraria consultou pedidos internos de aquisição da Biblioteca';
+  end if;
+  begin
+    perform public.biblioteca_pedido_aquisicao_criar(null, 'tentativa pela Livraria');
+    raise exception 'Livraria criou pedido de aquisição da Biblioteca';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, aquisição/fornecedor normalizados, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

@@ -39,6 +39,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <Link href="/admin/biblioteca/associados" className="profile-form-btn profile-form-btn-secondary">Associados</Link>
         <Link href="/admin/biblioteca/inventarios" className="profile-form-btn profile-form-btn-secondary">Inventário do acervo</Link>
         <Link href="/admin/biblioteca/seriados" className="profile-form-btn profile-form-btn-secondary">Periódicos e fascículos</Link>
+        <Link href="/admin/biblioteca/aquisicoes" className="profile-form-btn profile-form-btn-secondary">Pedidos de aquisição</Link>
         <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia" className="profile-form-btn profile-form-btn-secondary">Exportar bibliografia CSV</Link>
         <Link href="/admin/biblioteca/importar-catalogo" className="profile-form-btn profile-form-btn-secondary">Importar bibliografia CSV</Link>
         <Link href="/admin/biblioteca/importar-exemplares" className="profile-form-btn profile-form-btn-secondary">Importar exemplares CSV</Link>
