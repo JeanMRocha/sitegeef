@@ -125,6 +125,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   gestão RBAC. O perfil legado `administrador` mantém compatibilidade; outros
   usuários podem receber essa capacidade por papel ou exceção explícita, com as
   alterações registradas na auditoria existente.
+- Nos guards de módulo, a resposta de `has_system_permission` prevalece sobre
+  flags e perfis legados, inclusive quando um override explícito nega acesso.
+  A compatibilidade por perfil só é usada se a RPC RBAC ainda não estiver
+  disponível.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -178,9 +182,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.
 20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
-    verifica HTTP, título principal único e ausência de exceções em 16 rotas
-    administrativas, incluindo o cadastro de fechamentos e o prazo sugerido;
-    todas as rotas também são verificadas em 390 px sem overflow do documento.
+    verifica HTTP, título principal único e ausência de exceções em 17 rotas
+    administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
+    restrição do anexo digital por tipo de associação; todas as rotas também
+    são verificadas em 390 px sem overflow do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
     trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
 
