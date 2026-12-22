@@ -106,6 +106,16 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
   });
 
+  it('rejeita dados editoriais inválidos antes de alterar uma obra', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+
+    await expect(createObra({ titulo: 'Obra QA', ano_publicacao: 999 })).resolves.toBeNull();
+    await expect(updateObra('work-id', { titulo: 'Obra QA', ano_publicacao: 2201 })).resolves.toEqual({ success: false });
+    await expect(updateObra('work-id', { edicao: 'E'.repeat(81) })).resolves.toEqual({ success: false });
+    await expect(updateObra('work-id', { descricao_fisica: 'D'.repeat(241) })).resolves.toEqual({ success: false });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['consulta do plano de contas', () => getPlanoContas()],
     ['consulta de conta', () => getContaById('account-id')],

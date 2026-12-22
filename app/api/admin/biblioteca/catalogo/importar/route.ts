@@ -23,7 +23,7 @@ export async function POST(request: Request) {
         p_items: records.map(({ linha: _linha, ...record }) => record),
       });
       if (error) {
-        if (error.code === '23514' || error.code === '22023') return Response.json({ error: error.message }, { status: 400 });
+        if (error.code === '23514' || error.code === '22023' || error.code === '22P02') return Response.json({ error: error.message }, { status: 400 });
         throw new Error(error.message);
       }
       if (data?.created) revalidatePath('/admin/biblioteca');

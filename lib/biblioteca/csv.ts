@@ -80,6 +80,14 @@ function parseCustomCatalogFields(value: string, line: number) {
   return fields;
 }
 
+function parsePublicationYear(value: string, line: number) {
+  if (!value) return null;
+  if (!/^\d{4}$/.test(value)) throw new Error(`Linha ${line}: ano de publicação precisa ser um número inteiro de quatro dígitos.`);
+  const year = Number(value);
+  if (year < 1000 || year > 2200) throw new Error(`Linha ${line}: ano de publicação fora do intervalo 1000 a 2200.`);
+  return year;
+}
+
 export function validateBibliotecaImportCsv(input: string) {
   const rows = parseBibliotecaCsv(input);
   const headers = rows.shift()?.map((header) => header.trim().toLowerCase()) ?? [];
@@ -99,9 +107,13 @@ export function validateBibliotecaImportCsv(input: string) {
       titulo, autor: autorPrincipal, autores, editora: get('editora'), isbn: get('isbn'), categoria: get('assunto'),
       sinopse: get('sinopse'), publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
       idioma: get('idioma'), serie: get('serie'), identificadores,
+      edicao: get('edicao'), ano_publicacao: parsePublicationYear(get('ano_publicacao'), linha), descricao_fisica: get('descricao_fisica'),
       campos_personalizados: parseCustomCatalogFields(get('campos_personalizados'), linha), linha,
     };
   });
+  if (records.some((record) => record.edicao.length > 80 || record.descricao_fisica.length > 240)) {
+    throw new Error('Edição aceita até 80 caracteres e descrição física até 240 caracteres.');
+  }
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 obras.');
   const seen = new Set<string>();
   const duplicateRows: number[] = [];

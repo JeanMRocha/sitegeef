@@ -13,17 +13,20 @@ Ao criar ou editar uma obra, informe a edição (até 80 caracteres), o ano (ent
 repetida na RPC protegida por `pode_biblioteca`; um trigger também bloqueia
 escritas diretas de perfis de Livraria nessas colunas.
 
-Os dados ficam no registro compartilhado `catalogo_livros` e aparecem na ficha
-pública do OPAC quando preenchidos. A busca geral não usa esses três campos.
-Importação e exportação CSV ainda precisam incluir as novas colunas.
+Os dados ficam no registro compartilhado `catalogo_livros`, aparecem na ficha
+pública do OPAC quando preenchidos e são incluídos na exportação bibliográfica
+CSV. A coluna opcional de importação aceita os mesmos três campos. Obras que já
+existem são ignoradas; no caso de um registro de catálogo ainda sem uma obra da
+Biblioteca, os valores editoriais enviados só preenchem campos vazios.
 
 ## Validação e implantação
 
-A migration `20261223040000_catalogo_dados_editoriais.sql` está marcada
+As migrations `20261223040000_catalogo_dados_editoriais.sql` e
+`20261223050000_biblioteca_csv_dados_editoriais.sql` estão marcadas
 `prepared_local`. O teste SQL local verifica leitura pública, gravação
-autorizada, rejeição atômica de ano fora do intervalo e bloqueio do perfil da
-Livraria tanto na RPC quanto numa tentativa de escrita direta. A migration
-ainda não foi aplicada ao Supabase remoto.
+autorizada, rejeição atômica de ano fora do intervalo, inclusão CSV sem
+sobrescrita e bloqueio do perfil da Livraria tanto na RPC quanto numa tentativa
+de escrita direta. As migrations ainda não foram aplicadas ao Supabase remoto.
 
 ## Referência SLiMS
 

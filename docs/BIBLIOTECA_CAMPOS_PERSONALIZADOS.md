@@ -43,7 +43,8 @@ temporários de QA foram removidos. Nenhuma migration foi aplicada ao projeto
 Supabase remoto.
 
 O CSV de bibliografia exporta campos ativos na coluna `campos_personalizados`,
-incluindo os internos por ser uma operação administrativa. Na importação, as
+incluindo os internos por ser uma operação administrativa, junto com edição,
+ano de publicação e descrição física. Na importação, as
 chaves são nomes de campos ativos da Biblioteca e os valores precisam passar
 pela validação de tipo e opções configuradas; campos desconhecidos ou inativos
 rejeitam a operação. Valores só são gravados para obras novas, sem sobrescrever

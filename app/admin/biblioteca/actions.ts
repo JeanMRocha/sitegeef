@@ -369,6 +369,15 @@ async function resolveCatalogReferenceName(
   return data.nome;
 }
 
+function validPublicationDetails(details: { edicao?: string; ano_publicacao?: number | null; descricao_fisica?: string }) {
+  const edition = details.edicao?.trim();
+  const physical = details.descricao_fisica?.trim();
+  const year = details.ano_publicacao;
+  return (!edition || edition.length <= 80)
+    && (!physical || physical.length <= 240)
+    && (year == null || (Number.isInteger(year) && year >= 1000 && year <= 2200));
+}
+
 export async function createObra(formData: {
   titulo: string;
   autor?: string;
@@ -390,6 +399,7 @@ export async function createObra(formData: {
   descricao_fisica?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!validPublicationDetails(formData)) return null;
   const supabase = await createClient();
   const authorIds = [...new Set(formData.autor_ids ?? [])];
   const authorNames = authorIds.length
@@ -464,6 +474,7 @@ export async function updateObra(
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!validPublicationDetails(formData)) return { success: false };
   const supabase = await createClient();
   const authorIds = [...new Set(formData.autor_ids ?? [])];
   const authorNames = authorIds.length

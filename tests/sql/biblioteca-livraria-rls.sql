@@ -1141,14 +1141,30 @@ select set_config('test.qa_custom_field_id', :'qa_custom_field_id', true);
 select public.library_set_work_custom_fields(:'qa_work_id'::uuid, jsonb_build_object(:'qa_custom_field_id', 'Acervo catalogado QA'));
 select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
   'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
+  'edicao', 'Edição CSV QA', 'ano_publicacao', 2004, 'descricao_fisica', '144 páginas; 20 cm',
   'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor importado QA')
 )))::text as qa_custom_csv_import \gset
 select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
   'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
+  'edicao', 'Edição que não deve sobrescrever', 'ano_publicacao', 2010, 'descricao_fisica', 'Outra descrição',
   'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor que não deve sobrescrever')
 )))::text as qa_custom_csv_repeat \gset
 select set_config('test.qa_custom_csv_import', :'qa_custom_csv_import', true);
 select set_config('test.qa_custom_csv_repeat', :'qa_custom_csv_repeat', true);
+do $$
+begin
+  begin
+    perform public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
+      'titulo', 'QA Ano Editorial Inválido', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000198', 'ano_publicacao', 999
+    )));
+    raise exception 'RPC CSV aceitou ano editorial inválido';
+  exception when check_violation then null;
+  end;
+  if exists (select 1 from public.catalogo_livros where isbn = '9780000000198') then
+    raise exception 'ano editorial inválido deixou obra parcialmente importada';
+  end if;
+end;
+$$;
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -1239,6 +1255,11 @@ begin
     where book.isbn = '9780000000197' and field_value.campo_id = current_setting('test.qa_custom_field_id')::uuid
       and field_value.valor = 'Valor importado QA'
   ) then raise exception 'importação não gravou campo personalizado'; end if;
+  if not exists (
+    select 1 from public.catalogo_livros book
+    where book.isbn = '9780000000197' and book.edicao = 'Edição CSV QA'
+      and book.ano_publicacao = 2004 and book.descricao_fisica = '144 páginas; 20 cm'
+  ) then raise exception 'importação CSV não gravou os dados editoriais'; end if;
 end;
 $$;
 select associacao.id::text as qa_report_association_id
