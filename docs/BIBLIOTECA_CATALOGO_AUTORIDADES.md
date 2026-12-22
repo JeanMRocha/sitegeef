@@ -5,6 +5,9 @@
 - `catalogo_autores`, `catalogo_editoras` e `catalogo_assuntos` guardam valores
   controlados ligados ao registro bibliográfico compartilhado por Biblioteca e
   Livraria.
+- `catalogo_assunto_relacoes` registra assunto mais amplo, termo relacionado e
+  ver também. Referências cruzadas são simétricas, enquanto a hierarquia é
+  direcional e rejeita ciclos. A Livraria não lê nem altera essas relações.
 - `catalogo_locais_publicacao` mantém lugares de publicação controlados, ligados
   a `catalogo_livros.local_publicacao_id`; o rótulo sincronizado é usado no
   OPAC e no intercâmbio CSV.

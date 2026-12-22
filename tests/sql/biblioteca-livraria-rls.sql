@@ -1736,6 +1736,35 @@ begin
   end if;
 end;
 $$;
+insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia A') returning id::text as qa_subject_a \gset
+insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia B') returning id::text as qa_subject_b \gset
+insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia C') returning id::text as qa_subject_c \gset
+select set_config('test.qa_subject_a', :'qa_subject_a', true);
+select set_config('test.qa_subject_b', :'qa_subject_b', true);
+select set_config('test.qa_subject_c', :'qa_subject_c', true);
+select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_b'::uuid, 'mais_amplo', true);
+select public.library_set_subject_relation(:'qa_subject_b'::uuid, :'qa_subject_c'::uuid, 'mais_amplo', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.library_set_subject_relation(current_setting('test.qa_subject_c')::uuid,
+      current_setting('test.qa_subject_a')::uuid, 'mais_amplo', true);
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'hierarquia de assuntos permitiu ciclo'; end if;
+end;
+$$;
+select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_c'::uuid, 'relacionado', true);
+do $$
+begin
+  if (select count(*) from public.catalogo_assunto_relacoes where tipo = 'relacionado'
+      and ((assunto_id = current_setting('test.qa_subject_a')::uuid and relacionado_id = current_setting('test.qa_subject_c')::uuid)
+        or (assunto_id = current_setting('test.qa_subject_c')::uuid and relacionado_id = current_setting('test.qa_subject_a')::uuid))) <> 2 then
+    raise exception 'relação de assunto não foi gravada nos dois sentidos';
+  end if;
+end;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -1750,13 +1779,21 @@ begin
   if exists (select 1 from public.biblioteca_pedidos_aquisicao) then
     raise exception 'Livraria consultou pedidos internos de aquisição da Biblioteca';
   end if;
+  if exists (select 1 from public.catalogo_assunto_relacoes) then
+    raise exception 'Livraria consultou relações internas do vocabulário da Biblioteca';
+  end if;
   begin
     perform public.biblioteca_pedido_aquisicao_criar(null, 'tentativa pela Livraria');
     raise exception 'Livraria criou pedido de aquisição da Biblioteca';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.library_set_subject_relation(null, null, 'relacionado', true);
+    raise exception 'Livraria alterou o vocabulário controlado da Biblioteca';
   exception when insufficient_privilege then null;
   end;
 end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, relações entre assuntos, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

@@ -20,6 +20,7 @@ const sections: Array<{ kind: ReferenceKind; title: string; description?: boolea
 function ReferenceSection({ kind, title, description, rows }: { kind: ReferenceKind; title: string; description?: boolean; rows: CatalogReference[] }) {
   async function create(formData: FormData) { 'use server'; await createCatalogReference(kind, formData); }
   return <section className="area-section"><h2>{title}</h2>
+    {kind === 'assuntos' && <p><Link href="/admin/biblioteca/cadastros/assuntos" className="profile-form-btn profile-form-btn-secondary">Gerenciar relações entre assuntos</Link></p>}
     <form action={create} className="admin-form module-grid align-start">
       <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'idiomas' || kind === 'marcadores' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'locais_publicacao' || kind === 'colecoes' || kind === 'series' ? 160 : 200} className="profile-form-input" /></label>
       {description && <label className="profile-form-field"><span>Descrição opcional</span><input name="descricao" maxLength={500} className="profile-form-input" /></label>}

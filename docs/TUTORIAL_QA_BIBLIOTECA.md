@@ -232,3 +232,16 @@ do snapshot e a negação de leitura pela Livraria em `npm run db:local:test-rls
 
 O teste automatizado exercita solicitação, aprovação, recebimento parcial e
 completo, geração de exemplares e isolamento da Livraria por RLS.
+
+## Relações controladas entre assuntos
+
+1. Entre como `fixture-biblioteca@geef.local`, abra Cadastros do catálogo e
+   escolha **Gerenciar relações entre assuntos**.
+2. Crie uma relação de assunto específico para um termo mais amplo e confirme
+   que ela aparece na tabela. Relações “Termo relacionado” e “Ver também”
+   devem aparecer nos dois sentidos.
+3. Monte uma cadeia A → B → C e tente acrescentar C → A como termo mais amplo;
+   a operação deve ser recusada para impedir ciclo.
+4. Remova uma referência bidirecional e confirme que os dois sentidos somem.
+5. Entre como `fixture-livraria@geef.local`: a lista deve ficar vazia e as
+   alterações devem ser recusadas no banco.
