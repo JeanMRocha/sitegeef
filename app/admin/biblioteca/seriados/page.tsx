@@ -19,6 +19,7 @@ type Subscription = {
   id: string;
   livro_id: string;
   fornecedor: string | null;
+  fornecedor_id: string | null;
   periodicidade: string;
   intervalo: number;
   fim_em: string | null;
@@ -39,6 +40,7 @@ type Issue = {
 type SerialEvent = { id: string; acao: 'assinatura_encerrada' | 'assinatura_atualizada' | 'fasciculo_cancelado'; motivo: string; realizado_em: string };
 type SerialReport = { assinatura_id: string; titulo: string; fornecedor: string | null; ativa: boolean; previstos: number; atrasados: number; recebidos: number; cancelados: number; ultimo_recebimento: string | null };
 type SupplierPerformance = { fornecedor: string; assinaturas: number; fasciculos_esperados: number; recebidos: number; pendentes: number; atrasados: number; taxa_recebimento: number; atraso_medio_dias: number | null; atraso_mediano_dias: number | null };
+type SupplierReference = { id: string; nome: string; ativo: boolean };
 
 function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
@@ -53,6 +55,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
   const events = result.events as SerialEvent[];
   const report = result.report as SerialReport[];
   const suppliers = result.suppliers as SupplierPerformance[];
+  const supplierCatalog = result.supplierCatalog as SupplierReference[];
 
   return (
     <div className="area-page">
@@ -83,7 +86,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
               </select>
             </label>
             <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue="1" required /></label>
-            <label className="profile-form-field"><span>Fornecedor (opcional)</span><input className="profile-form-input" name="fornecedor" maxLength={200} /></label>
+            <label className="profile-form-field"><span>Fornecedor (opcional)</span><select className="profile-form-input" name="fornecedor_id"><option value="">— Não informado —</option>{supplierCatalog.filter((supplier) => supplier.ativo).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nome}</option>)}</select></label>
             <label className="profile-form-field"><span>Fim da assinatura (opcional)</span><input className="profile-form-input" type="date" name="fim_em" /></label>
             <label className="profile-form-field"><span>Observação</span><input className="profile-form-input" name="observacao" maxLength={500} /></label>
             <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Criar assinatura e previsões</button></div>
@@ -136,7 +139,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                         <input className="profile-form-input" name="motivo" placeholder="Motivo para encerrar" required minLength={3} maxLength={500} />
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Encerrar assinatura</button>
                       </form><details><summary>Editar dados da assinatura</summary><form action={async (formData: FormData) => { 'use server'; await updateSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
-                        <input className="profile-form-input" name="fornecedor" placeholder="Fornecedor" defaultValue={subscription.fornecedor || ''} maxLength={200} />
+                        <label className="profile-form-field"><span>Fornecedor</span><select className="profile-form-input" name="fornecedor_id" defaultValue={subscription.fornecedor_id ?? ''}><option value="">— Não informado —</option>{supplierCatalog.filter((supplier) => supplier.ativo || supplier.id === subscription.fornecedor_id).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nome}{supplier.ativo ? '' : ' (inativo)'}</option>)}</select></label>
                         <label className="profile-form-field"><span>Fim</span><input className="profile-form-input" type="date" name="fim_em" defaultValue={subscription.fim_em || ''} /></label>
                         <label className="profile-form-field"><span>Periodicidade</span><select className="profile-form-input" name="periodicidade" defaultValue={subscription.periodicidade}>{Object.entries(frequencyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                         <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue={subscription.intervalo} required /></label>

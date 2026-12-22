@@ -16,7 +16,7 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
 
 1. Cadastre o título do periódico como obra do catálogo da Biblioteca.
 2. Em Biblioteca → Periódicos e fascículos, informe início, periodicidade e,
-   opcionalmente, fornecedor e fim da assinatura.
+   opcionalmente, escolha um fornecedor cadastrado e o fim da assinatura.
 3. Ao chegar um fascículo, informe o código único do exemplar, volume, número e
    localização. O recebimento e a inclusão no acervo são atômicos.
 4. Use “Gerar previsões” para preencher o horizonte futuro. A operação é
@@ -27,6 +27,10 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
    encerrada não gera novas previsões.
 7. Cancele somente fascículos ainda previstos e informe o motivo. Recebimentos
    não podem ser cancelados por essa operação.
+
+Fornecedores usam `biblioteca_fornecedores`, compartilhado com os metadados de
+aquisição de exemplares. O texto legado continua sincronizado para relatórios e
+exportações existentes. Apenas a Biblioteca mantém o cadastro.
 
 ## Limites desta etapa
 

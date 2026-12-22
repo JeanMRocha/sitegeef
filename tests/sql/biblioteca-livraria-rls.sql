@@ -1465,6 +1465,7 @@ declare v_count integer; v_denied boolean := false;
 begin
   select count(*) into v_count from public.biblioteca_fasciculos_seriados where assinatura_id = current_setting('qa.serial_subscription_id')::uuid;
   if v_count < 2 then raise exception 'assinatura não gerou a série de fascículos previstos'; end if;
+  if not exists (select 1 from public.biblioteca_assinaturas_seriados assinatura join public.biblioteca_fornecedores supplier on supplier.id = assinatura.fornecedor_id where assinatura.id = current_setting('qa.serial_subscription_id')::uuid and assinatura.fornecedor = supplier.nome and supplier.nome = 'Fornecedor Atualizado') then raise exception 'assinatura não sincronizou fornecedor normalizado'; end if;
   if (select count(*) from public.exemplares where codigo = 'QA-SERIAL-001') <> 1 then raise exception 'recebimento não criou exatamente um exemplar'; end if;
   if (select count(*) from public.biblioteca_fasciculos_seriados where id = current_setting('qa.serial_issue_id')::uuid and situacao = 'recebido' and recebido_por = current_setting('request.jwt.claim.sub')::uuid and exemplar_id = current_setting('qa.serial_copy_id')::uuid) <> 1 then raise exception 'recebimento não preservou status, operador e exemplar'; end if;
   if (select count(*) from public.biblioteca_seriado_eventos where realizado_por = current_setting('request.jwt.claim.sub')::uuid) <> 3 then raise exception 'edição, encerramento e cancelamento não deixaram auditoria'; end if;
@@ -1656,4 +1657,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, aquisição de exemplares, autoridades, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, aquisição/fornecedor normalizados, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

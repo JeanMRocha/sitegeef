@@ -8,8 +8,9 @@
 - `catalogo_locais_publicacao` mantém lugares de publicação controlados, ligados
   a `catalogo_livros.local_publicacao_id`; o rótulo sincronizado é usado no
   OPAC e no intercâmbio CSV.
-- `biblioteca_fornecedores` normaliza o fornecedor dos exemplares de aquisição;
-  o texto legado permanece sincronizado para importação e exportação CSV.
+- `biblioteca_fornecedores` normaliza o fornecedor dos exemplares e das
+  assinaturas de periódicos; os textos legados permanecem sincronizados para
+  os relatórios existentes e para o CSV.
 - `catalogo_livro_autores` permite vários créditos por livro e registra ordem e
   papel. O campo textual legado `autor` é mantido como autor principal para
   compatibilidade com a busca, relatórios e formulários existentes.

@@ -41,8 +41,8 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 1. Bibliography: avaliar cobertura de fluxo de pedido institucional e estados
    configuráveis de exemplar; os metadados de aquisição agora cobrem fornecedor,
    pedido, recebimento, fatura e valor sem misturar o razão financeiro. O
-   fornecedor já tem cadastro normalizado, mas ainda não está ligado às
-   assinaturas de periódicos.
+   fornecedor já tem cadastro normalizado e compartilhado entre exemplares e
+   assinaturas; permanece avaliar pedido institucional e estados configuráveis.
 2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.
