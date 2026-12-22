@@ -181,10 +181,28 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['consulta da integração contábil da Biblioteca', () => getBibliotecaFinanceiroConfig()],
     ['alteração da integração contábil da Biblioteca', () => saveBibliotecaFinanceiroConfig('account-id')],
     ['consulta de multas pendentes', () => getBibliotecaMultasPendentes()],
-    ['recebimento de multa da Biblioteca', () => registrarPagamentoMultaBiblioteca('fine-id', 'pix')],
+    ['recebimento de multa da Biblioteca', () => registrarPagamentoMultaBiblioteca('fine-id', '12.00', 'pix', '34d4e3d6-33b7-4ec5-aadd-499417c878a1')],
   ])('protege %s com o escopo financeiro', async (_name, action) => {
     await expect(action()).rejects.toThrow('Access denied');
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);
     expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('recusa parcela inválida antes de criar cliente do banco', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    await expect(registrarPagamentoMultaBiblioteca(
+      'fine-id', '0', 'pix', '34d4e3d6-33b7-4ec5-aadd-499417c878a1',
+    )).resolves.toEqual({ success: false });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('preserva centavos decimais válidos ao registrar parcela', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createClient.mockResolvedValue({ rpc });
+    requireModuleAccess.mockResolvedValue(undefined);
+    await expect(registrarPagamentoMultaBiblioteca(
+      'fine-id', '1,15', 'pix', '34d4e3d6-33b7-4ec5-aadd-499417c878a1',
+    )).resolves.toEqual({ success: true });
+    expect(rpc).toHaveBeenCalledWith('biblioteca_registrar_pagamento_parcial_multa', expect.objectContaining({ p_valor: 1.15 }));
   });
 });

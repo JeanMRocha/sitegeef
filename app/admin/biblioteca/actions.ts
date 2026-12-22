@@ -334,7 +334,7 @@ export async function getBibliotecaMultas() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.from('biblioteca_multas')
-    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, status, criada_em, paga_em, pessoas(nome)')
+    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, status, criada_em, paga_em, biblioteca_multa_pagamentos(id,valor,forma_pagamento,registrado_em), pessoas(nome)')
     .order('criada_em', { ascending: false });
   if (error) return [];
   return data ?? [];

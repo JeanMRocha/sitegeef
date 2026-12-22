@@ -56,7 +56,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    lançamentos anteriores e aos recebimentos seguintes.
 7. Como `fixture-financeiro`, abra `/admin/financeiro/configuracoes/biblioteca`,
    configure conta e centro, receba uma multa em `/admin/financeiro/multas-biblioteca`
-   e confira a origem `biblioteca` no razão.
+   em duas parcelas. Confirme que a primeira mantém o saldo pendente, que a
+   segunda quita a multa, que cada parcela aparece no histórico e no razão e
+   que repetir a mesma submissão não duplica o movimento.
 8. Como `fixture-biblioteca`, abra `/admin/biblioteca/relatorios`, adicione a
    fórmula `Disponibilidade calculada` com expressão
    `(exemplaresDisponiveis / exemplaresTotal) * 100`. Confirme o valor, exporte

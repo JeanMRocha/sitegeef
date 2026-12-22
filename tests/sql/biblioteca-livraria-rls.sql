@@ -941,8 +941,71 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 select public.finance_configure_livraria(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
 select public.finance_configure_biblioteca_multas(:'qa_conta_receita_id'::uuid, :'qa_centro_custo_id'::uuid);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_registrar_pagamento_parcial_multa(
+      current_setting('test.qa_fine_id')::uuid, 5.01, 'pix', 'b3c8291a-11c7-495c-8a46-e3c6a334ec49'::uuid);
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'pagamento acima do saldo da multa foi aceito'; end if;
+end;
+$$;
+select public.biblioteca_registrar_pagamento_parcial_multa(
+  current_setting('test.qa_fine_id')::uuid, 2, 'pix', 'b3c8291a-11c7-495c-8a46-e3c6a334ec49'::uuid);
+select public.biblioteca_registrar_pagamento_parcial_multa(
+  current_setting('test.qa_fine_id')::uuid, 2, 'pix', 'b3c8291a-11c7-495c-8a46-e3c6a334ec49'::uuid);
+do $$
+begin
+  if (select count(*) from public.biblioteca_multa_pagamentos where multa_id = current_setting('test.qa_fine_id')::uuid) <> 1
+    or (select status from public.biblioteca_multas where id = current_setting('test.qa_fine_id')::uuid) <> 'pendente' then
+    raise exception 'parcela parcial não preservou saldo ou idempotência';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+declare v_report record;
+begin
+  select * into v_report from public.library_report_financial_summary(current_date, current_date, null, null);
+  if v_report.valor_multas_pendentes <> 3 or v_report.recebimentos <> 1 or v_report.valor_recebido <> 2 then
+    raise exception 'relatório não separou saldo pendente e parcela recebida (% / % / %)',
+      v_report.valor_multas_pendentes, v_report.recebimentos, v_report.valor_recebido;
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+select public.biblioteca_registrar_pagamento_parcial_multa(
+  current_setting('test.qa_fine_id')::uuid, 3, 'dinheiro', 'bf3ab0bd-6d5e-4c10-883a-227a9a158ce8'::uuid);
 select public.biblioteca_registrar_pagamento_multa(current_setting('test.qa_fine_id')::uuid, 'pix');
-select public.biblioteca_registrar_pagamento_multa(current_setting('test.qa_fine_id')::uuid, 'pix');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_multa_pagamentos where multa_id = current_setting('test.qa_fine_id')::uuid) <> 2 then
+    raise exception 'leitor não consultou o histórico das próprias parcelas';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.biblioteca_multa_pagamentos) then
+    raise exception 'perfil Livraria acessou parcelas de multas da Biblioteca';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 insert into public.movimentos_financeiros (tipo, categoria, descricao, valor, data, lancado_por)
 values ('entrada', 'qa_manual', 'Lançamento manual QA', 1, current_date, auth.uid()) returning id::text as qa_manual_movement_id \gset
 select set_config('test.qa_manual_movement_id', :'qa_manual_movement_id', true);
@@ -985,8 +1048,11 @@ begin
   ) then
     raise exception 'mapeamento financeiro não foi aplicado a nova venda paga';
   end if;
-  if (select count(*) from public.movimentos_financeiros where origem_modulo = 'biblioteca' and origem_tipo = 'multa_biblioteca' and origem_id = current_setting('test.qa_fine_id')::uuid) <> 1 then
-    raise exception 'pagamento da multa não foi registrado exatamente uma vez';
+  if (select count(*) from public.biblioteca_multa_pagamentos where multa_id = current_setting('test.qa_fine_id')::uuid) <> 2
+    or (select sum(valor) from public.biblioteca_multa_pagamentos where multa_id = current_setting('test.qa_fine_id')::uuid) <> 5
+    or (select count(*) from public.movimentos_financeiros where origem_modulo = 'biblioteca' and origem_tipo = 'pagamento_multa_biblioteca'
+      and origem_id in (select id from public.biblioteca_multa_pagamentos where multa_id = current_setting('test.qa_fine_id')::uuid)) <> 2 then
+    raise exception 'pagamentos parciais da multa não foram conciliados exatamente por parcela';
   end if;
   if exists (
     select 1 from public.movimentos_financeiros
@@ -1966,4 +2032,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pagamentos parciais de multas, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

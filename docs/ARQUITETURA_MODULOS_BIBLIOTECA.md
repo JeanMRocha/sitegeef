@@ -101,7 +101,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   anteriores e futuros sem conceder acesso financeiro à Livraria.
 - Multas só são geradas quando a taxa diária é maior que zero. O teto zero
   significa sem teto. A devolução atrasada registra a cobrança no subledger da
-  Biblioteca; o Financeiro recebe, classifica e lança o pagamento uma única vez.
+  Biblioteca. Cada pagamento integral ou parcial tem trilha imutável por valor,
+  forma, operador e horário e cria um movimento único no razão; a multa só muda
+  para paga quando o saldo chega a zero. A chave de idempotência evita duplicar
+  uma submissão repetida, e cada parcela mantém sua própria origem conciliável.
 - O módulo Financeiro exige `pode_financeiro` ou perfil `financeiro` em todas as
   Server Actions e no RLS de lançamentos, plano de contas e centros de custo.
 

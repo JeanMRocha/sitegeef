@@ -21,8 +21,12 @@ exemplar disponível e associação vigente quando essa exigência está ligada.
 
 Renovações respeitam o máximo configurado e exigem prazo posterior ao atual.
 Devoluções atualizam exemplar e empréstimo na mesma transação; multas são
-calculadas pela regra da Biblioteca e conciliadas no módulo Financeiro.
-Operações são gravadas em `biblioteca_emprestimo_eventos`.
+calculadas pela regra da Biblioteca e conciliadas no módulo Financeiro. O
+Financeiro aceita pagamentos parciais, mantém o saldo pendente, registra cada
+parcela de forma idempotente e gera um movimento conciliado por recebimento.
+Operações de circulação são gravadas em `biblioteca_emprestimo_eventos` e as
+parcelas preservam valor, meio, operador e data. Na área do leitor, a pessoa vê
+o total original, o que já pagou e o saldo pendente.
 
 ## QA local
 

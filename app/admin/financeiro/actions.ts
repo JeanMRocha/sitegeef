@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { applyDateRangeFilter } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 
 export async function getPlanoContas(status?: string) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
@@ -164,24 +165,41 @@ export async function getBibliotecaMultasPendentes() {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
   const { data, error } = await supabase.from('biblioteca_multas')
-    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, criada_em, pessoas(nome)')
+    .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, criada_em, biblioteca_multa_pagamentos(id,valor,forma_pagamento,registrado_em), pessoas(nome)')
     .eq('status', 'pendente').order('criada_em');
   if (error) return [];
   return data ?? [];
 }
 
-export async function registrarPagamentoMultaBiblioteca(multaId: string, formaPagamento: string) {
+export async function registrarPagamentoMultaBiblioteca(
+  multaId: string,
+  valor: string,
+  formaPagamento: string,
+  chaveIdempotencia: string,
+) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
-  if (!['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'cheque', 'transferencia'].includes(formaPagamento)) return { success: false };
+  const amountParts = valor.trim().replace(',', '.').match(/^(\d{1,8})(?:\.(\d{1,2}))?$/);
+  const cents = amountParts
+    ? Number(amountParts[1]) * 100 + Number((amountParts[2] ?? '').padEnd(2, '0'))
+    : 0;
+  const parsedValue = cents / 100;
+  if (!Number.isSafeInteger(cents) || cents <= 0
+    || !['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'cheque', 'transferencia'].includes(formaPagamento)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chaveIdempotencia)) return { success: false };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('biblioteca_registrar_pagamento_multa', {
+  const { data, error } = await supabase.rpc('biblioteca_registrar_pagamento_parcial_multa', {
     p_multa_id: multaId,
+    p_valor: parsedValue,
     p_forma_pagamento: formaPagamento,
+    p_chave_idempotencia: chaveIdempotencia,
   });
   if (error || data !== true) return { success: false };
   revalidatePath('/admin/financeiro');
   revalidatePath('/admin/financeiro/multas-biblioteca');
+  revalidatePath('/admin/biblioteca');
+  revalidatePath('/admin/biblioteca/multas');
   revalidatePath('/admin/biblioteca/relatorios');
+  invalidateUserAreaCache();
   return { success: true };
 }
 

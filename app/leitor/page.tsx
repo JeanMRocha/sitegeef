@@ -5,6 +5,7 @@ import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
 import { cancelReaderReservation } from "@/app/biblioteca/actions";
+import { summarizeLibraryFinePayments } from "@/lib/biblioteca/fine-payments";
 
 type LeitorEmprestimo = {
   id: string;
@@ -34,6 +35,7 @@ type LeitorMultaBiblioteca = {
   valor_total: number;
   status: string;
   criada_em: string;
+  biblioteca_multa_pagamentos?: { valor: number | string }[];
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -83,6 +85,8 @@ export default async function LeitorPage() {
           finesTitle: 'Library fines',
           finePending: 'Pending',
           finePaid: 'Paid',
+          finePaidAmount: 'Paid',
+          fineBalance: 'Balance due',
           noFines: 'You have no library fines.',
         }
       : {
@@ -107,6 +111,8 @@ export default async function LeitorPage() {
           finesTitle: 'Multas da Biblioteca',
           finePending: 'Pendente',
           finePaid: 'Paga',
+          finePaidAmount: 'Pago',
+          fineBalance: 'Saldo pendente',
           noFines: 'Você não tem multas da Biblioteca.',
         };
 
@@ -183,13 +189,16 @@ export default async function LeitorPage() {
         <div className="area-content">
           <section className="area-section">
             <h2 className="area-section-title">{copy.finesTitle}</h2>
-            {multas.length ? <div className="area-panel-grid">{multas.map((fine) => (
-              <article key={fine.id} className="area-panel-item">
+            {multas.length ? <div className="area-panel-grid">{multas.map((fine) => {
+              const { paid, balance } = summarizeLibraryFinePayments(fine.valor_total, fine.biblioteca_multa_pagamentos ?? []);
+              const formatCurrency = (value: number) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+              return <article key={fine.id} className="area-panel-item">
                 <strong>{fine.status === 'paga' ? copy.finePaid : copy.finePending}</strong>
-                <p>{fine.dias_atraso} {copy.days} · {new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(fine.valor_total)}</p>
+                <p>{fine.dias_atraso} {copy.days} · {formatCurrency(fine.valor_total)}</p>
+                <p>{copy.finePaidAmount}: {formatCurrency(paid)} · {copy.fineBalance}: {formatCurrency(balance)}</p>
                 <p className="text-xs-muted">{new Date(fine.criada_em).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR')}</p>
-              </article>
-            ))}</div> : <p className="text-sm-muted">{copy.noFines}</p>}
+              </article>;
+            })}</div> : <p className="text-sm-muted">{copy.noFines}</p>}
           </section>
           <section className="area-section">
             <h2 className="area-section-title">{copy.loansTitle}</h2>

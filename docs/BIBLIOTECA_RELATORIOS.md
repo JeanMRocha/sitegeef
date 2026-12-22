@@ -73,14 +73,16 @@ e linhas dos conjuntos escolhidos.
 
 Selecione **Financeiro da circulação** para cruzar multas com lançamentos do
 razão. O resumo informa multas geradas e seu valor pela data de criação,
-quantas dessas multas seguem pendentes e os recebimentos conciliados pela data
-do lançamento financeiro. Localização e assunto filtram os dois lados pelo
+quantas seguem pendentes, o saldo aberto dessas multas e os recebimentos
+conciliados pela data do lançamento financeiro. Localização e assunto filtram os dois lados pelo
 empréstimo que originou a multa. O relatório não expõe nomes nem detalhes de
 pagamento; o CSV e a impressão carregam os mesmos totais.
 
-A leitura usa somente multas e movimentos com origem `biblioteca` e tipo
-`multa_biblioteca`. A função de banco verifica a permissão da Biblioteca e a
-definição salva permite esse conjunto. A classificação contábil continua sob
+O resumo soma cada movimento de pagamento, incluindo parcelas, com origem
+`biblioteca` e tipo `pagamento_multa_biblioteca`; os recebimentos integrais
+anteriores à mudança continuam incluídos. A função de banco verifica a
+permissão da Biblioteca e a definição salva permite esse conjunto. A
+classificação contábil continua sob
 responsabilidade do módulo Financeiro, em **Integração financeira da
 Biblioteca**.
 
