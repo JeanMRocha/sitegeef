@@ -444,6 +444,14 @@ try {
       && await page.getByRole("button", { name: "Criar snapshot e começar", exact: true }).count() !== 1) {
       throw new Error("O operador da Biblioteca não recebeu a criação de sessão de inventário.");
     }
+    if (route === "/admin/biblioteca/seriados"
+      && await page.getByRole("button", { name: "Criar assinatura e previsões", exact: true }).count() !== 1) {
+      throw new Error("O operador da Biblioteca não recebeu a criação de assinaturas de periódicos.");
+    }
+    if (route === "/admin/biblioteca/seriados/frequencias"
+      && await page.getByRole("button", { name: "Adicionar", exact: true }).count() !== 1) {
+      throw new Error("O operador da Biblioteca não recebeu a manutenção das periodicidades.");
+    }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
         || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {

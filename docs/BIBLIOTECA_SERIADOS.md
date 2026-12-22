@@ -52,5 +52,7 @@ pontualidade pode ser exportada para CSV com o mesmo período; fórmulas de
 planilha são neutralizadas antes do download.
 Encerramentos, edições e cancelamentos registram motivo, operador e horário;
 o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
-As tabelas e mutações só são acessíveis à permissão
-`pode_biblioteca`; não há execução remota desta migration.
+Relatórios ficam disponíveis para consulta. Criar/editar assinaturas, gerar
+previsões, receber/cancelar fascículos e manter periodicidades exigem
+`pode_biblioteca_operar`; as ações repetem a validação no servidor. Não há
+execução remota desta migration.

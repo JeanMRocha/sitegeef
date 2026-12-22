@@ -294,6 +294,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 45. O histórico e a reconciliação de inventário podem ser consultados sem
     escrita. Criar snapshots, ler códigos e encerrar sessões exigem
     `pode_biblioteca_operar`; o acesso segue validado pelas ações do servidor.
+46. Relatórios de assinaturas e fascículos são consultáveis; criar/editar
+    assinaturas, recalcular previsões, receber/cancelar fascículos e manter
+    periodicidades exigem `pode_biblioteca_operar`.
 
 ## Próximas etapas de implementação
 

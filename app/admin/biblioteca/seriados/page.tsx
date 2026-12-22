@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from './actions';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
@@ -38,7 +39,10 @@ function getTitle(title: CatalogTitle) {
 
 export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string }> }) {
   const params = await searchParams;
-  const result = await getSeriados({ start: params.inicio, end: params.fim });
+  const [result, canOperate] = await Promise.all([
+    getSeriados({ start: params.inicio, end: params.fim }),
+    checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
+  ]);
   const subscriptions = result.subscriptions as unknown as Subscription[];
   const issues = result.issues as unknown as Issue[];
   const works = result.works as Work[];
@@ -59,7 +63,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
         <div className="module-grid align-start"><Link href="/admin/biblioteca/seriados/frequencias" className="profile-form-btn profile-form-btn-secondary">Periodicidades</Link><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar ao acervo</Link></div>
       </div>
 
-      <section className="area-section">
+      {canOperate && <section className="area-section">
         <h2>Nova assinatura</h2>
         <div className="table-surface">
           <form action={createSerialSubscription} className="module-grid align-start">
@@ -84,7 +88,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
             <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Criar assinatura e previsões</button></div>
           </form>
         </div>
-      </section>
+      </section>}
 
       <section className="area-section">
         <h2>Pontualidade por fornecedor</h2>
@@ -125,7 +129,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                     <td>{subscription.proximo_fasciculo_em}</td>
                     <td>{subscription.ativo ? 'Ativa' : 'Encerrada'}</td>
                     <td>
-                      {subscription.ativo ? <><form action={async () => { 'use server'; await generateSerialIssues(subscription.id); }}>
+                      {subscription.ativo && canOperate ? <><form action={async () => { 'use server'; await generateSerialIssues(subscription.id); }}>
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Gerar previsões</button>
                       </form><form action={async (formData: FormData) => { 'use server'; await closeSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
                         <input className="profile-form-input" name="motivo" placeholder="Motivo para encerrar" required minLength={3} maxLength={500} />
@@ -137,7 +141,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                         <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue={subscription.intervalo} required /></label>
                         <input className="profile-form-input" name="motivo" placeholder="Motivo da alteração" minLength={3} maxLength={500} required />
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Salvar alteração</button>
-                      </form></details></> : '—'}
+                      </form></details></> : subscription.ativo ? 'Operação disponível para bibliotecários' : '—'}
                     </td>
                   </tr>
                 ))}
@@ -163,7 +167,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                       <td>{issue.volume || '—'} / {issue.numero || '—'}</td>
                       <td>{issue.situacao === 'recebido' ? `Recebido${issue.recebido_em ? ` em ${new Date(issue.recebido_em).toLocaleDateString('pt-BR')}` : ''}` : issue.situacao === 'cancelado' ? 'Cancelado' : 'Previsto'}</td>
                       <td>
-                        {issue.situacao === 'previsto' ? (
+                        {issue.situacao === 'previsto' && canOperate ? (
                           <div className="module-grid align-start">
                           <form action={async (formData: FormData) => { 'use server'; await receiveSerialIssue(issue.id, formData); }} className="module-grid align-start">
                             <input className="profile-form-input" name="codigo" placeholder="Código único do exemplar" required maxLength={120} />
@@ -177,7 +181,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                             <button className="profile-form-btn profile-form-btn-secondary" type="submit">Cancelar previsão</button>
                           </form>
                           </div>
-                        ) : issue.exemplar_id ? 'Exemplar incluído no acervo' : '—'}
+                        ) : issue.exemplar_id ? 'Exemplar incluído no acervo' : issue.situacao === 'previsto' ? 'Operação disponível para bibliotecários' : '—'}
                       </td>
                     </tr>
                   );
