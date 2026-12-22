@@ -328,3 +328,14 @@ O fluxo autentica o perfil Biblioteca, cria 205 empréstimos locais, exige 200
 linhas na lista resumida e 205 no CSV, confere a largura móvel e grava capturas
 ignoradas pelo Git em `.local-geef/`. Os registros e a configuração de limite
 são restaurados mesmo quando a validação falha.
+
+Para verificar as rotas administrativas principais sem alterar dados, mantenha
+o mesmo servidor ativo e execute:
+
+```powershell
+npm run qa:local:library-module
+```
+
+O smoke autentica como `fixture-biblioteca@geef.local`, abre 15 rotas e exige
+resposta HTTP 200, permanência na rota, um único título principal visível e
+nenhuma exceção JavaScript no navegador.

@@ -177,6 +177,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 19. `npm run qa:local:library-report-volume` verifica relatório autenticado
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.
+20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
+    verifica HTTP, título principal único e ausência de exceções em 15 rotas
+    administrativas.
 
 ## Próximas etapas de implementação
 

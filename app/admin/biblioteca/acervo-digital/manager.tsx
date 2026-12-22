@@ -80,6 +80,13 @@ export function DigitalLibraryManager({ works, documents, loadError }: { works: 
   }
 
   return <div className="area-page">
+    <div className="admin-page-header">
+      <div>
+        <span className="admin-dashboard-kicker">Biblioteca</span>
+        <h1 className="admin-page-title">Acervo digital</h1>
+        <p className="admin-page-subtitle">Gerencie anexos digitais associados às obras e controle sua publicação no catálogo.</p>
+      </div>
+    </div>
     <section className="area-section table-surface">
       <h2>Adicionar anexo digital</h2>
       <p>Arquivos ficam em bucket privado. O acesso interno é o padrão; marque publicação e selecione Público para disponibilizar o download no catálogo. Limite: 50 MB por arquivo. Aceitos: PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG, PNG, GIF, OGG, MP3, WMA e CSV.</p>
