@@ -27,6 +27,10 @@ Também são aceitos os nomes GEEF `email,inicio_em,fim_em`. Datas usam
   ausência, ambiguidade, pessoa inativa, associação já ativa, prévia sem
   escrita, idempotência, carteirinha, evento de auditoria e bloqueio de anon e
   do perfil Livraria.
+- `npm run qa:local:library-module`: fluxo de interface autenticado até a
+  prévia de uma pessoa inexistente; confirma que a linha não habilita gravação
+  e que o e-mail consultado não é exibido. A varredura também exige 403 na API
+  de importação para sessão anônima.
 
 ## Execução local
 

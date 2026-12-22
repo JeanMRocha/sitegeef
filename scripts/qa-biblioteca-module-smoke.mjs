@@ -616,6 +616,27 @@ try {
     results.push({ route, title });
   }
 
+  const unmatchedImportEmail = `qa-import-sem-pessoa-${randomUUID()}@example.org`;
+  const associationImportFile = `email,inicio_em,fim_em\r\n${unmatchedImportEmail},${new Date().toISOString().slice(0, 10)},`;
+  await page.goto(`${baseUrl}/admin/biblioteca/associados/importar`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.waitForLoadState("networkidle", { timeout: 15_000 });
+  await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
+    name: "associados-qa.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(associationImportFile, "utf8"),
+  });
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Validar e mostrar prévia");
+    return button && !button.disabled;
+  }, undefined, { timeout: 10_000 });
+  await page.getByRole("button", { name: "Validar e mostrar prévia", exact: true }).click();
+  await page.getByText("Pessoa GEEF não encontrada", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  if (await page.getByRole("button", { name: "Importar associações válidas", exact: true }).isEnabled()
+    || (await page.locator("main").innerText()).includes(unmatchedImportEmail)) {
+    throw new Error("A prévia de associados habilitou uma linha sem pessoa GEEF ou expôs o e-mail consultado.");
+  }
+  results.push({ route: "/admin/biblioteca/associados/importar", title: "Prévia segura sem correspondência e sem escrita" });
+
   const associationExportResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/associados/exportar`);
   const associationCsv = await associationExportResponse.text();
   if (associationExportResponse.status() !== 200
