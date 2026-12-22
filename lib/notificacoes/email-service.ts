@@ -35,7 +35,7 @@ export async function sendEmailNotification(notif: EmailNotification) {
       body: JSON.stringify({
         from: 'notificacoes@geef.org',
         to: notif.email,
-        subject: `[${notif.tipo.toUpperCase()}] ${notif.titulo}`,
+        subject: `[${notif.tipo.toUpperCase()}] ${notif.titulo.replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ').trim()}`,
         html: emailTemplate,
         replyTo: 'contato@geef.org',
         tags: [
@@ -82,6 +82,11 @@ function generateEmailTemplate(notif: EmailNotification): string {
   };
 
   const emoji = emojiMap[notif.tipo];
+  const safeTitle = escapeHtml(notif.titulo);
+  const safeMessage = escapeHtml(notif.mensagem).replace(/\n/g, '<br>');
+  const safeName = escapeHtml(notif.nome);
+  const safeModule = notif.modulo_origem ? escapeHtml(notif.modulo_origem) : '';
+  const safeActionLink = getSafeInternalLink(notif.link_acao);
 
   return `
 <!DOCTYPE html>
@@ -128,16 +133,16 @@ function generateEmailTemplate(notif: EmailNotification): string {
     <div class="content">
       <div class="notification-box">
         <div class="notification-title">
-          ${emoji} ${notif.titulo}
+          ${emoji} ${safeTitle}
         </div>
         <div class="notification-message">
-          ${notif.mensagem.replace(/\n/g, '<br>')}
+          ${safeMessage}
         </div>
-        ${notif.link_acao ? `<a href="${notif.link_acao}" class="cta-button">Acessar Portal</a>` : ''}
+        ${safeActionLink ? `<a href="${escapeHtml(safeActionLink)}" class="cta-button">Acessar Portal</a>` : ''}
         <div class="meta">
-          <p>Olá, ${notif.nome}!</p>
+          <p>Olá, ${safeName}!</p>
           <p>Esta é uma notificação do sistema GEEF.</p>
-          ${notif.modulo_origem ? `<p>Módulo de origem: <strong>${notif.modulo_origem}</strong></p>` : ''}
+          ${safeModule ? `<p>Módulo de origem: <strong>${safeModule}</strong></p>` : ''}
         </div>
       </div>
     </div>
@@ -150,6 +155,23 @@ function generateEmailTemplate(notif: EmailNotification): string {
 </body>
 </html>
   `.trim();
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]!);
+}
+
+function getSafeInternalLink(value?: string): string | null {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value)) {
+    return null;
+  }
+  return value;
 }
 
 /**
