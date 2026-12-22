@@ -205,6 +205,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     `pode_aprovar_aquisicoes_biblioteca`; a ação e a RPC do banco exigem o
     mesmo privilégio, separado de solicitar/cancelar/receber. Faixas de valor e
     empenho continuam sem configuração até definição institucional.
+26. O leitor pode renovar o próprio empréstimo aberto no portal `/leitor`. A
+    RPC resolve a conta vinculada, bloqueia a linha, aplica a política de
+    circulação vigente, respeita a associação exigida e o limite de renovações,
+    e mantém a auditoria existente. A permissão não permite renovar empréstimo
+    de outra pessoa nem consultar diretamente a tabela de circulação.
 
 ## Próximas etapas de implementação
 

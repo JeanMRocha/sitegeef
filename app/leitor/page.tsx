@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
-import { cancelReaderReservation } from "@/app/biblioteca/actions";
+import { cancelReaderReservation, renewReaderLoan } from "@/app/biblioteca/actions";
 import { summarizeLibraryFinePayments } from "@/lib/biblioteca/fine-payments";
 
 type LeitorEmprestimo = {
@@ -50,7 +50,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function LeitorPage() {
+export default async function LeitorPage({ searchParams }: { searchParams: Promise<{ emprestimo?: string }> }) {
+  const { emprestimo: emprestimoStatus } = await searchParams;
   const locale = await getRequestLocale();
   const supabase = await createClient();
   const {
@@ -77,6 +78,9 @@ export default async function LeitorPage() {
           day: "day",
           days: "days",
           noLoans: "You don't have any borrowed books right now.",
+          renewLoan: "Renew loan",
+          renewalDone: "Loan renewed. Check the new due date below.",
+          renewalDenied: "This loan cannot be renewed. Check the renewal limit and contact the library team.",
           visitLibrary: "View schedule",
           reservationsTitle: "My Reservations",
           queue: "Queue position",
@@ -103,6 +107,9 @@ export default async function LeitorPage() {
           day: "dia",
           days: "dias",
           noLoans: "Você não tem livros emprestados no momento.",
+          renewLoan: "Renovar empréstimo",
+          renewalDone: "Empréstimo renovado. Confira o novo prazo abaixo.",
+          renewalDenied: "Este empréstimo não pode ser renovado. Confira o limite de renovações ou fale com a equipe da Biblioteca.",
           visitLibrary: "Visitar biblioteca",
           reservationsTitle: "Minhas Reservas",
           queue: "Posição na fila",
@@ -164,6 +171,17 @@ export default async function LeitorPage() {
           </div>
         </div>
       </section>
+
+      {emprestimoStatus === "renovado" && (
+        <section className="area-section" aria-live="polite">
+          <div className="area-panel-item">{copy.renewalDone}</div>
+        </section>
+      )}
+      {emprestimoStatus === "renovacao-negada" && (
+        <section className="area-section" aria-live="polite">
+          <div className="area-panel-item area-panel-error">{copy.renewalDenied}</div>
+        </section>
+      )}
 
       {emprestimosVencidos.length > 0 && (
         <section className="area-section">
@@ -229,6 +247,14 @@ export default async function LeitorPage() {
                           {new Date(`${emp.prazo_devolucao}T00:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "pt-BR")}
                         </p>
                       </div>
+                      <form action={async () => {
+                        'use server';
+                        await renewReaderLoan(emp.id);
+                      }}>
+                        <button type="submit" className="profile-form-btn profile-form-btn-secondary">
+                          {copy.renewLoan}
+                        </button>
+                      </form>
                     </div>
                   );
                 })}

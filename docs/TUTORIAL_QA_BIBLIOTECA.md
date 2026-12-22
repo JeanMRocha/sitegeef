@@ -64,6 +64,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    Para o limite simultâneo, defina 1, mantenha um empréstimo aberto e tente
    emprestar outro exemplar à mesma pessoa; a RPC deve recusar. Devolva o
    primeiro e confirme que uma nova vaga foi liberada. Use 0 para remover o teto.
+   Com `fixture-leitura`, abra `/leitor` e renove um empréstimo próprio ainda
+   aberto. Confira o novo prazo. A renovação deve falhar se o limite configurado
+   tiver sido atingido; uma tentativa de renovar empréstimo de outra pessoa é
+   rejeitada pelo banco mesmo que a ação de servidor seja chamada diretamente.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
    deve abrir os dados financeiros. Registre também uma venda pendente, abra
@@ -137,6 +141,7 @@ O teste SQL usa transaction/rollback e as contas locais importadas:
 
 ```powershell
 npm run db:local:test-rls
+npm run db:local:test-reader-renewal
 npm test
 npm run type-check
 npm run build
