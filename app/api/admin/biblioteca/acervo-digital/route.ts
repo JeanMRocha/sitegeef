@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { createClient } from '@/lib/supabase/server';
-import { BIBLIOTECA_DIGITAL_MAX_FILE_SIZE, validateBibliotecaDigitalPdf } from '@/lib/biblioteca/digital';
+import { BIBLIOTECA_DIGITAL_MAX_FILE_SIZE, resolveBibliotecaDigitalFormat, validateBibliotecaDigitalFile } from '@/lib/biblioteca/digital';
 const BUCKET = 'biblioteca-digital';
 
 export async function POST(request: Request) {
@@ -15,21 +15,22 @@ export async function POST(request: Request) {
     const title = String(form.get('titulo') ?? '').trim();
     const visibilidade = form.get('visibilidade') === 'publico' ? 'publico' : 'interno';
     const publicado = form.get('publicado') === 'true';
-    if (!(file instanceof File)) return Response.json({ error: 'Selecione um PDF com até 50 MB.' }, { status: 400 });
-    if (!file.size || file.size > BIBLIOTECA_DIGITAL_MAX_FILE_SIZE) return Response.json({ error: 'Selecione um PDF com até 50 MB.' }, { status: 400 });
-    if (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf')) return Response.json({ error: 'O acervo digital aceita somente arquivos PDF.' }, { status: 400 });
+    if (!(file instanceof File)) return Response.json({ error: 'Selecione um arquivo permitido com até 50 MB.' }, { status: 400 });
+    if (!file.size || file.size > BIBLIOTECA_DIGITAL_MAX_FILE_SIZE) return Response.json({ error: 'Selecione um arquivo permitido com até 50 MB.' }, { status: 400 });
     if (title.length < 2 || title.length > 200 || !/^[0-9a-f-]{36}$/i.test(livroId)) {
       return Response.json({ error: 'Informe uma obra e um título de documento válidos.' }, { status: 400 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const validationError = validateBibliotecaDigitalPdf({ name: file.name, type: file.type, size: file.size, header: bytes });
+    const validationError = validateBibliotecaDigitalFile({ name: file.name, type: file.type, size: file.size, header: bytes });
     if (validationError) return Response.json({ error: validationError }, { status: 400 });
+    const formato = resolveBibliotecaDigitalFormat(file.name, file.type);
+    if (!formato) return Response.json({ error: 'Formato não aceito.' }, { status: 400 });
 
     const supabase = await createClient();
     const name = file.name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 240) || 'documento.pdf';
-    storagePath = `${livroId}/${randomUUID()}.pdf`;
+    storagePath = `${livroId}/${randomUUID()}.${formato.extension}`;
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
-      contentType: 'application/pdf',
+      contentType: formato.mimeType,
       cacheControl: '3600',
       upsert: false,
     });
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       titulo: title,
       nome_arquivo: name,
       storage_path: storagePath,
-      content_type: 'application/pdf',
+      content_type: formato.mimeType,
       tamanho_bytes: file.size,
       sha256_hex: createHash('sha256').update(bytes).digest('hex'),
       visibilidade,

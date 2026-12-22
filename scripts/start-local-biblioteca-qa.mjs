@@ -43,6 +43,7 @@ if (!/^\d{2,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
 
 const localEnv = {
   ...process.env,
+  GEEF_LOCAL_QA: '1',
   NEXT_PUBLIC_SUPABASE_URL: apiUrl.origin,
   GEEF_SUPABASE_URL: apiUrl.origin,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: values.ANON_KEY,

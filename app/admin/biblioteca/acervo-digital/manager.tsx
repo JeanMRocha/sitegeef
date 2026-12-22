@@ -40,7 +40,7 @@ function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
   }
 
   async function remove() {
-    if (!window.confirm(`Excluir permanentemente "${document.titulo}" e o PDF armazenado?`)) return;
+    if (!window.confirm(`Excluir permanentemente "${document.titulo}" e o arquivo armazenado?`)) return;
     setBusy(true); setMessage('');
     try {
       const response = await fetch(`/api/admin/biblioteca/acervo-digital/${document.id}`, { method: 'DELETE' });
@@ -56,7 +56,7 @@ function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
     <td>{new Date(document.criado_em).toLocaleDateString('pt-BR')}</td>
     <td><select aria-label={`Visibilidade de ${document.titulo}`} className="profile-form-input" value={visibility} onChange={(event) => setVisibility(event.target.value as DigitalDocument['visibilidade'])}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></td>
     <td><label><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /> Publicado</label><br /><label><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Ativo</label></td>
-    <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir PDF</button></div>{message && <small role="status">{message}</small>}</td>
+    <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir arquivo</button></div>{message && <small role="status">{message}</small>}</td>
   </tr>;
 }
 
@@ -73,23 +73,23 @@ export function DigitalLibraryManager({ works, documents, loadError }: { works: 
     try {
       const response = await fetch('/api/admin/biblioteca/acervo-digital', { method: 'POST', body: form });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? 'Falha ao enviar o PDF.');
-      setMessage('PDF adicionado ao acervo digital.'); formElement.reset(); router.refresh();
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao enviar o PDF.'); }
+      if (!response.ok) throw new Error(result.error ?? 'Falha ao enviar o arquivo.');
+      setMessage('Arquivo adicionado ao acervo digital.'); formElement.reset(); router.refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao enviar o arquivo.'); }
     finally { setBusy(false); }
   }
 
   return <div className="area-page">
     <section className="area-section table-surface">
-      <h2>Adicionar PDF</h2>
-      <p>Arquivos ficam em bucket privado. O acesso interno é o padrão; marque publicação e selecione Público para disponibilizar o download no catálogo. Limite: 50 MB por PDF.</p>
+      <h2>Adicionar anexo digital</h2>
+      <p>Arquivos ficam em bucket privado. O acesso interno é o padrão; marque publicação e selecione Público para disponibilizar o download no catálogo. Limite: 50 MB por arquivo. Aceitos: PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG, PNG, GIF, OGG, MP3, WMA e CSV.</p>
       <form className="module-grid align-start" onSubmit={upload}>
         <label className="profile-form-field"><span>Obra</span><select className="profile-form-input" name="livro_id" required defaultValue=""><option value="" disabled>Selecione uma obra</option>{works.map((work) => <option key={work.livro_id} value={work.livro_id}>{work.titulo}</option>)}</select></label>
         <label className="profile-form-field"><span>Título do documento</span><input className="profile-form-input" name="titulo" required minLength={2} maxLength={200} /></label>
-        <label className="profile-form-field"><span>Arquivo PDF</span><input type="file" name="arquivo" accept="application/pdf,.pdf" required /></label>
+        <label className="profile-form-field"><span>Arquivo</span><input type="file" name="arquivo" accept=".pdf,.rtf,.txt,.odt,.odp,.ods,.doc,.xls,.ppt,.avi,.mpeg,.mp4,.mkv,.wmv,.jpg,.jpeg,.png,.gif,.ogg,.mp3,.wma,.csv" required /></label>
         <label className="profile-form-field"><span>Visibilidade</span><select className="profile-form-input" name="visibilidade" defaultValue="interno"><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></label>
         <label className="profile-form-field"><span><input type="checkbox" name="publicado" /> Publicado</span></label>
-        <button type="submit" className="profile-form-btn profile-form-btn-primary" disabled={busy || !works.length}>{busy ? 'Enviando…' : 'Adicionar PDF'}</button>
+        <button type="submit" className="profile-form-btn profile-form-btn-primary" disabled={busy || !works.length}>{busy ? 'Enviando…' : 'Adicionar anexo'}</button>
       </form>
       {message && <p role="status">{message}</p>}
     </section>

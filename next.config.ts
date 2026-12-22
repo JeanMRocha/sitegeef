@@ -93,6 +93,7 @@ const contextualRouteRewrites = [
 ];
 
 const nextConfig: NextConfig = {
+  distDir: process.env.GEEF_LOCAL_QA === "1" ? ".next-local-qa" : ".next",
   poweredByHeader: false,
   output: "standalone",
   serverExternalPackages: ["@supabase/supabase-js", "@supabase/ssr"],

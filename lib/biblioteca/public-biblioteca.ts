@@ -12,7 +12,7 @@ export type PublicLibraryBook = {
   publico: string | null;
   livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
-  documentos_digitais: Array<{ id: string; titulo: string }>;
+  documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
 };
 
 async function loadPublicLibraryBooks(search?: string) {
@@ -28,7 +28,7 @@ async function loadPublicLibraryBooks(search?: string) {
 
   let query = supabase
     .from("obras")
-    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie), exemplares(id, situacao), documentos_digitais:biblioteca_acervo_digital(id,titulo,visibilidade,publicado,ativo)")
+    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie), exemplares(id, situacao)")
     .eq("ativo", true);
   if (bookIds) query = query.in("livro_id", bookIds);
   const { data, error } = await query.order("titulo");
@@ -37,16 +37,25 @@ async function loadPublicLibraryBooks(search?: string) {
   const books = (data ?? []) as unknown as Array<Omit<PublicLibraryBook, 'livro' | 'documentos_digitais'> & {
     livro_id: string;
     livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null } | null;
-    documentos_digitais?: Array<{ id: string; titulo: string; visibilidade: string; publicado: boolean; ativo: boolean }> | null;
   }>;
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
-  const { data: identifierRows, error: identifierError } = catalogIds.length
-    ? await (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds)
-    : { data: [], error: null };
+  const [identifierResult, documentResult] = catalogIds.length
+    ? await Promise.all([
+      (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds),
+      (supabase as any).from('biblioteca_acervo_digital').select('id,livro_id,titulo,nome_arquivo,visibilidade,publicado,ativo').in('livro_id', catalogIds),
+    ])
+    : [{ data: [], error: null }, { data: [], error: null }];
   const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
-  if (!identifierError) {
-    for (const row of (identifierRows ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
+  if (!identifierResult.error) {
+    for (const row of (identifierResult.data ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
       identifiersByBook.set(row.livro_id, [...(identifiersByBook.get(row.livro_id) ?? []), { tipo: row.tipo, valor: row.valor }]);
+    }
+  }
+  const documentsByBook = new Map<string, Array<{ id: string; titulo: string; nome_arquivo: string }>>();
+  if (!documentResult.error) {
+    for (const document of (documentResult.data ?? []) as Array<{ id: string; livro_id: string; titulo: string; nome_arquivo: string; visibilidade: string; publicado: boolean; ativo: boolean }>) {
+      if (!document.ativo || !document.publicado || document.visibilidade !== 'publico') continue;
+      documentsByBook.set(document.livro_id, [...(documentsByBook.get(document.livro_id) ?? []), { id: document.id, titulo: document.titulo, nome_arquivo: document.nome_arquivo }]);
     }
   }
   return books.map((book) => {
@@ -54,7 +63,7 @@ async function loadPublicLibraryBooks(search?: string) {
     return {
       ...book,
       livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
-      documentos_digitais: (book.documentos_digitais ?? []).filter((document) => document.ativo && document.publicado && document.visibilidade === 'publico').map(({ id, titulo }) => ({ id, titulo })),
+      documentos_digitais: documentsByBook.get(book.livro_id) ?? [],
     };
   });
 }
