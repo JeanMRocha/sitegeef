@@ -2,15 +2,16 @@
 
 ## Objetivo
 
-Consultar registros bibliográficos públicos em MARCXML e reaproveitar campos
-catalográficos no cadastro de uma obra, mantendo a confirmação com o operador.
+Consultar registros bibliográficos públicos em MARCXML via SRU/HTTPS ou pelo
+protocolo Z39.50 nativo e reaproveitar campos catalográficos no cadastro de uma
+obra, mantendo a confirmação com o operador.
 
 ## Fluxo
 
 1. Em **Administração → Biblioteca → Copiar de catálogo remoto**, pesquise por
    título ou ISBN.
-2. A aplicação consulta o endpoint SRU público da Library of Congress, que
-   declara suporte à operação `searchRetrieve`, versão 1.1 e `marcxml`.
+2. Escolha SRU (HTTPS) ou Z39.50 nativo. Ambos consultam o catálogo LCDB da
+   Library of Congress e usam a mesma revisão manual antes de criar uma obra.
 3. A tela mostra até dez registros e os campos reconhecidos.
 4. **Revisar e criar obra** abre o cadastro local pré-preenchido. O operador
    pode corrigir os campos, selecionar autoridades locais e somente então
@@ -75,6 +76,11 @@ não importa sinopse, capa, disponibilidade ou exemplares.
   `bibliotecario`.
 - A consulta transmite título ou ISBN à Library of Congress. Não envia dados
   pessoais do GEEF.
+- A busca Z39.50 usa exclusivamente `lx2.loc.gov:210/LCDB`, executa o cliente
+  YAZ com argumentos fixos, aceita apenas consulta por título ou ISBN, limita a
+  dez registros, 1 MB e oito segundos. O executável roda em diretório temporário
+  isolado e o arquivo MARC é removido ao encerrar. No ambiente local sem YAZ, use
+  SRU; o Docker de execução inclui o cliente YAZ.
 - Uma falha ou indisponibilidade da fonte não impede criar obras pelo cadastro
   local normal.
 
@@ -89,7 +95,12 @@ e a leitura temporária de arquivos sem gravação.
 `tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML e ISO
 2709, escape de conteúdo, comprimentos em bytes, round-trip dos dados principais
 e autorização do download.
+`tests/biblioteca-z3950-catalog.test.ts` cobre o alvo fixo, o mapeamento de
+consultas para título/ISBN, recusa de comandos embutidos e leitura dos registros
+ISO 2709 devolvidos.
 
-O acesso à fonte foi verificado com uma consulta pública de teste. Isso confirma
-o endpoint da fonte, mas não substitui a validação visual autenticada do fluxo
-com as contas sintéticas de QA.
+SRU e Z39.50 foram verificados com consultas públicas à Library of Congress. A
+consulta Z39.50 executada no container de produção local, via YAZ 5.34.0,
+retornou dois registros ISO 2709 para revisão e ambos foram lidos pelo parser do
+GEEF. O fluxo autenticado no navegador com contas sintéticas de QA ainda precisa
+ser percorrido.
