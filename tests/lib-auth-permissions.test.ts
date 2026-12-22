@@ -424,6 +424,22 @@ describe('lib/auth/permissions', () => {
       await expect(checkModuleAccess('pode_pessoas', ['diretoria', 'secretaria'])).resolves.toBe(true);
     });
 
+    it('honors an explicit RBAC denial over a legacy module profile', async () => {
+      mockCreateClient
+        .mockResolvedValueOnce({
+          auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+          from: vi.fn().mockReturnValueOnce({
+            select: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'secretaria', pode_pessoas: true } }) }),
+            }),
+          }),
+          rpc: vi.fn().mockResolvedValueOnce({ data: { pode_pessoas: false }, error: null }),
+        } as any)
+        .mockResolvedValueOnce({ rpc: vi.fn().mockResolvedValueOnce({ data: false, error: null }) } as any);
+
+      await expect(checkModuleAccess('pode_pessoas', ['diretoria', 'secretaria'])).resolves.toBe(false);
+    });
+
     it('denies an unrelated profile without the boolean flag', async () => {
       mockCreateClient.mockResolvedValueOnce({
         auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
@@ -456,6 +472,22 @@ describe('lib/auth/permissions', () => {
       mockModuleUser({ id: 'user-123', perfil: 'bibliotecario', pode_biblioteca: false });
 
       await expect(requireModuleAccess('pode_biblioteca', ['bibliotecario'])).resolves.toMatchObject({ perfil: 'bibliotecario' });
+    });
+
+    it('rejects an explicit RBAC denial over a legacy module profile', async () => {
+      mockCreateClient
+        .mockResolvedValueOnce({
+          auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+          from: vi.fn().mockReturnValueOnce({
+            select: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'bibliotecario', pode_biblioteca: true } }) }),
+            }),
+          }),
+          rpc: vi.fn().mockResolvedValueOnce({ data: { pode_biblioteca: false }, error: null }),
+        } as any)
+        .mockResolvedValueOnce({ rpc: vi.fn().mockResolvedValueOnce({ data: false, error: null }) } as any);
+
+      await expect(requireModuleAccess('pode_biblioteca', ['bibliotecario'])).rejects.toThrow('Access denied');
     });
 
     it('allows an explicit module permission', async () => {

@@ -110,11 +110,16 @@ export async function checkPermission(permission: PermissionFlag): Promise<boole
 export async function checkModuleAccess(permission: PermissionFlag, profiles: string[] = []): Promise<boolean> {
   const permissions = await getUserPermissions();
   if (!permissions) return false;
-  if (permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true) return true;
   const supabase = await createClient();
-  if (!supabase || typeof supabase.rpc !== 'function') return false;
-  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
-  return !error && data === true;
+  if (supabase && typeof supabase.rpc === 'function') {
+    try {
+      const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+      if (!error && typeof data === 'boolean') return data;
+    } catch {
+      // Keep the legacy profile fallback available until the RBAC RPC is deployed.
+    }
+  }
+  return permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true;
 }
 
 export async function requireModuleAccess(
@@ -125,13 +130,21 @@ export async function requireModuleAccess(
   if (!permissions) {
     throw new Error(`Access denied: ${permission} required`);
   }
-  if (permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true) return permissions;
   const supabase = await createClient();
-  if (!supabase || typeof supabase.rpc !== 'function') throw new Error(`Access denied: ${permission} required`);
-  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
-  if (error || data !== true) throw new Error(`Access denied: ${permission} required`);
-
-  return permissions;
+  if (supabase && typeof supabase.rpc === 'function') {
+    try {
+      const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+      if (!error && typeof data === 'boolean') {
+        if (!data) throw new Error(`Access denied: ${permission} required`);
+        return permissions;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === `Access denied: ${permission} required`) throw error;
+      // Keep the legacy profile fallback available until the RBAC RPC is deployed.
+    }
+  }
+  if (permissions.perfil === 'administrador' || profiles.includes(permissions.perfil) || permissions[permission] === true) return permissions;
+  throw new Error(`Access denied: ${permission} required`);
 }
 
 export async function requireAdministrator() {
