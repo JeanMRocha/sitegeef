@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient }));
 vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() }));
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
-import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
+import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoCirculacao, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
 import { getAcquisitionReport, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote } from '@/app/admin/biblioteca/aquisicoes/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
@@ -66,6 +66,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['criação de associação', () => createBibliotecaAssociacao(new FormData())],
     ['edição de tipo de associação', () => updateBibliotecaAssociacaoTipo('association-id', new FormData())],
     ['edição de estado de associação', () => updateBibliotecaAssociacaoStatus('association-id', new FormData())],
+    ['bloqueio de circulação de associação', () => updateBibliotecaAssociacaoCirculacao('association-id', new FormData())],
     ['renovação de associação', () => renewBibliotecaAssociacao('association-id', new FormData())],
     ['consulta dos relatórios da Biblioteca', () => getBibliotecaRelatorio()],
     ['registro de cotação de aquisição', () => registerAcquisitionQuote('order-id', new FormData())],

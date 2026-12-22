@@ -360,7 +360,8 @@ nenhuma exceção JavaScript no navegador. No formulário de empréstimo, també
 confirma que o prazo sugerido pelo calendário está preenchido; em Regras,
 confere os campos de data e motivo. No acervo digital, valida a opção de
 visibilidade para associados e que o envio fica bloqueado quando não há tipo
-de associação ativo. Todas as 17 páginas devem caber em 390 px
+de associação ativo. Em Associados, verifica a coluna de circulação e a ação de
+bloqueio/liberação. Todas as 17 páginas devem caber em 390 px
 sem overflow horizontal do documento. As capturas desktop e móvel de Regras
 ficam em `.local-geef/qa-biblioteca-calendario.png` e
 `.local-geef/qa-biblioteca-calendario-mobile.png`.

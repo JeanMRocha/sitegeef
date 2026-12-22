@@ -9,6 +9,7 @@ const actionLabels: Record<string, string> = {
   estado_base: 'Estado de referência na ativação do histórico',
   criada: 'Associação criada',
   status_alterado: 'Estado alterado',
+  circulacao_alterada: 'Bloqueio de circulação alterado',
   tipo_alterado: 'Tipo de associação alterado',
   vigencia_alterada: 'Vigência alterada',
   dados_alterados: 'Dados alterados',

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {
   getBibliotecaAssociacoes,
   getBibliotecaTiposAssociacao,
+  updateBibliotecaAssociacaoCirculacao,
   updateBibliotecaAssociacaoStatus,
   updateBibliotecaAssociacaoTipo,
 } from '../actions';
@@ -17,6 +18,11 @@ async function saveAssociationType(id: string, formData: FormData) {
 async function saveAssociationStatus(id: string, formData: FormData) {
   'use server';
   await updateBibliotecaAssociacaoStatus(id, formData);
+}
+
+async function saveAssociationCirculation(id: string, formData: FormData) {
+  'use server';
+  await updateBibliotecaAssociacaoCirculacao(id, formData);
 }
 
 type SearchParams = { search?: string };
@@ -60,8 +66,8 @@ export default async function AssociadosBibliotecaPage({
         <div className="table-surface">
           {associacoes.length === 0 ? <div className="area-empty"><p>Nenhuma associação encontrada.</p></div> : (
             <table className="admin-table">
-              <thead><tr><th>Pessoa</th><th>Tipo</th><th>Status</th><th>Início</th><th>Fim</th><th>Observações</th><th>Atualizar</th></tr></thead>
-              <tbody>{associacoes.map((item: { id: string; nome: string; status: string; inicio_em: string; fim_em: string | null; observacoes: string | null; tipo_associacao_id: string | null; tipo_associacao_nome: string | null; codigo_cartao: string }) => (
+              <thead><tr><th>Pessoa</th><th>Tipo</th><th>Status</th><th>Circulação</th><th>Início</th><th>Fim</th><th>Observações</th><th>Atualizar</th></tr></thead>
+              <tbody>{associacoes.map((item: { id: string; nome: string; status: string; inicio_em: string; fim_em: string | null; observacoes: string | null; tipo_associacao_id: string | null; tipo_associacao_nome: string | null; codigo_cartao: string; circulacao_bloqueada: boolean }) => (
                 <tr key={item.id}>
                   <td><strong>{item.nome}</strong></td>
                   <td>
@@ -74,6 +80,15 @@ export default async function AssociadosBibliotecaPage({
                     </form>
                   </td>
                   <td>{libraryAssociationVigencyLabels[getLibraryAssociationVigency(item, hoje)]}</td>
+                  <td>
+                    <strong>{item.circulacao_bloqueada ? 'Bloqueada' : 'Liberada'}</strong>
+                    <form action={saveAssociationCirculation.bind(null, item.id)} className="module-grid align-start">
+                      <input type="hidden" name="circulacao_bloqueada" value={item.circulacao_bloqueada ? 'false' : 'true'} />
+                      <button type="submit" className="profile-form-btn profile-form-btn-secondary" disabled={getLibraryAssociationVigency(item, hoje) !== 'vigente'}>
+                        {item.circulacao_bloqueada ? 'Liberar circulação' : 'Bloquear circulação'}
+                      </button>
+                    </form>
+                  </td>
                   <td>{item.inicio_em}</td>
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>

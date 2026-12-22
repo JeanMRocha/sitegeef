@@ -188,6 +188,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     são verificadas em 390 px sem overflow do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
     trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
+22. O bloqueio de circulação por associação é separado do estado associativo e
+    da exigência configurável de associação ativa; triggers impedem empréstimo,
+    renovação e reserva enquanto bloqueada, e o histórico grava cada mudança.
 
 ## Próximas etapas de implementação
 

@@ -17,6 +17,12 @@ linha da pessoa durante a contagem, evitando que dois operadores ocupem ao mesmo
 tempo a última vaga. O RPC de circulação continua validando pessoa ativa,
 exemplar disponível e associação vigente quando essa exigência está ligada.
 
+Uma associação vigente também pode receber um bloqueio de circulação separado,
+sem mudar o estado ou a vigência da associação. Enquanto bloqueada, a pessoa não
+pode fazer empréstimo, renovar, reservar nem confirmar uma reserva. Devoluções e
+cancelamentos de reservas existentes continuam disponíveis. Cada bloqueio e
+liberação é gravado no histórico auditável da associação.
+
 ## Renovação, devolução e auditoria
 
 Renovações respeitam o máximo configurado e exigem prazo posterior ao atual.
@@ -30,7 +36,9 @@ o total original, o que já pagou e o saldo pendente.
 
 ## QA local
 
-`tests/sql/biblioteca-livraria-rls.sql` confirma o bloqueio de uma pessoa que
-atinge o teto, a liberação de vaga depois da devolução e o funcionamento das
-demais regras de associação, renovação e multa. O teste usa o banco Docker local
-e reverte os dados ao terminar.
+`tests/sql/biblioteca-regras-circulacao.sql` confirma regras por associação,
+material e coleção, bloqueio de circulação, empréstimo, renovação, reserva,
+auditoria e isolamento da Livraria. `npm run db:local:test-circulation-policy`
+executa o arquivo em transação no banco Docker local e reverte os dados ao
+terminar. `tests/sql/biblioteca-livraria-rls.sql` cobre os limites simultâneos,
+integrações e demais fronteiras de acesso.

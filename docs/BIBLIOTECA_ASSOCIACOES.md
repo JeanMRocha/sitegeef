@@ -44,6 +44,12 @@ empréstimo.
   **Encerrada** usando o estado registrado e as datas de início/fim. A data final
   é inclusiva, como na verificação de elegibilidade da circulação. O relatório
   conta como ativas somente associações dentro da vigência hoje.
+- Uma associação vigente pode ter a circulação bloqueada sem ser suspensa nem
+  encerrada. A equipe pode bloquear e liberar separadamente; o banco impede
+  novos empréstimos, renovações, novas reservas e confirmação de reservas
+  enquanto o bloqueio estiver ativo. Cada mudança registra operador, estado
+  anterior e estado novo no histórico da associação. A regra é independente da
+  configuração que exige associação vigente para emprestar.
 - A ação **Histórico** registra criação, renovação, mudança de estado, tipo,
   vigência e demais campos alterados, com operador e horário. A trilha não copia
   observações nem outros valores pessoais. Para movimentos posteriores ao marco
@@ -66,8 +72,9 @@ histórico tem a mesma checagem e o perfil Livraria não pode consultá-lo. O
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
 
-As migrations de tipos, renovação, auditoria e carteirinha foram declaradas como
-`prepared_local`. Validar com `npm run db:local:prepare`, `npm run
-db:local:reset` e `npm run db:local:test-rls` e `npm run
-db:local:test-reservation-policy`. Não aplicar ao Supabase remoto
-sem passar pelo gate de migration e autorização operacional correspondente.
+As migrations de tipos, renovação, auditoria, carteirinha e bloqueio de
+circulação foram marcadas como `prepared_local`. Validar com
+`npm run db:local:prepare`, `npm run db:local:reset`, `npm run db:local:test-rls`,
+`npm run db:local:test-circulation-policy` e
+`npm run db:local:test-reservation-policy`. Não aplicar ao Supabase remoto sem
+passar pelo gate de migration e autorização operacional correspondente.

@@ -74,6 +74,12 @@ try {
     if (route === "/admin/biblioteca/associados/tipos" && await page.locator('input[name="vigencia_padrao_dias"]').count() < 1) {
       throw new Error("Tipos de associação não exibem o formulário de vigência e política de reservas.");
     }
+    if (route === "/admin/biblioteca/associados") {
+      if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
+        || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {
+        throw new Error("Associados não exibem o bloqueio separado de circulação.");
+      }
+    }
     if (route === "/admin/biblioteca/acervo-digital") {
       const visibility = page.locator('form select[name="visibilidade"]');
       if (await visibility.locator('option[value="associados"]').count() !== 1) {

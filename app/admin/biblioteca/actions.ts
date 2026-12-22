@@ -842,10 +842,17 @@ export async function deleteExemplar(id: string) {
 export async function getBibliotecaAssociacoes(search?: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('biblioteca_listar_associacoes_v2', {
-    p_busca: search?.trim() || null,
-  });
-  return error ? [] : data || [];
+  const busca = search?.trim() || null;
+  const [{ data, error }, { data: bloqueios, error: bloqueiosError }] = await Promise.all([
+    supabase.rpc('biblioteca_listar_associacoes_v2', { p_busca: busca }),
+    supabase.rpc('biblioteca_listar_bloqueios_circulacao', { p_busca: busca }),
+  ]);
+  if (error || bloqueiosError) return [];
+  const bloqueioPorId = new Map((bloqueios || []).map((item: { id: string; circulacao_bloqueada: boolean }) => [item.id, item.circulacao_bloqueada]));
+  return (data || []).map((item: { id: string }) => ({
+    ...item,
+    circulacao_bloqueada: bloqueioPorId.get(item.id) ?? false,
+  }));
 }
 
 export async function resolveBibliotecaPessoaPorCarteirinha(rawCode: string) {
@@ -1048,6 +1055,22 @@ export async function updateBibliotecaAssociacaoStatus(id: string, formData: For
     p_id: id,
     p_status: status,
     p_fim_em: fimEm,
+  });
+  if (error || data !== true) return { success: false };
+  invalidateAdminBibliotecaCache();
+  revalidatePath('/admin/biblioteca/associados');
+  invalidateUserAreaCache();
+  return { success: true };
+}
+
+export async function updateBibliotecaAssociacaoCirculacao(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const valor = String(formData.get('circulacao_bloqueada') || '');
+  if (valor !== 'true' && valor !== 'false') return { success: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_definir_bloqueio_circulacao', {
+    p_id: id,
+    p_bloqueada: valor === 'true',
   });
   if (error || data !== true) return { success: false };
   invalidateAdminBibliotecaCache();
