@@ -17,6 +17,16 @@ empréstimo.
   mil registros, limita a busca a 120 caracteres e recusa mais de 100 mil
   associações. A permissão de consulta continua permitindo a tela, mas não o
   download em massa.
+- **Importar CSV** aceita os cabeçalhos `member_email,register_date,expire_date`
+  do SLiMS e `email,inicio_em,fim_em` do GEEF, em UTF-8, até 2 MB e 500 linhas.
+  Datas devem estar no formato ISO `AAAA-MM-DD`. A equipe pode atribuir um tipo
+  local opcional à carga. A prévia resolve cada e-mail contra pessoas GEEF
+  ativas e sem ambiguidade; não cria nem altera pessoas. E-mails ausentes,
+  repetidos no arquivo, ambíguos, ligados a pessoas inativas e conflitos com
+  associação vigente são recusados ou sinalizados. A aplicação ignora uma
+  vigência idêntica já existente e cria as demais pela RPC protegida, gerando
+  carteirinha e histórico de auditoria no banco. O CSV de resposta nunca
+  devolve os e-mails usados na busca.
 - **Carteirinha** imprime nome, tipo, estado, vigência e o código Code 39 da
   associação. O código é atribuído pelo banco, único e imutável; nova vigência
   recebe outro código por ser um novo registro. O leitor não precisa receber ou
@@ -100,3 +110,6 @@ circulação e encerramento automático foram marcadas como `prepared_local`. Va
 `npm run db:local:test-reservation-policy`. O teste específico é
 `npm run db:local:test-association-expiry`. Não aplicar ao Supabase remoto sem
 passar pelo gate de migration e autorização operacional correspondente.
+O intercâmbio de associados também é coberto por
+`npm run db:local:test-associacao-import` e
+`tests/biblioteca-association-import-route.test.ts`.

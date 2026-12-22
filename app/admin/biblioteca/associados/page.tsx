@@ -53,7 +53,7 @@ export default async function AssociadosBibliotecaPage({
           <h1 className="admin-page-title">Associados</h1>
           <p className="admin-page-subtitle">Adesões da Biblioteca separadas dos vínculos institucionais GEEF.</p>
         </div>
-        <div className="module-grid align-start">{canOperate && <><Link href="/admin/biblioteca/associados/nova" className="admin-btn admin-btn-primary">Nova associação</Link><Link href="/admin/biblioteca/associados/tipos" className="profile-form-btn profile-form-btn-secondary">Tipos de associação</Link><Link href={`/api/admin/biblioteca/associados/exportar${search ? `?search=${encodeURIComponent(search)}` : ''}`} className="profile-form-btn profile-form-btn-secondary">Exportar CSV</Link></>}</div>
+        <div className="module-grid align-start">{canOperate && <><Link href="/admin/biblioteca/associados/nova" className="admin-btn admin-btn-primary">Nova associação</Link><Link href="/admin/biblioteca/associados/importar" className="profile-form-btn profile-form-btn-secondary">Importar CSV</Link><Link href="/admin/biblioteca/associados/tipos" className="profile-form-btn profile-form-btn-secondary">Tipos de associação</Link><Link href={`/api/admin/biblioteca/associados/exportar${search ? `?search=${encodeURIComponent(search)}` : ''}`} className="profile-form-btn profile-form-btn-secondary">Exportar CSV</Link></>}</div>
       </div>
 
       <section className="area-section">
