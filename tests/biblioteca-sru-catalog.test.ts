@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildSruUrl, parseSruResponse, searchRemoteCatalog } from "@/lib/biblioteca/sru-catalog";
+import { buildSruUrl, parseMarcXmlFile, parseSruResponse, searchRemoteCatalog } from "@/lib/biblioteca/sru-catalog";
 
 const marcRecord = (id: string, title = "The divine comedy;") => `
   <record xmlns="http://www.loc.gov/MARC21/slim">
@@ -61,6 +61,15 @@ describe("catálogo remoto SRU/MARCXML", () => {
     expect(() => parseSruResponse(`<!DOCTYPE x [<!ENTITY bomb "x">]>${responseXml([])}`)).toThrow("XML inválida");
     expect(() => parseSruResponse('<zs:searchRetrieveResponse xmlns:zs="urn:sru"><zs:diagnostics><zs:diagnostic><zs:message>Erro</zs:message></zs:diagnostic></zs:diagnostics></zs:searchRetrieveResponse>'))
       .toThrow("não conseguiu concluir");
+  });
+
+  it("lê coleções MARCXML locais, com limite de dez registros", () => {
+    const file = `<collection xmlns="http://www.loc.gov/MARC21/slim">${Array.from({ length: 12 }, (_, index) => marcRecord(String(index + 1))).join("")}</collection>`;
+    const parsed = parseMarcXmlFile(file);
+    expect(parsed.total).toBe(12);
+    expect(parsed.records).toHaveLength(10);
+    expect(parsed.records[0].title).toBe("The divine comedy; a poem.");
+    expect(() => parseMarcXmlFile("<collection/>" )).toThrow("não contém registros");
   });
 
   it("faz requisição com timeout e sem seguir redirecionamentos", async () => {

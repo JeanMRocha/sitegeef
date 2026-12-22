@@ -16,6 +16,10 @@ catalográficos no cadastro de uma obra, mantendo a confirmação com o operador
    pode corrigir os campos, selecionar autoridades locais e somente então
    confirmar a criação.
 
+Também é possível enviar um arquivo MARCXML (até 1 MB) exportado por outro
+catálogo. O arquivo é lido em memória, não é armazenado e a tela mostra até dez
+registros para revisão. ISO 2709 (`.mrc`) ainda não é aceito.
+
 Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html)
 e [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html).
 
@@ -47,6 +51,9 @@ não importa sinopse, capa, disponibilidade ou exemplares.
   resposta a 1 MB, a leitura a 8 segundos e os resultados a dez registros.
 - DTD e XML inválido são recusados. Mensagens técnicas da fonte não são
   repassadas ao usuário.
+- A leitura de arquivo usa o mesmo limite de 1 MB e aceita MARCXML direto ou
+  uma coleção MARCXML. Não executa transformações nem consulta endereços
+  contidos no arquivo.
 - A rota e a busca exigem a permissão `pode_biblioteca` e o perfil
   `bibliotecario`.
 - A consulta transmite título ou ISBN à Library of Congress. Não envia dados
@@ -57,8 +64,9 @@ não importa sinopse, capa, disponibilidade ou exemplares.
 ## Verificação
 
 `tests/biblioteca-sru-catalog.test.ts` cobre a construção do CQL, o endpoint
-fixo, o mapeamento MARC, o limite de resultados, XML inválido e as opções da
-requisição sem seguir redirecionamentos.
+fixo, o mapeamento MARC, o limite de resultados e XML inválido.
+`tests/biblioteca-marcxml-route.test.ts` cobre a permissão, o limite de tamanho
+e a leitura temporária de arquivos sem gravação.
 
 O acesso à fonte foi verificado com uma consulta pública de teste. Isso confirma
 o endpoint da fonte, mas não substitui a validação visual autenticada do fluxo

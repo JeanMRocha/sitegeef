@@ -125,17 +125,7 @@ export function buildSruUrl(query: string) {
 }
 
 export function parseSruResponse(xml: string): { total: number; records: RemoteCatalogRecord[] } {
-  if (!xml || xml.length > RESPONSE_LIMIT_BYTES || /<!DOCTYPE/i.test(xml) || XMLValidator.validate(xml) !== true) {
-    throw new Error("A fonte remota retornou uma resposta XML inválida.");
-  }
-
-  const parsed = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: "@_",
-    removeNSPrefix: true,
-    parseTagValue: false,
-    isArray: (tagName) => ["record", "datafield", "subfield", "controlfield"].includes(tagName),
-  }).parse(xml) as XmlObject;
+  const parsed = parseXml(xml);
   const response = asObject(parsed.searchRetrieveResponse);
   if (!response) throw new Error("A fonte remota não retornou uma resposta SRU.");
   const diagnostic = asObject(response.diagnostics);
@@ -154,6 +144,32 @@ export function parseSruResponse(xml: string): { total: number; records: RemoteC
     .filter((record): record is RemoteCatalogRecord => Boolean(record));
 
   return { total: Number.isFinite(total) ? total : records.length, records };
+}
+
+function parseXml(xml: string) {
+  if (!xml || xml.length > RESPONSE_LIMIT_BYTES || /<!DOCTYPE/i.test(xml) || XMLValidator.validate(xml) !== true) {
+    throw new Error("A resposta XML inválida ou fora dos limites permitidos.");
+  }
+  return new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: "@_",
+    removeNSPrefix: true,
+    parseTagValue: false,
+    isArray: (tagName) => ["record", "datafield", "subfield", "controlfield"].includes(tagName),
+  }).parse(xml) as XmlObject;
+}
+
+export function parseMarcXmlFile(xml: string) {
+  const parsed = parseXml(xml);
+  const documentRoot = Object.entries(parsed).find(([key]) => !key.startsWith("?"))?.[1];
+  const root = asObject(documentRoot);
+  const rawRecords = Array.isArray(documentRoot)
+    ? documentRoot as XmlObject[]
+    : asArray(root?.record as XmlObject[] | XmlObject | undefined);
+  const records = rawRecords.slice(0, RESULT_LIMIT).map(mapMarcRecord)
+    .filter((record): record is RemoteCatalogRecord => Boolean(record));
+  if (!records.length) throw new Error("O MARCXML não contém registros bibliográficos reconhecidos.");
+  return { total: rawRecords.length, records };
 }
 
 async function readLimitedBody(response: Response) {
