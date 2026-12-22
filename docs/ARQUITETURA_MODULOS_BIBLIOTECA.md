@@ -278,6 +278,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     criação, devolução, renovação, confirmação e cancelamento não aparecem para
     esse perfil. As páginas diretas de novo empréstimo/reserva usam o gate de
     operação e os endpoints de ação continuam verificando RBAC no servidor.
+41. Detalhes de obras podem ser lidos sem operação. Edição da obra, mudança de
+    estado, criação/exclusão de exemplar e manutenção de assuntos, campos,
+    identificadores e marcadores exigem `pode_biblioteca_operar`, inclusive por
+    acesso direto às páginas dedicadas.
 
 ## Próximas etapas de implementação
 

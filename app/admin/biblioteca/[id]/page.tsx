@@ -6,6 +6,7 @@ import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getCatalogReferences } from '../cadastros/actions';
 import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
 import { getSituacoesExemplares } from '../situacoes/actions';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Editar Obra - Admin GEEF',
@@ -118,6 +119,7 @@ async function EditObraContent({ id }: { id: string }) {
   if (!obra) {
     notFound();
   }
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const [catalog, situacoes] = await Promise.all([getCatalogReferences(), getSituacoesExemplares({ includeInactive: true })]);
   const situationByCode = new Map(situacoes.map((situacao) => [situacao.codigo, situacao]));
   const selectedAuthors = obra.catalogReferences?.catalogo_livro_autores?.map((author) => author.autor_id) ?? [];
@@ -135,20 +137,22 @@ async function EditObraContent({ id }: { id: string }) {
       {/* Header */}
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">Editar Obra</h1>
+          <h1 className="admin-page-title">{canOperate ? 'Editar Obra' : 'Detalhes da obra'}</h1>
           <p className="admin-page-subtitle">{obra.titulo}</p>
         </div>
-        <form action={handleToggleStatus.bind(null, id, !obra.ativo)} className="inline-form">
+        {canOperate && <form action={handleToggleStatus.bind(null, id, !obra.ativo)} className="inline-form">
           <button
             type="submit"
             className={`admin-btn ${obra.ativo ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
           >
             {obra.ativo ? '✓ Ativo' : '○ Inativo'}
           </button>
-        </form>
-        <Link href={`/admin/biblioteca/${id}/identificadores`} className="profile-form-btn profile-form-btn-secondary">Identificadores bibliográficos</Link>
-        <Link href={`/admin/biblioteca/${id}/marcadores`} className="profile-form-btn profile-form-btn-secondary">Marcadores</Link>
-        <Link href={`/admin/biblioteca/${id}/campos`} className="profile-form-btn profile-form-btn-secondary">Campos personalizados</Link>
+        </form>}
+        {canOperate && <>
+          <Link href={`/admin/biblioteca/${id}/identificadores`} className="profile-form-btn profile-form-btn-secondary">Identificadores bibliográficos</Link>
+          <Link href={`/admin/biblioteca/${id}/marcadores`} className="profile-form-btn profile-form-btn-secondary">Marcadores</Link>
+          <Link href={`/admin/biblioteca/${id}/campos`} className="profile-form-btn profile-form-btn-secondary">Campos personalizados</Link>
+        </>}
       </div>
 
       {/* Info Box */}
@@ -174,7 +178,7 @@ async function EditObraContent({ id }: { id: string }) {
       </div>
 
       {/* Form */}
-      <div className="admin-card form-panel-centered">
+      {canOperate ? <div className="admin-card form-panel-centered">
         <h2 className="form-card-title">Informações da Obra</h2>
 
         <form action={handleUpdate.bind(null, id)}>
@@ -280,7 +284,18 @@ async function EditObraContent({ id }: { id: string }) {
             </Link>
           </div>
         </form>
-      </div>
+      </div> : <section className="admin-card form-panel-centered">
+        <h2 className="form-card-title">Informações da obra</h2>
+        <dl className="area-panel-grid grid-auto-220">
+          <div><dt className="text-xs-muted">Título</dt><dd>{obra.titulo}</dd></div>
+          <div><dt className="text-xs-muted">Autor</dt><dd>{obra.autor || '—'}</dd></div>
+          <div><dt className="text-xs-muted">Editora</dt><dd>{obra.editora || '—'}</dd></div>
+          <div><dt className="text-xs-muted">ISBN</dt><dd>{obra.isbn || '—'}</dd></div>
+          <div><dt className="text-xs-muted">Categoria</dt><dd>{obra.categoria || '—'}</dd></div>
+          <div><dt className="text-xs-muted">Público</dt><dd>{obra.publico || '—'}</dd></div>
+        </dl>
+        {obra.sinopse && <p>{obra.sinopse}</p>}
+      </section>}
 
       {/* Exemplares */}
       <div className="admin-card">
@@ -288,9 +303,9 @@ async function EditObraContent({ id }: { id: string }) {
           <h2 className="form-card-title">
             📚 Exemplares ({obra.exemplares?.length || 0})
           </h2>
-          <Link href={`/admin/biblioteca/${id}/novo-exemplar`} className="admin-btn admin-btn-small">
+          {canOperate && <Link href={`/admin/biblioteca/${id}/novo-exemplar`} className="admin-btn admin-btn-small">
             ➕ Novo Exemplar
-          </Link>
+          </Link>}
         </div>
 
         {exemplares.length > 0 ? (
@@ -334,7 +349,7 @@ async function EditObraContent({ id }: { id: string }) {
                     {situationByCode.get(exemplar.situacao)?.nome ?? exemplar.situacao}
                   </span>
                 </div>
-                <div className="form-actions-row mt-075">
+                {canOperate && <div className="form-actions-row mt-075">
                   <Link href={`/admin/biblioteca/${id}/exemplar/${exemplar.id}`} className="admin-btn admin-btn-small">
                     ✏️
                   </Link>
@@ -343,7 +358,7 @@ async function EditObraContent({ id }: { id: string }) {
                       ✕
                     </ConfirmSubmitButton>
                   </form>
-                </div>
+                </div>}
               </div>
             ))}
           </div>

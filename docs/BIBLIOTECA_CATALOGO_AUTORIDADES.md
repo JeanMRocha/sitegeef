@@ -1,5 +1,10 @@
 # Autoridades e cadastros de referência do catálogo
 
+Detalhes de obras são consultáveis pela equipe com acesso de leitura. Edição
+de obra, manutenção de assuntos/campos/identificadores/marcadores e criação ou
+edição de exemplares exigem `pode_biblioteca_operar`; os subfluxos também
+protegem a abertura direta de suas rotas.
+
 ## Modelo implantado localmente
 
 - `catalogo_autores`, `catalogo_editoras` e `catalogo_assuntos` guardam valores
