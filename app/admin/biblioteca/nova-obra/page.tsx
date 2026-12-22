@@ -23,6 +23,9 @@ async function handleSubmit(formData: FormData) {
       colecao_id: (formData.get('colecao_id') as string) || undefined,
       idioma_id: (formData.get('idioma_id') as string) || undefined,
       serie_id: (formData.get('serie_id') as string) || undefined,
+      edicao: (formData.get('edicao') as string) || undefined,
+      ano_publicacao: formData.get('ano_publicacao') ? Number(formData.get('ano_publicacao')) : undefined,
+      descricao_fisica: (formData.get('descricao_fisica') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || 'adulto',
@@ -75,6 +78,12 @@ export default async function NovaObraPage() {
               <label>Editora</label>
               <select name="editora_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.editoras.filter((editora) => editora.ativo).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}</option>)}</select>
             </div>
+          </div>
+
+          <div className="grid-auto-300 mb-1-5">
+            <div className="admin-form-group"><label>Edição</label><input type="text" name="edicao" maxLength={80} /></div>
+            <div className="admin-form-group"><label>Ano de publicação</label><input type="number" name="ano_publicacao" min={1000} max={2200} /></div>
+            <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" /></div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>

@@ -163,3 +163,16 @@ precisa ser confirmada com o leitor usado na unidade.
 O mesmo fluxo está disponível em `/admin/biblioteca/reservas/nova`. Confirme
 que o leitor ativo é selecionado antes de escolher a obra; a política de
 empréstimo continua sendo aplicada quando a retirada for registrada.
+
+## Dados editoriais da obra
+
+1. Entre como `fixture-biblioteca@geef.local` e crie ou edite uma obra.
+2. Preencha **Edição**, **Ano de publicação** e **Descrição física**. O ano
+   deve ficar entre 1000 e 2200; os campos são opcionais.
+3. Salve e abra `/biblioteca/livros`. A edição, o ano e a descrição física
+   preenchidos devem aparecer na ficha pública.
+4. Repita a gravação com o perfil da Livraria: os campos editoriais devem ser
+   recusados tanto pela RPC quanto por uma atualização direta no banco.
+5. Ano fora do intervalo deve falhar sem alterar os dados que já estavam
+   salvos. A migration desta etapa está `prepared_local`; não aplicar no remoto
+   sem passar pelo gate de migrations.

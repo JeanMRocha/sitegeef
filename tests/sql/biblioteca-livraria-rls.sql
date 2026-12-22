@@ -1113,6 +1113,25 @@ select id::text as qa_material_type_id from public.catalogo_tipos_materiais wher
 select id::text as qa_language_id from public.catalogo_idiomas where nome = 'Português' \gset
 select set_config('test.qa_language_id', :'qa_language_id', true);
 select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid, :'qa_language_id'::uuid, :'qa_series_id'::uuid);
+select public.library_set_work_publication_details(:'qa_work_id'::uuid, '2ª edição', 1984, '256 páginas; 21 cm');
+do $$
+begin
+  if not exists (
+    select 1 from public.catalogo_livros book join public.obras work on work.livro_id = book.id
+    where work.id = current_setting('test.qa_work_id')::uuid
+      and book.edicao = '2ª edição' and book.ano_publicacao = 1984
+      and book.descricao_fisica = '256 páginas; 21 cm'
+  ) then raise exception 'dados editoriais não foram preservados no catálogo compartilhado'; end if;
+  begin
+    perform public.library_set_work_publication_details(current_setting('test.qa_work_id')::uuid, 'Edição inválida', 999, 'Descrição');
+    raise exception 'ano de publicação inválido foi aceito';
+  exception when sqlstate '22023' then null;
+  end;
+  if not exists (select 1 from public.catalogo_livros book join public.obras work on work.livro_id = book.id where work.id = current_setting('test.qa_work_id')::uuid and book.ano_publicacao = 1984) then
+    raise exception 'validação inválida alterou dados editoriais existentes';
+  end if;
+end;
+$$;
 insert into public.catalogo_marcadores (nome, url) values ('QA Marcador público', 'https://example.org/qa') returning id::text as qa_marker_id \gset
 select set_config('test.qa_marker_id', :'qa_marker_id', true);
 select public.library_set_work_markers(:'qa_work_id'::uuid, array[:'qa_marker_id'::uuid]);
@@ -1269,6 +1288,11 @@ begin
       and livro.idioma = 'Português'
       and livro.serie = 'QA Série Bibliográfica'
   ) then raise exception 'a busca pública não encontra obra pelo idioma'; end if;
+  if not exists (
+    select 1 from public.catalogo_livros book join public.obras work on work.livro_id = book.id
+    where work.id = current_setting('test.qa_work_id')::uuid and book.edicao = '2ª edição'
+      and book.ano_publicacao = 1984 and book.descricao_fisica = '256 páginas; 21 cm'
+  ) then raise exception 'dados editoriais não estão disponíveis para o OPAC público'; end if;
 end;
 $$;
 reset role;
@@ -1294,6 +1318,19 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou campos bibliográficos personalizados'; end if;
+  v_denied := false;
+  begin
+    perform public.library_set_work_publication_details(current_setting('test.qa_work_id')::uuid, 'Edição', 2000, 'Descrição');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou dados editoriais da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    update public.catalogo_livros set edicao = 'Tentativa direta Livraria'
+    where id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou dados editoriais por escrita direta'; end if;
 end;
 $$;
 do $$
@@ -1558,4 +1595,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores e campos bibliográficos personalizados, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha aprovados; dados de teste revertidos.'

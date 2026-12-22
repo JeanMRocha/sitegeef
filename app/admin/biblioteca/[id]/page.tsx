@@ -38,6 +38,9 @@ type ObraDetalhe = {
     colecao_id?: string | null;
     idioma_id?: string | null;
     serie_id?: string | null;
+    edicao?: string | null;
+    ano_publicacao?: number | null;
+    descricao_fisica?: string | null;
     catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
   } | null;
   exemplares?: ObraExemplar[] | null;
@@ -57,6 +60,9 @@ async function handleUpdate(id: string, formData: FormData) {
       colecao_id: (formData.get('colecao_id') as string) || undefined,
       idioma_id: (formData.get('idioma_id') as string) || undefined,
       serie_id: (formData.get('serie_id') as string) || undefined,
+      edicao: (formData.get('edicao') as string) || undefined,
+      ano_publicacao: formData.get('ano_publicacao') ? Number(formData.get('ano_publicacao')) : null,
+      descricao_fisica: (formData.get('descricao_fisica') as string) || undefined,
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
@@ -180,6 +186,12 @@ async function EditObraContent({ id }: { id: string }) {
               <label>Editora</label>
               <select name="editora_id" defaultValue={obra.catalogReferences?.editora_id ?? ''} className="profile-form-input"><option value="">— Sem editora —</option>{catalog.editoras.filter((editora) => editora.ativo || editora.id === obra.catalogReferences?.editora_id).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}{editora.ativo ? '' : ' (inativa)'}</option>)}</select>
             </div>
+          </div>
+
+          <div className="grid-auto-300 mb-1-5">
+            <div className="admin-form-group"><label>Edição</label><input type="text" name="edicao" maxLength={80} defaultValue={obra.catalogReferences?.edicao ?? ''} /></div>
+            <div className="admin-form-group"><label>Ano de publicação</label><input type="number" name="ano_publicacao" min={1000} max={2200} defaultValue={obra.catalogReferences?.ano_publicacao ?? ''} /></div>
+            <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" defaultValue={obra.catalogReferences?.descricao_fisica ?? ''} /></div>
           </div>
 
           <div className="grid-auto-300 mb-1-5">
