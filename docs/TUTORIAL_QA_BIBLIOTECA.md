@@ -470,8 +470,8 @@ conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
 do dispatcher agendado e da configuração do provedor no ambiente real.
 
 Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 17
-passos, incluindo 341 testes Vitest, verificação de tipos, smoke autenticado de
-30 rotas e volume de relatórios (200 linhas na lista e 205 no CSV, sem overflow
-horizontal a 390 px). `npx --yes deno check
+passos, com type-check, smoke autenticado de 30 rotas e volume de relatórios
+(200 linhas na lista e 205 no CSV, sem overflow horizontal a 390 px). A suíte
+Vitest passou 343 testes após os últimos casos de renovação. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.
