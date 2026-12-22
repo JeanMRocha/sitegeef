@@ -405,6 +405,19 @@ try {
           throw new Error(`O operador da Biblioteca não recebeu o atalho protegido ${label}.`);
         }
       }
+      if (await page.locator('select[name="sort"] option').count() !== 4
+        || await page.locator('select[name="direction"] option').count() !== 2
+        || await page.getByRole("columnheader", { name: "ISBN", exact: true }).count() !== 1) {
+        throw new Error("A lista do catálogo não exibiu os controles de ordenação e a coluna ISBN.");
+      }
+      await page.locator('select[name="sort"]').selectOption("exemplares");
+      await page.locator('select[name="direction"]').selectOption("desc");
+      await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get("sort") === "exemplares"
+        && url.searchParams.get("direction") === "desc", { timeout: 10_000 });
+      if (await page.locator("tbody tr").count() === 0) {
+        throw new Error("A lista ordenada do catálogo não renderizou resultados.");
+      }
     }
     if (route === "/admin/biblioteca/emprestimos/novo") {
       const dueDate = await page.locator('input[name="prazo_devolucao"]').inputValue();

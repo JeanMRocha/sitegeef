@@ -72,6 +72,12 @@ begin
   if exists (select 1 from public.biblioteca_buscar_catalogo_publico('Equipe%QA')) then
     raise exception 'busca pública não escapou curinga fornecido pelo usuário';
   end if;
+  begin
+    perform * from public.library_admin_catalog_page(1, null, 'titulo', 'asc');
+    raise exception 'consulta anônima acessou listagem administrativa do catálogo';
+  exception when insufficient_privilege then
+    null;
+  end;
 end;
 $$;
 reset role;
@@ -444,6 +450,24 @@ begin
   if not exists (select 1 from public.library_report_breakdown('classificacao') where label = '133.9' and obras > 0) then
     raise exception 'relatório por classificação não agregou a classificação bibliográfica do acervo';
   end if;
+  if not exists (
+    select 1 from public.library_admin_catalog_page(1, 'Acervo sintético de QA', 'isbn', 'asc')
+    where titulo = 'Acervo sintético de QA' and total = 1
+  ) then
+    raise exception 'lista administrativa não aplicou busca e ordenação por ISBN';
+  end if;
+  if not exists (
+    select 1 from public.library_admin_catalog_page(1, null, 'exemplares', 'desc')
+    where total > 0 and copias >= 0
+  ) then
+    raise exception 'lista administrativa não agregou cópias para ordenação';
+  end if;
+  begin
+    perform * from public.library_admin_catalog_page(1, null, 'service_role', 'asc');
+    raise exception 'lista administrativa aceitou ordenação fora da lista';
+  exception when sqlstate '22023' then
+    null;
+  end;
   begin
     insert into public.biblioteca_relatorios_salvos (nome, filtros)
     values ('QA dataset inválido', '{"datasets":["financeiro_privado"]}'::jsonb);

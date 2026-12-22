@@ -111,6 +111,11 @@ editoriais e o local de publicação; a importação de exemplares aceita os dad
 de aquisição. Valores inválidos abortam a transação. O valor de aquisição não
 gera movimentação no razão financeiro.
 
+A lista administrativa preserva busca por título, autor e ISBN e oferece
+ordenação crescente ou decrescente por título, ISBN, quantidade de exemplares e
+data de atualização do registro bibliográfico. A consulta calcula contagem e
+paginação no banco e exige permissão de consulta da Biblioteca.
+
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de
 desativar registros antigos.

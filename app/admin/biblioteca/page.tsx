@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getObras } from "./actions";
+import { getObras, type BibliotecaCatalogPageRow } from "./actions";
 import { Suspense } from "react";
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 import { checkModuleAccess } from '@/lib/auth/permissions';
@@ -8,29 +8,27 @@ export const metadata = {
   title: "Biblioteca - Admin GEEF",
 };
 
-type ObraItem = {
-  id: string;
-  titulo: string;
-  autor?: string | null;
-  categoria?: string | null;
-  publico?: string | null;
-  exemplares?: Array<unknown> | null;
-};
-
 type BibliotecaSearchParams = {
   page?: string;
   search?: string;
+  sort?: string;
+  direction?: string;
 };
 
 async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearchParams }) {
-  const page = Number.parseInt(searchParams.page || "1", 10);
+  const requestedPage = Number.parseInt(searchParams.page || "1", 10);
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 1_000_000)) : 1;
   const search = searchParams.search || "";
+  const sort = (['titulo', 'isbn', 'exemplares', 'atualizado_em'].includes(searchParams.sort || '')
+    ? searchParams.sort
+    : 'titulo') as "titulo" | "isbn" | "exemplares" | "atualizado_em";
+  const direction = searchParams.direction === 'desc' ? 'desc' : 'asc';
 
   const [{ obras, total, pageSize }, canOperate] = await Promise.all([
-    getObras(page, search),
+    getObras(page, search, sort, direction),
     checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
   ]);
-  const obraList = obras as ObraItem[];
+  const obraList = obras as BibliotecaCatalogPageRow[];
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
@@ -64,11 +62,30 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <div className="table-surface library-filter-surface">
           <form method="get" className="module-grid align-start">
             <label className="profile-form-field library-search-field">
-              <span>Buscar por título ou autor</span>
-              <input type="text" name="search" placeholder="Buscar por título ou autor..." defaultValue={search} className="profile-form-input" />
+              <span>Buscar por título, autor ou ISBN</span>
+              <input type="text" name="search" placeholder="Buscar por título, autor ou ISBN..." defaultValue={search} className="profile-form-input" />
+            </label>
+            <label className="profile-form-field">
+              <span>Ordenar por</span>
+              <select name="sort" defaultValue={sort} className="profile-form-input">
+                <option value="titulo">Título</option>
+                <option value="isbn">ISBN</option>
+                <option value="exemplares">Quantidade de exemplares</option>
+                <option value="atualizado_em">Atualização do catálogo</option>
+              </select>
+            </label>
+            <label className="profile-form-field">
+              <span>Ordem</span>
+              <select name="direction" defaultValue={direction} className="profile-form-input">
+                <option value="asc">Crescente</option>
+                <option value="desc">Decrescente</option>
+              </select>
             </label>
             <div className="area-panel-item">
-              {search ? <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Limpar</Link> : null}
+              <button type="submit" className="profile-form-btn profile-form-btn-primary">Aplicar</button>
+            </div>
+            <div className="area-panel-item">
+              {search ? <Link href={`/admin/biblioteca?sort=${sort}&direction=${direction}`} className="profile-form-btn profile-form-btn-secondary">Limpar busca</Link> : null}
             </div>
           </form>
         </div>
@@ -89,6 +106,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                 <tr>
                   <th>Título</th>
                   <th>Autor</th>
+                  <th>ISBN</th>
                   <th>Categoria</th>
                   <th>Público</th>
                   <th>Exemplares</th>
@@ -100,6 +118,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                   <tr key={obra.id}>
                     <td><strong>{obra.titulo}</strong></td>
                     <td className="text-sm-muted">{obra.autor || "—"}</td>
+                    <td>{obra.isbn || "—"}</td>
                     <td>
                       {obra.categoria ? <span className="tag">{obra.categoria}</span> : "—"}
                     </td>
@@ -108,7 +127,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
                         {obra.publico}
                       </span>
                     </td>
-                    <td className="table-cell-center"><strong>{obra.exemplares?.length || 0}</strong></td>
+                    <td className="table-cell-center"><strong>{obra.copias || 0}</strong></td>
                     <td>
                       <Link href={`/admin/biblioteca/${obra.id}`} className="profile-form-btn profile-form-btn-secondary">
                         Editar
@@ -125,7 +144,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
       {totalPages > 1 && (
         <div className="page-pagination">
           {page > 1 && (
-            <Link href={`/admin/biblioteca?page=${page - 1}${search ? `&search=${search}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
+            <Link href={`/admin/biblioteca?page=${page - 1}&sort=${sort}&direction=${direction}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
               Anterior
             </Link>
           )}
@@ -133,7 +152,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
             Página {page} de {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={`/admin/biblioteca?page=${page + 1}${search ? `&search=${search}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
+            <Link href={`/admin/biblioteca?page=${page + 1}&sort=${sort}&direction=${direction}${search ? `&search=${encodeURIComponent(search)}` : ""}`} className="profile-form-btn profile-form-btn-secondary">
               Próxima
             </Link>
           )}

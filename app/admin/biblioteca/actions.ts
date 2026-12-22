@@ -6,7 +6,6 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { createClient } from '@/lib/supabase/server';
 import { invalidateAdminBibliotecaCache } from "@/lib/admin/cache";
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
-import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { BibliotecaReportFilters, validateBibliotecaReportFilters } from '@/lib/biblioteca/report-filters';
 import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, type BibliotecaReportDataset, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
@@ -15,42 +14,48 @@ import { normalizeBibliotecaReportFormulas, type BibliotecaReportFormula } from 
 import { parseBibliotecaReportBreakdown, type BibliotecaReportBreakdown } from '@/lib/biblioteca/report-breakdowns';
 import { getLibraryAssociationVigency, libraryAssociationVigencyLabels } from '@/lib/biblioteca/association-vigency';
 
-async function loadObras(page = 1, search?: string) {
-  const supabase = createServiceRoleClient();
+export type BibliotecaCatalogSort = 'titulo' | 'isbn' | 'exemplares' | 'atualizado_em';
+export type BibliotecaCatalogPageRow = {
+  id: string;
+  titulo: string;
+  autor: string | null;
+  categoria: string | null;
+  publico: string | null;
+  isbn: string | null;
+  copias: number;
+  atualizado_em: string | null;
+  total: number;
+};
+
+async function loadObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc') {
+  const supabase = await createClient();
   const pageSize = 20;
-  const { start, end } = calculateRange(page, pageSize);
-
-  let query = supabase
-    .from('obras')
-    .select('*', { count: 'exact' })
-    .eq('ativo', true);
-
-  query = applySearchFilter(query, search, ['titulo', 'autor']);
-
-  const { data, count, error } = await query
-    .order('titulo')
-    .range(start, end);
+  const { data, error } = await supabase.rpc('library_admin_catalog_page', {
+    p_page: page,
+    p_search: search?.trim() || null,
+    p_sort: sort,
+    p_direction: direction,
+  });
 
   if (error) {
     return { obras: [], total: 0, page, pageSize };
   }
+  const rows = (data || []) as BibliotecaCatalogPageRow[];
 
   return {
-    obras: data || [],
-    total: count || 0,
+    obras: rows,
+    total: Number(rows[0]?.total || 0),
     page,
     pageSize,
   };
 }
 
-const getObrasCached = unstable_cache(loadObras, ["admin-biblioteca-obras"], {
-  revalidate: 60,
-  tags: ["admin-biblioteca"],
-});
-
-export async function getObras(page = 1, search?: string) {
+export async function getObras(page = 1, search?: string, sort: BibliotecaCatalogSort = 'titulo', direction: 'asc' | 'desc' = 'asc') {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
-  return getObrasCached(page, search);
+  const safeSort: BibliotecaCatalogSort = ['titulo', 'isbn', 'exemplares', 'atualizado_em'].includes(sort) ? sort : 'titulo';
+  const safeDirection = direction === 'desc' ? 'desc' : 'asc';
+  const safePage = Number.isSafeInteger(page) ? Math.max(1, Math.min(page, 1_000_000)) : 1;
+  return loadObras(safePage, search, safeSort, safeDirection);
 }
 
 export async function getBibliotecaConfiguracoes() {
