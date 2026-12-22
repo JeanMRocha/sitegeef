@@ -424,6 +424,9 @@ que o prazo sugerido pelo calendário está preenchido; em Regras, confere os
 campos de data e motivo. No acervo digital, valida a opção de visibilidade para
 associados e que o envio fica bloqueado quando não há tipo de associação ativo.
 Em Associados, verifica a coluna de circulação e a ação de bloqueio/liberação.
+Como Financeiro, cria uma venda sintética pela RPC real da Livraria, confere o
+filtro, rótulo e detalhe somente leitura no razão e remove o produto/venda no
+bloco de limpeza mesmo quando alguma verificação falha.
 As páginas verificadas em celular devem caber em 390 px sem overflow horizontal
 do documento. As capturas desktop e móvel de Regras
 ficam em `.local-geef/qa-biblioteca-calendario.png` e

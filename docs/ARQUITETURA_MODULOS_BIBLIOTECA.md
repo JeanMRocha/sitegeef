@@ -246,6 +246,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 33. O razão identifica movimentos manuais e de origem integrada, filtra por
     módulo e não oferece edição de origem integrada. As ações também restringem
     update/delete aos movimentos manuais e confirmam que a linha foi alterada.
+    O smoke gera uma venda pela RPC real da Livraria e limpa o produto e os
+    movimentos de QA ao encerrar.
 
 ## Próximas etapas de implementação
 

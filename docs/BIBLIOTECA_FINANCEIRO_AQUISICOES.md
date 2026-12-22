@@ -46,6 +46,9 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
   por origem; Eventos e Tarefeiros já têm espaço no filtro para suas futuras
   integrações. Movimentos integrados são somente leitura no Financeiro e as
   alterações devem ocorrer no módulo que os criou.
+- O smoke autenticado cria uma venda sintética com a RPC da Livraria, confere o
+  rótulo, filtro e detalhe somente leitura e remove todos os registros de QA no
+  encerramento.
 - O movimento tem origem única por parcela. Pagamentos parciais permanecem
   vinculados ao pedido e são exibidos na tela financeira.
 - A conta de despesa do razão limita o valor de cada movimento ao limite da

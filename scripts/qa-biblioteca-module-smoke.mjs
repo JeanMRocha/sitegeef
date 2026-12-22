@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { chromium } from "playwright";
 
 const port = process.env.GEEF_LOCAL_QA_PORT ?? "3501";
@@ -31,7 +33,82 @@ const routes = [
   "/admin/biblioteca/sistema",
 ];
 
+function runLocalSql(sql, operation) {
+  const result = spawnSync("docker", [
+    "exec",
+    "supabase_db_geef-biblioteca-local",
+    "psql",
+    "-U", "postgres",
+    "-d", "postgres",
+    "-v", "ON_ERROR_STOP=1",
+    "-At",
+    "-c", sql,
+  ], { encoding: "utf8", windowsHide: true });
+  if (result.error || result.status !== 0) {
+    throw new Error(`${operation}: ${result.stderr || result.error?.message || "psql falhou"}`);
+  }
+  return result.stdout;
+}
+
+function createFinanceSourceFixture(runId) {
+  const title = `QA origem financeira ${runId}`;
+  const userOutput = runLocalSql(
+    "select id::text from auth.users where email = 'fixture-livraria@geef.local'",
+    "A fixture local da Livraria não foi encontrada",
+  );
+  const userId = userOutput.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  if (!userId) throw new Error("A fixture local da Livraria não possui um ID válido.");
+  const sql = `begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '${userId}', true);
+with product as materialized (
+  select (public.store_create_product('${title}', null, null, null, 1, 2, null, 12.50, null)).id as product_id
+), sale as materialized (
+  select product.product_id,
+    (public.store_register_movement(product.product_id, null, 'venda', 1, null, null, 'pix', 'pago', null)).id as movement_id
+  from product
+)
+select product_id || '|' || movement_id from sale;
+commit;`;
+  const output = runLocalSql(sql, "Não foi possível criar a venda sintética pela RPC da Livraria");
+  const match = output.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\|([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  if (!match) {
+    removeFinanceSourceFixture({ title });
+    throw new Error("A venda sintética não retornou os identificadores de QA esperados.");
+  }
+  const fixture = { productId: match[1], movementId: match[2], title };
+  financeSourceFixture = fixture;
+  const ledgerOutput = runLocalSql(
+    `select id::text from public.movimentos_financeiros where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria' and origem_id = '${match[2]}'::uuid`,
+    "A venda sintética não criou um lançamento conciliado no razão",
+  );
+  const ledgerId = ledgerOutput.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  if (!ledgerId) throw new Error("A venda sintética não possui identificador do lançamento financeiro.");
+  fixture.ledgerId = ledgerId;
+  return fixture;
+}
+
+function removeFinanceSourceFixture(fixture) {
+  const sql = fixture.productId && fixture.movementId
+    ? `begin;
+delete from public.movimentos_financeiros
+where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria' and origem_id = '${fixture.movementId}'::uuid;
+delete from public.movimentos_livraria where id = '${fixture.movementId}'::uuid;
+delete from public.movimentos_livraria where produto_id = '${fixture.productId}'::uuid;
+delete from public.produtos_livraria where id = '${fixture.productId}'::uuid;
+commit;`
+    : `begin;
+delete from public.movimentos_financeiros
+where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
+  and origem_id in (select id from public.movimentos_livraria where produto_id in (select id from public.produtos_livraria where titulo = '${fixture.title}'));
+delete from public.movimentos_livraria where produto_id in (select id from public.produtos_livraria where titulo = '${fixture.title}');
+delete from public.produtos_livraria where titulo = '${fixture.title}';
+commit;`;
+  runLocalSql(sql, "Não foi possível remover os registros sintéticos do Financeiro");
+}
+
 const browser = await chromium.launch({ headless: true });
+let financeSourceFixture;
 try {
   const results = [];
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -42,16 +119,24 @@ try {
     throw new Error("O catálogo público não exibiu o título sintético de QA.");
   }
   const catalogCover = publicPage.getByRole("img", { name: "Capa de Acervo sintético de QA" });
+  await catalogCover.scrollIntoViewIfNeeded();
+  await catalogCover.evaluate((image) => image.decode());
   if (await catalogCover.count() !== 1 || !(await catalogCover.evaluate((image) => image.complete && image.naturalWidth > 0))) {
     throw new Error("O OPAC não carregou a capa pública permitida do título sintético.");
   }
-  await bookLink.click();
-  await publicPage.waitForURL("**/biblioteca/livros/*", { timeout: 30_000, waitUntil: "domcontentloaded" });
+  const detailHref = await bookLink.getAttribute("href");
+  if (!detailHref || !/^\/biblioteca\/livros\/[0-9a-f-]+$/i.test(detailHref)) {
+    throw new Error("O link público da obra não aponta para uma rota de detalhe válida.");
+  }
+  const detailResponse = await publicPage.goto(new URL(detailHref, baseUrl).toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (detailResponse?.status() !== 200) throw new Error(`O detalhe público da obra retornou HTTP ${detailResponse?.status() ?? "sem resposta"}.`);
   const detailSchema = JSON.parse((await publicPage.locator('script[type="application/ld+json"]').innerText()).trim());
   if (detailSchema["@type"] !== "Book" || detailSchema.name !== "Acervo sintético de QA") {
     throw new Error("A página pública do livro não publicou Schema.org Book válido.");
   }
   const detailCover = publicPage.getByRole("img", { name: "Capa de Acervo sintético de QA" });
+  await detailCover.scrollIntoViewIfNeeded();
+  await detailCover.evaluate((image) => image.decode());
   if (await detailCover.count() !== 1 || !(await detailCover.evaluate((image) => image.complete && image.naturalWidth > 0))) {
     throw new Error("O detalhe público não exibiu a capa permitida da obra.");
   }
@@ -152,15 +237,27 @@ try {
   await financePage.locator("#password").fill(password);
   await financePage.locator("button.login-submit").click();
   await financePage.waitForURL("**/admin/financeiro/lancamentos", { timeout: 15_000 });
-  const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=biblioteca`, {
+  financeSourceFixture = createFinanceSourceFixture(randomUUID());
+  const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=livraria`, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
+  const sourceLedgerCount = runLocalSql(
+    `select count(*) from public.movimentos_financeiros where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria' and origem_id = '${financeSourceFixture.movementId}'::uuid`,
+    "Não foi possível validar a venda no razão local",
+  ).trim();
   const financeLedgerTitle = (await financePage.locator("h1").first().innerText()).trim();
   const originOptions = await financePage.locator('select[name="origem"] option').evaluateAll((options) =>
     options.map((option) => option.value));
-  if (financeLedgerResponse?.status() !== 200 || !financeLedgerTitle.includes("Lançamentos")) {
-    throw new Error("O razão financeiro não carregou com o filtro de origem.");
+  const financeSourceRow = financePage.getByRole("row").filter({ hasText: financeSourceFixture.title });
+  const sourceRowCount = await financeSourceRow.count();
+  const sourceRowText = sourceRowCount ? (await financeSourceRow.first().innerText()).trim() : "sem linha sintética";
+  if (financeLedgerResponse?.status() !== 200 || !financeLedgerTitle.includes("Lançamentos")
+    || sourceRowCount !== 1
+    || await financeSourceRow.getByText("Venda da Livraria", { exact: true }).count() !== 1
+    || await financeSourceRow.getByRole("link", { name: "Ver detalhes" }).count() !== 1
+    || await financeSourceRow.getByRole("link", { name: "Editar" }).count() !== 0) {
+    throw new Error(`O razão financeiro não exibiu a venda de origem no filtro (${financeLedgerResponse?.status() ?? "sem resposta"}; origem no banco ${sourceLedgerCount}; ${financeLedgerTitle}; linhas ${sourceRowCount}; ${sourceRowText}).`);
   }
   for (const origin of ["manual", "biblioteca", "livraria", "eventos", "tarefeiros", "institucional"]) {
     if (!originOptions.includes(origin)) throw new Error(`O filtro do razão não oferece a origem ${origin}.`);
@@ -169,13 +266,28 @@ try {
   const financeMobileWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   if (financeMobileWidth.content > financeMobileWidth.viewport + 1) throw new Error(`Razão Financeiro excede viewport móvel: ${financeMobileWidth.content}/${financeMobileWidth.viewport}px.`);
   await financePage.setViewportSize({ width: 1280, height: 900 });
+  await financeSourceRow.getByRole("link", { name: "Ver detalhes" }).click();
+  await financePage.waitForURL(`**/admin/financeiro/lancamentos/${financeSourceFixture.ledgerId}`, {
+    timeout: 30_000,
+    waitUntil: "domcontentloaded",
+  });
+  await financePage.locator("h1").first().waitFor({ state: "visible", timeout: 30_000 });
+  const sourceDetailHeading = await financePage.locator("h1").allTextContents();
+  const sourceDetailReadOnly = await financePage.getByText("Lançamento integrado", { exact: true }).count();
+  const sourceDetailDelete = await financePage.getByRole("button", { name: "Deletar" }).count();
+  const sourceDetailSave = await financePage.getByRole("button", { name: "Salvar alterações" }).count();
+  if (await financePage.getByRole("heading", { name: `Venda de livro: ${financeSourceFixture.title}`, exact: true }).count() !== 1
+    || sourceDetailReadOnly !== 1 || sourceDetailDelete !== 0 || sourceDetailSave !== 0) {
+    throw new Error(`O detalhe integrado está incorreto (h1=${sourceDetailHeading.join("|")}; aviso=${sourceDetailReadOnly}; excluir=${sourceDetailDelete}; salvar=${sourceDetailSave}).`);
+  }
+  results.push({ route: "/admin/financeiro/lancamentos?origem=livraria", title: "Razão com venda integrada" });
+  results.push({ route: `/admin/financeiro/lancamentos/${financeSourceFixture.ledgerId}`, title: "Detalhe integrado somente leitura" });
   const financeHomeResponse = await financePage.goto(`${baseUrl}/admin/financeiro`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const financeHomeHeading = financePage.getByRole("heading", { name: "Financeiro", exact: true });
   await financeHomeHeading.waitFor({ state: "visible", timeout: 10_000 });
   if (financeHomeResponse?.status() !== 200 || await financeHomeHeading.count() !== 1) {
     throw new Error(`O painel financeiro não carregou com a conta sintética (${financeHomeResponse?.status() ?? "sem resposta"}, ${financePage.url()}).`);
   }
-  results.push({ route: "/admin/financeiro/lancamentos?origem=biblioteca", title: "Razão com filtro por origem" });
   results.push({ route: "/admin/financeiro", title: "Painel Financeiro" });
 
   const readerPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -253,5 +365,9 @@ try {
   console.log(`Smoke autenticado Biblioteca e leitor aprovado: ${results.length} rotas, títulos válidos e sem exceções.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);
 } finally {
-  await browser.close();
+  try {
+    await browser.close();
+  } finally {
+    if (financeSourceFixture) removeFinanceSourceFixture(financeSourceFixture);
+  }
 }

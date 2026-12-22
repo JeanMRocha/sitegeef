@@ -468,7 +468,7 @@ Capturas locais, ignoradas pelo Git:
   sequência reproduzível, sem reset, reimportação de fixtures ou acesso remoto.
 - Nesta rodada, os 11 testes SQL/RLS/concorrência, os 336 testes Vitest, o
   type-check e os dois fluxos de navegador passaram. O smoke autenticado
-  cobriu 25 rotas, incluindo catálogo, detalhe/JSON-LD, RSS, área administrativa,
+  cobriu 26 rotas, incluindo catálogo, detalhe/JSON-LD, RSS, área administrativa,
   razão e painel Financeiro e portal do leitor; o teste de volume conferiu 200
   linhas na tela e 205 no CSV em viewport móvel.
 - O comando requer o container PostgreSQL local, as contas sintéticas locais e
@@ -493,13 +493,15 @@ Capturas locais, ignoradas pelo Git:
 
 - O Financeiro identifica lançamento manual, Biblioteca e Livraria, com filtros
   também disponíveis para Eventos e Tarefeiros. O smoke autenticado percorreu o
-  painel e o razão com o filtro Biblioteca, validou as opções e conferiu a
-  largura móvel.
+  painel e o razão com filtro de origem, validou as opções e conferiu a largura
+  móvel. Criou uma venda sintética pela RPC real da Livraria, confirmou a origem
+  e o rótulo no razão, abriu o detalhe integrado somente leitura e removeu
+  produto e movimentos temporários no `finally`.
 - Movimentos com `origem_id` são apresentados como integrados e não recebem
   ação de edição na lista nem formulário de alteração/exclusão no detalhe. As
   Server Actions filtram `origem_id IS NULL` e retornam falha quando nenhuma
   linha manual foi alterada.
 - Os testes Vitest cobrem rótulos, validação dos filtros, consulta por origem e
   proteção das ações de update/delete. O teste SQL cobre imutabilidade de uma
-  venda integrada. O smoke verificou rotas e filtros, mas a cópia local não
-  mantém movimento integrado persistido para validar visualmente um detalhe.
+  venda integrada. A consulta após o smoke confirmou que nenhum registro
+  `QA origem financeira` permaneceu no banco.
