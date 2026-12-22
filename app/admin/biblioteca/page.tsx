@@ -36,6 +36,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <Link href="/admin/biblioteca/catalogo-remoto" className="profile-form-btn profile-form-btn-secondary">Copiar de catálogo remoto</Link>
         <Link href="/admin/biblioteca/regras" className="profile-form-btn profile-form-btn-secondary">Regras de empréstimo</Link>
         <Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Relatórios</Link>
+        <Link href="/admin/biblioteca/visitas" className="profile-form-btn profile-form-btn-secondary">Visitas</Link>
         <Link href="/admin/biblioteca/multas" className="profile-form-btn profile-form-btn-secondary">Multas</Link>
         <Link href="/admin/biblioteca/associados" className="profile-form-btn profile-form-btn-secondary">Associados</Link>
         <Link href="/admin/biblioteca/inventarios" className="profile-form-btn profile-form-btn-secondary">Inventário do acervo</Link>

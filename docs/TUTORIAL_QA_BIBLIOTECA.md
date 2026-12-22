@@ -476,13 +476,29 @@ O teste usa e-mails `qa.geef.local` e executa em transaction/rollback; não
 conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
 do dispatcher agendado e da configuração do provedor no ambiente real.
 
-Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 18
-passos, com type-check, smoke de 32 rotas e volume de relatórios
+## Contador de visitas
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/visitas`.
+2. Registre uma quantidade positiva de visitantes. A tela deve atualizar os
+   totais do período e a linha do dia escolhido.
+3. Faça uma correção negativa menor ou igual ao total registrado e informe uma
+   justificativa. O total deve refletir a correção; ajuste sem justificativa ou
+   abaixo de zero deve ser recusado.
+4. Execute `npm run db:local:test-visitas`. O teste verifica consulta e
+   registro sob RBAC, validação de data e quantidade, correção sem saldo
+   negativo, falta de leitura direta e bloqueio à conta de leitor.
+5. Confira que o formulário não pede nome, documento, e-mail ou IP. A tabela
+   guarda só categoria, quantidade, operador e data/hora de registro.
+
+Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 19
+passos, com type-check, smoke de 33 rotas e volume de relatórios
 (200 linhas no resumo, 25 por página na lista completa e 205 em cada CSV, sem
 overflow horizontal a 390 px). O smoke
-de 32 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
-contagem total e filtros preservados, além da devolução rápida por código e
-rejeição de uma repetição; a limpeza das fixtures foi confirmada. A suíte
+de 33 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
+contagem total e filtros preservados, devolução rápida com rejeição de
+repetição, e registro/correção de visita pela interface; a limpeza das fixtures
+foi confirmada. A suíte
 Vitest passou 348 testes após cobrir acesso e exportação da circulação detalhada. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.

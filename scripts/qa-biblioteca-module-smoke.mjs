@@ -29,6 +29,7 @@ const routes = [
   "/admin/biblioteca/inventarios",
   "/admin/biblioteca/seriados",
   "/admin/biblioteca/relatorios",
+  "/admin/biblioteca/visitas",
   "/admin/biblioteca/relatorios/salvos",
   "/admin/biblioteca/cadastros",
   "/admin/biblioteca/acervo-digital",
@@ -92,6 +93,38 @@ commit;`, "Não foi possível preparar o empréstimo temporário para devoluçã
 
 function removeQuickReturnFixture(fixture) {
   runLocalSql(`begin; delete from public.biblioteca_emprestimo_eventos where emprestimo_id = '${fixture.loanId}'; delete from public.emprestimos where id = '${fixture.loanId}'; delete from public.exemplares where id = '${fixture.copyId}'; delete from public.obras where id = '${fixture.workId}'; delete from public.catalogo_livros where id = '${fixture.bookId}'; commit;`, "Não foi possível remover a fixture temporária de devolução rápida");
+}
+
+function createVisitorFixture(runId) {
+  const output = runLocalSql(
+    "select current_date::text || '|' || (select id::text from auth.users where email = 'fixture-biblioteca@geef.local') || '|' || coalesce((select id::text from public.biblioteca_visitas where data_visita = current_date and tipo = 'visitante' order by registrado_em desc limit 1), '') || '|' || clock_timestamp()::text",
+    "Não foi possível preparar a data e a conta de operação para QA do contador",
+  ).trim();
+  const [date, operatorId, previousId, startedAt] = output.split('|');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[0-9a-f-]{36}$/i.test(operatorId)) {
+    throw new Error("A fixture de operação não retornou dados válidos para o contador de visitas.");
+  }
+  return { date, operatorId, previousId, startedAt, reason: `QA ajuste ${runId}`, ids: [] };
+}
+
+function captureVisitorEntry(fixture, quantity, reason = null) {
+  const reasonCondition = reason ? `motivo_ajuste = '${reason}'` : `quantidade = ${quantity} and motivo_ajuste is null and id <> ${fixture.previousId ? `'${fixture.previousId}'::uuid` : "'00000000-0000-0000-0000-000000000000'::uuid"}`;
+  const output = runLocalSql(
+    `select id::text from public.biblioteca_visitas where registrado_por = '${fixture.operatorId}'::uuid and data_visita = '${fixture.date}'::date and tipo = 'visitante' and ${reasonCondition} order by registrado_em desc limit 1`,
+    "Não foi possível localizar o lançamento sintético do contador",
+  ).trim();
+  const id = output.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  if (id && !fixture.ids.includes(id)) fixture.ids.push(id);
+}
+
+function removeVisitorFixture(fixture) {
+  const ids = fixture.ids.map((id) => `'${id}'::uuid`).join(", ");
+  const explicitIds = ids ? `id in (${ids}) or ` : "";
+  const previousId = fixture.previousId ? `'${fixture.previousId}'::uuid` : "'00000000-0000-0000-0000-000000000000'::uuid";
+  runLocalSql(
+    `delete from public.biblioteca_visitas where ${explicitIds}(registrado_por = '${fixture.operatorId}'::uuid and data_visita = '${fixture.date}'::date and tipo = 'visitante' and registrado_em >= '${fixture.startedAt}'::timestamptz and (motivo_ajuste = '${fixture.reason}' or (quantidade = 1 and motivo_ajuste is null and id <> ${previousId})))`,
+    "Não foi possível remover as visitas sintéticas do smoke",
+  );
 }
 
 function createFinanceMappingFixture(runId) {
@@ -188,6 +221,7 @@ let financeMappingFixture;
 let catalogImportFixture;
 let opacPaginationFixture;
 let quickReturnFixture;
+let visitorFixture;
 try {
   const results = [];
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -283,6 +317,15 @@ try {
         throw new Error("Novo empréstimo não delega o cálculo do prazo à regra efetiva selecionada.");
       }
     }
+    if (route === "/admin/biblioteca/visitas") {
+      if (await page.locator('input[name="quantidade"]').count() !== 1
+        || await page.locator('select[name="tipo"] option[value="associado"]').count() !== 1
+        || await page.locator('select[name="tipo"] option[value="visitante"]').count() !== 1
+        || await page.getByRole("heading", { name: "Resumo do período", exact: true }).count() !== 1
+        || (await page.locator("main").innerText()).match(/\b(?:CPF|documento|e-mail|IP)\b/i)) {
+        throw new Error("O contador de visitas não mostra as categorias, a consulta ou a minimização de dados esperadas.");
+      }
+    }
     if (route === "/admin/biblioteca/regras") {
       if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
@@ -344,6 +387,38 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  visitorFixture = createVisitorFixture(randomUUID());
+  const visitRoute = `${baseUrl}/admin/biblioteca/visitas?de=${visitorFixture.date}&ate=${visitorFixture.date}`;
+  await page.goto(visitRoute, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const baselineVisitors = Number(runLocalSql(
+    `select coalesce(sum(quantidade), 0)::text from public.biblioteca_visitas where data_visita = '${visitorFixture.date}'::date and tipo = 'visitante'`,
+    "Não foi possível ler o total inicial de visitantes",
+  ).trim());
+  await page.locator('input[name="data_visita"]').fill(visitorFixture.date);
+  await page.locator('select[name="tipo"]').selectOption("visitante");
+  await page.locator('input[name="quantidade"]').fill("1");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/visitas" && url.searchParams.get("notice") === "success", { timeout: 15_000 });
+  captureVisitorEntry(visitorFixture, 1);
+  const increasedVisitors = Number(runLocalSql(
+    `select coalesce(sum(quantidade), 0)::text from public.biblioteca_visitas where data_visita = '${visitorFixture.date}'::date and tipo = 'visitante'`,
+    "Não foi possível confirmar a contagem positiva de visitantes",
+  ).trim());
+  if (increasedVisitors !== baselineVisitors + 1) throw new Error("O formulário não adicionou a visita ao total diário.");
+
+  await page.locator('input[name="data_visita"]').fill(visitorFixture.date);
+  await page.locator('select[name="tipo"]').selectOption("visitante");
+  await page.locator('input[name="quantidade"]').fill("-1");
+  await page.locator('input[name="motivo_ajuste"]').fill(visitorFixture.reason);
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/visitas" && url.searchParams.get("notice") === "success", { timeout: 15_000 });
+  captureVisitorEntry(visitorFixture, -1, visitorFixture.reason);
+  const restoredVisitors = Number(runLocalSql(
+    `select coalesce(sum(quantidade), 0)::text from public.biblioteca_visitas where data_visita = '${visitorFixture.date}'::date and tipo = 'visitante'`,
+    "Não foi possível confirmar a correção da contagem de visitantes",
+  ).trim());
+  if (restoredVisitors !== baselineVisitors) throw new Error("A correção não restaurou o total inicial de visitantes.");
 
   await page.goto(`${baseUrl}/admin/biblioteca/devolucao-rapida`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.locator('#codigo-exemplar-devolucao').fill(quickReturnFixture.barcode);
@@ -603,7 +678,11 @@ try {
           try {
             if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
           } finally {
-            if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
+            try {
+              if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
+            } finally {
+              if (visitorFixture) removeVisitorFixture(visitorFixture);
+            }
           }
         }
       }
