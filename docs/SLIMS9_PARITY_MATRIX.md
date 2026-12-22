@@ -46,6 +46,12 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
+O catálogo público também permite ordenar resultados por título A–Z ou Z–A.
+Na direção inversa, a paginação percorre os blocos estáveis em ordem reversa,
+sem carregar o acervo inteiro para ordenar em memória. A validação fica em
+`tests/biblioteca-public-sort.test.ts` e a operação está descrita em
+`docs/BIBLIOTECA_SISTEMA.md`.
+
 1. Bibliography: pedidos agrupados por fornecedor cobrem rascunho, solicitação,
    comparação de cotações por item e frete, validade, seleção de proposta,
    mínimo configurável de fornecedores cotados, aprovação, recebimento parcial

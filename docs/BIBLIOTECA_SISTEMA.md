@@ -28,10 +28,13 @@ referência.
 O catálogo público carrega 24 obras por página (ajustável na chamada do
 serviço, até 100) por meio da função SQL `biblioteca_buscar_catalogo_publico_paginado`.
 O PostgreSQL aplica os mesmos filtros da busca avançada, calcula o total e
-ordena de forma estável por título e identificador. Os links de navegação
-preservam os filtros; páginas além do fim são redirecionadas para a última
-página válida. A paginação do catálogo não altera os conjuntos completos
-usados pelo RSS e pelo OAI-PMH.
+ordena de forma estável por título e identificador. A pessoa leitora pode
+escolher título de A a Z ou de Z a A; a paginação inverte os blocos sem carregar
+todo o catálogo para a memória. Os links preservam filtros e ordenação; páginas
+além do fim são redirecionadas para a última página válida. A paginação do
+catálogo não altera os conjuntos completos usados pelo RSS e pelo OAI-PMH.
+Evidências de testes ficam em
+[`QA_BIBLIOTECA_OPAC_ORDENACAO_2026-12-22.md`](QA_BIBLIOTECA_OPAC_ORDENACAO_2026-12-22.md).
 
 Não execute `REINDEX` como tarefa rotineira. Use manutenção de índice apenas
 após diagnóstico de corrupção ou bloat pelo responsável técnico do banco.

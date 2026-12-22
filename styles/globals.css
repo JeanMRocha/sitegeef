@@ -4053,7 +4053,8 @@ a.button.musica-icon-button {
   gap: 0.5rem;
 }
 
-.biblioteca-books-search input {
+.biblioteca-books-search input,
+.biblioteca-books-search select {
   background: rgba(255, 255, 255, 0.86);
   border: 1px solid var(--color-border, #cbdcc2);
   border-radius: 0.7rem;
@@ -4089,7 +4090,8 @@ a.button.musica-icon-button {
   margin: 0;
 }
 
-.biblioteca-books-search-fields input {
+.biblioteca-books-search-fields input,
+.biblioteca-books-search-fields select {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -4419,7 +4421,8 @@ a.button.musica-icon-button {
     align-self: flex-start;
   }
 
-  .biblioteca-books-search input {
+  .biblioteca-books-search input,
+  .biblioteca-books-search select {
     min-width: 0;
     width: 100%;
   }

@@ -29,6 +29,16 @@ export type PublicLibrarySearch = {
   serie?: string;
 };
 
+export type PublicLibrarySort = 'titulo_asc' | 'titulo_desc';
+
+export function getPublicLibrarySourcePage(page: number, totalPages: number, sort: PublicLibrarySort) {
+  return sort === 'titulo_desc' ? totalPages - page + 1 : page;
+}
+
+export function orderPublicLibraryWorkIds(workIds: string[], sort: PublicLibrarySort) {
+  return sort === 'titulo_desc' ? [...workIds].reverse() : workIds;
+}
+
 async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[]) {
   if (workIds && workIds.length === 0) return [];
   const supabase = createServiceRoleClient();
@@ -188,6 +198,7 @@ export async function listPublicLibraryBooksPage(
   search: PublicLibrarySearch = {},
   requestedPage = 1,
   pageSize = 24,
+  sort: PublicLibrarySort = 'titulo_asc',
 ) {
   const safePageSize = Math.max(1, Math.min(Math.floor(pageSize) || 24, 100));
   const safeRequestedPage = Math.max(1, Math.min(Math.floor(requestedPage) || 1, 100_000));
@@ -216,8 +227,12 @@ export async function listPublicLibraryBooksPage(
   const total = Number(firstPageRows[0]?.total_count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const page = Math.min(safeRequestedPage, totalPages);
-  const pageRows = page === safeRequestedPage ? firstPageRows : await fetchPage(page);
-  const workIds = pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []);
+  const sourcePage = getPublicLibrarySourcePage(page, totalPages, sort);
+  const pageRows = sourcePage === safeRequestedPage ? firstPageRows : await fetchPage(sourcePage);
+  const workIds = orderPublicLibraryWorkIds(
+    pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []),
+    sort,
+  );
   const books = await loadPublicLibraryBooks({}, true, undefined, workIds);
 
   return { books, page, pageSize: safePageSize, total, totalPages };
