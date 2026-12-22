@@ -274,3 +274,28 @@ geração de exemplares e isolamento da Livraria por RLS.
 5. Entre como `fixture-livraria@geef.local`: os assuntos vinculados a obras
    compartilhadas podem ser lidos, mas a atribuição e alteração devem ser
    recusadas.
+
+## Intercâmbio de catálogo SLiMS P2P
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/catalogo-remoto`.
+2. Em **Servidores SLiMS P2P**, cadastre o nome e a URL base HTTPS de uma
+   instalação SLiMS de QA autorizada. O cadastro recusa HTTP, credenciais,
+   porta fora de 443 e destinos que resolvam para redes privadas.
+3. Selecione a fonte ativa, pesquise por palavra-chave, título, autor ou ISBN e
+   confirme que os registros MODS aparecem como prévia. Use **Revisar e criar
+   obra** e confira que nenhum registro entra no catálogo antes de confirmar o
+   formulário.
+4. Desative a fonte. Ela deve sair das opções de pesquisa sem ser apagada;
+   reative-a para voltar a aparecer.
+5. Tente cadastrar `https://127.0.0.1` e `https://169.254.169.254`; o fluxo deve
+   recusar os endereços. Uma fonte cuja DNS passe a apontar para endereço
+   privado também deve ser recusada na consulta, que fixa o IP público validado
+   e não segue redirecionamentos.
+6. Entre como `fixture-livraria@geef.local`: a tela, cadastro, ativação e
+   desativação devem ser negados pela permissão do módulo e pelo RLS.
+
+`npm run db:local:test-p2p-rls` verifica a permissão positiva da Biblioteca e
+nega a leitura e inserção pela Livraria com claims sintéticas. Os testes em
+`tests/biblioteca-slims-p2p-client.test.ts` cobrem os bloqueios de endereço e os
+limites do XML/resposta.
