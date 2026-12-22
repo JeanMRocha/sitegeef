@@ -1315,5 +1315,32 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","isbn":"9780000000098","categoria":"Teste"}]'::jsonb)::text as qa_import_first \gset
+select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","isbn":"9780000000098","categoria":"Metadado alterado"}]'::jsonb)::text as qa_import_second \gset
+select set_config('qa.import_first', :'qa_import_first', true);
+select set_config('qa.import_second', :'qa_import_second', true);
+do $$
+begin
+  if (current_setting('qa.import_first')::jsonb->>'created')::integer <> 1 then raise exception 'importação não criou obra nova'; end if;
+  if (current_setting('qa.import_second')::jsonb->>'created')::integer <> 0 or (current_setting('qa.import_second')::jsonb->>'skipped_existing')::integer <> 1 then raise exception 'reimportação não foi idempotente'; end if;
+  if not exists (select 1 from public.catalogo_livros where isbn = '9780000000098' and categoria = 'Teste') then raise exception 'reimportação alterou metadado já existente'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.library_import_catalog_csv('[{"titulo":"Importação negada QA"}]'::jsonb);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria executou importação de catálogo da Biblioteca'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, autoridades, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, autoridades, importação CSV, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
