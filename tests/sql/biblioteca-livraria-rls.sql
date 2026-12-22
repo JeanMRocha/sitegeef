@@ -2162,5 +2162,41 @@ begin
 end;
 $$;
 reset role;
+insert into public.rbac_roles (role_key, nome, modulo)
+values ('qa:rbac-manager', 'QA Gestão RBAC', 'usuarios') returning id as qa_rbac_role_id \gset
+insert into public.rbac_role_permissions (role_id, permission_id)
+select :'qa_rbac_role_id'::uuid, id from public.rbac_permissions where permission_key = 'pode_administrar_usuarios';
+insert into public.rbac_user_roles (user_id, role_id)
+values (:'biblioteca_user_id'::uuid, :'qa_rbac_role_id'::uuid);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+begin
+  if (public.get_my_system_permissions() ->> 'pode_administrar_usuarios')::boolean is not true then
+    raise exception 'permission RBAC de gestão de usuários não chegou ao usuário delegado';
+  end if;
+  if not public.can_manage_rbac() then
+    raise exception 'can_manage_rbac não reconheceu o papel delegado';
+  end if;
+end;
+$$;
+select public.rbac_set_permission_override(:'leitura_user_id'::uuid,
+  (select id from public.rbac_permissions where permission_key = 'pode_escalas'), false);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  if public.can_manage_rbac() then raise exception 'usuário sem permissão administrou RBAC'; end if;
+  begin
+    perform public.rbac_set_permission_override(current_setting('request.jwt.claim.sub')::uuid,
+      (select id from public.rbac_permissions where permission_key = 'pode_escalas'), false);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'RPC de administração RBAC aceitou usuário sem permissão'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, financeiro de aquisições, pagamentos de multas, OAI-PMH, múltiplos assuntos e hierarquia, cotações, circulação, inventário, OPAC, catálogo, anexos, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, gestão RBAC delegada, financeiro de aquisições, pagamentos de multas, OAI-PMH, múltiplos assuntos e hierarquia, cotações, circulação, inventário, OPAC, catálogo, anexos, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

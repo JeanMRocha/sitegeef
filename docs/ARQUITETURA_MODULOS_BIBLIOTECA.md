@@ -121,6 +121,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   overrides usam RPCs administrativos que registram mudanças em
   `rbac_audit_log`. O detalhe de usuário permite atribuir papéis, configurar
   exceções e consultar as dez mudanças recentes.
+- `pode_administrar_usuarios` protege a página, as Server Actions e as RPCs de
+  gestão RBAC. O perfil legado `administrador` mantém compatibilidade; outros
+  usuários podem receber essa capacidade por papel ou exceção explícita, com as
+  alterações registradas na auditoria existente.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -160,6 +164,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     edição, encerramento e cancelamento têm motivo auditado; relatório resume
     previsões, atrasos, recebimentos e cancelamentos; o recebimento registra
     operador/data e cria exemplar numa transação. Livraria não lê nem altera.
+16. A gestão de usuários pode ser delegada por permissão RBAC nomeada; a camada
+    SQL, as ações e o layout administrativo aplicam a mesma regra, preservando
+    o perfil legado de administrador.
 
 ## Próximas etapas de implementação
 

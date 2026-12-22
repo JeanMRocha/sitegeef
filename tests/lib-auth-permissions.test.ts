@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { getUserPermissions, requirePermission, checkPermission, checkModuleAccess, requireModuleAccess, type PermissionFlag } from '@/lib/auth/permissions';
+import { getUserPermissions, requirePermission, checkPermission, checkModuleAccess, requireModuleAccess, requireAdministrator, type PermissionFlag } from '@/lib/auth/permissions';
 import * as supabaseServer from '@/lib/supabase/server';
 
 vi.mock('@/lib/supabase/server');
@@ -143,6 +143,7 @@ describe('lib/auth/permissions', () => {
         pode_mediunidade: true,
         pode_atendimento: false,
         pode_apse: false,
+        pode_administrar_usuarios: false,
       });
     });
 
@@ -251,6 +252,53 @@ describe('lib/auth/permissions', () => {
       await expect(requirePermission('pode_financeiro')).rejects.toThrow(
         'Access denied: pode_financeiro required',
       );
+    });
+  });
+
+  describe('requireAdministrator', () => {
+    it('keeps the legacy administrator profile authorized', async () => {
+      mockCreateClient.mockResolvedValueOnce({
+        auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+        from: vi.fn().mockReturnValueOnce({
+          select: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'administrador' } }) }),
+          }),
+        }),
+      } as any);
+
+      await expect(requireAdministrator()).resolves.toMatchObject({ id: 'user-123', perfil: 'administrador' });
+    });
+
+    it('allows a user granted user administration through effective RBAC', async () => {
+      mockCreateClient.mockResolvedValueOnce({
+        auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+        from: vi.fn().mockReturnValueOnce({
+          select: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'bibliotecario' } }) }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValueOnce({ data: { pode_administrar_usuarios: true }, error: null }),
+      } as any);
+
+      await expect(requireAdministrator()).resolves.toMatchObject({
+        id: 'user-123',
+        perfil: 'bibliotecario',
+        pode_administrar_usuarios: true,
+      });
+    });
+
+    it('denies a user without the administration permission', async () => {
+      mockCreateClient.mockResolvedValueOnce({
+        auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
+        from: vi.fn().mockReturnValueOnce({
+          select: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: 'user-123', perfil: 'bibliotecario' } }) }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValueOnce({ data: { pode_administrar_usuarios: false }, error: null }),
+      } as any);
+
+      await expect(requireAdministrator()).rejects.toThrow('Access denied: administrator required');
     });
   });
 

@@ -11,6 +11,8 @@ export default async function UsuariosLayout({
   children: React.ReactNode;
 }) {
   const permissions = await getUserPermissions();
-  if (!permissions || permissions.perfil !== 'administrador') redirect('/admin');
+  if (!permissions || (permissions.perfil !== 'administrador' && permissions.pode_administrar_usuarios !== true)) {
+    redirect('/admin');
+  }
   return children;
 }

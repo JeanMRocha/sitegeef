@@ -9,11 +9,12 @@ export type PermissionFlag =
   | 'pode_publicar'
   | 'pode_mediunidade'
   | 'pode_atendimento'
-  | 'pode_apse';
+  | 'pode_apse'
+  | 'pode_administrar_usuarios';
 
 const permissionFlags: PermissionFlag[] = [
   'pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas',
-  'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse',
+  'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse', 'pode_administrar_usuarios',
 ];
 
 async function applyEffectiveRbacPermissions<T extends Record<string, unknown>>(
@@ -57,7 +58,10 @@ export async function getUserPermissions() {
       .maybeSingle();
 
     if (usuarioSistema) {
-      return applyEffectiveRbacPermissions(supabase, { ...usuarioSistema });
+      const userPermissions = { ...usuarioSistema } as typeof usuarioSistema & {
+        pode_administrar_usuarios?: boolean;
+      };
+      return applyEffectiveRbacPermissions(supabase, userPermissions);
     }
   } catch (error) {
     void error;
@@ -79,6 +83,7 @@ export async function getUserPermissions() {
     pode_mediunidade: appMetadata.pode_mediunidade === true,
     pode_atendimento: appMetadata.pode_atendimento === true,
     pode_apse: appMetadata.pode_apse === true,
+    pode_administrar_usuarios: appMetadata.pode_administrar_usuarios === true,
   });
 }
 
@@ -131,7 +136,7 @@ export async function requireModuleAccess(
 
 export async function requireAdministrator() {
   const permissions = await getUserPermissions();
-  if (!permissions || permissions.perfil !== 'administrador') {
+  if (!permissions || (permissions.perfil !== 'administrador' && permissions.pode_administrar_usuarios !== true)) {
     throw new Error('Access denied: administrator required');
   }
   return permissions;
