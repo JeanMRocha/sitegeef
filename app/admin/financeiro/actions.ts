@@ -142,9 +142,64 @@ export async function saveLivrariaFinanceiroConfig(contaId: string, centroCustoI
 export async function getBibliotecaFinanceiroConfig() {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
-  const { data, error } = await supabase.from('biblioteca_financeiro_configuracoes').select('conta_receita_id, centro_custo_id').eq('id', true).maybeSingle();
+  const { data, error } = await supabase.from('biblioteca_financeiro_configuracoes').select('conta_receita_id, centro_custo_id, conta_despesa_aquisicao_id, centro_custo_aquisicao_id').eq('id', true).maybeSingle();
   if (error) throw new Error('Não foi possível carregar a integração de multas da Biblioteca.');
   return data;
+}
+
+export async function saveBibliotecaAcquisitionFinanceConfig(accountId: string, costCenterId?: string) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  if (!accountId) throw new Error('Selecione uma conta de despesa.');
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_configure_biblioteca_aquisicoes', {
+    p_conta_despesa_id: accountId,
+    p_centro_custo_id: costCenterId || null,
+  });
+  if (error || data !== true) throw new Error('Não foi possível salvar a integração das aquisições da Biblioteca.');
+  revalidatePath('/admin/financeiro');
+  revalidatePath('/admin/financeiro/configuracoes/biblioteca');
+  revalidatePath('/admin/financeiro/aquisicoes-biblioteca');
+}
+
+export async function getBibliotecaAcquisitionsFinance() {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_listar_aquisicoes_biblioteca');
+  if (error) throw new Error('Não foi possível carregar os pagamentos de aquisições da Biblioteca.');
+  return data ?? [];
+}
+
+export async function registerBibliotecaAcquisitionPayment(formData: FormData) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const orderId = String(formData.get('pedido_id') ?? '');
+  const amountText = String(formData.get('valor') ?? '').trim().replace(',', '.');
+  const date = String(formData.get('data_pagamento') ?? '');
+  const method = String(formData.get('forma_pagamento') ?? '');
+  const idempotencyKey = String(formData.get('chave_idempotencia') ?? '');
+  const reference = String(formData.get('referencia') ?? '').trim();
+  const observation = String(formData.get('observacao') ?? '').trim();
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)
+    || !/^\d{1,8}(?:\.\d{1,2})?$/.test(amountText)
+    || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date
+    || !['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'cheque', 'transferencia'].includes(method)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
+    || reference.length > 100 || observation.length > 1000) throw new Error('Preencha os dados do pagamento corretamente.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_registrar_pagamento_aquisicao', {
+    p_pedido_id: orderId,
+    p_valor: Number(amountText),
+    p_data_pagamento: date,
+    p_forma_pagamento: method,
+    p_chave_idempotencia: idempotencyKey,
+    p_referencia: reference || null,
+    p_observacao: observation || null,
+  });
+  if (error) throw new Error('Não foi possível registrar o pagamento da aquisição. Confira o saldo aprovado e a integração financeira.');
+  revalidatePath('/admin/financeiro/aquisicoes-biblioteca');
+  revalidatePath('/admin/financeiro/lancamentos');
+  revalidatePath('/admin/financeiro');
 }
 
 export async function saveBibliotecaFinanceiroConfig(contaId: string, centroCustoId?: string) {

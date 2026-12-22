@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getBibliotecaFinanceiroConfig, getCentrosCusto, getPlanoContas, saveBibliotecaFinanceiroConfig } from '../../actions';
+import { getBibliotecaFinanceiroConfig, getCentrosCusto, getPlanoContas, saveBibliotecaAcquisitionFinanceConfig, saveBibliotecaFinanceiroConfig } from '../../actions';
 
 export const metadata = { title: 'Integração financeira da Biblioteca' };
 
@@ -9,11 +9,18 @@ async function save(formData: FormData) {
   redirect('/admin/financeiro/configuracoes/biblioteca?salvo=1');
 }
 
+async function saveAcquisition(formData: FormData) {
+  'use server';
+  await saveBibliotecaAcquisitionFinanceConfig(String(formData.get('conta_despesa_aquisicao_id') ?? ''), String(formData.get('centro_custo_aquisicao_id') ?? '') || undefined);
+  redirect('/admin/financeiro/configuracoes/biblioteca?aquisição=salva');
+}
+
 export default async function BibliotecaFinanceSettingsPage() {
   const [config, accounts, centers] = await Promise.all([
     getBibliotecaFinanceiroConfig(), getPlanoContas('ativo'), getCentrosCusto(true),
   ]);
   const revenueAccounts = accounts.filter((account) => account.tipo === 'receita');
+  const expenseAccounts = accounts.filter((account) => account.tipo === 'despesa');
   return (
     <div className="area-page">
       <div className="admin-page-header"><div><h1 className="admin-page-title">Integração financeira da Biblioteca</h1><p className="admin-page-subtitle">Classifique os recebimentos de multas no razão financeiro.</p></div></div>
@@ -23,6 +30,14 @@ export default async function BibliotecaFinanceSettingsPage() {
         <p className="text-sm-muted">Salvar atualiza lançamentos anteriores de multas e define a classificação para os próximos recebimentos.</p>
         <div className="form-actions-row"><button type="submit" className="admin-btn admin-btn-primary">Salvar integração</button></div>
       </form></section>
+      <section className="area-section"><h2>Pagamentos de aquisições</h2><p className="text-sm-muted">Pagamentos são registrados pelo Financeiro e lançados como despesa vinculada ao pedido da Biblioteca. O valor não pode ultrapassar o total aprovado e aceita parcelas.</p>
+        <div className="admin-card form-panel-centered-sm"><form action={saveAcquisition}>
+          <div className="admin-form-group"><label htmlFor="conta_despesa_aquisicao_id">Conta de despesa *</label><select id="conta_despesa_aquisicao_id" name="conta_despesa_aquisicao_id" required defaultValue={config?.conta_despesa_aquisicao_id ?? ''}><option value="" disabled>Selecione uma conta de despesa</option>{expenseAccounts.map((account) => <option key={account.id} value={account.id}>{account.codigo} · {account.nome}</option>)}</select>{expenseAccounts.length === 0 && <p className="text-sm-muted">Cadastre uma conta de despesa ativa no Plano de Contas.</p>}</div>
+          <div className="admin-form-group"><label htmlFor="centro_custo_aquisicao_id">Centro de custo (opcional)</label><select id="centro_custo_aquisicao_id" name="centro_custo_aquisicao_id" defaultValue={config?.centro_custo_aquisicao_id ?? ''}><option value="">Nenhum</option>{centers.map((center) => <option key={center.id} value={center.id}>{center.nome}</option>)}</select></div>
+          <p className="text-sm-muted">A alteração de classificação também atualiza pagamentos anteriores vinculados à aquisição.</p>
+          <div className="form-actions-row"><button type="submit" className="admin-btn admin-btn-primary">Salvar classificação de aquisições</button></div>
+        </form></div>
+      </section>
     </div>
   );
 }

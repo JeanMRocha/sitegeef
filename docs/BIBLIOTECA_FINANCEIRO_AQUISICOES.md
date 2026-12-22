@@ -1,0 +1,53 @@
+# Financeiro de aquisições da Biblioteca
+
+## Escopo
+
+O Financeiro registra pagamentos dos pedidos de aquisição aprovados pela
+Biblioteca. A autorização de compra e a liquidação financeira pertencem a
+escopos diferentes: bibliotecários mantêm pedidos/cotações; operadores do
+Financeiro classificam e pagam. Cada parcela cria um movimento de saída no
+razão com origem `biblioteca` e categoria `aquisicao_biblioteca`.
+
+## Configuração
+
+1. Abra **Financeiro → Integração Biblioteca**.
+2. Em **Pagamentos de aquisições**, escolha uma conta de despesa ativa e, se
+   aplicável, um centro de custo.
+3. Salve a classificação. Mudanças posteriores atualizam os lançamentos já
+   vinculados à origem `pagamento_aquisicao_biblioteca`.
+
+## Pagamento
+
+1. Abra **Financeiro → Aquisições Biblioteca**.
+2. Escolha um pedido aprovado com todos os itens precificados.
+3. Informe o valor da parcela, data, forma de pagamento e a referência de
+   fatura ou comprovante, quando disponível.
+4. Repita para parcelas seguintes; o sistema calcula o saldo aprovado e impede
+   pagamentos acima dele.
+
+O total aprovado considera o preço unitário vezes a quantidade solicitada e o
+frete da cotação selecionada. Pedidos aprovados sem uma cotação selecionada
+podem ser pagos quando todos os itens têm preço registrado. O sistema não
+admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
+
+## Segurança e conciliação
+
+- A página, a consulta e a gravação exigem `pode_financeiro`; acesso da
+  Biblioteca à operação de compras não concede acesso a pagamentos nem ao
+  razão.
+- A RPC financeira bloqueia o pedido durante a validação do saldo, aceita
+  chave de idempotência e grava a parcela e o movimento do razão na mesma
+  transação.
+- O movimento tem origem única por parcela. Pagamentos parciais permanecem
+  vinculados ao pedido e são exibidos na tela financeira.
+- A conta de despesa do razão limita o valor de cada movimento ao limite da
+  coluna financeira existente (`R$ 99.999.999,99`).
+- A autorização por alçada e o empenho orçamentário ainda dependem de política
+  institucional; o pagamento não inventa essas regras.
+
+## QA
+
+`tests/sql/biblioteca-livraria-rls.sql` cobre autorização financeira, negação
+para o perfil Biblioteca, conciliação de parcelas, idempotência e bloqueio de
+pagamento acima do aprovado. O teste executa dentro de uma transação e reverte
+os dados sintéticos.

@@ -1,8 +1,8 @@
 # Pedidos de aquisição da Biblioteca
 
 O fluxo de aquisição agrupa títulos e quantidades por fornecedor, mantém os
-estados do pedido e incorpora cada recebimento ao acervo. O registro de preço
-fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
+estados do pedido e incorpora cada recebimento ao acervo. Pagamentos são
+lançados à parte pelo perfil Financeiro e conciliados com o pedido.
 
 ## Operação
 
@@ -51,10 +51,10 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
 
 ## Limite funcional atual
 
-O fluxo registra aprovação operacional e cotação concorrente, mas não define
-limite financeiro, alçada por valor, empenho, pagamento ou integração com o
-Financeiro. Esses controles dependem de decisão institucional; o valor da
-aquisição não é tratado como movimento financeiro.
+O fluxo registra aprovação operacional e cotação concorrente. O pagamento é
+feito separadamente pelo Financeiro, por parcelas, com conta de despesa, centro
+de custo e movimento vinculado à origem da aquisição. Alçada por valor e
+empenho orçamentário dependem de política institucional.
 
 ## Relatório de aquisições
 
@@ -62,12 +62,14 @@ O relatório está disponível na tela de pedidos. Os filtros por data de criaç
 situação e fornecedor são validados no servidor. O CSV neutraliza valores que
 poderiam ser interpretados como fórmulas por planilhas. A estimativa inclui
 preços unitários vezes quantidade e frete da proposta selecionada; pedidos com
-qualquer preço ausente são exibidos sem total e não entram na soma. Nenhum dado
-do relatório cria ou altera lançamentos financeiros.
+qualquer preço ausente são exibidos sem total e não entram na soma. Pagamentos
+efetivos são conciliados em **Financeiro → Aquisições Biblioteca** e aparecem
+no razão como saída vinculada ao pedido.
 
 ## QA local
 
 `tests/sql/biblioteca-livraria-rls.sql` exercita configuração inválida,
 bloqueio da aprovação abaixo do mínimo, aprovação no limite e negação de
-alteração por Livraria. Também cobre o recebimento em duas partes e negação de
-leitura dos dados internos. Os registros são revertidos no fim.
+alteração por Livraria. Também cobre o recebimento em duas partes, pagamentos
+financeiros por parcelas, idempotência, limite aprovado e separação dos perfis.
+Os registros são revertidos no fim.

@@ -1952,6 +1952,88 @@ begin
   end if;
 end;
 $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+insert into public.plano_contas (codigo, nome, tipo) values ('QA-BIB-EXP', 'Despesa Biblioteca QA', 'despesa') returning id::text as qa_biblioteca_expense_account_id \gset
+insert into public.centros_custo (nome) values ('Biblioteca QA') returning id::text as qa_biblioteca_expense_center_id \gset
+select public.finance_configure_biblioteca_aquisicoes(:'qa_biblioteca_expense_account_id'::uuid, :'qa_biblioteca_expense_center_id'::uuid);
+do $$
+declare v_order record;
+begin
+  select * into v_order from public.finance_listar_aquisicoes_biblioteca()
+    where pedido_id = current_setting('test.qa_acquisition_order_id')::uuid;
+  if v_order.valor_aprovado <> 41.50 or v_order.valor_pago <> 0 or v_order.saldo <> 41.50 then
+    raise exception 'Financeiro não recebeu o saldo aprovado da aquisição';
+  end if;
+end;
+$$;
+select gen_random_uuid()::text as qa_acquisition_payment_key \gset
+select set_config('test.qa_acquisition_payment_key', :'qa_acquisition_payment_key', true);
+select public.biblioteca_registrar_pagamento_aquisicao(
+  :'qa_acquisition_order_id'::uuid, 20.00, current_date, 'pix', :'qa_acquisition_payment_key'::uuid,
+  'NF QA 001', 'Primeira parcela'
+)::text as qa_acquisition_payment_id \gset
+select set_config('test.qa_acquisition_payment_id', :'qa_acquisition_payment_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  if public.biblioteca_registrar_pagamento_aquisicao(
+      current_setting('test.qa_acquisition_order_id')::uuid, 20.00, current_date, 'pix', current_setting('test.qa_acquisition_payment_key')::uuid,
+      'NF QA 001', 'Primeira parcela'
+    ) <> current_setting('test.qa_acquisition_payment_id')::uuid then
+    raise exception 'repetir chave de idempotência duplicou pagamento';
+  end if;
+  begin
+    perform public.biblioteca_registrar_pagamento_aquisicao(
+      current_setting('test.qa_acquisition_order_id')::uuid, 20.00, current_date, 'pix', current_setting('test.qa_acquisition_payment_key')::uuid,
+      'NF QA 001', 'Conteúdo divergente'
+    );
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'chave de idempotência foi reutilizada com dados diferentes'; end if;
+end;
+$$;
+select public.biblioteca_registrar_pagamento_aquisicao(
+  :'qa_acquisition_order_id'::uuid, 21.50, current_date, 'transferencia', gen_random_uuid(),
+  'NF QA 001', 'Quitação'
+);
+do $$
+declare v_order record; v_denied boolean := false;
+begin
+  select * into v_order from public.finance_listar_aquisicoes_biblioteca()
+    where pedido_id = current_setting('test.qa_acquisition_order_id')::uuid;
+  if v_order.valor_pago <> 41.50 or v_order.saldo <> 0 or jsonb_array_length(v_order.pagamentos) <> 2 then
+    raise exception 'parcelas de aquisição não conciliam no relatório financeiro';
+  end if;
+  begin
+    perform public.biblioteca_registrar_pagamento_aquisicao(
+      current_setting('test.qa_acquisition_order_id')::uuid, 0.01, current_date, 'pix', gen_random_uuid(), null, null
+    );
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'pagamento acima do saldo aprovado foi aceito'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  if exists (select 1 from public.biblioteca_aquisicao_pagamentos) then
+    raise exception 'Biblioteca consultou dados financeiros de pagamentos de aquisição';
+  end if;
+  begin
+    perform public.biblioteca_registrar_pagamento_aquisicao(
+      current_setting('test.qa_acquisition_order_id')::uuid, 1.00, current_date, 'pix', gen_random_uuid(), null, null
+    );
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil da Biblioteca registrou pagamento financeiro'; end if;
+end;
+$$;
+reset role;
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia A') returning id::text as qa_subject_a \gset
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia B') returning id::text as qa_subject_b \gset
 insert into public.catalogo_assuntos (nome) values ('QA assunto hierarquia C') returning id::text as qa_subject_c \gset
@@ -2081,4 +2163,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pagamentos parciais de multas, pedidos, datestamp OAI-PMH, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, financeiro de aquisições, pagamentos de multas, OAI-PMH, múltiplos assuntos e hierarquia, cotações, circulação, inventário, OPAC, catálogo, anexos, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

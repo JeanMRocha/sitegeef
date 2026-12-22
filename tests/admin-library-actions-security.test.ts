@@ -27,7 +27,8 @@ import {
   getCentroCustoById, getCentrosCusto, getContaById,
   getMovimentoById, getMovimentosFinanceiros, getPlanoContas,
   getBibliotecaFinanceiroConfig, getBibliotecaMultasPendentes, getLivrariaFinanceiroConfig,
-  registrarPagamentoMultaBiblioteca, saveBibliotecaFinanceiroConfig, saveLivrariaFinanceiroConfig,
+  getBibliotecaAcquisitionsFinance, registerBibliotecaAcquisitionPayment,
+  registrarPagamentoMultaBiblioteca, saveBibliotecaAcquisitionFinanceConfig, saveBibliotecaFinanceiroConfig, saveLivrariaFinanceiroConfig,
   getRelatorioFinanceiro, getSaldoMes, toggleContaStatus,
   toggleCentroCustoStatus, updateCentroCusto, updateConta, updateMovimento,
 } from '@/app/admin/financeiro/actions';
@@ -212,6 +213,9 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['alteração de integração contábil da Livraria', () => saveLivrariaFinanceiroConfig('account-id')],
     ['consulta da integração contábil da Biblioteca', () => getBibliotecaFinanceiroConfig()],
     ['alteração da integração contábil da Biblioteca', () => saveBibliotecaFinanceiroConfig('account-id')],
+    ['consulta de pagamentos de aquisições da Biblioteca', () => getBibliotecaAcquisitionsFinance()],
+    ['configuração das despesas de aquisições da Biblioteca', () => saveBibliotecaAcquisitionFinanceConfig('account-id')],
+    ['registro de pagamento de aquisição da Biblioteca', () => registerBibliotecaAcquisitionPayment(new FormData())],
     ['consulta de multas pendentes', () => getBibliotecaMultasPendentes()],
     ['recebimento de multa da Biblioteca', () => registrarPagamentoMultaBiblioteca('fine-id', '12.00', 'pix', '34d4e3d6-33b7-4ec5-aadd-499417c878a1')],
   ])('protege %s com o escopo financeiro', async (_name, action) => {
@@ -236,5 +240,40 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
       'fine-id', '1,15', 'pix', '34d4e3d6-33b7-4ec5-aadd-499417c878a1',
     )).resolves.toEqual({ success: true });
     expect(rpc).toHaveBeenCalledWith('biblioteca_registrar_pagamento_parcial_multa', expect.objectContaining({ p_valor: 1.15 }));
+  });
+
+  it('valida pagamentos de aquisição antes de chamar o RPC financeiro', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const formData = new FormData();
+    formData.set('pedido_id', '11111111-1111-4111-8111-111111111111');
+    formData.set('valor', '1,25');
+    formData.set('data_pagamento', '2026-02-30');
+    formData.set('forma_pagamento', 'pix');
+    formData.set('chave_idempotencia', '22222222-2222-4222-8222-222222222222');
+
+    await expect(registerBibliotecaAcquisitionPayment(formData)).rejects.toThrow('Preencha os dados do pagamento corretamente.');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('registra pagamento de aquisição no escopo financeiro com centavos preservados', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const rpc = vi.fn().mockResolvedValue({ data: 'payment-id', error: null });
+    createClient.mockResolvedValue({ rpc });
+    const formData = new FormData();
+    formData.set('pedido_id', '11111111-1111-4111-8111-111111111111');
+    formData.set('valor', '1,25');
+    formData.set('data_pagamento', '2026-12-22');
+    formData.set('forma_pagamento', 'pix');
+    formData.set('chave_idempotencia', '22222222-2222-4222-8222-222222222222');
+
+    await registerBibliotecaAcquisitionPayment(formData);
+
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);
+    expect(rpc).toHaveBeenCalledWith('biblioteca_registrar_pagamento_aquisicao', expect.objectContaining({
+      p_pedido_id: '11111111-1111-4111-8111-111111111111',
+      p_valor: 1.25,
+      p_data_pagamento: '2026-12-22',
+      p_chave_idempotencia: '22222222-2222-4222-8222-222222222222',
+    }));
   });
 });
