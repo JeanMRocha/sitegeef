@@ -1,0 +1,109 @@
+import { requireModuleAccess } from '@/lib/auth/permissions';
+import { createServiceRoleClient } from '@/lib/supabase/service-role';
+import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
+
+const PAGE_SIZE = 1000;
+
+async function fetchAll(queryFactory: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) {
+  const rows: unknown[] = [];
+  for (let start = 0; ; start += PAGE_SIZE) {
+    const { data, error } = await queryFactory(start, start + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) return rows;
+  }
+}
+
+function csvResponse(rows: unknown[][], filename: string) {
+  return new Response(serializeBibliotecaCsv(rows), {
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+export async function GET(request: Request) {
+  try {
+    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+    const type = new URL(request.url).searchParams.get('tipo') ?? 'bibliografia';
+    if (type !== 'bibliografia' && type !== 'exemplares') {
+      return Response.json({ error: 'Tipo de exportação inválido.' }, { status: 400 });
+    }
+    const supabase = createServiceRoleClient();
+
+    if (type === 'exemplares') {
+      const exemplares = await fetchAll((from, to) => supabase.from('exemplares')
+        .select('codigo,conservacao,localizacao,origem,situacao,obra:obras!inner(id,titulo,autor,isbn,livro:catalogo_livros!inner(titulo,editora,categoria))')
+        .order('codigo').range(from, to));
+      const rows = exemplares.map((raw) => {
+        const item = raw as any;
+        const obra = Array.isArray(item.obra) ? item.obra[0] : item.obra;
+        const book = Array.isArray(obra?.livro) ? obra.livro[0] : obra?.livro;
+        return [item.codigo, obra?.id, book?.titulo ?? obra?.titulo, obra?.autor, obra?.isbn, item.situacao, item.conservacao, item.localizacao, item.origem];
+      });
+      return csvResponse([
+        ['codigo_exemplar', 'obra_id', 'titulo', 'autor', 'isbn', 'situacao', 'conservacao', 'localizacao', 'origem'],
+        ...rows,
+      ], 'biblioteca-exemplares.csv');
+    }
+
+    const rawWorks = await fetchAll((from, to) => supabase.from('obras')
+      .select('id,livro:catalogo_livros!inner(id,titulo,autor,editora,isbn,categoria,sinopse,publico,tipo_material,colecao,idioma,serie)')
+      .order('titulo').range(from, to));
+    const uniqueWorks = new Map<string, unknown>();
+    for (const raw of rawWorks) {
+      const row = raw as any;
+      const book = Array.isArray(row.livro) ? row.livro[0] : row.livro;
+      if (typeof book?.id === 'string' && !uniqueWorks.has(book.id)) uniqueWorks.set(book.id, { ...row, livro: book });
+    }
+    const works = [...uniqueWorks.values()];
+    const bookIds = works.map((raw) => (raw as any).livro.id as string);
+    const authorData: unknown[] = [];
+    const identifierData: unknown[] = [];
+    const itemData: unknown[] = [];
+    for (let start = 0; start < bookIds.length; start += 200) {
+      const batch = bookIds.slice(start, start + 200);
+      const [authorRows, identifierRows, itemRows] = await Promise.all([
+        supabase.from('catalogo_livro_autores').select('livro_id,ordem,papel,autor:catalogo_autores(nome)').in('livro_id', batch),
+        supabase.from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', batch),
+        supabase.from('obras').select('livro_id,exemplares(codigo)').in('livro_id', batch),
+      ]);
+      if (authorRows.error || identifierRows.error || itemRows.error) throw new Error('Falha ao carregar autoridades ou exemplares do catálogo.');
+      authorData.push(...(authorRows.data ?? []));
+      identifierData.push(...(identifierRows.data ?? []));
+      itemData.push(...(itemRows.data ?? []));
+    }
+    const byBook = <T extends { livro_id: string }>(rows: T[]) => rows.reduce((map, row) => {
+      const bucket = map.get(row.livro_id) ?? [];
+      bucket.push(row);
+      map.set(row.livro_id, bucket);
+      return map;
+    }, new Map<string, T[]>());
+    const authors = byBook(authorData as Array<{ livro_id: string; ordem: number; papel: string; autor?: { nome?: string } | { nome?: string }[] | null }>);
+    const identifiers = byBook(identifierData as Array<{ livro_id: string; tipo: string; valor: string }>);
+    const itemCodes = byBook(itemData.flatMap((row: any) => (row.exemplares ?? []).map((item: { codigo: string }) => ({ livro_id: row.livro_id, codigo: item.codigo }))));
+    const rows = works.map((raw) => {
+      const row = raw as any;
+      const book = row.livro;
+      const authorNames = (authors.get(book.id) ?? []).sort((a, b) => a.ordem - b.ordem).map((entry) => {
+        const author = Array.isArray(entry.autor) ? entry.autor[0] : entry.autor;
+        return `${entry.papel}: ${author?.nome ?? ''}`;
+      });
+      const alternateIds = (identifiers.get(book.id) ?? []).map((entry) => `${entry.tipo}:${entry.valor}`);
+      const codes = [...new Set((itemCodes.get(book.id) ?? []).map((entry) => entry.codigo))];
+      return [book.id, book.titulo, authorNames.join(' | ') || book.autor, book.editora, book.isbn, book.categoria, book.sinopse, book.publico, book.tipo_material, book.colecao, book.idioma, book.serie, alternateIds.join(' | '), codes.join(' | ')];
+    });
+    return csvResponse([
+      ['livro_id', 'titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico', 'tipo_material', 'colecao', 'idioma', 'serie', 'identificadores_alternativos', 'codigos_exemplares'],
+      ...rows,
+    ], 'biblioteca-bibliografia.csv');
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Access denied')) {
+      return Response.json({ error: 'Acesso negado ao catálogo da Biblioteca.' }, { status: 403 });
+    }
+    console.error('[biblioteca/catalogo] Falha na exportação:', error);
+    return Response.json({ error: 'Não foi possível exportar o catálogo da Biblioteca.' }, { status: 500 });
+  }
+}

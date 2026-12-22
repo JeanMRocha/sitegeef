@@ -17,12 +17,15 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 - [Relatório do inventário](https://slims.web.id/docs/user-guide/Modules/Stocktake/initialize/report/),
   [itens não processados](https://slims.web.id/docs/user-guide/Modules/Stocktake/initialize/lostitems/)
   e [encerramento](https://slims.web.id/docs/user-guide/Modules/Stocktake/initialize/finish/).
+- [Data Export](https://slims.web.id/docs/user-guide/Modules/Bibliography/Data%20Export/)
+  e [Item Export](https://slims.web.id/docs/user-guide/Modules/Bibliography/Item%20Export/)
+  descrevem os arquivos CSV de intercâmbio bibliográfico e de exemplares.
 
 ## Estado no GEEF
 
 | Área SLiMS | Estado GEEF | Implementação e lacunas verificáveis |
 |---|---|---|
-| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria, idioma, série e identificadores alternativos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores, editoras, assuntos, tipos de material, coleções, localizações, idiomas, séries e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 imprimíveis. Ainda faltam acervo digital e outras autoridades bibliográficas. |
+| Bibliography / OPAC | Parcial | `catalogo_livros`, obras e exemplares compartilhados entre Biblioteca e Livraria; busca pública indexada por trecho em título, autor, editora, categoria, idioma, série e identificadores alternativos; reserva pelo leitor e empréstimos próprios. Cadastro normalizado de autores, editoras, assuntos, tipos de material, coleções, localizações, idiomas, séries e ISBN/ISSN/DOI/OCLC/códigos de barras; etiquetas Code 39 e exportação CSV de bibliografia/exemplares. Ainda faltam importação CSV, acervo digital e outras autoridades bibliográficas. |
 | Circulation | Parcial | Empréstimo, devolução, renovação com regra, fila de reservas, histórico/auditoria e multas integradas ao razão. A carteirinha Code 39 localiza a pessoa nos formulários de empréstimo e reserva; o RPC mantém as validações ao registrar o empréstimo. Não há reserva de sala ou empréstimo interbibliotecas. |
 | Membership | Parcial | Associação própria da Biblioteca ligada a pessoas GEEF, eventos auditáveis de criação/alteração, código de carteirinha permanente com Code 39 imprimível e vigência padrão configurável em dias por tipo. Fim manual prevalece; a regra só se aplica a novas associações/renovações e estados anteriores não são recalculados. Elegibilidade é configurável na unidade atual Biblioteca GEEF. A trilha informa operador, horário e campos alterados, sem guardar cópia de observações; associação não pode ser apagada. Renovação manual cria nova vigência e encerra a anterior atomicamente. Não há mensalidade. |
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, assunto e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |

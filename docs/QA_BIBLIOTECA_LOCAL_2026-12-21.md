@@ -398,3 +398,13 @@ Capturas locais, ignoradas pelo Git:
   Chromium. A validação de identidade reutiliza a Server Action já protegida
   para o perfil Biblioteca; a elegibilidade do empréstimo permanece no RPC de
   circulação.
+
+## Verificação posterior — exportação de catálogo
+
+- As rotas autenticadas de bibliografia e exemplares devolveram HTTP 200 e
+  `text/csv; charset=utf-8`. O CSV bibliográfico exportou autoridades e códigos
+  do acervo; o CSV de exemplares incluiu `QA-BIB-001`. Tipo desconhecido
+  retornou HTTP 400. A consulta pagina todos os registros e a saída neutraliza
+  fórmulas de planilha.
+- A exportação CSV de bibliografia e exemplares segue documentada como
+  intercâmbio somente de saída; a importação CSV continua pendente.

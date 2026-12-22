@@ -56,6 +56,14 @@ série. A ficha pública do catálogo mostra idioma e série quando informados, 
 a busca inclui os dois campos. O QA local recria tipos e idiomas básicos depois
 de importar o snapshot sanitizado.
 
+Na lista administrativa do acervo, **Exportar bibliografia CSV** gera uma linha
+por obra com autores ordenados e seus papéis, autoridades principais,
+identificadores alternativos e códigos dos exemplares vinculados.
+**Exportar exemplares CSV** gera uma linha por cópia, com código, obra, estado,
+conservação, localização e origem. A exportação inclui todas as páginas, usa
+UTF-8 com BOM, neutraliza fórmulas de planilha e exige acesso à Biblioteca.
+Ela é uma saída de intercâmbio; ainda não importa arquivos CSV externos.
+
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de
 desativar registros antigos.
