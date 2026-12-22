@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getObras } from "./actions";
 import { Suspense } from "react";
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: "Biblioteca - Admin GEEF",
@@ -25,14 +26,19 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
   const page = Number.parseInt(searchParams.page || "1", 10);
   const search = searchParams.search || "";
 
-  const { obras, total, pageSize } = await getObras(page, search);
+  const [{ obras, total, pageSize }, canOperate] = await Promise.all([
+    getObras(page, search),
+    checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
+  ]);
   const obraList = obras as ObraItem[];
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="area-page">
       <div className="admin-page-header">
-        <AdminPageTitleAdd title="Biblioteca" href="/admin/biblioteca/nova-obra" label="Adicionar obra" />
+        {canOperate
+          ? <AdminPageTitleAdd title="Biblioteca" href="/admin/biblioteca/nova-obra" label="Adicionar obra" />
+          : <h1 className="admin-page-title">Biblioteca</h1>}
         <Link href="/admin/biblioteca/catalogo-remoto" className="profile-form-btn profile-form-btn-secondary">Copiar de catálogo remoto</Link>
         <Link href="/admin/biblioteca/regras" className="profile-form-btn profile-form-btn-secondary">Regras de empréstimo</Link>
         <Link href="/admin/biblioteca/relatorios" className="profile-form-btn profile-form-btn-secondary">Relatórios</Link>
@@ -42,10 +48,12 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <Link href="/admin/biblioteca/inventarios" className="profile-form-btn profile-form-btn-secondary">Inventário do acervo</Link>
         <Link href="/admin/biblioteca/seriados" className="profile-form-btn profile-form-btn-secondary">Periódicos e fascículos</Link>
         <Link href="/admin/biblioteca/aquisicoes" className="profile-form-btn profile-form-btn-secondary">Pedidos de aquisição</Link>
-        <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia" className="profile-form-btn profile-form-btn-secondary">Exportar bibliografia CSV</Link>
-        <Link href="/admin/biblioteca/importar-catalogo" className="profile-form-btn profile-form-btn-secondary">Importar bibliografia CSV</Link>
-        <Link href="/admin/biblioteca/importar-exemplares" className="profile-form-btn profile-form-btn-secondary">Importar exemplares CSV</Link>
-        <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=exemplares" className="profile-form-btn profile-form-btn-secondary">Exportar exemplares CSV</Link>
+        {canOperate && <>
+          <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia" className="profile-form-btn profile-form-btn-secondary">Exportar bibliografia CSV</Link>
+          <Link href="/admin/biblioteca/importar-catalogo" className="profile-form-btn profile-form-btn-secondary">Importar bibliografia CSV</Link>
+          <Link href="/admin/biblioteca/importar-exemplares" className="profile-form-btn profile-form-btn-secondary">Importar exemplares CSV</Link>
+          <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=exemplares" className="profile-form-btn profile-form-btn-secondary">Exportar exemplares CSV</Link>
+        </>}
         <Link href="/admin/biblioteca/cadastros" className="profile-form-btn profile-form-btn-secondary">Cadastros do catálogo</Link>
         <Link href="/admin/biblioteca/sistema" className="profile-form-btn profile-form-btn-secondary">Sistema da Biblioteca</Link>
         <Link href="/admin/biblioteca/etiquetas" className="profile-form-btn profile-form-btn-secondary">Etiquetas</Link>

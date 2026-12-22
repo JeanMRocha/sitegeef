@@ -10,7 +10,7 @@ IDs exportados e códigos de exemplares são ignorados nesta etapa; exemplares t
 
 Valide o arquivo para ver o total de linhas, quantas são novas e quantas já existem. A identidade usa ISBN normalizado quando presente; sem ISBN, usa título e autor em minúsculas. Linhas repetidas dentro do próprio arquivo são rejeitadas. A gravação só é liberada após uma prévia válida e cria obras novas; registros que já existiam no instante da gravação são ignorados, sem atualização dos metadados existentes. O banco repete a deduplicação dentro da transação para proteger contra importações concorrentes.
 
-A operação é restrita ao perfil com acesso à Biblioteca. A gravação usa a sessão autenticada e a RPC verifica o papel no banco. Falhas SQL revertem a chamada inteira. Se um identificador alternativo pertencer a outra obra, toda a importação é rejeitada para evitar associação ambígua. Campos personalizados são aplicados apenas a obras criadas pela importação; obras existentes são ignoradas sem alteração de metadados nem valores. O resultado informa quantas obras foram criadas e quantas já existiam.
+A prévia e a gravação exigem a permissão RBAC `pode_biblioteca_operar`; o perfil de consulta não recebe o formulário nem os atalhos de importação. A gravação usa a sessão autenticada e a RPC verifica o papel no banco. Falhas SQL revertem a chamada inteira. Se um identificador alternativo pertencer a outra obra, toda a importação é rejeitada para evitar associação ambígua. Campos personalizados são aplicados apenas a obras criadas pela importação; obras existentes são ignoradas sem alteração de metadados nem valores. O resultado informa quantas obras foram criadas e quantas já existiam.
 
 ## Limites
 

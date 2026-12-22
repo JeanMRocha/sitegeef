@@ -16,8 +16,10 @@ if (!email || !financeEmail || !readerEmail || !unlinkedEmail || !password) thro
 
 const routes = [
   "/admin/biblioteca",
+  "/admin/biblioteca/nova-obra",
   "/admin/biblioteca/catalogo-remoto",
   "/admin/biblioteca/importar-catalogo",
+  "/admin/biblioteca/importar-exemplares",
   "/admin/biblioteca/regras",
   "/admin/biblioteca/associados",
   "/admin/biblioteca/associados/tipos",
@@ -362,6 +364,19 @@ try {
     }
     if (new URL(page.url()).pathname !== route) throw new Error(`${route}: redirecionou para ${page.url()}.`);
     if (headingCount !== 1 || !title) throw new Error(`${route}: esperado um h1 visível, encontrados ${headingCount}.`);
+    if (route === "/admin/biblioteca") {
+      for (const label of [
+        "Adicionar obra",
+        "Exportar bibliografia CSV",
+        "Importar bibliografia CSV",
+        "Importar exemplares CSV",
+        "Exportar exemplares CSV",
+      ]) {
+        if (await page.getByRole("link", { name: label, exact: true }).count() !== 1) {
+          throw new Error(`O operador da Biblioteca não recebeu o atalho protegido ${label}.`);
+        }
+      }
+    }
     if (route === "/admin/biblioteca/emprestimos/novo") {
       const dueDate = await page.locator('input[name="prazo_devolucao"]').inputValue();
       const policyHint = await page.locator('input[name="prazo_devolucao"]').locator("xpath=following-sibling::p").innerText();

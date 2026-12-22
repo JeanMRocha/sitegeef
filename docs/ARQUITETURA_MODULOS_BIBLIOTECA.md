@@ -195,7 +195,7 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
     restrição do anexo digital por tipo de associação. Também verifica o
     histórico e a associação próprios da fixture Leitura, o estado vazio de uma
-    conta sem pessoa vinculada e o redirecionamento anônimo; as 20 rotas
+    conta sem pessoa vinculada e o redirecionamento anônimo; as 22 rotas
     administrativas abertas no navegador são conferidas em 390 px sem overflow
     do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
@@ -262,6 +262,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 36. O smoke enumera as 46 páginas administrativas da Biblioteca e confirma que
     sessões anônimas são redirecionadas ao login. Também chama os 15 métodos de
     API administrativa com sessão anônima e exige resposta HTTP 403.
+37. Páginas de importação bibliográfica e de exemplares exigem permissão de
+    operação; o catálogo só mostra atalhos de inclusão/importação/exportação a
+    operadores. Os endpoints continuam validando a permissão no servidor.
 
 ## Próximas etapas de implementação
 
