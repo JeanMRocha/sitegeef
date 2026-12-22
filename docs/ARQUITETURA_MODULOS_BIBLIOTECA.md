@@ -171,6 +171,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     externas ficam em allowlist administrativa com RLS; consultas HTTPS fixam
     IP público, recusam destinos privados e redirecionamentos, limitam resposta
     e exibem registros para revisão antes da criação.
+18. `npm run db:local:test-concurrency` usa sessões PostgreSQL paralelas para
+    validar exemplar único, limite por pessoa e posições FIFO de reservas.
+19. `npm run qa:local:library-report-volume` verifica relatório autenticado
+    com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
+    viewport móvel de 390 px.
 
 ## Próximas etapas de implementação
 
@@ -179,12 +184,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
 2. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
    mapeamento em `/admin/financeiro/configuracoes/livraria`.
-3. Validar visualmente relatórios com acervo grande; as listas resumidas mostram
-   até 200 empréstimos e o CSV percorre todas as páginas. O teste automatizado
-   cobre exportação com 1.001 registros; contadores usam a contagem integral.
-4. Expandir QA automatizado para concorrência, filas, fluxos
-   financeiros e relatórios, além da verificação visual autenticada.
-5. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
+3. Fazer QA de aceite autenticado dos fluxos financeiros depois que os valores e
+   contas institucionais forem informados; confirmar atomicidade, idempotência,
+   permissões por papel e conciliação dos subledgers com o razão.
+4. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
    operacional, revisar usuários e acessos, e só então retirar o fallback das
    flags legadas.
 
