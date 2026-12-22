@@ -1,4 +1,4 @@
-# Etiquetas dos exemplares
+# Etiquetas de exemplares e lombada
 
 ## Gerar e imprimir
 
@@ -8,6 +8,12 @@ exemplares ordenados pelo código e permite filtrar por parte do código. Use
 impressora ou salve em PDF. O layout imprime duas etiquetas de 80 × 38 mm por
 linha em papel A4. Confira a escala do diálogo de impressão antes de usar uma
 folha de etiquetas pré-cortadas.
+
+No seletor **Formato de impressão**, escolha **Lombada (classificação e
+chamada)** para imprimir classificação, número de chamada, título, localização
+e código do exemplar. Esse formato reserva 55 × 22 mm por etiqueta, em três
+colunas na folha A4. Confira a escala e o tamanho com uma impressão de prova
+antes de usar etiquetas pré-cortadas.
 
 O padrão usado é Code 39. Os códigos alfanuméricos com espaço, ponto, hífen,
 barra, mais, cifrão e percentagem são aceitos. Caracteres fora do padrão ficam

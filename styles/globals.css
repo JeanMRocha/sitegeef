@@ -9563,6 +9563,34 @@ a.button.musica-icon-button {
     break-inside: avoid;
   }
 
+  .library-label-print--spine {
+    grid-template-columns: repeat(3, 55mm);
+    gap: 2mm;
+    width: 169mm;
+    align-content: start;
+  }
+
+  .library-label--spine {
+    width: 55mm;
+    height: 22mm;
+    padding: 2mm;
+    gap: 0.5mm;
+  }
+
+  .library-label-classification,
+  .library-label-call-number {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+
+  .library-label-classification { font-size: 7pt; }
+  .library-label-call-number { font-size: 10pt; }
+  .library-label--spine .library-label-title { font-size: 6pt; }
+  .library-label--spine .library-label-location { font-size: 5.5pt; }
+
   .library-label-barcode {
     width: 68mm;
     height: 15mm;
