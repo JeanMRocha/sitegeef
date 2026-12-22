@@ -179,7 +179,7 @@ end;
 $$;
 
 reset role;
-select id::text as associacao_pessoa_id from public.pessoas where status = 'ativo' limit 1 \gset
+select id::text as associacao_pessoa_id from public.pessoas where nome = 'Leitor sem associação QA' and status = 'ativo' limit 1 \gset
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date - 1, null, 'QA Biblioteca')::text as qa_association_id \gset
