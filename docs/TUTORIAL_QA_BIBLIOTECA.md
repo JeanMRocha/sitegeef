@@ -509,8 +509,22 @@ do dispatcher agendado e da configuração do provedor no ambiente real.
    linhas; a geração do CSV neutraliza valores que poderiam ser interpretados
    como fórmulas por planilhas.
 
-Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 20
-passos, com type-check, smoke de 36 fluxos autenticados, controle de acesso
+## Perfil com somente consulta
+
+1. Inicie o Supabase local e o runtime de QA da Biblioteca em `localhost:3501`.
+2. Execute `npm run qa:local:library-consult-only`. O script aplica overrides
+   RBAC temporários ao fixture `fixture-biblioteca@geef.local`, confirma no
+   PostgreSQL que consulta está permitida e operação negada, e autentica no
+   runtime local.
+3. Confirme que catálogo remoto e acervo digital abrem, mas não exibem cadastro
+   de fontes P2P, criação de obras, upload, publicação ou exclusão. A API de
+   upload deve responder HTTP 403 para essa sessão.
+4. O script restaura os overrides anteriores ao terminar, inclusive quando uma
+   verificação falha. O teste usa apenas o Supabase Docker local e não altera
+   usuários ou permissões remotos.
+
+Validação local anterior em 22/12/2026: `npm run qa:local:library-suite` concluiu os 20
+passos daquela rodada, com type-check, smoke de 36 fluxos autenticados, controle de acesso
 anônimo em 46 páginas administrativas e 15 handlers de API, além do volume de
 relatórios (200 linhas no resumo, 25 por página na lista completa e 205 em cada
 CSV, sem overflow horizontal a 390 px). Os fluxos autenticados incluem
@@ -522,3 +536,10 @@ confirmada. A suíte Vitest passou 354 testes após cobrir permissões de opera�
 e exportação de associados. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.
+
+Reexecução local em 22/12/2026: a suíte passou 21 comandos após incluir o
+perfil com somente consulta. Vitest passou 364 testes, o type-check passou, o
+smoke confirmou 39 grupos e o teste de volume verificou 205 linhas nos CSVs e
+ausência de overflow em 390 px. O teste consulta-only confirmou HTTP 403 no
+upload e restaurou os overrides anteriores; a consulta final encontrou zero
+overrides temporários para o fixture de Biblioteca.

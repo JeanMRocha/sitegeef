@@ -24,6 +24,7 @@ const steps = [
   "test",
   "type-check",
   "qa:local:library-module",
+  "qa:local:library-consult-only",
   "qa:local:library-report-volume",
 ];
 

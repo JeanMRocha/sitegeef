@@ -564,3 +564,21 @@ Capturas locais, ignoradas pelo Git:
   ampliado. Não houve erro de rota no smoke após o Next.js terminar a compilação.
 - O ajuste foi registrado no commit `273c2b7`. A execução ficou limitada ao
   Supabase Docker local e não leu nem escreveu no projeto remoto.
+
+## RBAC de consulta no catálogo digital e suíte completa — 22/12/2026
+
+- `npm run qa:local:library-consult-only` autenticou a fixture da Biblioteca
+  com override RBAC temporário: consulta permitida e operação negada. As telas
+  de catalogação remota e acervo digital abriram sem cadastro de fonte, criação
+  de obra, upload, publicação ou exclusão; o POST autenticado de upload retornou
+  HTTP 403.
+- O script capturou os overrides prévios, removeu os temporários em `finally` e
+  a consulta posterior no PostgreSQL confirmou zero overrides de consulta ou
+  operação para a fixture.
+- `npm run qa:local:library-suite` passou 21 comandos: testes SQL/RLS,
+  concorrência, 53 arquivos Vitest com 364 testes, type-check, smoke autenticado
+  de 39 grupos (46 páginas e 15 APIs negadas anonimamente), consulta-only e QA
+  de volume. O relatório teve 205 linhas nos CSVs e não apresentou overflow em
+  viewport de 390 px.
+- Execução restrita ao Supabase Docker local. Nenhuma migration, conta ou dado
+  foi alterado no projeto remoto.
