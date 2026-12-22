@@ -172,7 +172,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     IP público, recusam destinos privados e redirecionamentos, limitam resposta
     e exibem registros para revisão antes da criação.
 18. `npm run db:local:test-concurrency` usa sessões PostgreSQL paralelas para
-    validar exemplar único, limite por pessoa e posições FIFO de reservas.
+    validar exemplar único, limite por pessoa, posições FIFO e devolução
+    idempotente sob concorrência.
 19. `npm run qa:local:library-report-volume` verifica relatório autenticado
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.

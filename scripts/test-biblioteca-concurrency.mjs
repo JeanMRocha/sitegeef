@@ -127,7 +127,31 @@ try {
   }
   await second.query("commit");
 
-  console.log("Concorrência local aprovada: exemplar único, limite por pessoa e posições FIFO preservados em sessões PostgreSQL paralelas.");
+  await beginAsLibrary(first);
+  const loan = await first.query("select (public.library_create_loan($1, $2, current_date + 7, current_date)).id as id", [ids.copies[0], ids.person]);
+  await first.query("commit");
+  await beginAsLibrary(first);
+  await first.query("select public.library_return_loan($1)", [loan.rows[0].id]);
+  await beginAsLibrary(second);
+  const doubleReturn = await assertBlockedUntilCommit(
+    second,
+    { text: "select public.library_return_loan($1)", values: [loan.rows[0].id] },
+    "Devolução duplicada",
+  );
+  await first.query("commit");
+  await doubleReturn.pending;
+  if (doubleReturn.readResult()?.error?.code !== "23514") throw new Error("Devolução duplicada: duas sessões finalizaram o mesmo empréstimo.");
+  await second.query("rollback");
+  const dispatch = await admin.query(
+    "select exemplar.situacao, first_reservation.status as first_status, first_reservation.exemplar_id as first_copy, second_reservation.status as second_status from public.exemplares exemplar join public.reservas first_reservation on first_reservation.pessoa_id = $1 and first_reservation.obra_id = $2 and first_reservation.posicao_fila = 1 join public.reservas second_reservation on second_reservation.pessoa_id = $3 and second_reservation.obra_id = $2 and second_reservation.posicao_fila = 2 where exemplar.id = $4",
+    [ids.person, ids.work, ids.personTwo, ids.copies[0]],
+  );
+  const state = dispatch.rows[0];
+  if (state?.situacao !== "reservado" || state.first_status !== "confirmado" || state.first_copy !== ids.copies[0] || state.second_status !== "aguardando") {
+    throw new Error("Devoluções concorrentes não mantiveram o despacho FIFO da fila.");
+  }
+
+  console.log("Concorrência local aprovada: exemplar único, limite por pessoa, posições FIFO e devolução idempotente preservados em sessões PostgreSQL paralelas.");
 } finally {
   for (const client of [first, second]) {
     try { await client.query("rollback"); } catch {}
@@ -138,8 +162,8 @@ try {
     await admin.query("delete from public.biblioteca_emprestimo_eventos where emprestimo_id in (select id from public.emprestimos where exemplar_id = any($1::uuid[]))", [ids.copies]);
     await admin.query("delete from public.biblioteca_multas where emprestimo_id in (select id from public.emprestimos where exemplar_id = any($1::uuid[]))", [ids.copies]);
     await admin.query("delete from public.emprestimos where exemplar_id = any($1::uuid[])", [ids.copies]);
-    await admin.query("delete from public.exemplares where id = any($1::uuid[])", [ids.copies]);
     await admin.query("delete from public.reservas where obra_id = $1", [ids.work]);
+    await admin.query("delete from public.exemplares where id = any($1::uuid[])", [ids.copies]);
     await admin.query("delete from public.obras where id = $1", [ids.work]);
     await admin.query("delete from public.catalogo_livros where id = $1", [ids.book]);
     await admin.query("delete from public.pessoas where id = any($1::uuid[])", [[ids.person, ids.personTwo]]);

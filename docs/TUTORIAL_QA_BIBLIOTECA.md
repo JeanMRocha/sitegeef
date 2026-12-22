@@ -311,7 +311,9 @@ npm run db:local:test-concurrency
 O script abre sessões PostgreSQL simultâneas e confirma que apenas uma retirada
 vence quando duas sessões disputam o mesmo exemplar, que o limite por pessoa
 continua valendo quando duas sessões tentam emprestar cópias diferentes e que
-reservas simultâneas recebem posições FIFO distintas. Ele cria pessoas e obras
+reservas simultâneas recebem posições FIFO distintas. Duas devoluções
+concorrentes do mesmo empréstimo não duplicam o encerramento nem o despacho:
+só a primeira reserva recebe o exemplar. O script cria pessoas e obras
 sintéticas temporárias, restaura a configuração de circulação e remove os
 registros ao terminar.
 

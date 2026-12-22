@@ -76,6 +76,9 @@ Capturas locais, ignoradas pelo Git:
   O script remove os dados e restaura a configuração de limite ao terminar.
 - `npm run db:local:test-rls` voltou a passar após o teste de concorrência; o
   commit desta etapa contém o executor reproduzível e os comandos no tutorial.
+- Duas devoluções simultâneas do mesmo empréstimo também foram serializadas: a
+  primeira concluiu e despachou somente a primeira reserva; a segunda recebeu
+  a validação de empréstimo já encerrado e a reserva seguinte ficou aguardando.
 
 ## Verificação posterior — filtros dos relatórios
 
