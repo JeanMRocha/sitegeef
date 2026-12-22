@@ -51,6 +51,12 @@ if (isProd) {
 }
 
 const supabaseImageHost = getSupabaseImageHost();
+const distDir =
+  process.env.GEEF_LOCAL_QA === "1"
+    ? ".next-local-qa"
+    : process.env.NODE_ENV === "development"
+      ? ".next-dev"
+      : ".next";
 
 const contextualRouteRewrites = [
   { source: "/admin/geef/instituicao", destination: "/admin/instituicao" },
@@ -93,7 +99,7 @@ const contextualRouteRewrites = [
 ];
 
 const nextConfig: NextConfig = {
-  distDir: process.env.GEEF_LOCAL_QA === "1" ? ".next-local-qa" : ".next",
+  distDir,
   poweredByHeader: false,
   output: "standalone",
   serverExternalPackages: ["@supabase/supabase-js", "@supabase/ssr"],
