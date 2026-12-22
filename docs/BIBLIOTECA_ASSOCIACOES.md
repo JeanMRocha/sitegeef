@@ -11,6 +11,12 @@ empréstimo.
 - Em **Biblioteca → Associados**, a equipe pode buscar pessoas, consultar o
   estado e período de cada associação, conferir seu código permanente e manter
   a classificação.
+- Operadores da Biblioteca podem exportar a lista filtrada em CSV. O arquivo
+  inclui nome, carteirinha, tipo, estado, bloqueio de circulação e vigência;
+  não inclui e-mail, documento nem observações. A exportação usa lotes de até
+  mil registros, limita a busca a 120 caracteres e recusa mais de 100 mil
+  associações. A permissão de consulta continua permitindo a tela, mas não o
+  download em massa.
 - **Carteirinha** imprime nome, tipo, estado, vigência e o código Code 39 da
   associação. O código é atribuído pelo banco, único e imutável; nova vigência
   recebe outro código por ser um novo registro. O leitor não precisa receber ou
@@ -80,6 +86,12 @@ verificam `pode_biblioteca` ou papel `bibliotecario` e executam RPCs com
 histórico tem a mesma checagem e o perfil Livraria não pode consultá-lo. O
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
+
+O endpoint `/api/admin/biblioteca/associados/exportar` é autorizado no servidor
+e novamente pela função do banco. A função usa `SECURITY DEFINER` com
+`search_path` restrito e paginação limitada; `anon` não pode executá-la.
+`tests/sql/biblioteca-exportacao-associados.sql` cobre os limites de lote e
+busca, RBAC para operador/consulta/Financeiro e o bloqueio ao anônimo.
 
 As migrations de tipos, renovação, auditoria, carteirinha, bloqueio de
 circulação e encerramento automático foram marcadas como `prepared_local`. Validar com

@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224140000_biblioteca_exportar_associacoes.sql", "state": "prepared_local" },
     { "file": "20261224120000_biblioteca_paginacao_opac.sql", "state": "prepared_local" },
     { "file": "20261224110000_biblioteca_encerrar_associacoes_vencidas.sql", "state": "prepared_local" },
     { "file": "20261224100000_biblioteca_lembretes_email.sql", "state": "prepared_local" },

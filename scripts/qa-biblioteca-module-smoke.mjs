@@ -326,6 +326,12 @@ try {
         throw new Error("O contador de visitas não mostra as categorias, a consulta ou a minimização de dados esperadas.");
       }
     }
+    if (route === "/admin/biblioteca/associados") {
+      const exportLink = page.getByRole("link", { name: "Exportar CSV", exact: true });
+      if (await exportLink.count() !== 1 || !(await exportLink.getAttribute("href"))?.startsWith("/api/admin/biblioteca/associados/exportar")) {
+        throw new Error("A lista de associados não oferece a exportação CSV protegida.");
+      }
+    }
     if (route === "/admin/biblioteca/regras") {
       if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
@@ -387,6 +393,15 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  const associationExportResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/associados/exportar`);
+  const associationCsv = await associationExportResponse.text();
+  if (associationExportResponse.status() !== 200
+    || !associationCsv.includes('"pessoa","codigo_carteirinha","tipo_associacao"')
+    || /email|cpf|documento|observacao/i.test(associationCsv)) {
+    throw new Error("A exportação CSV de associados falhou, não emitiu cabeçalho ou incluiu dados além do escopo mínimo.");
+  }
+  results.push({ route: "/api/admin/biblioteca/associados/exportar", title: "CSV mínimo de associados protegido por operação" });
 
   visitorFixture = createVisitorFixture(randomUUID());
   const visitRoute = `${baseUrl}/admin/biblioteca/visitas?de=${visitorFixture.date}&ate=${visitorFixture.date}`;
@@ -490,6 +505,10 @@ try {
   await financePage.locator("#password").fill(password);
   await financePage.locator("button.login-submit").click();
   await financePage.waitForURL("**/admin/financeiro/lancamentos", { timeout: 15_000 });
+  const deniedAssociationExport = await financePage.request.get(`${baseUrl}/api/admin/biblioteca/associados/exportar`);
+  if (deniedAssociationExport.status() !== 403) {
+    throw new Error(`O perfil Financeiro acessou a exportação de associados (${deniedAssociationExport.status()}).`);
+  }
   financeMappingFixture = createFinanceMappingFixture(randomUUID());
   const financeConfigResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/livraria`, {
     waitUntil: "domcontentloaded",

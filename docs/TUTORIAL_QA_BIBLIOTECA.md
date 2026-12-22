@@ -491,14 +491,33 @@ do dispatcher agendado e da configuração do provedor no ambiente real.
 5. Confira que o formulário não pede nome, documento, e-mail ou IP. A tabela
    guarda só categoria, quantidade, operador e data/hora de registro.
 
-Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 19
-passos, com type-check, smoke de 33 rotas e volume de relatórios
+## Exportação CSV de associados
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/associados`. Use a busca por nome ou código de carteirinha
+   e selecione **Exportar CSV**.
+2. Confirme que o download mantém o filtro e inclui nome, código, tipo, estado,
+   bloqueio de circulação e vigência. E-mail, documento e observações não
+   devem aparecer no arquivo.
+3. Entre como `fixture-financeiro@geef.local` e solicite diretamente
+   `/api/admin/biblioteca/associados/exportar`. A resposta deve ser 403, mesmo
+   sem o link de exportação na tela.
+4. Execute `npm run db:local:test-associacao-export`. O teste cobre execução
+   anônima, permissão de consulta sem operação, Financeiro, limites de busca e
+   lote.
+5. A rota exporta em lotes de até mil e recusa resultados acima de 100 mil
+   linhas; a geração do CSV neutraliza valores que poderiam ser interpretados
+   como fórmulas por planilhas.
+
+Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 20
+passos, com type-check, smoke de 34 rotas e volume de relatórios
 (200 linhas no resumo, 25 por página na lista completa e 205 em cada CSV, sem
 overflow horizontal a 390 px). O smoke
-de 33 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
-contagem total e filtros preservados, devolução rápida com rejeição de
-repetição, e registro/correção de visita pela interface; a limpeza das fixtures
-foi confirmada. A suíte
-Vitest passou 348 testes após cobrir acesso e exportação da circulação detalhada. `npx --yes deno check
+de 34 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
+contagem total e filtros preservados, exportação mínima de associados com
+negação ao perfil Financeiro, devolução rápida com rejeição de repetição, e
+registro/correção de visita pela interface; a limpeza das fixtures foi
+confirmada. A suíte Vitest passou 352 testes após cobrir a exportação de
+associados. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.
