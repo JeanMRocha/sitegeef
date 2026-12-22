@@ -40,6 +40,7 @@ describe('permissões da tela de aquisições da Biblioteca', () => {
       suppliers: [{ id: 'supplier-1', nome: 'Fornecedor QA' }],
       works: [{ id: 'work-1', titulo: 'Obra QA', isbn: null }],
       minimumQuotes: 2,
+      approvalTiers: [],
       orders: [{
         id: 'order-1',
         numero: 'AQ-0001',
@@ -68,7 +69,7 @@ describe('permissões da tela de aquisições da Biblioteca', () => {
 
     expect(checkModuleAccess).toHaveBeenCalledWith('pode_biblioteca_operar', ['bibliotecario']);
     expect(forms).toHaveLength(1);
-    expect(buttons).toContain('Aprovar pedido');
+    expect(buttons.some((button) => button.startsWith('Aprovar pedido'))).toBe(true);
     expect(buttons).not.toContain('Salvar regra');
     expect(buttons).not.toContain('Registrar recebimento');
     expect(buttons).not.toContain('Selecionar proposta');

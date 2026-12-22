@@ -28,8 +28,10 @@ npm run dev:local:qa
 O site local de QA abre em `http://127.0.0.1:3501` e usa as chaves do Supabase
 Docker local em memória. Não use a porta 3500 para QA autenticado: o comando
 `npm run dev` carrega as variáveis do `.env` do projeto.
-O servidor QA usa `.next-local-qa`, separado de `.next`, para não conflitar com
-o site público em `3500` nem com o diretório de build.
+O servidor público usa `.next-dev` e o servidor QA usa `.next-local-qa`; os
+diretórios separados evitam que a compilação de QA substitua os artefatos da
+página pública em `3500`. Evidência da suíte completa está em
+[`QA_BIBLIOTECA_SUITE_2026-12-22.md`](QA_BIBLIOTECA_SUITE_2026-12-22.md).
 
 As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
 pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
@@ -47,8 +49,9 @@ npm run qa:local:library-suite
 O comando confirma que o container Docker local está ativo, que o arquivo de
 contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
-type-check e os dois smokes de navegador, incluindo resumo, lista paginada e
-exportação da circulação com 205 registros sintéticos.
+type-check e três smokes de navegador, incluindo resumo, lista paginada e
+exportação da circulação com 205 registros sintéticos. A execução aprovada em
+22/12/2026 cobre 26 comandos; consulte a evidência ligada acima.
 Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
 passo falhar, a execução para nesse passo e mostra o comando que precisa ser
 corrigido antes da próxima rodada.
