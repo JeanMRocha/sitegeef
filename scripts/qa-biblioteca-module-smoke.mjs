@@ -452,6 +452,14 @@ try {
       && await page.getByRole("button", { name: "Adicionar", exact: true }).count() !== 1) {
       throw new Error("O operador da Biblioteca não recebeu a manutenção das periodicidades.");
     }
+    if (route === "/admin/biblioteca/catalogo-remoto"
+      && await page.getByRole("button", { name: "Adicionar fonte", exact: true }).count() !== 1) {
+      throw new Error("A operação de fontes SLiMS P2P não foi exibida ao bibliotecário.");
+    }
+    if (route === "/admin/biblioteca/acervo-digital"
+      && await page.getByRole("button", { name: "Adicionar anexo", exact: true }).count() !== 1) {
+      throw new Error("O envio de anexos digitais não foi exibido ao operador da Biblioteca.");
+    }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
         || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {

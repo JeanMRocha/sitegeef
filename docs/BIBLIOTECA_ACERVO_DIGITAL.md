@@ -2,6 +2,11 @@
 
 ## Arquivos e privacidade
 
+Perfis de consulta podem ver a lista e baixar anexos autorizados. Enviar
+arquivos, publicar, mudar visibilidade ou excluir anexos exige
+`pode_biblioteca_operar`; o painel oculta esses controles para o perfil de
+consulta e as APIs validam a permissão no servidor.
+
 A paridade de acesso por tipo segue o comportamento documentado pelo SLiMS em [Add New Bibliography — File Attachments](https://slims.web.id/docs/user-guide/Modules/Bibliography/Add%20New%20Bibliography/): anexo público pode ser limitado a tipos de membros autenticados. No GEEF, o alcance usa exclusivamente os tipos e as vigências da associação própria da Biblioteca.
 
 O acervo digital guarda vários anexos por obra no bucket privado `biblioteca-digital`. O limite é 50 MB por arquivo. São aceitos PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG/JPEG, PNG, GIF, OGG, MP3, WMA e CSV. A API confere extensão, MIME e assinatura do formato; o banco registra tamanho, SHA-256, nome de arquivo, operador e estado de publicação.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireModuleAccess } from "@/lib/auth/permissions";
+import { checkModuleAccess, requireModuleAccess } from "@/lib/auth/permissions";
 import { searchRemoteCatalog, type RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
 import { searchZ3950Catalog } from "@/lib/biblioteca/z3950-catalog";
 import { ArquivoCatalogacaoUpload } from "./arquivo-catalogacao-upload";
@@ -34,6 +34,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
   searchParams: Promise<{ q?: string | string[]; fonte?: string | string[]; campo?: string | string[] }>;
 }) {
   await requireModuleAccess("pode_biblioteca_consultar", ["bibliotecario"]);
+  const canOperate = await checkModuleAccess("pode_biblioteca_operar", ["bibliotecario"]);
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const requestedSource = typeof params.fonte === "string" ? params.fonte : "sru";
@@ -96,12 +97,12 @@ export default async function CatalogoRemotoPage({ searchParams }: {
       <section className="area-section">
         <h2 className="admin-page-title" style={{ fontSize: "1.2rem" }}>Servidores SLiMS P2P</h2>
         <p className="admin-page-subtitle">Cadastre catálogos públicos HTTPS. O endereço é resolvido e validado no cadastro e novamente, com IP fixado, em cada consulta.</p>
-        <form action={createSlimsP2pSource} className="admin-card module-grid align-start">
+        {canOperate && <form action={createSlimsP2pSource} className="admin-card module-grid align-start">
           <label className="profile-form-field"><span>Nome da fonte</span><input className="profile-form-input" name="nome" required minLength={2} maxLength={80} placeholder="Biblioteca parceira" /></label>
           <label className="profile-form-field" style={{ flex: "1 1 28rem" }}><span>URL base HTTPS</span><input className="profile-form-input" type="url" name="url_base" required placeholder="https://biblioteca.exemplo.br/slims" /></label>
           <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar fonte</button>
-        </form>
-        {(p2pSources ?? []).length ? <div className="module-grid">{p2pSources!.map((item) => <article className="admin-card" key={item.id}><h3>{item.nome}</h3><p className="text-sm-muted">{item.url_base} · {item.ativo ? "Ativa" : "Inativa"}</p><form action={toggleSlimsP2pSource}><input type="hidden" name="id" value={item.id} /><button type="submit" className="profile-form-btn profile-form-btn-secondary">{item.ativo ? "Desativar fonte" : "Reativar fonte"}</button></form></article>)}</div> : <div className="area-empty">Nenhuma fonte SLiMS cadastrada.</div>}
+        </form>}
+        {(p2pSources ?? []).length ? <div className="module-grid">{p2pSources!.map((item) => <article className="admin-card" key={item.id}><h3>{item.nome}</h3><p className="text-sm-muted">{item.url_base} · {item.ativo ? "Ativa" : "Inativa"}</p>{canOperate && <form action={toggleSlimsP2pSource}><input type="hidden" name="id" value={item.id} /><button type="submit" className="profile-form-btn profile-form-btn-secondary">{item.ativo ? "Desativar fonte" : "Reativar fonte"}</button></form>}</article>)}</div> : <div className="area-empty">Nenhuma fonte SLiMS cadastrada.</div>}
       </section>
 
       <section className="area-section">
@@ -119,7 +120,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
                     <h2 className="admin-page-title" style={{ fontSize: "1.15rem" }}>{record.title}</h2>
                     <p className="admin-page-subtitle">{record.author || "Autor não informado"}</p>
                   </div>
-                  <Link className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record, selectedP2p ? "slims-p2p" : "loc-sru")}>Revisar e criar obra</Link>
+                  {canOperate && <Link className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record, selectedP2p ? "slims-p2p" : "loc-sru")}>Revisar e criar obra</Link>}
                 </div>
                 <dl className="module-grid">
                   {[
@@ -142,7 +143,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
         ) : null}
       </section>
 
-      <ArquivoCatalogacaoUpload />
+      <ArquivoCatalogacaoUpload canOperate={canOperate} />
     </div>
   );
 }

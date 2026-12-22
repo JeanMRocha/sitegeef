@@ -48,9 +48,10 @@ P2P.
 
 ## Armazenamento e acesso
 
-`biblioteca_servidores_p2p` guarda as fontes. RLS limita leitura e mutação aos
-usuários com acesso ao módulo Biblioteca; as Server Actions verificam a mesma
-permissão. A migration `20261223280000_biblioteca_servidores_p2p.sql` está
+`biblioteca_servidores_p2p` guarda as fontes. A equipe de consulta pode usar os
+servidores cadastrados; criar ou ativar/desativar fontes exige
+`pode_biblioteca_operar`. RLS e Server Actions verificam a permissão efetiva.
+A migration `20261223280000_biblioteca_servidores_p2p.sql` está
 marcada `prepared_local` e deve ser validada no banco local antes de qualquer
 implantação remota. `npm run db:local:test-p2p-rls` verifica leitura e escrita
 permitidas à Biblioteca e nega acesso à Livraria com claims sintéticas.

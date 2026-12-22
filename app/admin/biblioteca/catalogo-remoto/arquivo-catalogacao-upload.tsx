@@ -22,7 +22,7 @@ function newWorkHref(record: RemoteCatalogRecord) {
   return `/admin/biblioteca/nova-obra?${params.toString()}`;
 }
 
-export function ArquivoCatalogacaoUpload() {
+export function ArquivoCatalogacaoUpload({ canOperate }: { canOperate: boolean }) {
   const [result, setResult] = useState<CatalogImportResult | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -69,7 +69,7 @@ export function ArquivoCatalogacaoUpload() {
               <article className="admin-card mb-1-5" key={record.id}>
                 <div className="admin-page-header">
                   <div><h3 className="admin-page-title" style={{ fontSize: "1.1rem" }}>{record.title}</h3><p className="admin-page-subtitle">{record.author || "Autor não informado"}</p></div>
-                  <a className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record)}>Revisar e criar obra</a>
+                  {canOperate && <a className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record)}>Revisar e criar obra</a>}
                 </div>
                 <dl className="module-grid">
                   {[["Editora", record.publisher], ["Ano", record.year], ["Edição", record.edition], ["ISBN", record.isbn], ["Local", record.place], ["Descrição física", record.physicalDescription], ["Classificação", record.classification], ["Número de chamada", record.callNumber], ["Controle de origem", record.id]]

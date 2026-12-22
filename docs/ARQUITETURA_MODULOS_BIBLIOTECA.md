@@ -297,6 +297,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 46. Relatórios de assinaturas e fascículos são consultáveis; criar/editar
     assinaturas, recalcular previsões, receber/cancelar fascículos e manter
     periodicidades exigem `pode_biblioteca_operar`.
+47. Catalogação remota continua consultável, mas registrar fontes SLiMS P2P e
+    criar obras são controles de operação. O acervo digital permite leitura e
+    download segundo as regras de acesso, enquanto upload, publicação,
+    alteração de visibilidade e exclusão só aparecem a operadores.
 
 ## Próximas etapas de implementação
 

@@ -44,7 +44,7 @@ describe("rota de importação de arquivo bibliográfico", () => {
   });
 
   it("nega acesso sem permissão de bibliotecário", async () => {
-    requireModuleAccess.mockRejectedValue(new Error("Access denied: pode_biblioteca required"));
+    requireModuleAccess.mockRejectedValue(new Error("Access denied: pode_biblioteca_consultar required"));
     const response = await POST(upload(new File([xml], "catalog.xml", { type: "application/xml" })));
     expect(response.status).toBe(403);
   });

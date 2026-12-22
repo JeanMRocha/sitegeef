@@ -5,7 +5,7 @@ const CATALOG_IMPORT_FILE_LIMIT = 1_000_000;
 
 export async function POST(request: Request) {
   try {
-    await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+    await requireModuleAccess("pode_biblioteca_consultar", ["bibliotecario"]);
     const form = await request.formData();
     const file = form.get("arquivo");
     if (!(file instanceof File) || file.size === 0 || file.size > CATALOG_IMPORT_FILE_LIMIT) {
