@@ -467,8 +467,10 @@ Capturas locais, ignoradas pelo Git:
   do acervo; o CSV de exemplares incluiu `QA-BIB-001`. Tipo desconhecido
   retornou HTTP 400. A consulta pagina todos os registros e a saída neutraliza
   fórmulas de planilha.
-- A exportação CSV de bibliografia e exemplares segue documentada como
-  intercâmbio somente de saída; a importação CSV continua pendente.
+- O intercâmbio CSV de bibliografia e exemplares também tem importação validada
+  com prévia e permissões próprias. Para associados, a etapa seguinte adicionou
+  importação adaptada à fronteira Pessoas/Associação, documentada e coberta em
+  `docs/QA_BIBLIOTECA_IMPORTAR_ASSOCIACOES_2026-12-22.md`.
 
 ## Verificação posterior — estado da associação na retirada
 
