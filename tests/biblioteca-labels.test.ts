@@ -33,7 +33,7 @@ describe('segurança das etiquetas da Biblioteca', () => {
 
   it('bloqueia a consulta antes de acessar exemplares', async () => {
     await expect(getExemplarLabels()).rejects.toThrow('Access denied');
-    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_consultar', ['bibliotecario']);
     expect(createClient).not.toHaveBeenCalled();
   });
 });

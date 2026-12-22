@@ -197,6 +197,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     renovação e reserva enquanto bloqueada, e o histórico grava cada mudança.
 23. A administração RBAC permite criar/editar papéis personalizados, audita as
     mudanças, protege papéis de sistema e bloqueia exclusão enquanto atribuído.
+24. A Biblioteca distingue consulta de operação no RBAC. Leitura protege páginas
+    e getters; mudanças de catálogo, associações, circulação, inventário,
+    aquisições, cadastros e assinaturas exigem a permissão operacional. Perfis
+    legados mantêm compatibilidade e negações explícitas prevalecem.
 
 ## Próximas etapas de implementação
 

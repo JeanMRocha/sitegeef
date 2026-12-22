@@ -18,6 +18,14 @@ usam transações PostgreSQL e não concedem escrita direta nas tabelas. Falhas 
 autorização são repetidas no banco. Permissões específicas podem ser negadas
 individualmente por override no detalhe do usuário, prevalecendo sobre os papéis.
 
+Na Biblioteca, o catálogo distingue **Consultar Biblioteca** de **Operar
+Biblioteca**. Um papel apenas de consulta abre as telas de leitura e relatórios;
+alterações de catálogo, associações, circulação, inventário, aquisições,
+campos e cadastros exigem operação. Operar também permite consultar. O acesso
+legado `pode_biblioteca` continua equivalendo à operação para manter os perfis
+existentes; um override explícito de operação prevalece sobre essa
+compatibilidade.
+
 ## Verificação local
 
 ```powershell
@@ -25,6 +33,7 @@ npm run db:local:prepare
 npm run db:local:reset
 npm run db:local:import
 npm run db:local:test-rbac-roles
+npm run db:local:test-library-rbac
 npm test -- tests/admin-users-security.test.ts
 npm run type-check
 ```

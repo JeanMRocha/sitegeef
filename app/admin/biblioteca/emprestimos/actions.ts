@@ -48,12 +48,12 @@ const getEmprestimosCached = unstable_cache(loadEmprestimos, ['admin-biblioteca-
 });
 
 export async function getEmprestimos(page = 1) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   return getEmprestimosCached(page);
 }
 
 export async function getEmprestimoById(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -74,7 +74,7 @@ export async function getEmprestimoById(id: string) {
 }
 
 export async function getEmprestimoEventos(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('biblioteca_emprestimo_eventos')
@@ -91,7 +91,7 @@ export async function createEmprestimo(formData: {
   data_retirada?: string;
   prazo_devolucao?: string;
 }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const retirada = formData.data_retirada || new Date().toISOString().slice(0, 10);
   let prazoDevolucao = formData.prazo_devolucao || '';
@@ -125,7 +125,7 @@ export async function createEmprestimo(formData: {
 }
 
 export async function getEffectiveBibliotecaLoanRules(pessoaId: string, exemplarId: string, data?: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data: result, error } = await supabase.rpc('biblioteca_resolver_regras_circulacao', {
     p_pessoa_id: pessoaId,
@@ -137,7 +137,7 @@ export async function getEffectiveBibliotecaLoanRules(pessoaId: string, exemplar
 }
 
 export async function getBibliotecaLoanRules() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('biblioteca_configuracoes')
@@ -155,7 +155,7 @@ export async function updateEmprestimo(
     observacao?: string;
   }
 ) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { error } = await supabase.rpc('library_renew_loan', {
     p_emprestimo_id: id,
@@ -170,7 +170,7 @@ export async function updateEmprestimo(
 }
 
 export async function devolverEmprestimo(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { error } = await supabase.rpc('library_return_loan', { p_emprestimo_id: id });
   if (error) return { success: false };
@@ -181,7 +181,7 @@ export async function devolverEmprestimo(id: string) {
 }
 
 export async function getPessoasDisponiveis() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -196,7 +196,7 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getExemplaresdisponveisParaEmprestimo() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data: statuses, error: statusError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
@@ -262,6 +262,6 @@ const getHistoricoEmprestimosCached = unstable_cache(
 );
 
 export async function getHistoricoEmprestimos(page = 1) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   return getHistoricoEmprestimosCached(page);
 }

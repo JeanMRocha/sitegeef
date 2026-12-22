@@ -9,7 +9,7 @@ import { getSerialFrequencies } from './frequencias/actions';
 const route = '/admin/biblioteca/seriados';
 
 export async function getSeriados(filters: SerialReportFilters = {}) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_consultar');
   const reportFilters = parseSerialReportFilters(filters);
   const supabase = await createClient();
   const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }, { data: supplierCatalog, error: supplierCatalogError }, frequencies] = await Promise.all([
@@ -42,7 +42,7 @@ async function resolveSupplierName(supabase: Awaited<ReturnType<typeof createCli
 }
 
 export async function createSerialSubscription(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const supplierName = await resolveSupplierName(supabase, String(formData.get('fornecedor_id') || ''), false);
   const { data, error } = await supabase.rpc('biblioteca_seriado_criar_assinatura', {
@@ -60,7 +60,7 @@ export async function createSerialSubscription(formData: FormData) {
 }
 
 export async function generateSerialIssues(subscriptionId: string) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_seriado_gerar_previsoes', { p_assinatura_id: subscriptionId });
   if (error) throw new Error(error.message);
@@ -69,7 +69,7 @@ export async function generateSerialIssues(subscriptionId: string) {
 }
 
 export async function receiveSerialIssue(issueId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_seriado_receber_fasciculo', {
     p_fasciculo_id: issueId,
@@ -86,7 +86,7 @@ export async function receiveSerialIssue(issueId: string, formData: FormData) {
 }
 
 export async function closeSerialSubscription(subscriptionId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const { error } = await supabase.rpc('biblioteca_seriado_encerrar_assinatura', {
     p_assinatura_id: subscriptionId,
@@ -97,7 +97,7 @@ export async function closeSerialSubscription(subscriptionId: string, formData: 
 }
 
 export async function cancelSerialIssue(issueId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const { error } = await supabase.rpc('biblioteca_seriado_cancelar_fasciculo', {
     p_fasciculo_id: issueId,
@@ -108,7 +108,7 @@ export async function cancelSerialIssue(issueId: string, formData: FormData) {
 }
 
 export async function updateSerialSubscription(subscriptionId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca');
+  await requireModuleAccess('pode_biblioteca_operar');
   const supabase = await createClient();
   const supplierName = await resolveSupplierName(supabase, String(formData.get('fornecedor_id') || ''), true);
   const { error } = await supabase.rpc('biblioteca_seriado_atualizar_assinatura', {

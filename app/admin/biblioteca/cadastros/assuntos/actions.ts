@@ -10,7 +10,7 @@ const relationTypes = ['mais_amplo', 'relacionado', 'ver_tambem', 'equivalente']
 type RelationType = (typeof relationTypes)[number];
 
 export async function getSubjectRelations() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const [{ data: subjects, error: subjectsError }, { data: relations, error: relationsError }] = await Promise.all([
     (supabase as any).from('catalogo_assuntos').select('id,nome,ativo').eq('ativo', true).order('nome').limit(2000),
@@ -23,7 +23,7 @@ export async function getSubjectRelations() {
 }
 
 export async function setSubjectRelation(formData: FormData, active: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const subjectId = String(formData.get('assunto_id') ?? '');
   const relatedId = String(formData.get('relacionado_id') ?? '');
   const relationType = String(formData.get('tipo') ?? '') as RelationType;

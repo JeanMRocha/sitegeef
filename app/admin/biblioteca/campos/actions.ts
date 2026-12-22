@@ -8,7 +8,7 @@ import { parseCustomCatalogFieldDefinition, validateCustomCatalogFieldValue, typ
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function listCustomCatalogFields() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await (supabase as any).from('catalogo_campos_personalizados')
     .select('id,nome,tipo,opcoes,exibir_no_opac,ativo,ordem').order('ordem').order('nome').limit(200);
@@ -17,7 +17,7 @@ export async function listCustomCatalogFields() {
 }
 
 export async function createCustomCatalogField(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const definition = parseCustomCatalogFieldDefinition({
     nome: String(formData.get('nome') ?? ''),
     tipo: String(formData.get('tipo') ?? ''),
@@ -33,7 +33,7 @@ export async function createCustomCatalogField(formData: FormData) {
 }
 
 export async function updateCustomCatalogFieldVisibility(id: string, active: boolean, publicVisible: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!uuidPattern.test(id)) throw new Error('Campo personalizado inválido.');
   const supabase = await createClient();
   const { error } = await (supabase as any).from('catalogo_campos_personalizados')
@@ -44,7 +44,7 @@ export async function updateCustomCatalogFieldVisibility(id: string, active: boo
 }
 
 export async function getWorkCustomFields(obraId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   if (!uuidPattern.test(obraId)) throw new Error('Obra inválida.');
   const supabase = await createClient();
   const { data: obra, error: obraError } = await supabase.from('obras').select('livro_id').eq('id', obraId).maybeSingle();
@@ -59,7 +59,7 @@ export async function getWorkCustomFields(obraId: string) {
 }
 
 export async function setWorkCustomFields(obraId: string, values: Record<string, string>) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!uuidPattern.test(obraId) || Object.keys(values).length > 50 || Object.keys(values).some((id) => !uuidPattern.test(id))) {
     throw new Error('Obra ou campos personalizados inválidos.');
   }

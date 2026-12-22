@@ -8,7 +8,7 @@ const route = '/admin/biblioteca/seriados/frequencias';
 export type SerialFrequency = { codigo: string; nome: string; unidade: 'dia' | 'semana' | 'mes' | 'ano'; quantidade: number; ativo: boolean; sistema: boolean; em_uso: boolean };
 
 export async function getSerialFrequencies(includeInactive = true) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const [{ data: rows, error }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
     (supabase as any).from('biblioteca_periodicidades_seriados').select('codigo,nome,unidade,quantidade,ativo,sistema').order('nome').limit(1000),
@@ -22,7 +22,7 @@ export async function getSerialFrequencies(includeInactive = true) {
 }
 
 export async function createSerialFrequency(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const codigo = String(formData.get('codigo') ?? '').trim().toLowerCase();
   const nome = String(formData.get('nome') ?? '').trim();
   const unidade = String(formData.get('unidade') ?? '');
@@ -40,7 +40,7 @@ export async function createSerialFrequency(formData: FormData) {
 }
 
 export async function updateSerialFrequency(codigo: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(codigo)) throw new Error('Periodicidade inválida.');
   const nome = String(formData.get('nome') ?? '').trim();
   if (nome.length < 2 || nome.length > 80) throw new Error('Informe um nome entre 2 e 80 caracteres.');
@@ -65,7 +65,7 @@ export async function updateSerialFrequency(codigo: string, formData: FormData) 
 }
 
 export async function setSerialFrequencyActive(codigo: string, active: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(codigo)) throw new Error('Periodicidade inválida.');
   const supabase = await createClient();
   if (!active) {

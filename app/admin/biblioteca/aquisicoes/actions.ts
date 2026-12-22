@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 const route = '/admin/biblioteca/aquisicoes';
 
 export async function getAcquisitionOrders() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }, { data: settings, error: settingsError }] = await Promise.all([
     (supabase as any).from('biblioteca_pedidos_aquisicao')
@@ -22,7 +22,7 @@ export async function getAcquisitionOrders() {
 }
 
 export async function saveMinimumAcquisitionQuotes(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const rawMinimum = String(formData.get('minimo_cotacoes_aquisicao') ?? '').trim();
   const minimum = Number(rawMinimum);
   if (!/^\d{1,3}$/.test(rawMinimum) || minimum > 100) {
@@ -48,7 +48,7 @@ function reportDate(value: string | undefined, end = false) {
 }
 
 export async function getAcquisitionReport(filters: { from?: string; to?: string; status?: string; supplierId?: string } = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const from = reportDate(filters.from);
   const to = reportDate(filters.to, true);
   if (filters.from && filters.to && filters.from > filters.to) throw new Error('A data inicial deve ser anterior à data final.');
@@ -86,7 +86,7 @@ function requiredText(value: FormDataEntryValue | null, max: number) {
 }
 
 export async function createAcquisitionOrder(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supplierId = requiredText(formData.get('fornecedor_id'), 64);
   const observation = String(formData.get('observacao') ?? '').trim();
   if (observation.length > 2000) throw new Error('A observação deve ter até 2.000 caracteres.');
@@ -97,7 +97,7 @@ export async function createAcquisitionOrder(formData: FormData) {
 }
 
 export async function addAcquisitionOrderItem(orderId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const workId = requiredText(formData.get('obra_id'), 64);
   const quantity = Number(formData.get('quantidade'));
   const rawPrice = String(formData.get('preco_unitario') ?? '').trim().replace(',', '.');
@@ -114,7 +114,7 @@ export async function addAcquisitionOrderItem(orderId: string, formData: FormDat
 }
 
 export async function registerAcquisitionQuote(orderId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supplierId = requiredText(formData.get('fornecedor_id'), 64);
   const validityValue = String(formData.get('validade') ?? '').trim();
   const validity = validityValue || null;
@@ -149,7 +149,7 @@ export async function registerAcquisitionQuote(orderId: string, formData: FormDa
 }
 
 export async function selectAcquisitionQuote(quoteId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { error } = await supabase.rpc('biblioteca_pedido_aquisicao_selecionar_cotacao', { p_cotacao_id: quoteId });
   if (error) throw new Error('Não foi possível selecionar esta cotação. Confira a validade e a situação do pedido.');
@@ -157,7 +157,7 @@ export async function selectAcquisitionQuote(quoteId: string) {
 }
 
 export async function transitionAcquisitionOrder(orderId: string, action: 'solicitar' | 'aprovar' | 'cancelar', formData?: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const reason = String(formData?.get('motivo') ?? '').trim();
   if (action === 'cancelar' && reason.length < 3) throw new Error('Informe o motivo do cancelamento.');
   const supabase = await createClient();
@@ -169,7 +169,7 @@ export async function transitionAcquisitionOrder(orderId: string, action: 'solic
 }
 
 export async function receiveAcquisitionOrderItem(itemId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const quantity = Number(formData.get('quantidade'));
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw new Error('Informe uma quantidade recebida válida.');
   const supabase = await createClient();

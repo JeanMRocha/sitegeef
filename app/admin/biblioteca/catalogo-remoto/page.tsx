@@ -33,7 +33,7 @@ function newWorkHref(record: RemoteCatalogRecord, origin = "loc-sru") {
 export default async function CatalogoRemotoPage({ searchParams }: {
   searchParams: Promise<{ q?: string | string[]; fonte?: string | string[]; campo?: string | string[] }>;
 }) {
-  await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+  await requireModuleAccess("pode_biblioteca_consultar", ["bibliotecario"]);
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const requestedSource = typeof params.fonte === "string" ? params.fonte : "sru";

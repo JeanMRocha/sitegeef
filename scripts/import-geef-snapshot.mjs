@@ -121,6 +121,7 @@ statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, l
 statements.push(`insert into public.biblioteca_associacoes (pessoa_id, status, inicio_em) values (${sql(reportMemberPersonId)}, 'ativo', current_date - 30);`);
 statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, prazo_devolucao, status, observacao) values (${sql(reportLoanId)}, ${sql(reportCopyId)}, ${sql(reportMemberPersonId)}, current_date + 7, 'em_aberto', 'Fixture sintética para relatórios locais.');`);
 
+statements.push("insert into public.rbac_permissions (permission_key, nome, modulo) values ('pode_biblioteca_consultar', 'Consultar Biblioteca', 'biblioteca'), ('pode_biblioteca_operar', 'Operar Biblioteca', 'biblioteca') on conflict (permission_key) do nothing;");
 statements.push('select public.rbac_reconcile_legacy_profiles();');
 statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");
 statements.push('commit;');

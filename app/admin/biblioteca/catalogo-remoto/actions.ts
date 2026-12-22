@@ -8,7 +8,7 @@ import { validateSlimsP2pDestination } from "@/lib/biblioteca/slims-p2p-client";
 const PATH = "/admin/biblioteca/catalogo-remoto";
 
 export async function createSlimsP2pSource(formData: FormData) {
-  await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+  await requireModuleAccess('pode_biblioteca_operar', ["bibliotecario"]);
   const name = String(formData.get("nome") ?? "").trim();
   const baseUrlInput = String(formData.get("url_base") ?? "").trim();
   if (name.length < 2 || name.length > 80) throw new Error("O nome da fonte deve ter entre 2 e 80 caracteres.");
@@ -25,7 +25,7 @@ export async function createSlimsP2pSource(formData: FormData) {
 }
 
 export async function toggleSlimsP2pSource(formData: FormData) {
-  await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+  await requireModuleAccess('pode_biblioteca_operar', ["bibliotecario"]);
   const id = String(formData.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Fonte P2P inválida.");
   const supabase = await createClient();

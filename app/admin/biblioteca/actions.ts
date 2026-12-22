@@ -49,12 +49,12 @@ const getObrasCached = unstable_cache(loadObras, ["admin-biblioteca-obras"], {
 });
 
 export async function getObras(page = 1, search?: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   return getObrasCached(page, search);
 }
 
 export async function getBibliotecaConfiguracoes() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.from('biblioteca_configuracoes').select('*').eq('id', true).single();
   if (error) throw new Error('Não foi possível carregar as regras da Biblioteca.');
@@ -69,7 +69,7 @@ export async function saveBibliotecaConfiguracoes(input: {
   multa_atraso_dia: number;
   multa_atraso_maxima: number;
 }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
     || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20
     || !Number.isInteger(input.limite_emprestimos_pessoa ?? 0) || (input.limite_emprestimos_pessoa ?? 0) < 0 || (input.limite_emprestimos_pessoa ?? 0) > 100
@@ -94,7 +94,7 @@ export async function saveBibliotecaConfiguracoes(input: {
 }
 
 export async function getBibliotecaDatasFechadas() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('biblioteca_datas_fechadas')
@@ -107,7 +107,7 @@ export async function getBibliotecaDatasFechadas() {
 }
 
 export async function getBibliotecaRegrasCirculacao() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_listar_regras_circulacao');
   if (error) throw new Error('Não foi possível carregar as regras específicas de circulação.');
@@ -115,7 +115,7 @@ export async function getBibliotecaRegrasCirculacao() {
 }
 
 export async function saveBibliotecaRegraCirculacao(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const id = String(formData.get('id') || '') || null;
   const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
   const tipoMaterialId = String(formData.get('tipo_material_id') || '') || null;
@@ -136,7 +136,7 @@ export async function saveBibliotecaRegraCirculacao(formData: FormData) {
 }
 
 export async function removeBibliotecaRegraCirculacao(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Regra inválida.');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_remover_regra_circulacao', { p_id: id });
@@ -145,7 +145,7 @@ export async function removeBibliotecaRegraCirculacao(id: string) {
 }
 
 export async function addBibliotecaDataFechada(data: string, motivo: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const normalizedReason = motivo.trim();
   const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(data) ? new Date(`${data}T12:00:00`) : null;
   if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== data
@@ -165,7 +165,7 @@ export async function addBibliotecaDataFechada(data: string, motivo: string) {
 }
 
 export async function removeBibliotecaDataFechada(data: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data de fechamento inválida.');
   const supabase = await createClient();
   const { error } = await supabase.from('biblioteca_datas_fechadas').delete().eq('data', data);
@@ -254,7 +254,7 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
 const getBibliotecaReportCached = unstable_cache(loadBibliotecaReport, ['admin-biblioteca-report'], { revalidate: 60, tags: ['admin-biblioteca'] });
 
 export async function getBibliotecaRelatorio(period: BibliotecaReportPeriod = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(period);
   return getBibliotecaReportCached(period);
 }
@@ -263,7 +263,7 @@ export async function getBibliotecaRelatorioAgregado(
   dimension: BibliotecaReportBreakdown | null,
   filters: BibliotecaReportPeriod = {},
 ) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(filters);
   if (!dimension) return [] as Array<{ label: string; obras: number; exemplares: number }>;
   const supabase = await createClient();
@@ -281,7 +281,7 @@ export async function getBibliotecaRelatorioAgregado(
 }
 
 export async function getBibliotecaRelatorioTendencia(filters: BibliotecaReportPeriod = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(filters);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('library_report_monthly_trend', {
@@ -299,7 +299,7 @@ export async function getBibliotecaRelatorioTendencia(filters: BibliotecaReportP
 }
 
 export async function getBibliotecaRelatorioAssociacao(filters: BibliotecaReportPeriod = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(filters);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('library_report_association_breakdown', {
@@ -320,7 +320,7 @@ export async function getBibliotecaRelatorioAssociacao(filters: BibliotecaReport
 }
 
 export async function getBibliotecaRelatorioFinanceiro(filters: BibliotecaReportPeriod = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(filters);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('library_report_financial_summary', {
@@ -342,7 +342,7 @@ export async function getBibliotecaRelatorioFinanceiro(filters: BibliotecaReport
 }
 
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(period);
   const supabase = createServiceRoleClient();
   const pageSize = 1000;
@@ -368,7 +368,7 @@ export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaR
 }
 
 export async function getBibliotecaRelatoriosSalvos() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await (supabase as any).from('biblioteca_relatorios_salvos')
     .select('id,nome,filtros,criado_em,atualizado_em')
@@ -378,7 +378,7 @@ export async function getBibliotecaRelatoriosSalvos() {
 }
 
 export async function saveBibliotecaRelatorioSalvo(input: { nome: string; filtros: BibliotecaReportPeriod & { datasets?: BibliotecaReportDataset[]; metrics?: BibliotecaReportMetric[]; formulas?: BibliotecaReportFormula[]; breakdown?: BibliotecaReportBreakdown | null } }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const nome = input.nome.trim();
   if (nome.length < 3 || nome.length > 80) throw new Error('O nome deve ter de 3 a 80 caracteres.');
   validateBibliotecaReportFilters(input.filtros);
@@ -401,7 +401,7 @@ export async function saveBibliotecaRelatorioSalvo(input: { nome: string; filtro
 }
 
 export async function deleteBibliotecaRelatorioSalvo(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     throw new Error('Relatório inválido.');
   }
@@ -412,7 +412,7 @@ export async function deleteBibliotecaRelatorioSalvo(id: string) {
 }
 
 export async function getBibliotecaMultas() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.from('biblioteca_multas')
     .select('id, emprestimo_id, pessoa_id, dias_atraso, valor_diario, valor_total, status, criada_em, paga_em, biblioteca_multa_pagamentos(id,valor,forma_pagamento,registrado_em), pessoas(nome)')
@@ -422,7 +422,7 @@ export async function getBibliotecaMultas() {
 }
 
 export async function getObraById(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -496,7 +496,7 @@ export async function createObra(formData: {
   classificacao?: string;
   numero_chamada?: string;
 }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if ((formData.autor && formData.autor.trim().length > 200) || (formData.editora && formData.editora.trim().length > 200)) return null;
   if (!validPublicationDetails(formData)) return null;
   const supabase = await createClient();
@@ -582,7 +582,7 @@ export async function updateObra(
     numero_chamada?: string;
   }
 ) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!validPublicationDetails(formData)) return { success: false };
   const supabase = await createClient();
   const authorIds = [...new Set(formData.autor_ids ?? [])];
@@ -642,7 +642,7 @@ export async function updateObra(
 }
 
 export async function toggleObraStatus(id: string, ativo: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('library_set_work_active', {
     p_obra_id: id,
@@ -659,7 +659,7 @@ export async function toggleObraStatus(id: string, ativo: boolean) {
 }
 
 export async function getExemplarById(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -697,7 +697,7 @@ export async function createExemplar(formData: {
   data_fatura?: string;
   preco_aquisicao?: string;
 }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!validAcquisitionDetails(formData)) return null;
   const supabase = await createClient();
   const locationName = formData.localizacao_id
@@ -754,7 +754,7 @@ export async function updateExemplar(
     preco_aquisicao?: string;
   }
 ) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!validAcquisitionDetails(formData)) return { success: false };
   const supabase = await createClient();
   if (formData.situacao) {
@@ -822,7 +822,7 @@ function validAcquisitionDetails(details: {
 }
 
 export async function deleteExemplar(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -840,7 +840,7 @@ export async function deleteExemplar(id: string) {
 }
 
 export async function getBibliotecaAssociacoes(search?: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const busca = search?.trim() || null;
   const [{ data, error }, { data: bloqueios, error: bloqueiosError }] = await Promise.all([
@@ -856,7 +856,7 @@ export async function getBibliotecaAssociacoes(search?: string) {
 }
 
 export async function resolveBibliotecaPessoaPorCarteirinha(rawCode: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const code = rawCode.trim().toUpperCase();
   if (!/^GEEF-BIB-[0-9]{8,}$/.test(code)) return { success: false as const, message: 'Informe um código de carteirinha válido.' };
 
@@ -880,7 +880,7 @@ export async function resolveBibliotecaPessoaPorCarteirinha(rawCode: string) {
 }
 
 export async function getBibliotecaHistoricoAssociacao(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_listar_historico_associacao', {
     p_associacao_id: id,
@@ -889,7 +889,7 @@ export async function getBibliotecaHistoricoAssociacao(id: string) {
 }
 
 export async function getBibliotecaTiposAssociacao(includeInactive = false) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_listar_tipos_associacao', {
     p_incluir_inativos: includeInactive,
@@ -898,7 +898,7 @@ export async function getBibliotecaTiposAssociacao(includeInactive = false) {
 }
 
 export async function createBibliotecaTipoAssociacao(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const nome = String(formData.get('nome') || '').trim();
   const descricao = String(formData.get('descricao') || '').trim() || null;
   const rawDays = String(formData.get('vigencia_padrao_dias') || '').trim();
@@ -920,7 +920,7 @@ export async function createBibliotecaTipoAssociacao(formData: FormData) {
 }
 
 export async function setBibliotecaTipoAssociacaoVigencia(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const rawDays = String(formData.get('vigencia_padrao_dias') || '').trim();
   const days = rawDays ? Number(rawDays) : null;
   if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3650)) return { success: false };
@@ -936,7 +936,7 @@ export async function setBibliotecaTipoAssociacaoVigencia(id: string, formData: 
 }
 
 export async function setBibliotecaTipoAssociacaoActive(id: string, active: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_definir_tipo_associacao_ativo', {
     p_id: id,
@@ -949,7 +949,7 @@ export async function setBibliotecaTipoAssociacaoActive(id: string, active: bool
 }
 
 export async function getBibliotecaPoliticasReservaAssociacao() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_listar_politicas_reserva_associacao');
   if (error) throw new Error('Não foi possível carregar as regras de reserva por tipo.');
@@ -957,7 +957,7 @@ export async function getBibliotecaPoliticasReservaAssociacao() {
 }
 
 export async function setBibliotecaPoliticaReservaAssociacao(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const permite = formData.get('permite_reservas') === 'on';
   const limite = Number(formData.get('limite_reservas_ativas'));
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !Number.isInteger(limite) || limite < 0 || limite > 100) return { success: false };
@@ -975,7 +975,7 @@ export async function setBibliotecaPoliticaReservaAssociacao(id: string, formDat
 }
 
 export async function getPessoasElegiveisBiblioteca(search?: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_buscar_pessoas_associacao', {
     p_busca: search?.trim() || null,
@@ -984,7 +984,7 @@ export async function getPessoasElegiveisBiblioteca(search?: string) {
 }
 
 export async function createBibliotecaAssociacao(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const pessoaId = String(formData.get('pessoa_id') || '');
   const inicioEm = String(formData.get('inicio_em') || '') || null;
   const fimEm = String(formData.get('fim_em') || '') || null;
@@ -1010,7 +1010,7 @@ export async function createBibliotecaAssociacao(formData: FormData) {
 }
 
 export async function updateBibliotecaAssociacaoTipo(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('biblioteca_atualizar_tipo_associacao', {
@@ -1025,7 +1025,7 @@ export async function updateBibliotecaAssociacaoTipo(id: string, formData: FormD
 }
 
 export async function renewBibliotecaAssociacao(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const inicioEm = String(formData.get('inicio_em') || '');
   const fimEm = String(formData.get('fim_em') || '') || null;
   const tipoAssociacaoId = String(formData.get('tipo_associacao_id') || '') || null;
@@ -1047,7 +1047,7 @@ export async function renewBibliotecaAssociacao(id: string, formData: FormData) 
 }
 
 export async function updateBibliotecaAssociacaoStatus(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const status = String(formData.get('status') || '');
   const fimEm = String(formData.get('fim_em') || '') || null;
   const supabase = await createClient();
@@ -1064,7 +1064,7 @@ export async function updateBibliotecaAssociacaoStatus(id: string, formData: For
 }
 
 export async function updateBibliotecaAssociacaoCirculacao(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const valor = String(formData.get('circulacao_bloqueada') || '');
   if (valor !== 'true' && valor !== 'false') return { success: false };
   const supabase = await createClient();

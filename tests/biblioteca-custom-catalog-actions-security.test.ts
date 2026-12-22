@@ -14,13 +14,13 @@ describe('segurança de campos personalizados de catálogo', () => {
   });
 
   it.each([
-    ['criação', () => createCustomCatalogField(new FormData())],
-    ['consulta de obra', () => getWorkCustomFields('work-id')],
-    ['edição de obra', () => setWorkCustomFields('work-id', {})],
-    ['alteração de visibilidade', () => updateCustomCatalogFieldVisibility('field-id', true, true)],
-  ])('bloqueia %s antes do banco', async (_label, action) => {
+    ['criação', () => createCustomCatalogField(new FormData()), 'pode_biblioteca_operar'],
+    ['consulta de obra', () => getWorkCustomFields('work-id'), 'pode_biblioteca_consultar'],
+    ['edição de obra', () => setWorkCustomFields('work-id', {}), 'pode_biblioteca_operar'],
+    ['alteração de visibilidade', () => updateCustomCatalogFieldVisibility('field-id', true, true), 'pode_biblioteca_operar'],
+  ])('bloqueia %s antes do banco', async (_label, action, permission) => {
     await expect(action()).rejects.toThrow('Access denied');
-    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+    expect(requireModuleAccess).toHaveBeenCalledWith(permission, ['bibliotecario']);
     expect(createClient).not.toHaveBeenCalled();
   });
 

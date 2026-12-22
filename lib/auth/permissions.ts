@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 export type PermissionFlag =
   | 'pode_escalas'
   | 'pode_biblioteca'
+  | 'pode_biblioteca_consultar'
+  | 'pode_biblioteca_operar'
   | 'pode_livraria'
   | 'pode_financeiro'
   | 'pode_pessoas'
@@ -13,7 +15,7 @@ export type PermissionFlag =
   | 'pode_administrar_usuarios';
 
 const permissionFlags: PermissionFlag[] = [
-  'pode_escalas', 'pode_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas',
+  'pode_escalas', 'pode_biblioteca', 'pode_biblioteca_consultar', 'pode_biblioteca_operar', 'pode_livraria', 'pode_financeiro', 'pode_pessoas',
   'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse', 'pode_administrar_usuarios',
 ];
 
@@ -60,6 +62,8 @@ export async function getUserPermissions() {
     if (usuarioSistema) {
       const userPermissions = { ...usuarioSistema } as typeof usuarioSistema & {
         pode_administrar_usuarios?: boolean;
+        pode_biblioteca_consultar?: boolean;
+        pode_biblioteca_operar?: boolean;
       };
       return applyEffectiveRbacPermissions(supabase, userPermissions);
     }
@@ -76,6 +80,8 @@ export async function getUserPermissions() {
     perfil: siteRole ?? 'publico',
     pode_escalas: appMetadata.pode_escalas === true,
     pode_biblioteca: appMetadata.pode_biblioteca === true,
+    pode_biblioteca_consultar: appMetadata.pode_biblioteca_consultar === true,
+    pode_biblioteca_operar: appMetadata.pode_biblioteca_operar === true,
     pode_livraria: appMetadata.pode_livraria === true,
     pode_financeiro: appMetadata.pode_financeiro === true,
     pode_pessoas: appMetadata.pode_pessoas === true,

@@ -28,7 +28,7 @@ export type Inventario = {
 };
 
 export async function listarInventarios(filters: BibliotecaInventoryFilters = {}) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const valid = validateBibliotecaInventoryFilters(filters);
   const supabase = await createClient();
   const pageSize = 20;
@@ -52,7 +52,7 @@ export async function listarInventarios(filters: BibliotecaInventoryFilters = {}
 }
 
 export async function getInventario(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const [{ data: inventory, error }, { data: items, error: itemsError }] = await Promise.all([
     (supabase as any).from('biblioteca_inventarios').select('*').eq('id', id).maybeSingle(),
@@ -65,7 +65,7 @@ export async function getInventario(id: string) {
 }
 
 export async function getInventarioParaExportacao(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error('Inventário inválido.');
   const supabase = await createClient();
   const { data: inventario, error } = await (supabase as any).from('biblioteca_inventarios').select('*').eq('id', id).maybeSingle();
@@ -90,7 +90,7 @@ export async function getInventarioParaExportacao(id: string) {
 }
 
 export async function iniciarInventario(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const titulo = String(formData.get('titulo') ?? '').trim();
   const observacao = String(formData.get('observacao') ?? '').trim() || null;
   const localizacaoId = String(formData.get('localizacao_id') ?? '').trim() || null;
@@ -116,7 +116,7 @@ export async function iniciarInventario(formData: FormData) {
 }
 
 export async function registrarCodigo(id: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const codigo = String(formData.get('codigo') ?? '').trim();
   if (!codigo || codigo.length > 120) throw new Error('Informe um código de até 120 caracteres.');
   const supabase = await createClient();
@@ -126,7 +126,7 @@ export async function registrarCodigo(id: string, formData: FormData) {
 }
 
 export async function encerrarInventario(id: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { error } = await (supabase as any).rpc('biblioteca_inventario_encerrar', { p_inventario_id: id });
   if (error) throw new Error('Não foi possível encerrar o inventário.');

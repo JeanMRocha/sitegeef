@@ -18,14 +18,14 @@ describe('segurança dos cadastros normalizados do catálogo', () => {
   });
 
   it.each([
-    ['consulta de autoridades', () => getCatalogReferences()],
-    ['criação de autoridade', () => createCatalogReference('autores', new FormData())],
-    ['desativação de autoridade', () => setCatalogReferenceActive('autores', 'author-id', false)],
-    ['consulta dos marcadores da obra', () => getWorkMarkers('work-id')],
-    ['alteração dos marcadores da obra', () => setWorkMarkers('work-id', [])],
-  ])('bloqueia %s antes de acessar o banco', async (_label, action) => {
+    ['consulta de autoridades', () => getCatalogReferences(), 'pode_biblioteca_consultar'],
+    ['criação de autoridade', () => createCatalogReference('autores', new FormData()), 'pode_biblioteca_operar'],
+    ['desativação de autoridade', () => setCatalogReferenceActive('autores', 'author-id', false), 'pode_biblioteca_operar'],
+    ['consulta dos marcadores da obra', () => getWorkMarkers('work-id'), 'pode_biblioteca_consultar'],
+    ['alteração dos marcadores da obra', () => setWorkMarkers('work-id', []), 'pode_biblioteca_operar'],
+  ])('bloqueia %s antes de acessar o banco', async (_label, action, permission) => {
     await expect(action()).rejects.toThrow('Access denied');
-    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+    expect(requireModuleAccess).toHaveBeenCalledWith(permission, ['bibliotecario']);
     expect(createClient).not.toHaveBeenCalled();
   });
 

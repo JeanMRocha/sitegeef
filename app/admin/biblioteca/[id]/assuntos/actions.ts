@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function getWorkSubjects(workId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   if (!uuidPattern.test(workId)) throw new Error('Obra inválida.');
   const supabase = await createClient();
   const [{ data: work, error: workError }, { data: subjects, error: subjectsError }] = await Promise.all([
@@ -22,7 +22,7 @@ export async function getWorkSubjects(workId: string) {
 }
 
 export async function setWorkSubjects(workId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!uuidPattern.test(workId)) throw new Error('Obra inválida.');
   const ids = formData.getAll('assunto_id').map(String);
   const principalId = String(formData.get('assunto_principal_id') ?? '');

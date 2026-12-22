@@ -15,7 +15,7 @@ export type BibliotecaSituacaoExemplar = {
 };
 
 export async function getSituacoesExemplares(options?: { includeInactive?: boolean }) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   let query = (supabase as any).from('biblioteca_situacoes_exemplares')
     .select('codigo,nome,impede_emprestimo,ignorar_inventario,controlado_circulacao,sistema,ativo')
@@ -27,7 +27,7 @@ export async function getSituacoesExemplares(options?: { includeInactive?: boole
 }
 
 export async function createSituacaoExemplar(formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const codigo = String(formData.get('codigo') ?? '').trim().toLowerCase();
   const nome = String(formData.get('nome') ?? '').trim();
   const impedeEmprestimo = formData.get('impede_emprestimo') === 'on';
@@ -49,7 +49,7 @@ export async function createSituacaoExemplar(formData: FormData) {
 }
 
 export async function setSituacaoExemplarActive(codigo: string, active: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[a-z][a-z0-9_]{1,31}$/.test(codigo)) throw new Error('Situação inválida.');
   const supabase = await createClient();
   const { data, error } = await (supabase as any).from('biblioteca_situacoes_exemplares')
@@ -63,7 +63,7 @@ export async function setSituacaoExemplarActive(codigo: string, active: boolean)
 }
 
 export async function updateSituacaoExemplar(codigo: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!/^[a-z][a-z0-9_]{1,31}$/.test(codigo)) throw new Error('Situação inválida.');
   const nome = String(formData.get('nome') ?? '').trim();
   if (nome.length < 2 || nome.length > 60) throw new Error('O nome deve ter entre 2 e 60 caracteres.');

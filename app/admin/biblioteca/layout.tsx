@@ -11,7 +11,7 @@ export default function BibliotecaLayout({
 }) {
   return (
     <AdminModuleGate
-      permission="pode_biblioteca"
+      permission="pode_biblioteca_consultar"
       profiles={['bibliotecario']}
       redirectPath="/admin/biblioteca"
       title="Biblioteca"

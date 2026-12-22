@@ -33,7 +33,7 @@ async function resolveCatalogBookId(supabase: Awaited<ReturnType<typeof createCl
 }
 
 export async function getCatalogReferences() {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const pairs = await Promise.all(Object.entries(references).map(async ([kind, table]) => {
     const columns = kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' || kind === 'fornecedores' ? 'id,nome,ativo,descricao' : kind === 'marcadores' ? 'id,nome,ativo,url' : 'id,nome,ativo';
@@ -45,7 +45,7 @@ export async function getCatalogReferences() {
 }
 
 export async function createCatalogReference(kind: ReferenceKind, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const table = references[kind];
   if (!table) throw new Error('Cadastro inválido.');
   const nome = String(formData.get('nome') ?? '').trim();
@@ -69,7 +69,7 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
 }
 
 export async function getWorkMarkers(obraId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const livroId = await resolveCatalogBookId(supabase, obraId);
   const [{ data: markers, error: markersError }, { data: selected, error: selectedError }] = await Promise.all([
@@ -81,7 +81,7 @@ export async function getWorkMarkers(obraId: string) {
 }
 
 export async function setWorkMarkers(obraId: string, markerIds: string[]) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const livroId = await resolveCatalogBookId(supabase, obraId);
   const selectedIds = [...new Set(markerIds)];
@@ -96,7 +96,7 @@ export async function setWorkMarkers(obraId: string, markerIds: string[]) {
 }
 
 export async function setCatalogReferenceActive(kind: ReferenceKind, id: string, active: boolean) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!Object.hasOwn(references, kind)) throw new Error('Cadastro inválido.');
   const supabase = await createClient();
   const { error } = await (supabase as any).from(references[kind]).update({ ativo: active }).eq('id', id);
@@ -106,7 +106,7 @@ export async function setCatalogReferenceActive(kind: ReferenceKind, id: string,
 }
 
 export async function getCatalogIdentifiers(obraId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
   const livroId = await resolveCatalogBookId(supabase, obraId);
   const { data, error } = await (supabase as any).from('catalogo_identificadores')
@@ -116,7 +116,7 @@ export async function getCatalogIdentifiers(obraId: string) {
 }
 
 export async function addCatalogIdentifier(obraId: string, formData: FormData) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const tipo = String(formData.get('tipo') ?? '') as CatalogIdentifierType;
   const valor = String(formData.get('valor') ?? '').trim();
   const observacao = String(formData.get('observacao') ?? '').trim() || null;
@@ -135,7 +135,7 @@ export async function addCatalogIdentifier(obraId: string, formData: FormData) {
 }
 
 export async function deleteCatalogIdentifier(obraId: string, identifierId: string) {
-  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   requireUuid(identifierId);
   const supabase = await createClient();
   const livroId = await resolveCatalogBookId(supabase, obraId);

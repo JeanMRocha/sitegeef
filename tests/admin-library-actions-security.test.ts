@@ -96,6 +96,24 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it('separa consulta e operação nos guards de server actions', async () => {
+    requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_biblioteca_consultar required'));
+    await expect(getBibliotecaConfiguracoes()).rejects.toThrow('pode_biblioteca_consultar');
+    expect(requireModuleAccess).toHaveBeenLastCalledWith('pode_biblioteca_consultar', ['bibliotecario']);
+
+    requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_biblioteca_operar required'));
+    await expect(saveBibliotecaConfiguracoes({
+      prazo_padrao_dias: 14,
+      max_renovacoes: 1,
+      exige_associacao_ativa: false,
+      multa_atraso_dia: 0,
+      multa_atraso_maxima: 0,
+    })).rejects.toThrow('pode_biblioteca_operar');
+    expect(requireModuleAccess).toHaveBeenLastCalledWith('pode_biblioteca_operar', ['bibliotecario']);
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it('preserva preços de cotação em centavos ao chamar o RPC protegido', async () => {
     requireModuleAccess.mockResolvedValue(undefined);
     const rpc = vi.fn().mockResolvedValue({ error: null });
@@ -143,7 +161,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
 
     await saveMinimumAcquisitionQuotes(formData);
 
-    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_operar', ['bibliotecario']);
     expect(rpc).toHaveBeenCalledWith('biblioteca_definir_minimo_cotacoes_aquisicao', { p_minimo: 2 });
   });
 
@@ -179,7 +197,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(loans).toHaveLength(1001);
     expect(range).toHaveBeenNthCalledWith(1, 0, 999);
     expect(range).toHaveBeenNthCalledWith(2, 1000, 1999);
-    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_consultar', ['bibliotecario']);
   });
 
   it('rejeita dados editoriais inválidos antes de alterar uma obra', async () => {
