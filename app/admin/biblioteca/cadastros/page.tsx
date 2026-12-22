@@ -12,23 +12,25 @@ const sections: Array<{ kind: ReferenceKind; title: string; description?: boolea
   { kind: 'colecoes', title: 'Coleções', description: true },
   { kind: 'idiomas', title: 'Idiomas' },
   { kind: 'series', title: 'Séries', description: true },
+  { kind: 'marcadores', title: 'Marcadores bibliográficos' },
 ];
 
 function ReferenceSection({ kind, title, description, rows }: { kind: ReferenceKind; title: string; description?: boolean; rows: CatalogReference[] }) {
   async function create(formData: FormData) { 'use server'; await createCatalogReference(kind, formData); }
   return <section className="area-section"><h2>{title}</h2>
     <form action={create} className="admin-form module-grid align-start">
-      <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'idiomas' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 160 : 200} className="profile-form-input" /></label>
+      <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={kind === 'idiomas' || kind === 'marcadores' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 160 : 200} className="profile-form-input" /></label>
       {description && <label className="profile-form-field"><span>Descrição opcional</span><input name="descricao" maxLength={500} className="profile-form-input" /></label>}
+      {kind === 'marcadores' && <label className="profile-form-field"><span>URL pública opcional</span><input name="url" type="url" maxLength={2048} placeholder="https://..." className="profile-form-input" /></label>}
       <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar</button>
     </form>
-    <div className="table-surface"><table className="admin-table"><thead><tr><th>Nome</th>{description && <th>Descrição</th>}<th>Estado</th><th>Ação</th></tr></thead><tbody>
-      {rows.map((row) => <tr key={row.id}><td><strong>{row.nome}</strong></td>{description && <td>{row.descricao || '—'}</td>}<td>{row.ativo ? 'Ativo' : 'Inativo'}</td><td>
+    <div className="table-surface"><table className="admin-table"><thead><tr><th>Nome</th>{description && <th>Descrição</th>}{kind === 'marcadores' && <th>URL</th>}<th>Estado</th><th>Ação</th></tr></thead><tbody>
+      {rows.map((row) => <tr key={row.id}><td><strong>{row.nome}</strong></td>{description && <td>{row.descricao || '—'}</td>}{kind === 'marcadores' && <td>{row.url || '—'}</td>}<td>{row.ativo ? 'Ativo' : 'Inativo'}</td><td>
         <form action={async () => { 'use server'; await setCatalogReferenceActive(kind, row.id, !row.ativo); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">{row.ativo ? 'Desativar' : 'Reativar'}</button></form>
       </td></tr>)}
-      {!rows.length && <tr><td colSpan={description ? 4 : 3}>Nenhum cadastro.</td></tr>}
+      {!rows.length && <tr><td colSpan={description ? 4 : kind === 'marcadores' ? 4 : 3}>Nenhum cadastro.</td></tr>}
     </tbody></table></div>
-    <p className="text-sm-muted">Desativar preserva a referência em obras e exemplares existentes.</p>
+    <p className="text-sm-muted">Desativar preserva a referência em obras e exemplares existentes. {kind === 'marcadores' ? 'Marcadores ativos aparecem na ficha pública da obra.' : ''}</p>
   </section>;
 }
 

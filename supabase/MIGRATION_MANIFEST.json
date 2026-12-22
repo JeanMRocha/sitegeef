@@ -71,6 +71,18 @@
     ,{ "file": "20261221190000_catalogo_tipos_colecoes.sql", "state": "prepared_local" }
     ,{ "file": "20261221200000_biblioteca_tipos_associacao.sql", "state": "prepared_local" }
     ,{ "file": "20261221210000_biblioteca_renovar_associacao.sql", "state": "prepared_local" }
+    ,{ "file": "20261221220000_biblioteca_relatorios_salvos.sql", "state": "prepared_local" }
+    ,{ "file": "20261221230000_biblioteca_busca_catalogo_indexada.sql", "state": "prepared_local" }
+    ,{ "file": "20261221240000_catalogo_identificadores_alternativos.sql", "state": "prepared_local" }
+    ,{ "file": "20261221250000_biblioteca_inventario_filtros_snapshot.sql", "state": "prepared_local" }
+    ,{ "file": "20261221260000_biblioteca_inventario_situacao_exemplar.sql", "state": "prepared_local" }
+    ,{ "file": "20261221270000_biblioteca_relatorios_datasets.sql", "state": "prepared_local" }
+    ,{ "file": "20261221280000_biblioteca_relatorios_metricas.sql", "state": "prepared_local" }
+    ,{ "file": "20261221290000_biblioteca_relatorios_metricas_derivadas.sql", "state": "prepared_local" }
+    ,{ "file": "20261221300000_catalogo_idiomas.sql", "state": "prepared_local" }
+    ,{ "file": "20261221310000_biblioteca_relatorios_formulas.sql", "state": "prepared_local" }
+    ,{ "file": "20261221320000_catalogo_series.sql", "state": "prepared_local" }
+    ,{ "file": "20261221330000_biblioteca_relatorios_agregacoes.sql", "state": "prepared_local" }
     ,{ "file": "20261221340000_biblioteca_auditoria_associacoes.sql", "state": "prepared_local" }
     ,{ "file": "20261221350000_biblioteca_relatorios_tendencia_mensal.sql", "state": "prepared_local" }
     ,{ "file": "20261221360000_biblioteca_vigencia_por_tipo.sql", "state": "prepared_local" }
@@ -88,6 +100,7 @@
     ,{ "file": "20261221480000_biblioteca_acervo_digital.sql", "state": "prepared_local" }
     ,{ "file": "20261222000000_biblioteca_anexos_multiformato.sql", "state": "prepared_local" }
     ,{ "file": "20261223000000_biblioteca_busca_avancada_opac.sql", "state": "prepared_local" }
+    ,{ "file": "20261223010000_catalogo_marcadores.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

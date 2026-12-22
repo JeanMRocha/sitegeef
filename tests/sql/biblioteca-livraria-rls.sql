@@ -1113,6 +1113,9 @@ select id::text as qa_material_type_id from public.catalogo_tipos_materiais wher
 select id::text as qa_language_id from public.catalogo_idiomas where nome = 'Português' \gset
 select set_config('test.qa_language_id', :'qa_language_id', true);
 select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid, :'qa_language_id'::uuid, :'qa_series_id'::uuid);
+insert into public.catalogo_marcadores (nome, url) values ('QA Marcador público', 'https://example.org/qa') returning id::text as qa_marker_id \gset
+select set_config('test.qa_marker_id', :'qa_marker_id', true);
+select public.library_set_work_markers(:'qa_work_id'::uuid, array[:'qa_marker_id'::uuid]);
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -1168,6 +1171,17 @@ begin
   end;
 end;
 $$;
+do $$
+begin
+  if not exists (
+    select 1 from public.catalogo_livro_marcadores relation
+    join public.catalogo_livros book on book.id = relation.livro_id
+    join public.catalogo_marcadores marker on marker.id = relation.marcador_id
+    where book.id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid)
+      and marker.nome = 'QA Marcador público' and marker.url = 'https://example.org/qa'
+  ) then raise exception 'marcador não foi vinculado à obra'; end if;
+end;
+$$;
 select associacao.id::text as qa_report_association_id
 from public.biblioteca_listar_associacoes_v2(null) associacao
 where associacao.pessoa_id = (
@@ -1196,6 +1210,11 @@ set local role anon;
 do $$
 begin
   if not exists (
+    select 1 from public.catalogo_livro_marcadores relation
+    join public.catalogo_marcadores marker on marker.id = relation.marcador_id
+    where relation.marcador_id = current_setting('test.qa_marker_id')::uuid and marker.nome = 'QA Marcador público'
+  ) then raise exception 'catálogo público não leu marcador ativo de obra pública'; end if;
+  if not exists (
     select 1 from public.catalogo_livros livro
     where livro.id in (select public.biblioteca_buscar_catalogo_publico('Português'))
       and livro.idioma = 'Português'
@@ -1206,6 +1225,22 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    insert into public.catalogo_marcadores (nome) values ('QA Marcador negado Livraria');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria criou marcador bibliográfico'; end if;
+  v_denied := false;
+  begin
+    perform public.library_set_work_markers(current_setting('test.qa_work_id')::uuid, '{}'::uuid[]);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou marcadores de obra'; end if;
+end;
+$$;
 do $$
 declare v_denied boolean := false;
 begin
@@ -1456,5 +1491,16 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.library_set_work_markers(current_setting('test.qa_work_id')::uuid, '{}'::uuid[]);
+do $$
+begin
+  if exists (select 1 from public.catalogo_livro_marcadores where marcador_id = current_setting('test.qa_marker_id')::uuid) then
+    raise exception 'marcadores antigos permaneceram após salvar lista vazia';
+  end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores bibliográficos, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'

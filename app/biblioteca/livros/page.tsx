@@ -99,6 +99,9 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                   </div>
                   {book.autor && <p className="biblioteca-book-author">{book.autor}</p>}
                   <div className="biblioteca-book-meta">
+                    {book.marcadores.map((marker) => marker.url
+                      ? <a key={marker.id} href={marker.url} target="_blank" rel="noreferrer">{marker.nome}</a>
+                      : <span key={marker.id}>{marker.nome}</span>)}
                     {book.categoria && <span>{book.categoria}</span>}
                     {book.editora && <span>{book.editora}</span>}
                     {book.livro[0]?.idioma && <span>Idioma: {book.livro[0].idioma}</span>}

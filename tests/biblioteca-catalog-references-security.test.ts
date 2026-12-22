@@ -7,9 +7,9 @@ const { requireModuleAccess, createClient } = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth/permissions', () => ({ requireModuleAccess }));
 vi.mock('@/lib/supabase/server', () => ({ createClient }));
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 
-import { createCatalogReference, getCatalogReferences, setCatalogReferenceActive } from '@/app/admin/biblioteca/cadastros/actions';
+import { createCatalogReference, getCatalogReferences, getWorkMarkers, setCatalogReferenceActive, setWorkMarkers } from '@/app/admin/biblioteca/cadastros/actions';
 
 describe('segurança dos cadastros normalizados do catálogo', () => {
   beforeEach(() => {
@@ -21,6 +21,8 @@ describe('segurança dos cadastros normalizados do catálogo', () => {
     ['consulta de autoridades', () => getCatalogReferences()],
     ['criação de autoridade', () => createCatalogReference('autores', new FormData())],
     ['desativação de autoridade', () => setCatalogReferenceActive('autores', 'author-id', false)],
+    ['consulta dos marcadores da obra', () => getWorkMarkers('work-id')],
+    ['alteração dos marcadores da obra', () => setWorkMarkers('work-id', [])],
   ])('bloqueia %s antes de acessar o banco', async (_label, action) => {
     await expect(action()).rejects.toThrow('Access denied');
     expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca', ['bibliotecario']);
@@ -54,5 +56,30 @@ describe('segurança dos cadastros normalizados do catálogo', () => {
 
     expect(from).toHaveBeenCalledWith('catalogo_series');
     expect(insert).toHaveBeenCalledWith({ nome: 'Coleção de estudos', descricao: 'Obras sequenciais' });
+  });
+
+  it('cria marcadores com URL HTTPS validada', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ insert });
+    createClient.mockResolvedValue({ from });
+    const formData = new FormData();
+    formData.set('nome', 'Leitura recomendada');
+    formData.set('url', 'https://example.org/leitura');
+
+    await createCatalogReference('marcadores', formData);
+
+    expect(from).toHaveBeenCalledWith('catalogo_marcadores');
+    expect(insert).toHaveBeenCalledWith({ nome: 'Leitura recomendada', url: 'https://example.org/leitura' });
+  });
+
+  it('rejeita URL insegura em marcador antes de acessar o banco', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const formData = new FormData();
+    formData.set('nome', 'Material externo');
+    formData.set('url', 'javascript:alert(1)');
+
+    await expect(createCatalogReference('marcadores', formData)).rejects.toThrow('somente URLs HTTP ou HTTPS');
+    expect(createClient).not.toHaveBeenCalled();
   });
 });

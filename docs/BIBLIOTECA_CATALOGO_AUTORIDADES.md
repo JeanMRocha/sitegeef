@@ -18,6 +18,9 @@
 - `catalogo_identificadores` armazena ISBN/ISSN secundários, DOI, OCLC, códigos
   de barras e identificadores institucionais, com valor normalizado e único por
   tipo.
+- `catalogo_marcadores` define marcadores locais com URL pública opcional;
+  `catalogo_livro_marcadores` vincula vários marcadores a cada obra. O fluxo está
+  detalhado em `docs/BIBLIOTECA_MARCADORES.md`.
 
 ## Conciliação e escrita
 

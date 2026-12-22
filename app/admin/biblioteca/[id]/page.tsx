@@ -128,6 +128,7 @@ async function EditObraContent({ id }: { id: string }) {
           </button>
         </form>
         <Link href={`/admin/biblioteca/${id}/identificadores`} className="profile-form-btn profile-form-btn-secondary">Identificadores bibliográficos</Link>
+        <Link href={`/admin/biblioteca/${id}/marcadores`} className="profile-form-btn profile-form-btn-secondary">Marcadores</Link>
       </div>
 
       {/* Info Box */}
