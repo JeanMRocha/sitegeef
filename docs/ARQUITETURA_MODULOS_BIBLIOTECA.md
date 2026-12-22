@@ -188,8 +188,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
     verifica HTTP, título principal único e ausência de exceções em 17 rotas
     administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
-    restrição do anexo digital por tipo de associação; todas as rotas também
-    são verificadas em 390 px sem overflow do documento.
+    restrição do anexo digital por tipo de associação. Também verifica o
+    histórico e a associação próprios da fixture Leitura; todas as rotas são
+    conferidas em 390 px sem overflow do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
     trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
 22. O bloqueio de circulação por associação é separado do estado associativo e
@@ -215,6 +216,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     filtra pessoa e estado no servidor; o leitor não recebe acesso SQL direto à
     tabela de empréstimos. O bootstrap local inclui uma devolução sintética para
     exercitar a tela.
+28. O portal `/leitor/associacao` lista e imprime somente as carteirinhas
+    vinculadas à pessoa da sessão. A RPC não recebe identificador de pessoa,
+    resolve a identidade autenticada no servidor e não concede leitura direta
+    das tabelas de associações. O smoke autenticado valida o código permanente,
+    oculta uma associação de outra pessoa e confere o layout móvel.
 
 ## Próximas etapas de implementação
 

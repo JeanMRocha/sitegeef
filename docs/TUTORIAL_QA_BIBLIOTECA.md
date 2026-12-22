@@ -205,6 +205,22 @@ O mesmo fluxo está disponível em `/admin/biblioteca/reservas/nova`. Confirme
 que o leitor ativo é selecionado antes de escolher a obra; a política de
 empréstimo continua sendo aplicada quando a retirada for registrada.
 
+## Consultar a própria associação e carteirinha
+
+1. Entre com `fixture-leitura@geef.local` e abra `/leitor/associacao` (ou use
+   **Minha associação e carteirinha** na área `/leitor`).
+2. Confirme o tipo, a vigência, o estado e o código Code 39 da associação ligada
+   à conta. Use **Imprimir minhas carteirinhas** para abrir o fluxo de impressão.
+3. Confirme que a associação de `Leitor Associado QA`, pertencente a outra
+   pessoa, não aparece. A conta sem associação deve ver a mensagem de estado
+   vazio sem receber dados de outra pessoa.
+4. A rota deve redirecionar uma sessão não autenticada para o login. A RPC não
+   recebe `pessoa_id` e a role `authenticated` não pode consultar diretamente
+   `biblioteca_associacoes`.
+5. Rode `npm run db:local:test-reader-association` e
+   `npm run qa:local:library-module` para validar o isolamento SQL e a tela em
+   Chromium, incluindo largura móvel de 390 px.
+
 ## Dados editoriais da obra
 
 1. Entre como `fixture-biblioteca@geef.local` e crie ou edite uma obra.

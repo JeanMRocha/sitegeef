@@ -16,6 +16,11 @@ empréstimo.
   recebe outro código por ser um novo registro. O leitor não precisa receber ou
   exibir dados de conta GEEF no cartão. A busca de associados aceita o código
   impresso, incluindo a entrada de leitores de código de barras.
+- No portal privado `/leitor/associacao`, cada leitor consulta e imprime as
+  carteirinhas ligadas à sua conta. A RPC deriva a pessoa da sessão autenticada,
+  não aceita um identificador informado pelo navegador e retorna somente os
+  dados necessários ao cartão. A pessoa não recebe permissão de leitura direta
+  das tabelas de associações. O link fica disponível na área `/leitor`.
 - **Novo Empréstimo** aceita o código da carteirinha para selecionar a pessoa
   ativa. O código localiza a identidade; a operação de empréstimo continua
   aplicando no RPC a exigência de associação configurada para a Biblioteca.

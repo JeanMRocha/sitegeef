@@ -138,6 +138,21 @@ try {
     throw new Error("A área do leitor não oferece acesso ao histórico de empréstimos.");
   }
   results.push({ route: "/leitor/historico", title: readerHistoryTitle });
+
+  const associationResponse = await readerPage.goto(`${baseUrl}/leitor/associacao`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const associationTitle = (await readerPage.locator("h1").first().innerText()).trim();
+  if (associationResponse?.status() !== 200 || !associationTitle.includes("Minha associação à Biblioteca")) {
+    throw new Error("A carteirinha privada do leitor não carregou.");
+  }
+  if (await readerPage.locator(".library-membership-card").count() !== 1
+    || await readerPage.getByText(/^GEEF-BIB-[0-9]{8,}$/).count() !== 1
+    || await readerPage.getByText("Leitor Associado QA").count() !== 0) {
+    throw new Error("A carteirinha não ficou limitada à associação da pessoa autenticada.");
+  }
+  await readerPage.setViewportSize({ width: 390, height: 844 });
+  const membershipMobileWidth = await readerPage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  if (membershipMobileWidth.content > membershipMobileWidth.viewport + 1) throw new Error(`Carteirinha do leitor excede viewport móvel: ${membershipMobileWidth.content}/${membershipMobileWidth.viewport}px.`);
+  results.push({ route: "/leitor/associacao", title: associationTitle });
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
   console.log(`Smoke autenticado Biblioteca e leitor aprovado: ${results.length} rotas, títulos válidos e sem exceções.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);

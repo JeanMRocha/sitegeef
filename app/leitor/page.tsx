@@ -75,6 +75,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
             `You have ${count} overdue book${count === 1 ? "" : "s"}. Please contact the library to return them.`,
           loansTitle: "My Loans",
           loanHistory: "View returned loans",
+          membershipCard: "My membership card",
           dueIn: "Due in",
           day: "day",
           days: "days",
@@ -105,6 +106,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
             `Você tem ${count} livro${count === 1 ? "" : "s"} com prazo de devolução vencido. Entre em contato com a biblioteca para devolvê-los.`,
           loansTitle: "Meus Empréstimos",
           loanHistory: "Ver histórico de devoluções",
+          membershipCard: "Minha associação e carteirinha",
           dueIn: "Devolve em",
           day: "dia",
           days: "dias",
@@ -224,6 +226,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
             <div className="area-section-title">
               <h2>{copy.loansTitle}</h2>
               <Link href="/leitor/historico" className="profile-form-btn profile-form-btn-secondary">{copy.loanHistory}</Link>
+              <Link href="/leitor/associacao" className="profile-form-btn profile-form-btn-secondary">{copy.membershipCard}</Link>
             </div>
             {emprestimosAtivos.length > 0 ? (
               <div className="area-panel-grid">
