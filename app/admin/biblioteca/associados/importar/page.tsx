@@ -6,10 +6,11 @@ import { checkModuleAccess } from '@/lib/auth/permissions';
 export const metadata = { title: 'Importar associados - Biblioteca GEEF' };
 
 export default async function ImportarAssociacoesPage() {
-  const [types, canOperate] = await Promise.all([
-    getBibliotecaTiposAssociacao(true),
+  const [canOperate, canConsult] = await Promise.all([
     checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
+    checkModuleAccess('pode_biblioteca_consultar', ['bibliotecario']),
   ]);
+  const types = canConsult ? await getBibliotecaTiposAssociacao(true) : [];
   const activeTypes = types.filter((type: { ativo: boolean }) => type.ativo);
   return <div className="area-page">
     <div className="admin-page-header">
@@ -17,7 +18,10 @@ export default async function ImportarAssociacoesPage() {
       <Link href="/admin/biblioteca/associados" className="profile-form-btn profile-form-btn-secondary">Voltar aos associados</Link>
     </div>
     {canOperate
-      ? <ImportarAssociacoesForm types={activeTypes.map((type: { id: string; nome: string }) => ({ id: type.id, nome: type.nome }))} />
+      ? <>
+        {!canConsult && <p className="text-sm-muted">A importação está disponível; tipos locais não aparecem sem permissão de consulta da Biblioteca.</p>}
+        <ImportarAssociacoesForm types={activeTypes.map((type: { id: string; nome: string }) => ({ id: type.id, nome: type.nome }))} />
+      </>
       : <section className="area-section"><p className="text-sm-muted">A importação exige permissão de operação da Biblioteca.</p></section>}
   </div>;
 }

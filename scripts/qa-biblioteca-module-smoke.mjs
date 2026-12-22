@@ -22,6 +22,7 @@ const routes = [
   "/admin/biblioteca/importar-exemplares",
   "/admin/biblioteca/regras",
   "/admin/biblioteca/associados",
+  "/admin/biblioteca/associados/importar",
   "/admin/biblioteca/associados/tipos",
   "/admin/biblioteca/emprestimos",
   "/admin/biblioteca/emprestimos/novo",
