@@ -3,12 +3,15 @@ import { requireModuleAccess } from "@/lib/auth/permissions";
 import { searchRemoteCatalog, type RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
 import { searchZ3950Catalog } from "@/lib/biblioteca/z3950-catalog";
 import { ArquivoCatalogacaoUpload } from "./arquivo-catalogacao-upload";
+import { createSlimsP2pSource, deleteSlimsP2pSource } from "./actions";
+import { searchSlimsP2p } from "@/lib/biblioteca/slims-p2p-client";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Catalogação remota - Biblioteca GEEF" };
 
-function newWorkHref(record: RemoteCatalogRecord) {
+function newWorkHref(record: RemoteCatalogRecord, origin = "loc-sru") {
   const values: Record<string, string> = {
-    origem: "loc-sru",
+    origem: origin,
     titulo: record.title,
     autor: record.author,
     editora: record.publisher,
@@ -28,17 +31,28 @@ function newWorkHref(record: RemoteCatalogRecord) {
 }
 
 export default async function CatalogoRemotoPage({ searchParams }: {
-  searchParams: Promise<{ q?: string | string[]; fonte?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; fonte?: string | string[]; campo?: string | string[] }>;
 }) {
   await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
-  const source = params.fonte === "z3950" ? "z3950" : "sru";
+  const requestedSource = typeof params.fonte === "string" ? params.fonte : "sru";
+  const field = params.campo === "title" || params.campo === "author" || params.campo === "isbn" ? params.campo : "keywords";
+  const supabase = await createClient();
+  const { data: p2pSources, error: sourcesError } = await supabase
+    .from("biblioteca_servidores_p2p")
+    .select("id,nome,url_base,ativo")
+    .order("nome");
+  if (sourcesError) throw new Error("Não foi possível carregar as fontes P2P cadastradas.");
+  const selectedP2p = requestedSource.startsWith("slims:") ? p2pSources?.find((item) => item.id === requestedSource.slice(6) && item.ativo) : undefined;
+  const source = selectedP2p ? requestedSource : requestedSource === "z3950" ? "z3950" : "sru";
   let results: { total: number; records: RemoteCatalogRecord[] } | null = null;
   let error = "";
   if (query) {
     try {
-      results = source === "z3950" ? await searchZ3950Catalog(query) : await searchRemoteCatalog(query);
+      results = selectedP2p
+        ? await searchSlimsP2p(selectedP2p.url_base, query, field)
+        : source === "z3950" ? await searchZ3950Catalog(query) : await searchRemoteCatalog(query);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : "Não foi possível consultar o catálogo remoto.";
     }
@@ -69,15 +83,30 @@ export default async function CatalogoRemotoPage({ searchParams }: {
             <select className="profile-form-input" name="fonte" defaultValue={source}>
               <option value="sru">SRU (HTTPS)</option>
               <option value="z3950">Z39.50 nativo</option>
+              {(p2pSources ?? []).filter((item) => item.ativo).map((item) => <option key={item.id} value={`slims:${item.id}`}>SLiMS P2P — {item.nome}</option>)}
             </select>
           </label>
-          <button type="submit" className="profile-form-btn profile-form-btn-primary">Buscar na Library of Congress</button>
+          {source.startsWith("slims:") ? (
+            <label className="profile-form-field"><span>Campo</span><select className="profile-form-input" name="campo" defaultValue={field}><option value="keywords">Palavras-chave</option><option value="title">Título</option><option value="author">Autor</option><option value="isbn">ISBN</option></select></label>
+          ) : null}
+          <button type="submit" className="profile-form-btn profile-form-btn-primary">{selectedP2p ? "Buscar no servidor SLiMS" : "Buscar na Library of Congress"}</button>
         </form>
       </section>
 
       <section className="area-section">
+        <h2 className="admin-page-title" style={{ fontSize: "1.2rem" }}>Servidores SLiMS P2P</h2>
+        <p className="admin-page-subtitle">Cadastre catálogos públicos HTTPS. O endereço é resolvido e validado no cadastro e novamente, com IP fixado, em cada consulta.</p>
+        <form action={createSlimsP2pSource} className="admin-card module-grid align-start">
+          <label className="profile-form-field"><span>Nome da fonte</span><input className="profile-form-input" name="nome" required minLength={2} maxLength={80} placeholder="Biblioteca parceira" /></label>
+          <label className="profile-form-field" style={{ flex: "1 1 28rem" }}><span>URL base HTTPS</span><input className="profile-form-input" type="url" name="url_base" required placeholder="https://biblioteca.exemplo.br/slims" /></label>
+          <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar fonte</button>
+        </form>
+        {(p2pSources ?? []).length ? <div className="module-grid">{p2pSources!.map((item) => <article className="admin-card" key={item.id}><h3>{item.nome}</h3><p className="text-sm-muted">{item.url_base} · {item.ativo ? "Ativa" : "Inativa"}</p><form action={deleteSlimsP2pSource}><input type="hidden" name="id" value={item.id} /><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover fonte</button></form></article>)}</div> : <div className="area-empty">Nenhuma fonte SLiMS cadastrada.</div>}
+      </section>
+
+      <section className="area-section">
         <div className="area-callout" role="note">
-          {source === "z3950" ? "A busca Z39.50 abre uma conexão com o catálogo LCDB da Library of Congress. " : "A consulta usa a fonte pública SRU da Library of Congress por HTTPS. "}Os registros podem estar em outro idioma ou edição; confirme os campos no formulário seguinte. Nenhum dado é gravado até você enviar a criação da obra.
+          {selectedP2p ? `A busca consulta ${selectedP2p.nome} pelo protocolo P2P do SLiMS, apenas em HTTPS. ` : source === "z3950" ? "A busca Z39.50 abre uma conexão com o catálogo LCDB da Library of Congress. " : "A consulta usa a fonte pública SRU da Library of Congress por HTTPS. "}Os registros podem estar em outro idioma ou edição; confirme os campos no formulário seguinte. Nenhum dado é gravado até você enviar a criação da obra.
         </div>
         {error ? <p className="area-callout" role="alert">{error}</p> : null}
         {results ? (
@@ -90,7 +119,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
                     <h2 className="admin-page-title" style={{ fontSize: "1.15rem" }}>{record.title}</h2>
                     <p className="admin-page-subtitle">{record.author || "Autor não informado"}</p>
                   </div>
-                  <Link className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record)}>Revisar e criar obra</Link>
+                  <Link className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record, selectedP2p ? "slims-p2p" : "loc-sru")}>Revisar e criar obra</Link>
                 </div>
                 <dl className="module-grid">
                   {[

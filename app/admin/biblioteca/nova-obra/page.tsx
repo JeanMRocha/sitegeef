@@ -54,7 +54,7 @@ export default async function NovaObraPage({ searchParams }: {
 }) {
   const params = await searchParams;
   const value = (key: string, maxLength: number) => importValue(typeof params[key] === 'string' ? params[key] : undefined, maxLength);
-  const importedFromRemote = ['loc-sru', 'marcxml'].includes(value('origem', 20));
+  const importedFromRemote = ['loc-sru', 'marcxml', 'slims-p2p'].includes(value('origem', 20));
   const catalog = await getCatalogReferences();
   const importedPlace = value('local_publicacao', 160);
   const matchingPlace = catalog.locais_publicacao.find((place) => place.ativo && place.nome.trim().toLocaleLowerCase('pt-BR') === importedPlace.toLocaleLowerCase('pt-BR'));

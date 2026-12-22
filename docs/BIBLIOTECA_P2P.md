@@ -25,15 +25,40 @@ editora, edição, publicação, descrição física, idioma, classificação, c
 e assuntos. A resposta não contém UUID, disponibilidade ou códigos de exemplar,
 dados de associação, arquivos digitais, URL privada nem campos internos.
 
-O endpoint é somente leitura e usa a mesma consulta pública do OPAC. O modo de
-receber consultas P2P de terceiros está implementado; o modo de pesquisar
-servidores P2P externos pelo GEEF ainda depende do cadastro administrativo de
-fontes e do cliente seguro de saída.
+O endpoint é somente leitura e usa a mesma consulta pública do OPAC.
+
+## Consulta de servidores externos
+
+Bibliotecários podem manter fontes em `/admin/biblioteca/catalogo-remoto`.
+Cada registro guarda nome e URL base; a pesquisa fala com o endpoint
+`index.php?resultXML=true&search=Search&page=1` e permite filtrar palavras-chave,
+título, autor ou ISBN. Os resultados são uma prévia; só entram no catálogo do
+GEEF depois da revisão e confirmação no formulário de criação da obra.
+
+O cadastro aceita HTTPS na porta 443, sem credenciais, query ou fragmento, e
+exige que todos os endereços DNS resolvidos sejam públicos. Cada consulta repete
+a validação DNS e fixa a conexão a um dos IPs aprovados, preservando SNI/TLS do
+host; não segue redirecionamentos. O cliente limita resposta a 1 MB, tempo a
+oito segundos, pesquisa a 100 caracteres e exibição a dez obras. XML inválido,
+DTD/entidades, ID fora do formato esperado e host resolvendo para rede privada
+são recusados. As regras protegem contra destinos internos, DNS rebinding,
+redirecionamentos e respostas excessivas, riscos relevantes para integração
+P2P.
+
+## Armazenamento e acesso
+
+`biblioteca_servidores_p2p` guarda as fontes. RLS limita leitura e mutação aos
+usuários com acesso ao módulo Biblioteca; as Server Actions verificam a mesma
+permissão. A migration `20261223280000_biblioteca_servidores_p2p.sql` está
+marcada `prepared_local` e deve ser validada no banco local antes de qualquer
+implantação remota. `npm run db:local:test-p2p-rls` verifica leitura e escrita
+permitidas à Biblioteca e nega acesso à Livraria com claims sintéticas.
 
 ## Verificação
 
 `tests/biblioteca-slims-p2p.test.ts` valida MODS XML, o namespace de paginação,
 IDs estáveis, consulta por campo, consulta de detalhe e a ausência de
-identificadores de exemplar e documento digital. O contrato foi comparado com
+identificadores de exemplar e documento digital. `tests/biblioteca-slims-p2p-client.test.ts`
+valida URL, filtros, mapeamento MODS e bloqueio de XML inválido. O contrato foi comparado com
 `admin/modules/bibliography/p2p.php`, `lib/contents/show_detail.inc.php` e
 `lib/SearchEngine/DefaultEngine.php` do SLiMS 9 Bulian.

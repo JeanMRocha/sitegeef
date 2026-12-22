@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261223280000_biblioteca_servidores_p2p.sql", "state": "prepared_local" },
     { "file": "20261223180000_catalogo_multiplos_assuntos.sql", "state": "prepared_local" },
     { "file": "20261223190000_biblioteca_relatorios_multiplos_assuntos.sql", "state": "prepared_local" },
     { "file": "20261223200000_catalogo_termos_equivalentes.sql", "state": "prepared_local" },
