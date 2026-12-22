@@ -59,6 +59,24 @@ Capturas locais, ignoradas pelo Git:
   institucionais de multas e os mapeamentos de conta contábil/centro de custo.
 - Migrations e dados locais não foram aplicados ao Supabase remoto.
 
+## Verificação posterior — concorrência e relatórios com volume
+
+- Em 22/12/2026, `npm run db:local:test-concurrency` executou duas vezes com
+  sessões PostgreSQL paralelas. A disputa do mesmo exemplar resultou em uma
+  retirada válida; a cota de um empréstimo por pessoa bloqueou a segunda cópia;
+  reservas concorrentes receberam posições FIFO 1 e 2.
+- O teste restaurou o limite anterior e removeu as pessoas, obras, exemplares,
+  empréstimos e reservas sintéticos. A consulta posterior confirmou ausência de
+  registros temporários.
+- `npm run qa:local:library-report-volume` autenticou como Biblioteca, inseriu
+  205 empréstimos sintéticos, encontrou 200 linhas na lista resumida e 205 no
+  CSV. Em viewport de 390 px, o documento não teve overflow e a tabela manteve
+  uma região acessível por teclado com rolagem horizontal de 608 px.
+- As capturas desktop/mobile ficam em `.local-geef/` e são ignoradas pelo Git.
+  O script remove os dados e restaura a configuração de limite ao terminar.
+- `npm run db:local:test-rls` voltou a passar após o teste de concorrência; o
+  commit desta etapa contém o executor reproduzível e os comandos no tutorial.
+
 ## Verificação posterior — filtros dos relatórios
 
 - Autenticação como fixture `fixture-biblioteca` em servidor local na porta

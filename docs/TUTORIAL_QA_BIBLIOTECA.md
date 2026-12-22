@@ -314,3 +314,15 @@ continua valendo quando duas sessões tentam emprestar cópias diferentes e que
 reservas simultâneas recebem posições FIFO distintas. Ele cria pessoas e obras
 sintéticas temporárias, restaura a configuração de circulação e remove os
 registros ao terminar.
+
+Para validar a tela e o CSV com alto volume, mantenha o servidor de QA local
+ativo (`npm run dev:local:qa`) e execute:
+
+```powershell
+npm run qa:local:library-report-volume
+```
+
+O fluxo autentica o perfil Biblioteca, cria 205 empréstimos locais, exige 200
+linhas na lista resumida e 205 no CSV, confere a largura móvel e grava capturas
+ignoradas pelo Git em `.local-geef/`. Os registros e a configuração de limite
+são restaurados mesmo quando a validação falha.
