@@ -52,6 +52,9 @@ pontualidade pode ser exportada para CSV com o mesmo período; fórmulas de
 planilha são neutralizadas antes do download.
 Encerramentos, edições e cancelamentos registram motivo, operador e horário;
 o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
+O histórico de fascículos usa páginas de 50 registros, ordenadas da previsão
+mais recente para a mais antiga; a contagem total permite alcançar fascículos
+antigos sem um corte silencioso de resultados.
 Relatórios ficam disponíveis para consulta. Criar/editar assinaturas, gerar
 previsões, receber/cancelar fascículos e manter periodicidades exigem
 `pode_biblioteca_operar`; as ações repetem a validação no servidor. Não há

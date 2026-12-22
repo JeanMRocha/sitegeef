@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from './actions';
 import { checkModuleAccess } from '@/lib/auth/permissions';
+import { getSerialIssuePageCount } from '@/lib/biblioteca/serial-issue-pagination';
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
@@ -37,14 +38,16 @@ function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
 }
 
-export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string }> }) {
+export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string; fasciculos?: string }> }) {
   const params = await searchParams;
+  const requestedIssuePage = Number(params.fasciculos || 1);
   const [result, canOperate] = await Promise.all([
-    getSeriados({ start: params.inicio, end: params.fim }),
+    getSeriados({ start: params.inicio, end: params.fim }, requestedIssuePage),
     checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
   ]);
   const subscriptions = result.subscriptions as unknown as Subscription[];
   const issues = result.issues as unknown as Issue[];
+  const issueTotalPages = getSerialIssuePageCount(result.issueTotal);
   const works = result.works as Work[];
   const events = result.events as SerialEvent[];
   const report = result.report as SerialReport[];
@@ -153,6 +156,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
 
       <section className="area-section">
         <h2>Fascículos previstos e recebidos</h2>
+        <p className="text-sm-muted">{result.issueTotal} fascículo(s) · página {result.issuePage} de {issueTotalPages}</p>
         <div className="table-surface">
           {issues.length ? (
             <table className="admin-table">
@@ -190,6 +194,11 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
             </table>
           ) : <p className="area-empty">Nenhum fascículo previsto. As previsões são geradas ao criar a assinatura e podem ser recalculadas.</p>}
         </div>
+        {issueTotalPages > 1 && <nav className="page-pagination" aria-label="Paginação de fascículos">
+          <Link aria-disabled={result.issuePage <= 1} href={`/admin/biblioteca/seriados?${new URLSearchParams({ ...(params.inicio ? { inicio: params.inicio } : {}), ...(params.fim ? { fim: params.fim } : {}), fasciculos: String(Math.max(1, result.issuePage - 1)) })}`} className="profile-form-btn profile-form-btn-secondary">Anterior</Link>
+          <span className="page-pagination-label">Página {result.issuePage} de {issueTotalPages}</span>
+          <Link aria-disabled={result.issuePage >= issueTotalPages} href={`/admin/biblioteca/seriados?${new URLSearchParams({ ...(params.inicio ? { inicio: params.inicio } : {}), ...(params.fim ? { fim: params.fim } : {}), fasciculos: String(Math.min(issueTotalPages, result.issuePage + 1)) })}`} className="profile-form-btn profile-form-btn-secondary">Próxima</Link>
+        </nav>}
       </section>
 
       <section className="area-section">

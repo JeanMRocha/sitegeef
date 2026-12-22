@@ -5,16 +5,24 @@ import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { parseSerialReportFilters, type SerialReportFilters } from '@/lib/biblioteca/serial-report-filters';
 import { getSerialFrequencies } from './frequencias/actions';
+import { clampSerialIssuePage, normalizeSerialIssuePage, SERIAL_ISSUE_PAGE_SIZE } from '@/lib/biblioteca/serial-issue-pagination';
 
 const route = '/admin/biblioteca/seriados';
 
-export async function getSeriados(filters: SerialReportFilters = {}) {
+export async function getSeriados(filters: SerialReportFilters = {}, issuePage = 1) {
   await requireModuleAccess('pode_biblioteca_consultar');
   const reportFilters = parseSerialReportFilters(filters);
+  const safeIssuePage = normalizeSerialIssuePage(issuePage);
   const supabase = await createClient();
-  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }, { data: supplierCatalog, error: supplierCatalogError }, frequencies] = await Promise.all([
+  const loadIssuePage = (page: number) => supabase
+    .from('biblioteca_fasciculos_seriados')
+    .select('id, assinatura_id, previsto_para, volume, numero, situacao, recebido_em, exemplar_id', { count: 'exact' })
+    .order('previsto_para', { ascending: false })
+    .order('id', { ascending: false })
+    .range((page - 1) * SERIAL_ISSUE_PAGE_SIZE, page * SERIAL_ISSUE_PAGE_SIZE - 1);
+  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, count: issueTotal, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }, { data: supplierCatalog, error: supplierCatalogError }, frequencies] = await Promise.all([
     supabase.from('biblioteca_assinaturas_seriados').select('id, livro_id, fornecedor, fornecedor_id, inicio_em, fim_em, periodicidade, intervalo, proximo_fasciculo_em, ativo, catalogo_livros(titulo, isbn)').order('ativo', { ascending: false }).order('proximo_fasciculo_em'),
-    supabase.from('biblioteca_fasciculos_seriados').select('id, assinatura_id, previsto_para, volume, numero, situacao, recebido_em, exemplar_id').order('previsto_para', { ascending: false }).limit(500),
+    loadIssuePage(safeIssuePage),
     supabase.from('obras').select('livro_id, titulo').eq('ativo', true).order('titulo'),
     supabase.from('biblioteca_seriado_eventos').select('id, assinatura_id, fasciculo_id, acao, motivo, realizado_por, realizado_em').order('realizado_em', { ascending: false }).limit(100),
     supabase.rpc('biblioteca_seriado_relatorio'),
@@ -29,7 +37,16 @@ export async function getSeriados(filters: SerialReportFilters = {}) {
   if (reportError) throw new Error(reportError.message);
   if (suppliersError) throw new Error(suppliersError.message);
   if (supplierCatalogError) throw new Error(supplierCatalogError.message);
-  return { subscriptions: subscriptions ?? [], issues: issues ?? [], works: works ?? [], events: events ?? [], report: report ?? [], suppliers: suppliers ?? [], supplierCatalog: supplierCatalog ?? [], frequencies };
+  const issueCount = issueTotal ?? 0;
+  const issuePageCount = Math.max(1, Math.ceil(issueCount / SERIAL_ISSUE_PAGE_SIZE));
+  const resolvedIssuePage = clampSerialIssuePage(safeIssuePage, issuePageCount);
+  let issueRows = issues ?? [];
+  if (resolvedIssuePage !== safeIssuePage) {
+    const normalizedPage = await loadIssuePage(resolvedIssuePage);
+    if (normalizedPage.error) throw new Error(normalizedPage.error.message);
+    issueRows = normalizedPage.data ?? [];
+  }
+  return { subscriptions: subscriptions ?? [], issues: issueRows, issueTotal: issueCount, issuePage: resolvedIssuePage, issuePageSize: SERIAL_ISSUE_PAGE_SIZE, works: works ?? [], events: events ?? [], report: report ?? [], suppliers: suppliers ?? [], supplierCatalog: supplierCatalog ?? [], frequencies };
 }
 
 async function resolveSupplierName(supabase: Awaited<ReturnType<typeof createClient>>, supplierId: string, allowInactive: boolean) {
