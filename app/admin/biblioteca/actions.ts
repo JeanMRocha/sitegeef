@@ -13,6 +13,7 @@ import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, ty
 import { deriveBibliotecaReportMetrics } from '@/lib/biblioteca/report-derived-metrics';
 import { normalizeBibliotecaReportFormulas, type BibliotecaReportFormula } from '@/lib/biblioteca/report-formulas';
 import { parseBibliotecaReportBreakdown, type BibliotecaReportBreakdown } from '@/lib/biblioteca/report-breakdowns';
+import { getLibraryAssociationVigency, libraryAssociationVigencyLabels } from '@/lib/biblioteca/association-vigency';
 
 async function loadObras(page = 1, search?: string) {
   const supabase = createServiceRoleClient();
@@ -605,6 +606,30 @@ export async function getBibliotecaAssociacoes(search?: string) {
     p_busca: search?.trim() || null,
   });
   return error ? [] : data || [];
+}
+
+export async function resolveBibliotecaPessoaPorCarteirinha(rawCode: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const code = rawCode.trim().toUpperCase();
+  if (!/^GEEF-BIB-[0-9]{8,}$/.test(code)) return { success: false as const, message: 'Informe um código de carteirinha válido.' };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_listar_associacoes_v2', { p_busca: code });
+  if (error) throw new Error('Não foi possível consultar a carteirinha.');
+  const association = ((data ?? []) as Array<{
+    pessoa_id: string; nome: string; codigo_cartao: string; status: string; inicio_em: string; fim_em: string | null;
+  }>).find((item) => item.codigo_cartao === code);
+  if (!association) return { success: false as const, message: 'Carteirinha não encontrada.' };
+
+  const vigency = getLibraryAssociationVigency(association);
+  const { data: person, error: personError } = await supabase.from('pessoas').select('id').eq('id', association.pessoa_id).eq('status', 'ativo').maybeSingle();
+  if (personError) throw new Error('Não foi possível validar a pessoa da carteirinha.');
+  if (!person) return { success: false as const, message: 'A pessoa não está ativa no cadastro GEEF.' };
+  return {
+    success: true as const,
+    person: { id: association.pessoa_id, nome: association.nome },
+    vigency: libraryAssociationVigencyLabels[vigency],
+  };
 }
 
 export async function getBibliotecaHistoricoAssociacao(id: string) {

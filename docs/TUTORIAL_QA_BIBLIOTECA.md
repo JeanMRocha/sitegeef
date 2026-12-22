@@ -111,7 +111,24 @@ se `.local-geef/` ou `QA_ACCOUNTS.md` não entraram no commit.
 
 - A conta contábil de receita da Livraria ainda precisa ser definida pela
   instituição; os lançamentos originados ficam sem `conta_id` até essa decisão.
-- A regra que exige associação ativa para empréstimos depende da decisão
-  institucional registrada na conversa.
+- A elegibilidade para empréstimos é configurável para a única Biblioteca GEEF;
+  a regra operacional deve ser mantida na configuração própria da Biblioteca.
 - Migrations desta implementação estão preparadas e validadas localmente; não
   foram aplicadas ao projeto Supabase remoto.
+
+## Localizar pessoa pela carteirinha no empréstimo
+
+1. Entre com `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/emprestimos/novo`.
+2. Leia ou digite um código emitido, por exemplo `GEEF-BIB-00000001`, e
+   pressione Enter (ou **Localizar**).
+3. Confirme que a pessoa ativa aparece selecionada e que a mensagem informa a
+   vigência da associação. Códigos inválidos/inexistentes e pessoas inativas
+   devem deixar o seletor sem nova seleção e mostrar uma mensagem explicativa.
+4. A seleção identifica a pessoa; o registro do empréstimo ainda valida no RPC
+   as regras de elegibilidade configuradas para a Biblioteca GEEF.
+
+A busca foi verificada em Chromium contra o Supabase Docker local em
+21/12/2026: HTTP 200, pessoa `Leitor Associado QA` selecionada para
+`GEEF-BIB-00000001` e nenhuma exceção de página. A leitura de código físico
+precisa ser confirmada com o leitor usado na unidade.

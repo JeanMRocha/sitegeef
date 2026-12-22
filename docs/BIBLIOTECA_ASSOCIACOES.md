@@ -16,6 +16,11 @@ empréstimo.
   recebe outro código por ser um novo registro. O leitor não precisa receber ou
   exibir dados de conta GEEF no cartão. A busca de associados aceita o código
   impresso, incluindo a entrada de leitores de código de barras.
+- **Novo Empréstimo** aceita o código da carteirinha para selecionar a pessoa
+  ativa. O código localiza a identidade; a operação de empréstimo continua
+  aplicando no RPC a exigência de associação configurada para a Biblioteca.
+  Um leitor que emula teclado pode enviar o código e Enter; hardware físico
+  ainda precisa de verificação na operação local.
 - **Nova associação** permite escolher pessoa ativa, tipo opcional, início, fim
   previsto e observação.
 - **Tipos de associação** permite criar e desativar classificações locais.

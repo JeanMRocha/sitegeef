@@ -9445,6 +9445,18 @@ a.button.musica-icon-button {
   margin: 0.35rem auto 0;
 }
 
+.library-card-lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.library-card-lookup-row .profile-form-input { flex: 1; min-width: 0; }
+
+@media (max-width: 420px) {
+  .library-card-lookup-row { align-items: stretch; flex-direction: column; }
+}
+
 .library-card-status-active,
 .library-card-status-inactive {
   width: fit-content;
