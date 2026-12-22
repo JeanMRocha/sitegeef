@@ -1116,6 +1116,10 @@ select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_
 insert into public.catalogo_marcadores (nome, url) values ('QA Marcador público', 'https://example.org/qa') returning id::text as qa_marker_id \gset
 select set_config('test.qa_marker_id', :'qa_marker_id', true);
 select public.library_set_work_markers(:'qa_work_id'::uuid, array[:'qa_marker_id'::uuid]);
+insert into public.catalogo_campos_personalizados (nome, tipo, exibir_no_opac)
+values ('QA Campo público', 'texto', true) returning id::text as qa_custom_field_id \gset
+select set_config('test.qa_custom_field_id', :'qa_custom_field_id', true);
+select public.library_set_work_custom_fields(:'qa_work_id'::uuid, jsonb_build_object(:'qa_custom_field_id', 'Acervo catalogado QA'));
 do $$
 begin
   if (select count(*) from public.catalogo_livro_autores where livro_id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid) and papel = 'autor') <> 2 then
@@ -1180,6 +1184,22 @@ begin
     where book.id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid)
       and marker.nome = 'QA Marcador público' and marker.url = 'https://example.org/qa'
   ) then raise exception 'marcador não foi vinculado à obra'; end if;
+  if not exists (
+    select 1 from public.catalogo_livro_campos_personalizados value
+    join public.obras work on work.livro_id = value.livro_id
+    where work.id = current_setting('test.qa_work_id')::uuid
+      and value.campo_id = current_setting('test.qa_custom_field_id')::uuid
+      and value.valor = 'Acervo catalogado QA'
+  ) then raise exception 'campo personalizado não foi salvo para a obra'; end if;
+  begin
+    perform public.library_set_work_custom_fields(current_setting('test.qa_work_id')::uuid,
+      jsonb_build_object(current_setting('test.qa_custom_field_id'), repeat('x', 501)));
+    raise exception 'campo de texto aceitou mais de 500 caracteres';
+  exception when check_violation then null;
+  end;
+  if not exists (select 1 from public.catalogo_livro_campos_personalizados where campo_id = current_setting('test.qa_custom_field_id')::uuid and valor = 'Acervo catalogado QA') then
+    raise exception 'valor original foi perdido após rejeitar valor inválido';
+  end if;
 end;
 $$;
 select associacao.id::text as qa_report_association_id
@@ -1215,6 +1235,15 @@ begin
     where relation.marcador_id = current_setting('test.qa_marker_id')::uuid and marker.nome = 'QA Marcador público'
   ) then raise exception 'catálogo público não leu marcador ativo de obra pública'; end if;
   if not exists (
+    select 1 from public.catalogo_livro_campos_personalizados value
+    where value.campo_id = current_setting('test.qa_custom_field_id')::uuid
+      and value.valor = 'Acervo catalogado QA'
+  ) then raise exception 'catálogo público não leu campo personalizado público'; end if;
+  if not exists (
+    select 1 from public.catalogo_livros livro
+    where livro.id in (select public.biblioteca_buscar_catalogo_avancada('Acervo catalogado QA'))
+  ) then raise exception 'busca OPAC não encontra valor de campo personalizado público'; end if;
+  if not exists (
     select 1 from public.catalogo_livros livro
     where livro.id in (select public.biblioteca_buscar_catalogo_publico('Português'))
       and livro.idioma = 'Português'
@@ -1239,6 +1268,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou marcadores de obra'; end if;
+  v_denied := false;
+  begin
+    perform public.library_set_work_custom_fields(current_setting('test.qa_work_id')::uuid, '{}'::jsonb);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou campos bibliográficos personalizados'; end if;
 end;
 $$;
 do $$
@@ -1503,4 +1538,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores bibliográficos, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores e campos bibliográficos personalizados, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'

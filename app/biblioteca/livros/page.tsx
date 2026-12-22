@@ -102,6 +102,9 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                     {book.marcadores.map((marker) => marker.url
                       ? <a key={marker.id} href={marker.url} target="_blank" rel="noreferrer">{marker.nome}</a>
                       : <span key={marker.id}>{marker.nome}</span>)}
+                    {book.campos_personalizados.map((field) => field.tipo === 'url'
+                      ? <span key={field.id}>{field.nome}: <a href={field.valor} target="_blank" rel="noreferrer">{field.valor}</a></span>
+                      : <span key={field.id}>{field.nome}: {field.tipo === 'booleano' ? field.valor === 'true' ? 'Sim' : 'Não' : field.valor}</span>)}
                     {book.categoria && <span>{book.categoria}</span>}
                     {book.editora && <span>{book.editora}</span>}
                     {book.livro[0]?.idioma && <span>Idioma: {book.livro[0].idioma}</span>}

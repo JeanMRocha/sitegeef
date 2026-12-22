@@ -37,7 +37,7 @@ function ReferenceSection({ kind, title, description, rows }: { kind: ReferenceK
 export default async function CatalogReferencesPage() {
   const references = await getCatalogReferences();
   return <div className="area-page">
-    <div className="admin-page-header"><div><h1 className="admin-page-title">Cadastros do catálogo</h1><p className="admin-page-subtitle">Mantenha as autoridades compartilhadas pela Biblioteca e Livraria.</p></div><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link></div>
+    <div className="admin-page-header"><div><h1 className="admin-page-title">Cadastros do catálogo</h1><p className="admin-page-subtitle">Mantenha as autoridades compartilhadas pela Biblioteca e Livraria.</p></div><div className="module-grid"><Link href="/admin/biblioteca/campos" className="profile-form-btn profile-form-btn-secondary">Campos personalizados</Link><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link></div></div>
     {sections.map((section) => <ReferenceSection key={section.kind} {...section} rows={references[section.kind]} />)}
   </div>;
 }

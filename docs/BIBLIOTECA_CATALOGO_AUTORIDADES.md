@@ -21,6 +21,9 @@
 - `catalogo_marcadores` define marcadores locais com URL pública opcional;
   `catalogo_livro_marcadores` vincula vários marcadores a cada obra. O fluxo está
   detalhado em `docs/BIBLIOTECA_MARCADORES.md`.
+- `catalogo_campos_personalizados` guarda definições tipadas e
+  `catalogo_livro_campos_personalizados` guarda valores por obra, incluindo a
+  política de exibição no OPAC. Veja `docs/BIBLIOTECA_CAMPOS_PERSONALIZADOS.md`.
 
 ## Conciliação e escrita
 

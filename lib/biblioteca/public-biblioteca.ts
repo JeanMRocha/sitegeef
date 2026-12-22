@@ -14,6 +14,7 @@ export type PublicLibraryBook = {
   exemplares: Array<{ id: string; situacao: string | null }>;
   documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
   marcadores: Array<{ id: string; nome: string; url: string | null }>;
+  campos_personalizados: Array<{ id: string; nome: string; tipo: string; valor: string }>;
 };
 
 export type PublicLibrarySearch = {
@@ -61,13 +62,14 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
     livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null } | null;
   }>;
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
-  const [identifierResult, documentResult, markerResult] = catalogIds.length
+  const [identifierResult, documentResult, markerResult, customFieldResult] = catalogIds.length
     ? await Promise.all([
       (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds),
       (supabase as any).from('biblioteca_acervo_digital').select('id,livro_id,titulo,nome_arquivo,visibilidade,publicado,ativo').in('livro_id', catalogIds),
       (supabase as any).from('catalogo_livro_marcadores').select('livro_id,marcador:catalogo_marcadores(id,nome,url,ativo)').in('livro_id', catalogIds),
+      (supabase as any).from('catalogo_livro_campos_personalizados').select('livro_id,valor,campo:catalogo_campos_personalizados(id,nome,tipo,ativo,exibir_no_opac)').in('livro_id', catalogIds),
     ])
-    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
   const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
   if (!identifierResult.error) {
     for (const row of (identifierResult.data ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
@@ -76,10 +78,17 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
   }
   const documentsByBook = new Map<string, Array<{ id: string; titulo: string; nome_arquivo: string }>>();
   const markersByBook = new Map<string, Array<{ id: string; nome: string; url: string | null }>>();
+  const customFieldsByBook = new Map<string, Array<{ id: string; nome: string; tipo: string; valor: string }>>();
   if (!markerResult.error) {
     for (const row of (markerResult.data ?? []) as Array<{ livro_id: string; marcador: { id: string; nome: string; url: string | null; ativo: boolean } | null }>) {
       if (!row.marcador?.ativo) continue;
       markersByBook.set(row.livro_id, [...(markersByBook.get(row.livro_id) ?? []), { id: row.marcador.id, nome: row.marcador.nome, url: row.marcador.url }]);
+    }
+  }
+  if (!customFieldResult.error) {
+    for (const row of (customFieldResult.data ?? []) as Array<{ livro_id: string; valor: string; campo: { id: string; nome: string; tipo: string; ativo: boolean; exibir_no_opac: boolean } | null }>) {
+      if (!row.campo?.ativo || !row.campo.exibir_no_opac) continue;
+      customFieldsByBook.set(row.livro_id, [...(customFieldsByBook.get(row.livro_id) ?? []), { id: row.campo.id, nome: row.campo.nome, tipo: row.campo.tipo, valor: row.valor }]);
     }
   }
   if (!documentResult.error) {
@@ -95,6 +104,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
       livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
       documentos_digitais: documentsByBook.get(book.livro_id) ?? [],
       marcadores: markersByBook.get(book.livro_id) ?? [],
+      campos_personalizados: customFieldsByBook.get(book.livro_id) ?? [],
     };
   });
 }
