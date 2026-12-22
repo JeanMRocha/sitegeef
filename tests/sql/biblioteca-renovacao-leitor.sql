@@ -3,6 +3,7 @@ begin;
 
 select id::text as biblioteca_user_id from auth.users where email = 'fixture-biblioteca@geef.local' \gset
 select id::text as reader_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
+select id::text as unlinked_user_id from auth.users where email = 'fixture-admin@geef.local' \gset
 select gen_random_uuid()::text as qa_person_id \gset
 select gen_random_uuid()::text as qa_other_person_id \gset
 select gen_random_uuid()::text as qa_allowlist_id \gset
@@ -47,6 +48,9 @@ select set_config('qa.reader_id', :'reader_user_id', true);
 
 select set_config('request.jwt.claim.sub', :'reader_user_id', true);
 select set_config('request.jwt.claims', '{"sub":"' || :'reader_user_id' || '","app_metadata":{"perfil":"leitor"}}', true);
+select set_config('qa.direct_loan_count', (
+  select count(*)::text from public.emprestimos where id = current_setting('qa.loan_id')::uuid
+), true);
 select set_config('qa.renewed_due', renovacao.prazo_devolucao::text, true),
        set_config('qa.renewal_count', renovacao.renovacoes::text, true)
 from public.library_reader_renew_loan(current_setting('qa.loan_id')::uuid) renovacao;
@@ -55,6 +59,13 @@ do $$
 declare
   v_denied boolean := false;
 begin
+  if current_setting('qa.direct_loan_count') <> '0' then
+    raise exception 'O leitor conseguiu consultar diretamente a tabela de empréstimos.';
+  end if;
+  if not has_function_privilege('authenticated', 'public.library_reader_renew_loan(uuid)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.library_reader_renew_loan(uuid)', 'EXECUTE') then
+    raise exception 'A RPC de renovação não está limitada ao papel autenticado.';
+  end if;
   if current_setting('qa.renewed_due')::date <> current_date + 15 then
     raise exception 'A renovação não aplicou o prazo padrão e o fechamento configurado.';
   end if;
@@ -79,6 +90,21 @@ begin
 end;
 $$;
 
+select set_config('request.jwt.claim.sub', :'unlinked_user_id', true);
+select set_config('request.jwt.claims', '{"sub":"' || :'unlinked_user_id' || '","app_metadata":{"perfil":"administrador"}}', true);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.library_reader_renew_loan(current_setting('qa.loan_id')::uuid);
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Conta sem pessoa vinculada usou a renovação de leitor.'; end if;
+end;
+$$;
+
 reset role;
 do $$
 begin
@@ -97,4 +123,4 @@ begin
 end;
 $$;
 rollback;
-\echo Renovação própria, prazo com fechamento, limite, auditoria e isolamento de outro leitor aprovados.
+\echo Renovação própria, RLS, papéis, conta vinculada, prazo, limite, auditoria e isolamento aprovados.

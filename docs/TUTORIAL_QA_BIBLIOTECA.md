@@ -148,10 +148,12 @@ npm run build
 npm run migration:gate
 ```
 
-O teste SQL cobre acesso positivo e negativo por perfil, reserva própria,
-cancelamento, fila FIFO, estoque, razão financeiro, override RBAC e sincronização
-do perfil legado. `migration:gate` consulta o histórico remoto em modo somente
-leitura e valida o manifesto; não aplica migrations.
+O teste de renovação cobre RLS de leitura direta, execução autenticada, conta sem
+pessoa vinculada, titularidade do empréstimo, limite, fechamentos e trilha de
+auditoria. O teste SQL geral cobre acesso positivo e negativo por perfil,
+reserva própria, cancelamento, fila FIFO, estoque, razão financeiro, override
+RBAC e sincronização do perfil legado. `migration:gate` consulta o histórico
+remoto em modo somente leitura e valida o manifesto; não aplica migrations.
 
 ## Versões e commits
 
