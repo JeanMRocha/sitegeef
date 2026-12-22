@@ -55,6 +55,32 @@ function removeCatalogImportFixture(fixture) {
   runLocalSql(`begin; delete from public.obras where titulo = '${fixture.title}'; delete from public.catalogo_livros where titulo = '${fixture.title}' and autor = 'Equipe QA'; commit;`, "Não foi possível remover a obra sintética da importação CSV");
 }
 
+function createFinanceMappingFixture(runId) {
+  const accountCode = `QA-${runId.slice(0, 12)}`;
+  const accountName = `QA Livraria ${runId}`;
+  const centerName = `QA Livraria ${runId}`;
+  const previousOutput = runLocalSql(
+    "select coalesce(conta_receita_id::text, '') || '|' || coalesce(centro_custo_id::text, '') from public.livraria_financeiro_configuracoes where id is true",
+    "Não foi possível ler a configuração financeira local da Livraria",
+  ).trim();
+  const previousConfigExists = Boolean(previousOutput);
+  const [previousAccountId, previousCenterId] = previousOutput.split("|").map((value) => value || null);
+  const output = runLocalSql(`begin; insert into public.plano_contas (codigo, nome, tipo) values ('${accountCode}', '${accountName}', 'receita') returning id::text; insert into public.centros_custo (nome) values ('${centerName}') returning id::text; commit;`, "Não foi possível criar classificação sintética de QA");
+  const ids = [...output.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)].map((match) => match[0]);
+  if (ids.length !== 2) {
+    runLocalSql(`delete from public.plano_contas where codigo = '${accountCode}'; delete from public.centros_custo where nome = '${centerName}';`, "Não foi possível limpar a classificação sintética incompleta");
+    throw new Error("A classificação sintética não retornou os identificadores esperados.");
+  }
+  return { accountId: ids[0], centerId: ids[1], accountCode, centerName, previousConfigExists, previousAccountId, previousCenterId };
+}
+
+function removeFinanceMappingFixture(fixture) {
+  const restore = fixture.previousConfigExists
+    ? `update public.livraria_financeiro_configuracoes set conta_receita_id = ${fixture.previousAccountId ? `'${fixture.previousAccountId}'::uuid` : "null"}, centro_custo_id = ${fixture.previousCenterId ? `'${fixture.previousCenterId}'::uuid` : "null"} where id is true;`
+    : `delete from public.livraria_financeiro_configuracoes where id is true and conta_receita_id = '${fixture.accountId}'::uuid;`;
+  runLocalSql(`begin; ${restore} delete from public.plano_contas where id = '${fixture.accountId}'::uuid; delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar a configuração anterior da Livraria");
+}
+
 function createFinanceSourceFixture(runId) {
   const title = `QA origem financeira ${runId}`;
   const userOutput = runLocalSql(
@@ -114,6 +140,7 @@ commit;`;
 
 const browser = await chromium.launch({ headless: true });
 let financeSourceFixture;
+let financeMappingFixture;
 let catalogImportFixture;
 try {
   const results = [];
@@ -280,6 +307,25 @@ try {
   await financePage.locator("#password").fill(password);
   await financePage.locator("button.login-submit").click();
   await financePage.waitForURL("**/admin/financeiro/lancamentos", { timeout: 15_000 });
+  financeMappingFixture = createFinanceMappingFixture(randomUUID());
+  const financeConfigResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/livraria`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  if (financeConfigResponse?.status() !== 200
+    || await financePage.getByRole("heading", { name: "Integração contábil da Livraria", exact: true }).count() !== 1) {
+    throw new Error(`A configuração financeira da Livraria não abriu (${financeConfigResponse?.status() ?? "sem resposta"}).`);
+  }
+  await financePage.locator('select[name="conta_receita_id"]').selectOption(financeMappingFixture.accountId);
+  await financePage.locator('select[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);
+  await financePage.getByRole("button", { name: "Salvar integração", exact: true }).click();
+  await financePage.waitForURL("**/admin/financeiro/configuracoes/livraria?salvo=1", { timeout: 15_000 });
+  const savedMappingCount = runLocalSql(
+    `select count(*) from public.livraria_financeiro_configuracoes where id is true and conta_receita_id = '${financeMappingFixture.accountId}'::uuid and centro_custo_id = '${financeMappingFixture.centerId}'::uuid`,
+    "Não foi possível conferir a classificação salva da Livraria",
+  ).trim();
+  if (savedMappingCount !== "1") throw new Error("A tela Financeiro não salvou a conta e o centro de custo sintéticos.");
+  results.push({ route: "/admin/financeiro/configuracoes/livraria", title: "Mapeamento financeiro da Livraria" });
   financeSourceFixture = createFinanceSourceFixture(randomUUID());
   const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=livraria`, {
     waitUntil: "domcontentloaded",
@@ -289,6 +335,10 @@ try {
     `select count(*) from public.movimentos_financeiros where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria' and origem_id = '${financeSourceFixture.movementId}'::uuid`,
     "Não foi possível validar a venda no razão local",
   ).trim();
+  const sourceMappingCount = runLocalSql(
+    `select count(*) from public.movimentos_financeiros where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria' and origem_id = '${financeSourceFixture.movementId}'::uuid and conta_id = '${financeMappingFixture.accountId}'::uuid and centro_custo_id = '${financeMappingFixture.centerId}'::uuid`,
+    "Não foi possível validar a classificação da venda no razão local",
+  ).trim();
   const financeLedgerTitle = (await financePage.locator("h1").first().innerText()).trim();
   const originOptions = await financePage.locator('select[name="origem"] option').evaluateAll((options) =>
     options.map((option) => option.value));
@@ -296,11 +346,11 @@ try {
   const sourceRowCount = await financeSourceRow.count();
   const sourceRowText = sourceRowCount ? (await financeSourceRow.first().innerText()).trim() : "sem linha sintética";
   if (financeLedgerResponse?.status() !== 200 || !financeLedgerTitle.includes("Lançamentos")
-    || sourceRowCount !== 1
+    || sourceRowCount !== 1 || sourceMappingCount !== "1"
     || await financeSourceRow.getByText("Venda da Livraria", { exact: true }).count() !== 1
     || await financeSourceRow.getByRole("link", { name: "Ver detalhes" }).count() !== 1
     || await financeSourceRow.getByRole("link", { name: "Editar" }).count() !== 0) {
-    throw new Error(`O razão financeiro não exibiu a venda de origem no filtro (${financeLedgerResponse?.status() ?? "sem resposta"}; origem no banco ${sourceLedgerCount}; ${financeLedgerTitle}; linhas ${sourceRowCount}; ${sourceRowText}).`);
+    throw new Error(`O razão financeiro não exibiu a venda classificada pela origem (${financeLedgerResponse?.status() ?? "sem resposta"}; origem ${sourceLedgerCount}; classificação ${sourceMappingCount}; ${financeLedgerTitle}; linhas ${sourceRowCount}; ${sourceRowText}).`);
   }
   for (const origin of ["manual", "biblioteca", "livraria", "eventos", "tarefeiros", "institucional"]) {
     if (!originOptions.includes(origin)) throw new Error(`O filtro do razão não oferece a origem ${origin}.`);
@@ -414,7 +464,11 @@ try {
     try {
       if (financeSourceFixture) removeFinanceSourceFixture(financeSourceFixture);
     } finally {
-      if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
+      try {
+        if (financeMappingFixture) removeFinanceMappingFixture(financeMappingFixture);
+      } finally {
+        if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
+      }
     }
   }
 }

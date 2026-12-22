@@ -246,12 +246,16 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 33. O razão identifica movimentos manuais e de origem integrada, filtra por
     módulo e não oferece edição de origem integrada. As ações também restringem
     update/delete aos movimentos manuais e confirmam que a linha foi alterada.
-    O smoke gera uma venda pela RPC real da Livraria e limpa o produto e os
-    movimentos de QA ao encerrar.
+    O smoke configura uma conta e um centro de custo sintéticos, gera uma venda
+    pela RPC real da Livraria, confirma a classificação no razão e restaura a
+    configuração anterior ao encerrar.
 34. O CSV de bibliografia exporta `capa_url` e o reimporta junto da obra, com
     validação das fontes permitidas pelo OPAC no parser e na RPC. O smoke cobre
     prévia, importação, exportação e rejeição de origem externa desconhecida;
     remove a obra sintética ao encerrar.
+35. O smoke verifica a tela de integração contábil como Financeiro e confirma
+    que a venda recebida herda conta e centro de custo configurados. Os cadastros
+    contábeis sintéticos e a configuração são limpos/restaurados no `finally`.
 
 ## Próximas etapas de implementação
 
