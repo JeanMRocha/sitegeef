@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261223390000_financeiro_proteger_origens_razao.sql", "state": "prepared_local" },
     { "file": "20261223380000_biblioteca_associacao_propria_leitor.sql", "state": "prepared_local" },
     { "file": "20261223370000_biblioteca_renovacao_pelo_leitor.sql", "state": "prepared_local" },
     { "file": "20261223360000_rbac_aprovar_aquisicoes_biblioteca.sql", "state": "prepared_local" },

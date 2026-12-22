@@ -476,3 +476,15 @@ Capturas locais, ignoradas pelo Git:
   a execução ao primeiro passo com falha.
 - Nenhuma migration foi aplicada ao Supabase remoto. Valores e classificações
   financeiras institucionais continuam fora do fixture sintético.
+
+## Proteção das origens no razão — 22/12/2026
+
+- A migration `20261223390000_financeiro_proteger_origens_razao.sql` foi
+  aplicada diretamente ao PostgreSQL Docker local; a policy permite lançamento
+  manual sem origem e rejeita tentativa de preencher a origem da Biblioteca.
+- `npm run db:local:test-rls` passou após a migration: o Financeiro não consegue
+  inserir origem manualmente, enquanto as RPCs de venda da Livraria, multa e
+  pagamento de aquisição continuam gravando referências idempotentes. O SQL de
+  QA executa em transação e reverte os registros.
+- A migration está no manifesto local como `prepared_local`. Não foi aplicada
+  nem verificada no banco remoto.

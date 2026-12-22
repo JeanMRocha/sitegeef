@@ -90,6 +90,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 - Não lançar uma venda ou pagamento duas vezes. A integração precisa de uma
   chave única de origem e de uma transação que grave o subledger e o lançamento
   financeiro.
+- Inserção direta pelo Financeiro cria somente movimento manual sem origem. O
+  vínculo `(origem_modulo, origem_tipo, origem_id)` é gravado pelas RPCs
+  transacionais do módulo responsável, impedindo que um operador declare uma
+  origem alheia e transforme o lançamento em imutável.
 - Venda paga da Livraria agora gera lançamento `venda_livraria` no razão na
   mesma transação, identificado por `(origem_modulo, origem_tipo, origem_id)`.
   O índice único evita duplicação e lançamentos originados por módulo ficam
@@ -235,6 +239,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     associação, concorrência, catálogo e navegador. O executor exige o banco e
     o runtime QA locais, não reseta nem reimporta dados e para no primeiro
     comando que falhar.
+32. O perfil Financeiro pode criar lançamentos sem origem, mas não preencher
+    manualmente a origem de outro módulo. Vendas e pagamentos ligados continuam
+    sendo gravados pelas RPCs transacionais e conciliáveis por uma referência
+    única; o teste SQL cobre tentativa de falsificação e escrita legítima.
 
 ## Próximas etapas de implementação
 

@@ -38,6 +38,10 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
 - A RPC financeira bloqueia o pedido durante a validação do saldo, aceita
   chave de idempotência e grava a parcela e o movimento do razão na mesma
   transação.
+- Um lançamento manual não pode preencher campos de origem. A policy do razão
+  reserva esses campos para as RPCs transacionais de integração, e o teste SQL
+  tenta forjar uma origem da Biblioteca com perfil Financeiro antes de validar
+  uma venda real da Livraria e pagamentos reais da Biblioteca.
 - O movimento tem origem única por parcela. Pagamentos parciais permanecem
   vinculados ao pedido e são exibidos na tela financeira.
 - A conta de despesa do razão limita o valor de cada movimento ao limite da

@@ -1020,6 +1020,22 @@ select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 insert into public.movimentos_financeiros (tipo, categoria, descricao, valor, data, lancado_por)
 values ('entrada', 'qa_manual', 'Lançamento manual QA', 1, current_date, auth.uid()) returning id::text as qa_manual_movement_id \gset
 select set_config('test.qa_manual_movement_id', :'qa_manual_movement_id', true);
+do $$
+begin
+  begin
+    insert into public.movimentos_financeiros (
+      tipo, categoria, descricao, valor, data, lancado_por,
+      origem_modulo, origem_tipo, origem_id
+    ) values (
+      'entrada', 'qa_forged_origin', 'Origem forjada QA', 1, current_date, auth.uid(),
+      'biblioteca', 'pagamento_multa_biblioteca', gen_random_uuid()
+    );
+  exception when insufficient_privilege then
+    return;
+  end;
+  raise exception 'Financeiro conseguiu inserir manualmente uma origem de módulo';
+end;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
