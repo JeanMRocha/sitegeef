@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSaldoMes, getMovimentosFinanceiros } from "./actions";
 import { Suspense } from "react";
+import { getFinanceMovementOriginLabel } from "@/lib/financeiro/origem-movimento";
 
 export const metadata = {
   title: "Financeiro - Admin GEEF",
@@ -13,6 +14,9 @@ type MovimentoItem = {
   tipo?: string | null;
   valor: number;
   centros_custo?: { nome?: string | null } | null;
+  origem_modulo?: string | null;
+  origem_tipo?: string | null;
+  origem_id?: string | null;
 };
 
 async function FinanceiroContent() {
@@ -86,6 +90,9 @@ async function FinanceiroContent() {
                       <td className="text-sm-muted">{new Date(mov.data).toLocaleDateString("pt-BR")}</td>
                       <td>
                         <strong>{mov.descricao}</strong>
+                        <div className="text-sm-muted">
+                          {getFinanceMovementOriginLabel(mov.origem_modulo, mov.origem_tipo, mov.origem_id)}
+                        </div>
                       </td>
                       <td>
                         <span className={mov.tipo === "entrada" ? "inline-status inline-status-success" : "inline-status inline-status-danger"}>

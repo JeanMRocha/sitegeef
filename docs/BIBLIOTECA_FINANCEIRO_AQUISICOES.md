@@ -42,6 +42,10 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
   reserva esses campos para as RPCs transacionais de integração, e o teste SQL
   tenta forjar uma origem da Biblioteca com perfil Financeiro antes de validar
   uma venda real da Livraria e pagamentos reais da Biblioteca.
+- O razão identifica operações manuais, Biblioteca e Livraria e oferece filtros
+  por origem; Eventos e Tarefeiros já têm espaço no filtro para suas futuras
+  integrações. Movimentos integrados são somente leitura no Financeiro e as
+  alterações devem ocorrer no módulo que os criou.
 - O movimento tem origem única por parcela. Pagamentos parciais permanecem
   vinculados ao pedido e são exibidos na tela financeira.
 - A conta de despesa do razão limita o valor de cada movimento ao limite da

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { applyDateRangeFilter } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
+import { isFinanceOriginFilter } from '@/lib/financeiro/origem-movimento';
 
 export async function getPlanoContas(status?: string) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
@@ -325,8 +326,9 @@ export async function toggleCentroCustoStatus(id: string, ativo: boolean) {
 }
 
 // Movimentos Financeiros
-export async function getMovimentosFinanceiros(mes?: number, ano?: number) {
+export async function getMovimentosFinanceiros(mes?: number, ano?: number, origem?: string) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
+  if (origem && !isFinanceOriginFilter(origem)) return [];
   const supabase = await createClient();
 
   let query = supabase
@@ -344,6 +346,9 @@ export async function getMovimentosFinanceiros(mes?: number, ano?: number) {
     const dataFim = new Date(ano, mes, 0).toISOString().split('T')[0];
     query = applyDateRangeFilter(query, 'data', dataInicio, dataFim);
   }
+
+  if (origem === 'manual') query = query.is('origem_id', null);
+  else if (origem && origem !== 'todos') query = query.eq('origem_modulo', origem);
 
   const { data, error } = await query;
 
@@ -420,12 +425,15 @@ export async function updateMovimento(
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('movimentos_financeiros')
     .update(formData)
-    .eq('id', id);
+    .eq('id', id)
+    .is('origem_id', null)
+    .select('id')
+    .maybeSingle();
 
-  if (error) return { success: false };
+  if (error || !data) return { success: false };
 
   return { success: true };
 }
@@ -434,12 +442,15 @@ export async function deleteMovimento(id: string) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('movimentos_financeiros')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .is('origem_id', null)
+    .select('id')
+    .maybeSingle();
 
-  if (error) return { success: false };
+  if (error || !data) return { success: false };
 
   return { success: true };
 }

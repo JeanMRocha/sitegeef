@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getMovimentosFinanceiros } from '../actions';
 import { Suspense } from 'react';
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { financeOriginFilters, getFinanceMovementOriginLabel } from '@/lib/financeiro/origem-movimento';
 
 export const metadata = {
   title: 'Lançamentos - Admin GEEF',
@@ -13,6 +14,9 @@ type MovimentoItem = {
   descricao: string;
   tipo: 'entrada' | 'saida';
   valor: number;
+  origem_modulo?: string | null;
+  origem_tipo?: string | null;
+  origem_id?: string | null;
   plano_contas?: { codigo?: string | null } | null;
   centros_custo?: { nome?: string | null } | null;
 };
@@ -20,6 +24,7 @@ type MovimentoItem = {
 type FinanceSearchParams = {
   mes?: string;
   ano?: string;
+  origem?: string;
 };
 
 async function LancamentosContent({ searchParams }: { searchParams: FinanceSearchParams }) {
@@ -27,7 +32,7 @@ async function LancamentosContent({ searchParams }: { searchParams: FinanceSearc
   const mes = searchParams.mes ? parseInt(searchParams.mes) : hoje.getMonth() + 1;
   const ano = searchParams.ano ? parseInt(searchParams.ano) : hoje.getFullYear();
 
-  const movimentos = await getMovimentosFinanceiros(mes, ano);
+  const movimentos = await getMovimentosFinanceiros(mes, ano, searchParams.origem);
   const movimentoList = movimentos as MovimentoItem[];
 
   const mesTexto = new Date(ano, mes - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -46,6 +51,15 @@ async function LancamentosContent({ searchParams }: { searchParams: FinanceSearc
                 <option key={m} value={m}>
                   {new Date(ano, m - 1).toLocaleDateString('pt-BR', { month: 'long' })}
                 </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="profile-form-field">
+            <span>Origem</span>
+            <select name="origem" defaultValue={financeOriginFilters.some((item) => item.value === searchParams.origem) ? searchParams.origem : 'todos'} className="profile-form-input">
+              {financeOriginFilters.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </select>
           </label>
@@ -80,6 +94,7 @@ async function LancamentosContent({ searchParams }: { searchParams: FinanceSearc
                   <th>Conta</th>
                   <th>Valor</th>
                   <th>Centro de Custo</th>
+                  <th>Origem</th>
                   <th>Ação</th>
                 </tr>
               </thead>
@@ -107,9 +122,20 @@ async function LancamentosContent({ searchParams }: { searchParams: FinanceSearc
                       {mov.centros_custo?.nome || '—'}
                     </td>
                     <td>
-                      <Link href={`/admin/financeiro/lancamentos/${mov.id}`} className="admin-btn admin-btn-small">
-                        ✏️ Editar
-                      </Link>
+                      <span className={mov.origem_id ? 'inline-status inline-status-info' : 'text-sm-muted'}>
+                        {getFinanceMovementOriginLabel(mov.origem_modulo, mov.origem_tipo, mov.origem_id)}
+                      </span>
+                    </td>
+                    <td>
+                      {mov.origem_id ? (
+                        <Link href={`/admin/financeiro/lancamentos/${mov.id}`} className="admin-btn admin-btn-small">
+                          Ver detalhes
+                        </Link>
+                      ) : (
+                        <Link href={`/admin/financeiro/lancamentos/${mov.id}`} className="admin-btn admin-btn-small">
+                          ✏️ Editar
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

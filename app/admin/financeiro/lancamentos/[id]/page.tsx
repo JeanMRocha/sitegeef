@@ -4,6 +4,7 @@ import { getMovimentoById, updateMovimento, deleteMovimento, getPlanoContas, get
 import { getPessoas } from '../../../pessoas/actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { getFinanceMovementOriginLabel } from '@/lib/financeiro/origem-movimento';
 
 export const metadata = {
   title: 'Lançamento - Admin GEEF',
@@ -33,6 +34,9 @@ type MovimentoDetalhe = {
   descricao: string;
   valor: number;
   data: string;
+  origem_modulo?: string | null;
+  origem_tipo?: string | null;
+  origem_id?: string | null;
   comprovante_url?: string | null;
   plano_contas?: { id?: string | null; codigo?: string | null; nome?: string | null } | null;
   centros_custo?: { id?: string | null; nome?: string | null } | null;
@@ -47,7 +51,7 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateMovimento(id, {
+    const result = await updateMovimento(id, {
       tipo: formData.get('tipo') as string,
       conta_id: formData.get('conta_id') as string,
       categoria: formData.get('categoria') as string,
@@ -58,6 +62,7 @@ async function handleSubmit(id: string, formData: FormData) {
       pessoa_id: (formData.get('pessoa_id') as string) || undefined,
       comprovante_url: (formData.get('comprovante_url') as string) || undefined,
     });
+    if (!result.success) throw new Error('O lançamento não existe ou pertence a uma integração de módulo.');
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/lancamentos/${id}`, { variant: 'success', message: 'Lançamento salvo.' }));
   } catch (error) {
@@ -71,7 +76,8 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteMovimento(id);
+    const result = await deleteMovimento(id);
+    if (!result.success) throw new Error('O lançamento não existe ou pertence a uma integração de módulo.');
     redirect(buildFlashNoticeUrl('/admin/financeiro/lancamentos', { variant: 'success', message: 'Lançamento removido.' }));
   } catch (error) {
     console.error('Erro ao deletar lançamento:', error);
@@ -82,6 +88,38 @@ async function handleDelete(id: string) {
 
 async function LancamentoContent({ id }: { id: string }) {
   const movimento = (await getMovimentoById(id)) as MovimentoDetalhe;
+
+  if (movimento.origem_id) {
+    return (
+      <div className="area-page">
+        <section className="area-hero">
+          <div className="area-hero-top">
+            <div>
+              <p className="area-subtitle">Lançamento integrado</p>
+              <h1 className="area-hero-title">{movimento.descricao}</h1>
+            </div>
+            <div className="tag-list">
+              <span className="tag">{getFinanceMovementOriginLabel(movimento.origem_modulo, movimento.origem_tipo, movimento.origem_id)}</span>
+              <span className="tag">R$ {movimento.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            </div>
+          </div>
+          <p className="area-subtitle">
+            Este lançamento é mantido pelo módulo de origem. Faça correções no fluxo original para preservar a conciliação.
+          </p>
+          <Link href="/admin/financeiro/lancamentos" className="profile-form-btn profile-form-btn-secondary">
+            Voltar aos lançamentos
+          </Link>
+        </section>
+        <section className="stat-grid">
+          <article className="stat-card"><span className="stat-label">Data</span><strong>{new Date(movimento.data).toLocaleDateString('pt-BR')}</strong></article>
+          <article className="stat-card"><span className="stat-label">Tipo</span><strong>{movimento.tipo === 'entrada' ? 'Entrada' : 'Saída'}</strong></article>
+          <article className="stat-card"><span className="stat-label">Conta</span><strong>{movimento.plano_contas?.codigo} - {movimento.plano_contas?.nome}</strong></article>
+          <article className="stat-card"><span className="stat-label">Centro de custo</span><strong>{movimento.centros_custo?.nome || '—'}</strong></article>
+        </section>
+      </div>
+    );
+  }
+
   const contas = (await getPlanoContas('ativo')) as PlanoItem[];
   const centros = (await getCentrosCusto(true)) as CentroItem[];
   const { pessoas } = await getPessoas();

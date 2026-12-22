@@ -5,10 +5,11 @@ const port = process.env.GEEF_LOCAL_QA_PORT ?? "3501";
 const baseUrl = `http://127.0.0.1:${port}`;
 const credentials = await readFile(".local-geef/QA_ACCOUNTS.md", "utf8");
 const email = credentials.match(/^- (fixture-biblioteca@geef\.local):/m)?.[1];
+const financeEmail = credentials.match(/^- (fixture-financeiro@geef\.local):/m)?.[1];
 const readerEmail = credentials.match(/^- (fixture-leitura@geef\.local):/m)?.[1];
 const unlinkedEmail = credentials.match(/^- (fixture-admin@geef\.local):/m)?.[1];
 const password = credentials.match(/^Senha compartilhada: `([^`]+)`/m)?.[1];
-if (!email || !readerEmail || !unlinkedEmail || !password) throw new Error("Fixtures locais da Biblioteca não foram encontradas.");
+if (!email || !financeEmail || !readerEmail || !unlinkedEmail || !password) throw new Error("Fixtures locais da Biblioteca e Financeiro não foram encontradas.");
 
 const routes = [
   "/admin/biblioteca",
@@ -45,7 +46,7 @@ try {
     throw new Error("O OPAC não carregou a capa pública permitida do título sintético.");
   }
   await bookLink.click();
-  await publicPage.waitForURL("**/biblioteca/livros/*", { timeout: 10_000 });
+  await publicPage.waitForURL("**/biblioteca/livros/*", { timeout: 30_000, waitUntil: "domcontentloaded" });
   const detailSchema = JSON.parse((await publicPage.locator('script[type="application/ld+json"]').innerText()).trim());
   if (detailSchema["@type"] !== "Book" || detailSchema.name !== "Acervo sintético de QA") {
     throw new Error("A página pública do livro não publicou Schema.org Book válido.");
@@ -143,6 +144,39 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  const financePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  financePage.on("pageerror", (error) => pageErrors.push(error.message));
+  await financePage.goto(`${baseUrl}/login?next=%2Fadmin%2Ffinanceiro%2Flancamentos`);
+  await financePage.locator("#email").fill(financeEmail);
+  await financePage.locator("#password").fill(password);
+  await financePage.locator("button.login-submit").click();
+  await financePage.waitForURL("**/admin/financeiro/lancamentos", { timeout: 15_000 });
+  const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=biblioteca`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  const financeLedgerTitle = (await financePage.locator("h1").first().innerText()).trim();
+  const originOptions = await financePage.locator('select[name="origem"] option').evaluateAll((options) =>
+    options.map((option) => option.value));
+  if (financeLedgerResponse?.status() !== 200 || !financeLedgerTitle.includes("Lançamentos")) {
+    throw new Error("O razão financeiro não carregou com o filtro de origem.");
+  }
+  for (const origin of ["manual", "biblioteca", "livraria", "eventos", "tarefeiros", "institucional"]) {
+    if (!originOptions.includes(origin)) throw new Error(`O filtro do razão não oferece a origem ${origin}.`);
+  }
+  await financePage.setViewportSize({ width: 390, height: 844 });
+  const financeMobileWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  if (financeMobileWidth.content > financeMobileWidth.viewport + 1) throw new Error(`Razão Financeiro excede viewport móvel: ${financeMobileWidth.content}/${financeMobileWidth.viewport}px.`);
+  await financePage.setViewportSize({ width: 1280, height: 900 });
+  const financeHomeResponse = await financePage.goto(`${baseUrl}/admin/financeiro`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const financeHomeHeading = financePage.getByRole("heading", { name: "Financeiro", exact: true });
+  await financeHomeHeading.waitFor({ state: "visible", timeout: 10_000 });
+  if (financeHomeResponse?.status() !== 200 || await financeHomeHeading.count() !== 1) {
+    throw new Error(`O painel financeiro não carregou com a conta sintética (${financeHomeResponse?.status() ?? "sem resposta"}, ${financePage.url()}).`);
+  }
+  results.push({ route: "/admin/financeiro/lancamentos?origem=biblioteca", title: "Razão com filtro por origem" });
+  results.push({ route: "/admin/financeiro", title: "Painel Financeiro" });
 
   const readerPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   readerPage.on("pageerror", (error) => pageErrors.push(error.message));

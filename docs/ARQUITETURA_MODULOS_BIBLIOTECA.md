@@ -243,6 +243,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     manualmente a origem de outro módulo. Vendas e pagamentos ligados continuam
     sendo gravados pelas RPCs transacionais e conciliáveis por uma referência
     única; o teste SQL cobre tentativa de falsificação e escrita legítima.
+33. O razão identifica movimentos manuais e de origem integrada, filtra por
+    módulo e não oferece edição de origem integrada. As ações também restringem
+    update/delete aos movimentos manuais e confirmam que a linha foi alterada.
 
 ## Próximas etapas de implementação
 

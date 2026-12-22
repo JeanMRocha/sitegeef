@@ -415,15 +415,17 @@ o mesmo servidor ativo e execute:
 npm run qa:local:library-module
 ```
 
-O smoke autentica como `fixture-biblioteca@geef.local`, abre 17 rotas e exige
-resposta HTTP 200, permanência na rota, um único título principal visível e
-nenhuma exceção JavaScript no navegador. No formulário de empréstimo, também
-confirma que o prazo sugerido pelo calendário está preenchido; em Regras,
-confere os campos de data e motivo. No acervo digital, valida a opção de
-visibilidade para associados e que o envio fica bloqueado quando não há tipo
-de associação ativo. Em Associados, verifica a coluna de circulação e a ação de
-bloqueio/liberação. Todas as 17 páginas devem caber em 390 px
-sem overflow horizontal do documento. As capturas desktop e móvel de Regras
+O smoke autentica como `fixture-biblioteca@geef.local`, abre 17 rotas da
+Biblioteca, depois autentica como `fixture-financeiro@geef.local` para verificar
+o painel Financeiro e o razão com filtros de origem. As rotas exigem resposta
+HTTP 200, permanência na rota, um único título principal visível e nenhuma
+exceção JavaScript no navegador. No formulário de empréstimo, também confirma
+que o prazo sugerido pelo calendário está preenchido; em Regras, confere os
+campos de data e motivo. No acervo digital, valida a opção de visibilidade para
+associados e que o envio fica bloqueado quando não há tipo de associação ativo.
+Em Associados, verifica a coluna de circulação e a ação de bloqueio/liberação.
+As páginas verificadas em celular devem caber em 390 px sem overflow horizontal
+do documento. As capturas desktop e móvel de Regras
 ficam em `.local-geef/qa-biblioteca-calendario.png` e
 `.local-geef/qa-biblioteca-calendario-mobile.png`.
 

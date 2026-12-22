@@ -466,11 +466,11 @@ Capturas locais, ignoradas pelo Git:
 
 - `npm run qa:local:library-suite` agora coordena a validação local em uma
   sequência reproduzível, sem reset, reimportação de fixtures ou acesso remoto.
-- Nesta rodada, os 11 testes SQL/RLS/concorrência, os 331 testes Vitest, o
+- Nesta rodada, os 11 testes SQL/RLS/concorrência, os 336 testes Vitest, o
   type-check e os dois fluxos de navegador passaram. O smoke autenticado
-  cobriu 23 rotas, incluindo catálogo, detalhe/JSON-LD, RSS, área administrativa
-  e portal do leitor; o teste de volume conferiu 200 linhas na tela e 205 no
-  CSV em viewport móvel.
+  cobriu 25 rotas, incluindo catálogo, detalhe/JSON-LD, RSS, área administrativa,
+  razão e painel Financeiro e portal do leitor; o teste de volume conferiu 200
+  linhas na tela e 205 no CSV em viewport móvel.
 - O comando requer o container PostgreSQL local, as contas sintéticas locais e
   o servidor QA ativo na porta 3501 (ou em `GEEF_LOCAL_QA_PORT`). Ele interrompe
   a execução ao primeiro passo com falha.
@@ -488,3 +488,18 @@ Capturas locais, ignoradas pelo Git:
   QA executa em transação e reverte os registros.
 - A migration está no manifesto local como `prepared_local`. Não foi aplicada
   nem verificada no banco remoto.
+
+## Razão financeiro por origem — 22/12/2026
+
+- O Financeiro identifica lançamento manual, Biblioteca e Livraria, com filtros
+  também disponíveis para Eventos e Tarefeiros. O smoke autenticado percorreu o
+  painel e o razão com o filtro Biblioteca, validou as opções e conferiu a
+  largura móvel.
+- Movimentos com `origem_id` são apresentados como integrados e não recebem
+  ação de edição na lista nem formulário de alteração/exclusão no detalhe. As
+  Server Actions filtram `origem_id IS NULL` e retornam falha quando nenhuma
+  linha manual foi alterada.
+- Os testes Vitest cobrem rótulos, validação dos filtros, consulta por origem e
+  proteção das ações de update/delete. O teste SQL cobre imutabilidade de uma
+  venda integrada. O smoke verificou rotas e filtros, mas a cópia local não
+  mantém movimento integrado persistido para validar visualmente um detalhe.

@@ -1046,7 +1046,35 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
 do $$
+declare
+  v_original_description text;
 begin
+  select descricao into v_original_description
+    from public.movimentos_financeiros
+    where origem_modulo = 'livraria'
+      and origem_tipo = 'movimento_livraria'
+      and origem_id = current_setting('test.paid_movement_id')::uuid;
+  if not found then raise exception 'Financeiro não consultou a origem integrada esperada'; end if;
+
+  update public.movimentos_financeiros
+  set descricao = 'Origem alterada indevidamente'
+  where origem_modulo = 'livraria'
+    and origem_tipo = 'movimento_livraria'
+    and origem_id = current_setting('test.paid_movement_id')::uuid;
+  delete from public.movimentos_financeiros
+  where origem_modulo = 'livraria'
+    and origem_tipo = 'movimento_livraria'
+    and origem_id = current_setting('test.paid_movement_id')::uuid;
+  if not exists (
+    select 1 from public.movimentos_financeiros
+    where origem_modulo = 'livraria'
+      and origem_tipo = 'movimento_livraria'
+      and origem_id = current_setting('test.paid_movement_id')::uuid
+      and descricao is not distinct from v_original_description
+  ) then
+    raise exception 'Financeiro alterou ou removeu lançamento mantido pela Livraria';
+  end if;
+
   if not exists (
     select 1 from public.movimentos_financeiros
     where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'
