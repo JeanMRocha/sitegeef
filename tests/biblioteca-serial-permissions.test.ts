@@ -40,9 +40,9 @@ describe('permissões de assinaturas e periodicidades de periódicos', () => {
     const subscriptions = elements(await SeriadosPage({ searchParams: Promise.resolve({}) }));
     const frequencies = elements(await SerialFrequenciesPage());
 
-    expect(subscriptions.filter(({ type }) => type === 'form')).toHaveLength(1);
+    expect(subscriptions.filter(({ type, props }) => type === 'form' && props.method !== 'get')).toHaveLength(0);
     expect(subscriptions.some(({ props }) => props.children === 'Criar assinatura e previsões')).toBe(false);
-    expect(frequencies.filter(({ type }) => type === 'form')).toHaveLength(0);
+    expect(frequencies.filter(({ type, props }) => type === 'form' && props.method !== 'get')).toHaveLength(0);
     expect(frequencies.some(({ props }) => props.children === 'Adicionar')).toBe(false);
   });
 
