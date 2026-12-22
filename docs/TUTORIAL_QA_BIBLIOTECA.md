@@ -77,7 +77,10 @@ corrigido antes da próxima rodada.
    o empréstimo, confira o histórico e teste a renovação. Em `/admin/biblioteca/regras`,
    reduza temporariamente o limite para uma renovação e confirme que a segunda
    é recusada. Para validar multas, configure R$ 2 por dia e teto de R$ 5, crie
-   um empréstimo atrasado e devolva-o; confira a multa em `/admin/biblioteca/multas`
+   um empréstimo atrasado e devolva-o; confira a multa em `/admin/biblioteca/multas`.
+   Defina dois dias de tolerância: dois dias de atraso não devem gerar cobrança;
+   três dias devem registrar um dia cobrado. A indicação de atraso continua ativa
+   desde o vencimento, mesmo durante a tolerância.
    e no painel do leitor. Restaure os valores institucionais ao final.
    Para o limite simultâneo, defina 1, mantenha um empréstimo aberto e tente
    emprestar outro exemplar à mesma pessoa; a RPC deve recusar. Devolva o

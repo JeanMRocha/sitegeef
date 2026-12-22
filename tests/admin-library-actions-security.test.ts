@@ -140,6 +140,19 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it('valida a carência da multa antes de acessar o banco', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    await expect(saveBibliotecaConfiguracoes({
+      prazo_padrao_dias: 14,
+      max_renovacoes: 1,
+      exige_associacao_ativa: false,
+      multa_atraso_dia: 2,
+      multa_atraso_maxima: 0,
+      multa_carencia_dias: 366,
+    })).rejects.toThrow('fora dos limites permitidos');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it('exige permissão específica para aprovar e permissão de operação para solicitar', async () => {
     requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_aprovar_aquisicoes_biblioteca required'));
     await expect(transitionAcquisitionOrder('order-id', 'aprovar')).rejects.toThrow('pode_aprovar_aquisicoes_biblioteca');

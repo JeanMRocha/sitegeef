@@ -138,6 +138,32 @@ select public.biblioteca_definir_bloqueio_circulacao(
   :'qa_association_id'::uuid, false
 );
 reset role;
+update public.biblioteca_configuracoes
+set multa_atraso_dia = 2, multa_atraso_maxima = 0, multa_carencia_dias = 2
+where id is true;
+insert into public.emprestimos (exemplar_id, pessoa_id, data_retirada, prazo_devolucao)
+values (:'qa_copy2_id', :'qa_person_id', current_date - 10, current_date - 5);
+update public.emprestimos set status = 'devolvido', data_devolucao = current_date - 2
+where exemplar_id = :'qa_copy2_id';
+do $$
+begin
+  if not exists (
+    select 1 from public.biblioteca_multas m join public.emprestimos e on e.id = m.emprestimo_id
+    where e.exemplar_id = current_setting('qa.copy2_id')::uuid
+      and m.dias_atraso = 1 and m.valor_total = 2
+  ) then raise exception 'A carência de dois dias não descontou os dias gratuitos da multa.'; end if;
+  end if;
+end;
+$$;
+update public.emprestimos set status = 'devolvido', data_devolucao = prazo_devolucao + 2
+where id = current_setting('qa.loan_id')::uuid;
+do $$
+begin
+  if exists (
+    select 1 from public.biblioteca_multas where emprestimo_id = current_setting('qa.loan_id')::uuid
+  ) then raise exception 'A tolerância igual a dois dias gerou multa.'; end if;
+end;
+$$;
 do $$
 begin
   if not exists (

@@ -7,6 +7,11 @@ configurar prazo padrão, quantidade de renovações, exigência de associação
 multas por atraso e limite de empréstimos simultâneos por pessoa. A configuração
 é própria da única Biblioteca GEEF.
 
+A equipe também pode definir de 0 a 365 dias de tolerância antes de cobrar a
+multa. Os dias de tolerância são descontados do atraso para calcular os dias e o
+valor cobrados; o estado do empréstimo continua indicando atraso desde o dia
+seguinte ao vencimento. O padrão é 0, sem tolerância.
+
 O limite simultâneo aceita de 0 a 100. **0 significa sem limite** e preserva o
 comportamento anterior. Quando há um teto, contam somente empréstimos com estado
 `em_aberto`; empréstimos devolvidos deixam de ocupar uma vaga. Reservas não
@@ -58,7 +63,7 @@ controles da página e imprime apenas o comprovante.
 
 `tests/sql/biblioteca-regras-circulacao.sql` confirma regras por associação,
 material e coleção, bloqueio de circulação, empréstimo, renovação, reserva,
-auditoria e isolamento da Livraria. `npm run db:local:test-circulation-policy`
+auditoria, carência de multa e isolamento da Livraria. `npm run db:local:test-circulation-policy`
 executa o arquivo em transação no banco Docker local e reverte os dados ao
 terminar. `tests/sql/biblioteca-livraria-rls.sql` cobre os limites simultâneos,
 integrações e demais fronteiras de acesso.

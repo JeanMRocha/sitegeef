@@ -14,6 +14,7 @@ async function saveRules(formData: FormData) {
     exige_associacao_ativa: formData.get('exige_associacao_ativa') === 'on',
     multa_atraso_dia: Number(formData.get('multa_atraso_dia')),
     multa_atraso_maxima: Number(formData.get('multa_atraso_maxima')),
+    multa_carencia_dias: Number(formData.get('multa_carencia_dias')),
     lembretes_email_ativos: formData.get('lembretes_email_ativos') === 'on',
     lembrete_emprestimo_dias_antecedencia: Number(formData.get('lembrete_emprestimo_dias_antecedencia')),
     lembrete_associacao_dias_antecedencia: Number(formData.get('lembrete_associacao_dias_antecedencia')),
@@ -72,6 +73,11 @@ export default async function BibliotecaRegrasPage() {
           <div className="admin-form-group">
             <label htmlFor="multa_atraso_maxima">Multa máxima por empréstimo (R$; 0 = sem teto)</label>
             <input id="multa_atraso_maxima" name="multa_atraso_maxima" type="number" min="0" step="0.01" required defaultValue={settings.multa_atraso_maxima} />
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="multa_carencia_dias">Dias de tolerância antes da multa (0 = sem tolerância)</label>
+            <input id="multa_carencia_dias" name="multa_carencia_dias" type="number" min="0" max="365" required defaultValue={settings.multa_carencia_dias ?? 0} />
+            <p className="text-sm-muted">O empréstimo continua atrasado desde o vencimento. A tolerância altera somente os dias cobrados na multa.</p>
           </div>
           <fieldset className="admin-form-group">
             <legend>Lembretes por e-mail</legend>

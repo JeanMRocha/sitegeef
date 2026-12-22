@@ -106,6 +106,7 @@ export async function saveBibliotecaConfiguracoes(input: {
   exige_associacao_ativa: boolean;
   multa_atraso_dia: number;
   multa_atraso_maxima: number;
+  multa_carencia_dias?: number;
   lembretes_email_ativos?: boolean;
   lembrete_emprestimo_dias_antecedencia?: number;
   lembrete_associacao_dias_antecedencia?: number;
@@ -116,6 +117,8 @@ export async function saveBibliotecaConfiguracoes(input: {
     || !Number.isInteger(input.limite_emprestimos_pessoa ?? 0) || (input.limite_emprestimos_pessoa ?? 0) < 0 || (input.limite_emprestimos_pessoa ?? 0) > 100
     || !Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0
     || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0
+    || (input.multa_carencia_dias !== undefined
+      && (!Number.isInteger(input.multa_carencia_dias) || input.multa_carencia_dias < 0 || input.multa_carencia_dias > 365))
     || (input.lembrete_emprestimo_dias_antecedencia !== undefined
       && (!Number.isInteger(input.lembrete_emprestimo_dias_antecedencia)
         || input.lembrete_emprestimo_dias_antecedencia < 0 || input.lembrete_emprestimo_dias_antecedencia > 30))
@@ -136,6 +139,7 @@ export async function saveBibliotecaConfiguracoes(input: {
     atualizado_em: new Date().toISOString(),
   };
   if (input.lembretes_email_ativos !== undefined) update.lembretes_email_ativos = input.lembretes_email_ativos;
+  if (input.multa_carencia_dias !== undefined) update.multa_carencia_dias = input.multa_carencia_dias;
   if (input.lembrete_emprestimo_dias_antecedencia !== undefined) update.lembrete_emprestimo_dias_antecedencia = input.lembrete_emprestimo_dias_antecedencia;
   if (input.lembrete_associacao_dias_antecedencia !== undefined) update.lembrete_associacao_dias_antecedencia = input.lembrete_associacao_dias_antecedencia;
   const { error } = await supabase.from('biblioteca_configuracoes').update({
