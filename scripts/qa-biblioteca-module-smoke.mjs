@@ -6,8 +6,9 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const credentials = await readFile(".local-geef/QA_ACCOUNTS.md", "utf8");
 const email = credentials.match(/^- (fixture-biblioteca@geef\.local):/m)?.[1];
 const readerEmail = credentials.match(/^- (fixture-leitura@geef\.local):/m)?.[1];
+const unlinkedEmail = credentials.match(/^- (fixture-admin@geef\.local):/m)?.[1];
 const password = credentials.match(/^Senha compartilhada: `([^`]+)`/m)?.[1];
-if (!email || !readerEmail || !password) throw new Error("Fixtures locais da Biblioteca não foram encontradas.");
+if (!email || !readerEmail || !unlinkedEmail || !password) throw new Error("Fixtures locais da Biblioteca não foram encontradas.");
 
 const routes = [
   "/admin/biblioteca",
@@ -153,6 +154,35 @@ try {
   const membershipMobileWidth = await readerPage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   if (membershipMobileWidth.content > membershipMobileWidth.viewport + 1) throw new Error(`Carteirinha do leitor excede viewport móvel: ${membershipMobileWidth.content}/${membershipMobileWidth.viewport}px.`);
   results.push({ route: "/leitor/associacao", title: associationTitle });
+
+  const unlinkedContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const unlinkedPage = await unlinkedContext.newPage();
+  unlinkedPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await unlinkedPage.goto(`${baseUrl}/login?next=%2Fleitor%2Fassociacao`);
+  await unlinkedPage.locator("#email").fill(unlinkedEmail);
+  await unlinkedPage.locator("#password").fill(password);
+  await unlinkedPage.locator("button.login-submit").click();
+  await unlinkedPage.waitForURL("**/leitor/associacao", { timeout: 15_000 });
+  const emptyAssociationResponse = await unlinkedPage.goto(`${baseUrl}/leitor/associacao`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (emptyAssociationResponse?.status() !== 200
+    || await unlinkedPage.locator(".library-membership-card").count() !== 0
+    || await unlinkedPage.getByText("Sua conta ainda não tem associação à Biblioteca vinculada.").count() !== 1) {
+    throw new Error("A conta sem pessoa vinculada não recebeu o estado vazio da associação.");
+  }
+  results.push({ route: "/leitor/associacao (conta sem associação)", title: "Estado vazio privado" });
+  await unlinkedContext.close();
+
+  const anonymousContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const anonymousPage = await anonymousContext.newPage();
+  anonymousPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await anonymousPage.goto(`${baseUrl}/leitor/associacao`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const anonymousUrl = new URL(anonymousPage.url());
+  if (anonymousUrl.pathname !== "/login" || anonymousUrl.searchParams.get("next") !== "/leitor/associacao") {
+    throw new Error("A rota de carteirinha não redirecionou a sessão anônima para o login.");
+  }
+  results.push({ route: "/leitor/associacao (sem sessão)", title: "Redirecionamento para login" });
+  await anonymousContext.close();
+
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
   console.log(`Smoke autenticado Biblioteca e leitor aprovado: ${results.length} rotas, títulos válidos e sem exceções.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);

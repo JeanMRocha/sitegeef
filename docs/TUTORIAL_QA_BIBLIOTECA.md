@@ -212,8 +212,9 @@ empréstimo continua sendo aplicada quando a retirada for registrada.
 2. Confirme o tipo, a vigência, o estado e o código Code 39 da associação ligada
    à conta. Use **Imprimir minhas carteirinhas** para abrir o fluxo de impressão.
 3. Confirme que a associação de `Leitor Associado QA`, pertencente a outra
-   pessoa, não aparece. A conta sem associação deve ver a mensagem de estado
-   vazio sem receber dados de outra pessoa.
+   pessoa, não aparece. Como `fixture-admin@geef.local` (conta sem pessoa
+   vinculada), a rota deve mostrar o estado vazio sem receber dados de outra
+   pessoa.
 4. A rota deve redirecionar uma sessão não autenticada para o login. A RPC não
    recebe `pessoa_id` e a role `authenticated` não pode consultar diretamente
    `biblioteca_associacoes`.

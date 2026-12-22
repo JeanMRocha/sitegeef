@@ -189,7 +189,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     verifica HTTP, título principal único e ausência de exceções em 17 rotas
     administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
     restrição do anexo digital por tipo de associação. Também verifica o
-    histórico e a associação próprios da fixture Leitura; todas as rotas são
+    histórico e a associação próprios da fixture Leitura, o estado vazio de uma
+    conta sem pessoa vinculada e o redirecionamento anônimo; todas as rotas são
     conferidas em 390 px sem overflow do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
     trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
