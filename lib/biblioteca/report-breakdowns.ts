@@ -4,6 +4,7 @@ export const bibliotecaReportBreakdowns = [
   { id: 'colecao', label: 'Coleção' },
   { id: 'idioma', label: 'Idioma' },
   { id: 'serie', label: 'Série' },
+  { id: 'classificacao', label: 'Classificação bibliográfica' },
   { id: 'localizacao', label: 'Localização' },
   { id: 'situacao', label: 'Situação do exemplar' },
 ] as const;

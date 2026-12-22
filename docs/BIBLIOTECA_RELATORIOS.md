@@ -30,7 +30,7 @@ identificados como totais sem filtro. Campos textuais são escapados e fórmulas
 de planilha são neutralizadas.
 
 Em **Agregar por**, escolha assunto/categoria, tipo de material, coleção,
-idioma, série, localização ou situação do exemplar. A tabela informa obras e
+idioma, série, classificação bibliográfica, localização ou situação do exemplar. A tabela informa obras e
 exemplares por grupo, respeitando os filtros de localização e assunto. O
 período afeta empréstimos, não o acervo físico. A agregação acompanha CSV,
 impressão e definição pessoal salva.

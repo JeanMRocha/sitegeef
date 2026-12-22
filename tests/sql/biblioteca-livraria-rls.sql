@@ -7,6 +7,7 @@ select id::text as admin_user_id from auth.users where email = 'fixture-admin@ge
 select id::text as leitura_user_id from auth.users where email = 'fixture-leitura@geef.local' \gset
 select id::text as qa_catalog_book_id from public.catalogo_livros where titulo = 'Acervo sintético de QA' limit 1 \gset
 select id::text as approval_permission_id from public.rbac_permissions where permission_key = 'pode_aprovar_aquisicoes_biblioteca' \gset
+update public.catalogo_livros set classificacao = '133.9' where id = :'qa_catalog_book_id'::uuid;
 
 do $$
 begin
@@ -420,7 +421,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_relatorios_salvos (nome, filtros)
-values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados","tendencias"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}],"breakdown":"tipo_material"}'::jsonb)
+values ('QA circulação mensal', '{"from":"2026-11-01","to":"2026-11-30","datasets":["gerais","atrasados","tendencias"],"metrics":["obrasAtivas","multasPendentes","disponibilidadePercentual"],"formulas":[{"nome":"Índice QA","expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}],"breakdown":"classificacao"}'::jsonb)
 returning id::text as qa_saved_report_id \gset
 select set_config('qa.saved_report_id', :'qa_saved_report_id', true);
 do $$
@@ -437,8 +438,11 @@ begin
   if (select filtros->'formulas' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> '[{"nome":"Índice QA", "expressao":"(exemplaresDisponiveis / exemplaresTotal) * 100"}]'::jsonb then
     raise exception 'a fórmula segura não foi persistida';
   end if;
-  if (select filtros->>'breakdown' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> 'tipo_material' then
+  if (select filtros->>'breakdown' from public.biblioteca_relatorios_salvos where id = current_setting('qa.saved_report_id')::uuid) <> 'classificacao' then
     raise exception 'a agregação não foi persistida';
+  end if;
+  if not exists (select 1 from public.library_report_breakdown('classificacao') where label = '133.9' and obras > 0) then
+    raise exception 'relatório por classificação não agregou a classificação bibliográfica do acervo';
   end if;
   begin
     insert into public.biblioteca_relatorios_salvos (nome, filtros)
