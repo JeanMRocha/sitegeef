@@ -47,7 +47,8 @@ npm run qa:local:library-suite
 O comando confirma que o container Docker local está ativo, que o arquivo de
 contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
-type-check e os dois smokes de navegador, incluindo relatório com 205 registros.
+type-check e os dois smokes de navegador, incluindo resumo, lista paginada e
+exportação da circulação com 205 registros sintéticos.
 Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
 passo falhar, a execução para nesse passo e mostra o comando que precisa ser
 corrigido antes da próxima rodada.
@@ -477,10 +478,11 @@ do dispatcher agendado e da configuração do provedor no ambiente real.
 
 Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 18
 passos, com type-check, smoke de 32 rotas e volume de relatórios
-(200 linhas na lista e 205 no CSV, sem overflow horizontal a 390 px). O smoke
+(200 linhas no resumo, 25 por página na lista completa e 205 em cada CSV, sem
+overflow horizontal a 390 px). O smoke
 de 32 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
 contagem total e filtros preservados, além da devolução rápida por código e
 rejeição de uma repetição; a limpeza das fixtures foi confirmada. A suíte
-Vitest passou 345 testes após cobrir a autorização da devolução rápida. `npx --yes deno check
+Vitest passou 348 testes após cobrir acesso e exportação da circulação detalhada. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.

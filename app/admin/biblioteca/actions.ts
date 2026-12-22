@@ -382,6 +382,88 @@ export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaR
   }
 }
 
+export async function getBibliotecaCirculacaoLista(input: BibliotecaReportPeriod & {
+  status: 'atrasados' | 'abertos';
+  busca?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const period = { from: input.from, to: input.to, locationId: input.locationId, subjectId: input.subjectId };
+  validateBibliotecaReportFilters(period);
+  const status = input.status === 'atrasados' ? 'atrasados' : 'abertos';
+  const pageSize = Math.max(1, Math.min(Math.floor(input.pageSize ?? 25) || 25, 1000));
+  const page = Math.max(1, Math.min(Math.floor(input.page ?? 1) || 1, 100_000));
+  const search = (input.busca ?? '').trim().replace(/[%_]/g, '').slice(0, 120);
+  const supabase = createServiceRoleClient();
+  const subjectSelection = period.subjectId ? 'catalogo_livro_assuntos!inner(assunto_id)' : 'catalogo_livro_assuntos(assunto_id)';
+  const selection = `id,pessoa_id,exemplar_id,data_retirada,prazo_devolucao,pessoas(nome),exemplares!inner(codigo,localizacao_id,obra:obras!inner(titulo,livro:catalogo_livros!inner(${subjectSelection})))`;
+  const loanQuery = () => {
+    let query = applyLoanFilters(
+      (supabase as any).from('emprestimos').select(selection)
+        .eq('status', 'em_aberto').order('prazo_devolucao', { ascending: true }),
+      period,
+    );
+    if (status === 'atrasados') query = query.lt('prazo_devolucao', new Date().toISOString().slice(0, 10));
+    if (period.from) query = query.gte('data_retirada', period.from);
+    if (period.to) query = query.lte('data_retirada', period.to);
+    return query;
+  };
+
+  if (search) {
+    const pattern = `%${search}%`;
+    const matches = await Promise.all([
+      supabase.from('pessoas').select('id').ilike('nome', pattern).limit(501),
+      supabase.from('pessoas').select('id').ilike('email', pattern).limit(501),
+      supabase.from('exemplares').select('id').ilike('codigo', pattern).limit(501),
+      supabase.from('obras').select('id').ilike('titulo', pattern).limit(501),
+    ]);
+    if (matches.some((result) => result.error)) throw new Error('Não foi possível pesquisar as pessoas, obras ou exemplares.');
+    if (matches.some((result) => (result.data?.length ?? 0) > 500)) throw new Error('Busca ampla demais. Informe mais caracteres.');
+    const personIds = [...new Set([...(matches[0].data ?? []), ...(matches[1].data ?? [])].map((row) => row.id))];
+    const copyIds = (matches[2].data ?? []).map((row) => row.id);
+    const workIds = (matches[3].data ?? []).map((row) => row.id);
+    let copiesForWorks: string[] = [];
+    if (workIds.length) {
+      const workCopies = await supabase.from('exemplares').select('id').in('obra_id', workIds).limit(501);
+      if (workCopies.error) throw new Error('Não foi possível pesquisar exemplares das obras encontradas.');
+      if ((workCopies.data?.length ?? 0) > 500) throw new Error('Busca ampla demais. Informe mais caracteres.');
+      copiesForWorks = (workCopies.data ?? []).map((row) => row.id);
+    }
+    const allCopyIds = [...new Set([...copyIds, ...copiesForWorks])];
+    if (personIds.length + allCopyIds.length > 500) throw new Error('Busca ampla demais. Informe mais caracteres.');
+    if (!personIds.length && !allCopyIds.length) return { loans: [], total: 0, page, pageSize };
+
+    const matchingLoans: any[] = [];
+    for (const [column, ids] of [['pessoa_id', personIds], ['exemplar_id', allCopyIds]] as const) {
+      for (let index = 0; index < ids.length; index += 100) {
+        const { data, error } = await loanQuery().in(column, ids.slice(index, index + 100)).limit(501);
+        if (error) throw new Error('Não foi possível carregar os empréstimos encontrados.');
+        if ((data?.length ?? 0) > 500) throw new Error('Busca ampla demais. Informe mais caracteres.');
+        matchingLoans.push(...(data ?? []));
+      }
+    }
+    const uniqueLoans = [...new Map(matchingLoans.map((loan) => [loan.id, loan])).values()]
+      .sort((left, right) => left.prazo_devolucao.localeCompare(right.prazo_devolucao) || left.id.localeCompare(right.id));
+    const start = (page - 1) * pageSize;
+    return { loans: uniqueLoans.slice(start, start + pageSize), total: uniqueLoans.length, page, pageSize };
+  }
+
+  const query = applyLoanFilters(
+    (supabase as any).from('emprestimos').select(selection, { count: 'exact' })
+      .eq('status', 'em_aberto').order('prazo_devolucao', { ascending: true }),
+    period,
+  );
+  let filtered = query;
+  if (status === 'atrasados') filtered = filtered.lt('prazo_devolucao', new Date().toISOString().slice(0, 10));
+  if (period.from) filtered = filtered.gte('data_retirada', period.from);
+  if (period.to) filtered = filtered.lte('data_retirada', period.to);
+  const start = (page - 1) * pageSize;
+  const { data, count, error } = await filtered.range(start, start + pageSize - 1);
+  if (error) throw new Error('Não foi possível carregar a lista de circulação.');
+  return { loans: data ?? [], total: count ?? 0, page, pageSize };
+}
+
 export async function getBibliotecaRelatoriosSalvos() {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();

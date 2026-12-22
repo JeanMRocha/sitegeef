@@ -79,6 +79,13 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
   const savedReportsHref = `/admin/biblioteca/relatorios/salvos${savedParams.size ? `?${savedParams.toString()}` : ''}`;
   const openLoans = report.emprestimosAbertos as LoanRow[];
   const overdueLoans = report.emprestimosAtrasados as LoanRow[];
+  const circulationListHref = (status: 'atrasados' | 'abertos') => {
+    const query = new URLSearchParams({ status });
+    for (const key of ['from', 'to', 'locationId', 'subjectId'] as const) {
+      if (period[key]) query.set(key, period[key]!);
+    }
+    return `/admin/biblioteca/relatorios/emprestimos?${query}`;
+  };
   return (
     <div className="area-page">
       <div className="admin-page-header">
@@ -109,7 +116,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
         <Metric label="Valor recebido no período" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorRecebido)} />
       </div><p className="text-sm-muted">A geração e a pendência seguem a data de criação da multa; recebimentos seguem a data do lançamento no razão. Localização e assunto restringem ambos pelo empréstimo de origem. O valor recebido considera somente lançamentos conciliados com a multa.</p></section>}
       {datasets.includes('atrasados') && <section className="area-section">
-        <h2>Empréstimos atrasados</h2>
+        <div className="admin-page-header"><h2>Empréstimos atrasados</h2><Link className="profile-form-btn profile-form-btn-secondary" href={circulationListHref('atrasados')}>Ver lista completa</Link></div>
         <LoansTable loans={overdueLoans} empty="Não há empréstimos atrasados." label="Empréstimos atrasados" />
       </section>}
       {datasets.includes('associacao') && <section className="area-section">
@@ -118,7 +125,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
         <div className="table-surface"><table className="admin-table"><thead><tr><th>Vínculo na retirada</th><th>Empréstimos</th><th>Pessoas</th><th>Devolvidos</th><th>Em aberto</th><th>Atrasados</th></tr></thead><tbody>{associationRows.map((row) => <tr key={row.grupo}><td>{row.grupo}</td><td>{row.emprestimos}</td><td>{row.pessoas}</td><td>{row.devolvidos}</td><td>{row.em_aberto}</td><td>{row.atrasados}</td></tr>)}</tbody></table></div>
       </section>}
       {datasets.includes('abertos') && <section className="area-section">
-        <h2>Empréstimos em aberto</h2>
+        <div className="admin-page-header"><h2>Empréstimos em aberto</h2><Link className="profile-form-btn profile-form-btn-secondary" href={circulationListHref('abertos')}>Ver lista completa</Link></div>
         <LoansTable loans={openLoans} empty="Não há empréstimos em aberto." label="Empréstimos em aberto" />
       </section>}
     </div>

@@ -10,6 +10,17 @@ qualquer assunto vinculado à obra, inclusive assuntos secundários.
 Localização e assunto podem ser combinados. Sem seleção, são usados todos os
 registros disponíveis.
 
+As tabelas resumidas exibem até 200 empréstimos. **Ver lista completa** abre a
+consulta paginada em `/admin/biblioteca/relatorios/emprestimos`, com filtro de
+atrasados ou em aberto, busca por nome/e-mail da pessoa, título da obra ou
+código do exemplar, período de retirada, localização e assunto. A consulta
+mostra 25 registros por página e mantém os filtros ao navegar; termos muito
+amplos pedem refinamento para evitar consulta excessiva. Ao abrir a lista pelo
+relatório, os filtros de período, localização e assunto são preservados.
+O endpoint `/api/admin/biblioteca/circulacao` exporta todos os resultados
+correspondentes em blocos de 1.000, até 100.000 por solicitação. Ele neutraliza
+fórmulas de planilha e exige permissão de consulta da Biblioteca.
+
 Os cartões de **acervo e circulação** respeitam assunto e localização; o
 período restringe somente os empréstimos. Reservas, associações ativas e multas
 pendentes aparecem em um bloco separado de **indicadores gerais atuais**, sem
