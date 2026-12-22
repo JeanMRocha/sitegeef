@@ -167,20 +167,24 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 16. A gestão de usuários pode ser delegada por permissão RBAC nomeada; a camada
     SQL, as ações e o layout administrativo aplicam a mesma regra, preservando
     o perfil legado de administrador.
+17. A Biblioteca recebe e fornece consultas P2P compatíveis com SLiMS. Fontes
+    externas ficam em allowlist administrativa com RLS; consultas HTTPS fixam
+    IP público, recusam destinos privados e redirecionamentos, limitam resposta
+    e exibem registros para revisão antes da criação.
 
 ## Próximas etapas de implementação
 
 1. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
    com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
    e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
-3. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
+2. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
    mapeamento em `/admin/financeiro/configuracoes/livraria`.
-4. Validar visualmente relatórios com acervo grande; as listas resumidas mostram
+3. Validar visualmente relatórios com acervo grande; as listas resumidas mostram
    até 200 empréstimos e o CSV percorre todas as páginas. O teste automatizado
    cobre exportação com 1.001 registros; contadores usam a contagem integral.
-5. Expandir QA automatizado para concorrência, filas, fluxos
+4. Expandir QA automatizado para concorrência, filas, fluxos
    financeiros e relatórios, além da verificação visual autenticada.
-6. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
+5. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
    operacional, revisar usuários e acessos, e só então retirar o fallback das
    flags legadas.
 
