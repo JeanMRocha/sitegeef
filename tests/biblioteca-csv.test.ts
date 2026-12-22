@@ -27,6 +27,19 @@ describe('exportação CSV do catálogo', () => {
     expect(() => validateBibliotecaImportCsv('titulo,autores\r\nObra,Autora')).toThrow('Cabeçalho inválido');
   });
 
+  it('preserva múltiplos papéis, autoridades complementares e identificadores do CSV exportado', () => {
+    const headers = 'livro_id,titulo,autores,editora,isbn,assunto,sinopse,publico,tipo_material,colecao,idioma,serie,identificadores_alternativos,codigos_exemplares';
+    const row = 'id-ignorado,Obra QA,"autor: Pessoa Um | tradutor: Pessoa Dois",Editora QA,9780000000128,Espiritismo,Resumo,Público,Livro,Coleção QA,Português,Série QA,"doi:https://doi.org/10.1234/qa | oclc:987654321",EX-1';
+    const [record] = validateBibliotecaImportCsv(`${headers}\r\n${row}`);
+    expect(record).toMatchObject({
+      autor: 'Pessoa Um', tipo_material: 'Livro', colecao: 'Coleção QA', idioma: 'Português', serie: 'Série QA',
+      autores: [{ nome: 'Pessoa Um', papel: 'autor', ordem: 1 }, { nome: 'Pessoa Dois', papel: 'tradutor', ordem: 2 }],
+      identificadores: [{ tipo: 'doi', valor: 'https://doi.org/10.1234/qa' }, { tipo: 'oclc', valor: '987654321' }],
+    });
+    expect(record).not.toHaveProperty('livro_id');
+    expect(record).not.toHaveProperty('codigos_exemplares');
+  });
+
   it('valida códigos únicos e impede copiar estado de empréstimo sem vínculo', () => {
     const header = 'codigo_exemplar,obra_id,titulo,autor,isbn,situacao,conservacao,localizacao,origem\r\n';
     expect(validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toHaveLength(1);

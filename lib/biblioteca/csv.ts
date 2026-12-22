@@ -33,6 +33,34 @@ export function parseBibliotecaCsv(input: string) {
 }
 
 export const BIBLIOTECA_IMPORT_HEADERS = ['titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico'] as const;
+const AUTHOR_ROLES = ['autor', 'organizador', 'tradutor', 'ilustrador', 'editor'] as const;
+const IDENTIFIER_TYPES = ['isbn', 'issn', 'doi', 'oclc', 'codigo_barras', 'outro'] as const;
+
+function parseCatalogAuthors(value: string, line: number) {
+  if (!value.trim()) return [];
+  return value.split(' | ').map((part, index) => {
+    const roleMatch = part.match(/^\s*([^:]+):\s*(.+?)\s*$/);
+    const papel = roleMatch ? roleMatch[1].trim().toLowerCase() : 'autor';
+    const nome = (roleMatch ? roleMatch[2] : part).trim();
+    if (!nome) throw new Error(`Linha ${line}: nome de autor vazio.`);
+    if (!(AUTHOR_ROLES as readonly string[]).includes(papel)) throw new Error(`Linha ${line}: papel de autoria "${papel}" inválido.`);
+    return { nome, papel, ordem: index + 1 };
+  }).filter((author) => author.nome);
+}
+
+function parseAlternateIdentifiers(value: string, line: number) {
+  if (!value) return [];
+  return value.split(' | ').map((entry) => {
+    const separator = entry.indexOf(':');
+    if (separator < 1) throw new Error(`Linha ${line}: identificador alternativo inválido.`);
+    const tipo = entry.slice(0, separator).trim().toLowerCase();
+    const valor = entry.slice(separator + 1).trim();
+    if (!(IDENTIFIER_TYPES as readonly string[]).includes(tipo) || valor.length < 2 || valor.length > 200) {
+      throw new Error(`Linha ${line}: tipo ou valor de identificador alternativo inválido.`);
+    }
+    return { tipo, valor };
+  });
+}
 
 export function validateBibliotecaImportCsv(input: string) {
   const rows = parseBibliotecaCsv(input);
@@ -42,10 +70,18 @@ export function validateBibliotecaImportCsv(input: string) {
   }
   const positions = Object.fromEntries(headers.map((header, index) => [header, index]));
   const records = rows.filter((values) => values.some((value) => value.trim())).map((values, index) => {
-    const get = (key: typeof BIBLIOTECA_IMPORT_HEADERS[number]) => values[positions[key]]?.trim() ?? '';
+    const get = (key: string) => values[positions[key]]?.trim() ?? '';
     const titulo = get('titulo');
     if (!titulo) throw new Error(`Linha ${index + 2}: título obrigatório.`);
-    return { titulo, autor: get('autores'), editora: get('editora'), isbn: get('isbn'), categoria: get('assunto'), sinopse: get('sinopse'), publico: get('publico'), linha: index + 2 };
+    const linha = index + 2;
+    const autores = parseCatalogAuthors(get('autores'), linha);
+    const autorPrincipal = autores.find((author) => author.papel === 'autor')?.nome ?? autores[0]?.nome ?? '';
+    const identificadores = parseAlternateIdentifiers(get('identificadores_alternativos'), linha);
+    return {
+      titulo, autor: autorPrincipal, autores, editora: get('editora'), isbn: get('isbn'), categoria: get('assunto'),
+      sinopse: get('sinopse'), publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
+      idioma: get('idioma'), serie: get('serie'), identificadores, linha,
+    };
   });
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 obras.');
   const seen = new Set<string>();

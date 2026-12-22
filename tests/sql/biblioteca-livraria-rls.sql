@@ -1317,15 +1317,24 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
-select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","isbn":"9780000000098","categoria":"Teste"}]'::jsonb)::text as qa_import_first \gset
-select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","isbn":"9780000000098","categoria":"Metadado alterado"}]'::jsonb)::text as qa_import_second \gset
+select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","editora":"Editora QA","isbn":"9780000000098","categoria":"Teste","sinopse":"Resumo de teste","publico":"Geral","tipo_material":"Livro QA","colecao":"Coleção QA","idioma":"Português","serie":"Série QA","autores":[{"nome":"Equipe QA","papel":"autor","ordem":1},{"nome":"Tradutora QA","papel":"tradutor","ordem":2}],"identificadores":[{"tipo":"doi","valor":"10.5555/qa-import-001"}]}]'::jsonb)::text as qa_import_first \gset
+select public.library_import_catalog_csv('[{"titulo":"Importação CSV QA","autor":"Equipe QA","isbn":"9780000000098","categoria":"Metadado alterado","autores":[{"nome":"Equipe QA","papel":"autor","ordem":1}]}]'::jsonb)::text as qa_import_second \gset
 select set_config('qa.import_first', :'qa_import_first', true);
 select set_config('qa.import_second', :'qa_import_second', true);
 do $$
+declare v_invalid_payload_rejected boolean := false;
 begin
   if (current_setting('qa.import_first')::jsonb->>'created')::integer <> 1 then raise exception 'importação não criou obra nova'; end if;
   if (current_setting('qa.import_second')::jsonb->>'created')::integer <> 0 or (current_setting('qa.import_second')::jsonb->>'skipped_existing')::integer <> 1 then raise exception 'reimportação não foi idempotente'; end if;
-  if not exists (select 1 from public.catalogo_livros where isbn = '9780000000098' and categoria = 'Teste') then raise exception 'reimportação alterou metadado já existente'; end if;
+  if not exists (select 1 from public.catalogo_livros where isbn = '9780000000098' and categoria = 'Teste' and tipo_material = 'Livro QA' and colecao = 'Coleção QA' and idioma = 'Português' and serie = 'Série QA') then raise exception 'importação não preservou os campos bibliográficos complementares'; end if;
+  if (select count(*) from public.catalogo_livro_autores relation join public.catalogo_livros book on book.id = relation.livro_id where book.isbn = '9780000000098') <> 2 then raise exception 'importação não preservou múltiplos autores e papéis'; end if;
+  if not exists (select 1 from public.catalogo_identificadores identifier join public.catalogo_livros book on book.id = identifier.livro_id where book.isbn = '9780000000098' and identifier.tipo = 'doi' and identifier.valor = '10.5555/qa-import-001') then raise exception 'importação não preservou identificador alternativo'; end if;
+  if not exists (select 1 from public.catalogo_livros where isbn = '9780000000098' and editora = 'Editora QA' and sinopse = 'Resumo de teste' and publico = 'Geral') then raise exception 'importação não preservou campos bibliográficos básicos'; end if;
+  begin
+    perform public.library_import_catalog_csv(null::jsonb);
+  exception when check_violation then v_invalid_payload_rejected := true;
+  end;
+  if not v_invalid_payload_rejected then raise exception 'importação aceitou payload nulo'; end if;
 end;
 $$;
 reset role;
