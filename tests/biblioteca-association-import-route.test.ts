@@ -25,7 +25,7 @@ describe('importação administrativa de associados da Biblioteca', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireModuleAccess.mockResolvedValue(undefined);
-    rpc.mockResolvedValue({ data: { total: 1, importaveis: 1, linhas: [{ linha: 2, resultado: 'importavel' }] }, error: null });
+    rpc.mockResolvedValue({ data: { total: 1, importaveis: 1, linhas: [{ linha: 2, resultado: 'importavel', status_associacao: 'ativo' }] }, error: null });
     createClient.mockResolvedValue({ rpc });
   });
 
@@ -46,7 +46,7 @@ describe('importação administrativa de associados da Biblioteca', () => {
   });
 
   it('aplica a importação e revalida as páginas da Biblioteca', async () => {
-    rpc.mockResolvedValue({ data: { total: 1, importadas: 1, linhas: [{ linha: 2, resultado: 'importada' }] }, error: null });
+    rpc.mockResolvedValue({ data: { total: 1, importadas: 1, linhas: [{ linha: 2, resultado: 'importada', status_associacao: 'ativo' }] }, error: null });
     const response = await POST(request('importar'));
     expect(response.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith('biblioteca_importar_associacoes', expect.objectContaining({ p_aplicar: true }));
@@ -58,5 +58,13 @@ describe('importação administrativa de associados da Biblioteca', () => {
     const response = await POST(request('prever', 'email,inicio_em,fim_em\nqa@example.org,31/12/2026,2027-01-01'));
     expect(response.status).toBe(400);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('preserva Pending Membership do SLiMS no payload do RPC', async () => {
+    const response = await POST(request('prever', 'member_email,register_date,is_pending\nqa@example.org,2026-01-01,1'));
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith('biblioteca_importar_associacoes', expect.objectContaining({
+      p_registros: [expect.objectContaining({ email: 'qa@example.org', status_associacao: 'suspenso' })],
+    }));
   });
 });

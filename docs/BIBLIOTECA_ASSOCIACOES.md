@@ -19,9 +19,11 @@ empréstimo.
   download em massa.
 - **Importar CSV** aceita os cabeçalhos `member_email,register_date,expire_date`
   do SLiMS e `email,inicio_em,fim_em` do GEEF, em UTF-8, até 2 MB e 500 linhas.
-  Datas devem estar no formato ISO `AAAA-MM-DD`. A equipe pode atribuir um tipo
-  local opcional à carga. A prévia resolve cada e-mail contra pessoas GEEF
-  ativas e sem ambiguidade; não cria nem altera pessoas. E-mails ausentes,
+  Datas devem estar no formato ISO `AAAA-MM-DD`. A coluna SLiMS `is_pending=1`
+  é mapeada para associação suspensa, preservando o bloqueio de circulação. A
+  equipe pode atribuir um tipo local opcional à carga. A prévia resolve cada
+  e-mail contra pessoas GEEF ativas e sem ambiguidade; não cria nem altera
+  pessoas. E-mails ausentes,
   repetidos no arquivo, ambíguos, ligados a pessoas inativas e conflitos com
   associação vigente são recusados ou sinalizados. A aplicação ignora uma
   vigência idêntica já existente e cria as demais pela RPC protegida, gerando

@@ -303,8 +303,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     alteração de visibilidade e exclusão só aparecem a operadores.
 48. A importação de associados aceita o CSV de Membership do SLiMS e o formato
     GEEF, com prévia, busca de pessoa ativa por e-mail único, tipo local
-    opcional, idempotência e trilha de auditoria. O fluxo não cria nem atualiza
-    pessoas e não devolve os e-mails consultados na resposta.
+    opcional, idempotência e trilha de auditoria. A coluna `is_pending=1` é
+    preservada como associação suspensa, sem elegibilidade para circulação. O
+    fluxo não cria nem atualiza pessoas e não devolve os e-mails consultados na
+    resposta.
 
 ## Próximas etapas de implementação
 

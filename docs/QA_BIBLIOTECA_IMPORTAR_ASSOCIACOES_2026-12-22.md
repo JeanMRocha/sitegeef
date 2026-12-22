@@ -10,23 +10,25 @@ pessoa GEEF ativa e única.
 ## Formatos de entrada
 
 ```csv
-member_email,register_date,expire_date
-qa@example.org,2026-01-01,2026-12-31
+member_email,register_date,expire_date,is_pending
+qa@example.org,2026-01-01,2026-12-31,1
 ```
 
 Também são aceitos os nomes GEEF `email,inicio_em,fim_em`. Datas usam
-`AAAA-MM-DD`. O arquivo UTF-8 deve ter até 2 MB e de 1 a 500 linhas de dados.
+`AAAA-MM-DD`. A coluna `is_pending` do SLiMS aceita `0` ou `1`; `1` cria uma
+associação suspensa, sem elegibilidade para circulação. O arquivo UTF-8 deve
+ter até 2 MB e de 1 a 500 linhas de dados.
 
 ## Cobertura automatizada
 
 - `tests/biblioteca-association-import.test.ts`: cabeçalhos SLiMS e GEEF,
-  validação de e-mail, datas, duplicidade e volume.
+  mapeamento de `is_pending`, validação de e-mail, datas, duplicidade e volume.
 - `tests/biblioteca-association-import-route.test.ts`: RBAC antes do acesso ao
   banco, prévia sem escrita, aplicação com revalidação e CSV inválido.
 - `tests/sql/biblioteca-importar-associacoes.sql`: correspondência única,
   ausência, ambiguidade, pessoa inativa, associação já ativa, prévia sem
-  escrita, idempotência, carteirinha, evento de auditoria e bloqueio de anon e
-  do perfil Livraria.
+  escrita, importação suspensa, idempotência de estado, carteirinha, evento de
+  auditoria e bloqueio de anon e do perfil Livraria.
 - `npm run qa:local:library-module`: fluxo de interface autenticado até a
   prévia de uma pessoa inexistente; confirma que a linha não habilita gravação
   e que o e-mail consultado não é exibido. A varredura também exige 403 na API

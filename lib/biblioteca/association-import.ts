@@ -5,6 +5,7 @@ export type BibliotecaAssociationImportRow = {
   email: string;
   inicio_em: string;
   fim_em: string | null;
+  status_associacao: 'ativo' | 'suspenso';
 };
 
 function parseDate(value: string, key: string, linha: number, required: boolean) {
@@ -38,7 +39,12 @@ export function validateBibliotecaAssociationImportCsv(input: string): Bibliotec
     const inicio_em = parseDate(get(startHeader), startHeader, linha, true)!;
     const fim_em = parseDate(get(endHeader), endHeader, linha, false);
     if (fim_em && fim_em < inicio_em) throw new Error(`Linha ${linha}: fim da vigência não pode ser anterior ao início.`);
-    return { linha, email, inicio_em, fim_em };
+    const pending = get('is_pending');
+    if (pending && pending !== '0' && pending !== '1') {
+      throw new Error(`Linha ${linha}: is_pending do SLiMS deve ser 0 ou 1.`);
+    }
+    const status_associacao: BibliotecaAssociationImportRow['status_associacao'] = pending === '1' ? 'suspenso' : 'ativo';
+    return { linha, email, inicio_em, fim_em, status_associacao };
   });
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 associados.');
   const seen = new Set<string>();
