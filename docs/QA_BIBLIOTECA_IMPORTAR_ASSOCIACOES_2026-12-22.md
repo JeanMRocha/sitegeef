@@ -31,8 +31,9 @@ ter até 2 MB e de 1 a 500 linhas de dados.
   auditoria e bloqueio de anon e do perfil Livraria.
 - `npm run qa:local:library-module`: fluxo de interface autenticado até a
   prévia de uma pessoa inexistente; confirma que a linha não habilita gravação
-  e que o e-mail consultado não é exibido. A varredura também exige 403 na API
-  de importação para sessão anônima.
+  e que o e-mail consultado não é exibido; uma resposta controlada valida o
+  rótulo visual de `is_pending=1`. A varredura também exige 403 na API de
+  importação para sessão anônima.
 
 ## Execução local
 

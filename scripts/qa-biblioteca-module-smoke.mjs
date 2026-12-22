@@ -635,7 +635,45 @@ try {
     || (await page.locator("main").innerText()).includes(unmatchedImportEmail)) {
     throw new Error("A prévia de associados habilitou uma linha sem pessoa GEEF ou expôs o e-mail consultado.");
   }
-  results.push({ route: "/admin/biblioteca/associados/importar", title: "Prévia segura sem correspondência e sem escrita" });
+  const pendingPreviewEmail = `qa-import-pendente-${randomUUID()}@example.org`;
+  const pendingPreviewResponse = {
+    result: {
+      total: 1,
+      aplicar: false,
+      importadas: 0,
+      importaveis: 1,
+      ja_existentes: 0,
+      com_associacao_ativa: 0,
+      pessoa_nao_encontrada: 0,
+      pessoa_ambigua: 0,
+      pessoa_inativa: 0,
+      email_duplicado_arquivo: 0,
+      entrada_invalida: 0,
+      linhas: [{ linha: 2, resultado: "importavel", status_associacao: "suspenso" }],
+    },
+  };
+  await page.route(`${baseUrl}/api/admin/biblioteca/associados/importar`, (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(pendingPreviewResponse),
+  }));
+  await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
+    name: "associados-pendentes-qa.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(`member_email,register_date,expire_date,is_pending\r\n${pendingPreviewEmail},${new Date().toISOString().slice(0, 10)},,1`, "utf8"),
+  });
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Validar e mostrar prévia");
+    return button && !button.disabled;
+  }, undefined, { timeout: 10_000 });
+  await page.getByRole("button", { name: "Validar e mostrar prévia", exact: true }).click();
+  await page.getByText("Pronta para importar suspensa (pendente no SLiMS)", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  if (!(await page.getByRole("button", { name: "Importar associações válidas", exact: true }).isEnabled())
+    || (await page.locator("main").innerText()).includes(pendingPreviewEmail)) {
+    throw new Error("A prévia visual não preservou Pending Membership ou expôs o e-mail consultado.");
+  }
+  await page.unroute(`${baseUrl}/api/admin/biblioteca/associados/importar`);
+  results.push({ route: "/admin/biblioteca/associados/importar", title: "Prévia segura e indicador de associação suspensa" });
 
   const associationExportResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/associados/exportar`);
   const associationCsv = await associationExportResponse.text();
