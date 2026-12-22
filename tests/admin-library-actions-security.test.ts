@@ -6,6 +6,10 @@ const { requireModuleAccess, createServiceRoleClient, createClient } = vi.hoiste
   createClient: vi.fn(),
 }));
 
+vi.mock('next/cache', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/cache')>();
+  return { ...actual, revalidatePath: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (callback: (...args: any[]) => any) => callback };
+});
 vi.mock('@/lib/auth/permissions', () => ({ requireModuleAccess }));
 vi.mock('@/lib/supabase/service-role', () => ({ createServiceRoleClient }));
 vi.mock('@/lib/supabase/server', () => ({ createClient }));
@@ -13,6 +17,7 @@ vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() })
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
 import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
+import { registerAcquisitionQuote, selectAcquisitionQuote } from '@/app/admin/biblioteca/aquisicoes/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
@@ -62,6 +67,8 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['edição de estado de associação', () => updateBibliotecaAssociacaoStatus('association-id', new FormData())],
     ['renovação de associação', () => renewBibliotecaAssociacao('association-id', new FormData())],
     ['consulta dos relatórios da Biblioteca', () => getBibliotecaRelatorio()],
+    ['registro de cotação de aquisição', () => registerAcquisitionQuote('order-id', new FormData())],
+    ['seleção de cotação de aquisição', () => selectAcquisitionQuote('quote-id')],
     ['consulta da tendência mensal', () => getBibliotecaRelatorioTendencia()],
     ['exportação completa de empréstimos da Biblioteca', () => getBibliotecaEmprestimosParaExportacao()],
     ['consulta de multas da Biblioteca', () => getBibliotecaMultas()],
@@ -83,6 +90,27 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
 
     expect(createServiceRoleClient).not.toHaveBeenCalled();
     expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('preserva preços de cotação em centavos ao chamar o RPC protegido', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const rpc = vi.fn().mockResolvedValue({ error: null });
+    createClient.mockResolvedValue({ rpc });
+    const formData = new FormData();
+    formData.set('fornecedor_id', '11111111-1111-4111-8111-111111111111');
+    formData.set('frete', '0.29');
+    formData.set('preco_22222222-2222-4222-8222-222222222222', '0.29');
+
+    await registerAcquisitionQuote('33333333-3333-4333-8333-333333333333', formData);
+
+    expect(rpc).toHaveBeenCalledWith('biblioteca_pedido_aquisicao_registrar_cotacao', {
+      p_pedido_id: '33333333-3333-4333-8333-333333333333',
+      p_fornecedor_id: '11111111-1111-4111-8111-111111111111',
+      p_validade: null,
+      p_frete: 0.29,
+      p_observacao: null,
+      p_itens: [{ item_id: '22222222-2222-4222-8222-222222222222', preco_unitario: 0.29 }],
+    });
   });
 
   it('exporta empréstimos em todas as páginas, acima do limite de 1.000 linhas', async () => {

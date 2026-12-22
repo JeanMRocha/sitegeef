@@ -221,17 +221,26 @@ do snapshot e a negação de leitura pela Livraria em `npm run db:local:test-rls
 2. Crie um rascunho com fornecedor ativo, adicione uma obra com quantidade 2 e
    preço unitário opcional. Confirme que um segundo título pode ser adicionado
    ao mesmo pedido.
-3. Envie o pedido e aprove-o. Antes da aprovação, o recebimento deve ser
-   recusado; depois dela, receba apenas uma unidade e confirme estado parcial.
-4. Receba a unidade restante. Confirme o estado recebido e os exemplares
+3. Registre duas cotações completas, cada uma com preço para todos os itens,
+   usando fornecedores diferentes e informando o frete. Tente aprovar antes de
+   escolher uma proposta e confirme que o pedido permanece solicitado. Selecione
+   a proposta alternativa e confirme
+   que fornecedor e preços do pedido foram atualizados, mantendo as duas
+   propostas no histórico.
+4. Execute `npm run db:local:test-rls`; o teste marca uma proposta como vencida
+   e confirma que a seleção é recusada. Envie o pedido e aprove-o. Antes da
+   aprovação, o recebimento deve ser recusado; depois dela, receba uma unidade e
+   confirme estado parcial.
+5. Receba a unidade restante. Confirme o estado recebido e os exemplares
    disponíveis, com código, fornecedor, pedido, data e preço no registro.
-5. Tente cancelar outro rascunho sem motivo: a ação deve ser recusada. Cancele
+6. Tente cancelar outro rascunho sem motivo: a ação deve ser recusada. Cancele
    com justificativa e confirme os eventos de auditoria.
-6. Entre como `fixture-livraria@geef.local`: pedidos e seus itens devem ficar
-   invisíveis e as funções de escrita devem recusar o perfil.
+7. Entre como `fixture-livraria@geef.local`: pedidos, cotações e seus itens
+   devem ficar invisíveis e as funções de escrita devem recusar o perfil.
 
-O teste automatizado exercita solicitação, aprovação, recebimento parcial e
-completo, geração de exemplares e isolamento da Livraria por RLS.
+O teste automatizado exercita cotações concorrentes, seleção e atualização de
+preços/fornecedor, solicitação, aprovação, recebimento parcial e completo,
+geração de exemplares e isolamento da Livraria por RLS.
 
 ## Relações controladas entre assuntos
 

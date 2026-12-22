@@ -1,4 +1,4 @@
-import { createAcquisitionOrder, addAcquisitionOrderItem, getAcquisitionOrders, receiveAcquisitionOrderItem, transitionAcquisitionOrder } from './actions';
+import { createAcquisitionOrder, addAcquisitionOrderItem, getAcquisitionOrders, receiveAcquisitionOrderItem, registerAcquisitionQuote, selectAcquisitionQuote, transitionAcquisitionOrder } from './actions';
 
 export const metadata = { title: 'Pedidos de aquisição - Biblioteca GEEF' };
 
@@ -21,6 +21,7 @@ export default async function BibliotecaAquisicoesPage() {
         {orders.map((order: any) => {
           const supplier = Array.isArray(order.biblioteca_fornecedores) ? order.biblioteca_fornecedores[0] : order.biblioteca_fornecedores;
           const orderItems = order.biblioteca_itens_pedido_aquisicao ?? [];
+          const quotes = order.biblioteca_cotacoes_aquisicao ?? [];
           return <article key={order.id} className="area-section">
             <div className="section-heading"><div><p className="eyebrow">{order.numero}</p><h3>{supplier?.nome ?? 'Fornecedor removido'}</h3><p className="text-sm-muted">Criado em {new Date(order.criado_em).toLocaleDateString('pt-BR')}</p></div><span className="inline-status">{statusNames[order.status] ?? order.status}</span></div>
             {order.observacao && <p>{order.observacao}</p>}
@@ -33,6 +34,27 @@ export default async function BibliotecaAquisicoesPage() {
               })}
               {!orderItems.length && <tr><td colSpan={5}>Adicione pelo menos um título antes de solicitar aprovação.</td></tr>}
             </tbody></table></div>
+            <section className="area-section"><h4>Cotações de fornecedores</h4>
+              {!quotes.length ? <p className="text-sm-muted">Nenhuma cotação registrada.</p> : <div className="table-surface"><table className="admin-table"><thead><tr><th>Fornecedor</th><th>Validade</th><th>Total estimado</th><th>Situação</th><th>Ação</th></tr></thead><tbody>
+                {quotes.map((quote: any) => {
+                  const quoteSupplier = Array.isArray(quote.biblioteca_fornecedores) ? quote.biblioteca_fornecedores[0] : quote.biblioteca_fornecedores;
+                  const quoteLines = quote.biblioteca_itens_cotacao_aquisicao ?? [];
+                  const quoteTotal = Number(quote.frete ?? 0) + quoteLines.reduce((sum: number, line: any) => {
+                    const item = orderItems.find((candidate: any) => candidate.id === line.item_pedido_id);
+                    return sum + Number(line.preco_unitario) * Number(item?.quantidade_solicitada ?? 0);
+                  }, 0);
+                  return <tr key={quote.id}><td>{quoteSupplier?.nome ?? 'Fornecedor removido'}</td><td>{quote.validade ? new Date(`${quote.validade}T12:00:00`).toLocaleDateString('pt-BR') : 'Sem validade informada'}</td><td>R$ {quoteTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td>{quote.selecionada ? 'Selecionada' : 'Registrada'}</td><td>{['rascunho', 'solicitado'].includes(order.status) && !quote.selecionada ? <form action={async () => { 'use server'; await selectAcquisitionQuote(quote.id); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">Selecionar proposta</button></form> : '—'}</td></tr>;
+                })}
+              </tbody></table></div>}
+              {orderItems.length > 0 && ['rascunho', 'solicitado'].includes(order.status) && <details><summary>Registrar cotação recebida</summary><form action={async (formData: FormData) => { 'use server'; await registerAcquisitionQuote(order.id, formData); }} className="admin-form module-grid align-start">
+                <label className="profile-form-field"><span>Fornecedor</span><select name="fornecedor_id" className="profile-form-input" required defaultValue=""><option value="" disabled>Selecione</option>{suppliers.map((option: any) => <option key={option.id} value={option.id}>{option.nome}</option>)}</select></label>
+                <label className="profile-form-field"><span>Validade</span><input type="date" name="validade" className="profile-form-input" /></label>
+                <label className="profile-form-field"><span>Frete total (R$)</span><input type="number" name="frete" min="0" max="9999999999.99" step="0.01" defaultValue="0" className="profile-form-input" /></label>
+                {orderItems.map((item: any) => { const work = Array.isArray(item.obras) ? item.obras[0] : item.obras; return <label key={item.id} className="profile-form-field"><span>{work?.titulo ?? 'Obra'} · preço unitário (R$)</span><input type="number" name={`preco_${item.id}`} min="0" max="9999999999.99" step="0.01" required className="profile-form-input" /></label>; })}
+                <label className="profile-form-field"><span>Observação</span><input name="observacao" maxLength={2000} className="profile-form-input" /></label>
+                <button type="submit" className="profile-form-btn profile-form-btn-secondary">Registrar cotação</button>
+              </form></details>}
+            </section>
             {order.status === 'rascunho' && <><form action={async (formData: FormData) => { 'use server'; await addAcquisitionOrderItem(order.id, formData); }} className="module-grid align-start"><label className="profile-form-field"><span>Adicionar título</span><select name="obra_id" required className="profile-form-input"><option value="">Selecione uma obra</option>{works.map((work: any) => <option key={work.id} value={work.id}>{work.titulo}{work.isbn ? ` · ${work.isbn}` : ''}</option>)}</select></label><label className="profile-form-field"><span>Quantidade</span><input type="number" name="quantidade" min="1" max="1000" defaultValue="1" required className="profile-form-input" /></label><label className="profile-form-field"><span>Preço unitário (R$)</span><input type="number" name="preco_unitario" min="0" step="0.01" className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Adicionar título</button></form>
               {orderItems.length > 0 && <form action={async () => { 'use server'; await transitionAcquisitionOrder(order.id, 'solicitar'); }}><button type="submit" className="profile-form-btn profile-form-btn-primary">Enviar para aprovação</button></form>}</>}
             {order.status === 'solicitado' && <form action={async () => { 'use server'; await transitionAcquisitionOrder(order.id, 'aprovar'); }}><button type="submit" className="profile-form-btn profile-form-btn-primary">Aprovar pedido</button></form>}

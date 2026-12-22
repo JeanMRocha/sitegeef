@@ -11,7 +11,7 @@ export async function getAcquisitionOrders() {
   const supabase = await createClient();
   const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }] = await Promise.all([
     (supabase as any).from('biblioteca_pedidos_aquisicao')
-      .select('id,numero,fornecedor_id,status,observacao,criado_em,solicitado_em,aprovado_em,biblioteca_fornecedores(nome),biblioteca_itens_pedido_aquisicao(id,obra_id,quantidade_solicitada,quantidade_recebida,preco_unitario,obras(titulo)),biblioteca_pedido_aquisicao_eventos(acao,motivo,realizado_em)')
+      .select('id,numero,fornecedor_id,status,observacao,criado_em,solicitado_em,aprovado_em,biblioteca_fornecedores(nome),biblioteca_itens_pedido_aquisicao(id,obra_id,quantidade_solicitada,quantidade_recebida,preco_unitario,obras(titulo)),biblioteca_pedido_aquisicao_eventos(acao,motivo,realizado_em),biblioteca_cotacoes_aquisicao(id,fornecedor_id,validade,frete,observacao,selecionada,registrada_em,biblioteca_fornecedores(nome),biblioteca_itens_cotacao_aquisicao(item_pedido_id,preco_unitario))')
       .order('criado_em', { ascending: false }).limit(500),
     (supabase as any).from('biblioteca_fornecedores').select('id,nome').eq('ativo', true).order('nome').limit(1000),
     (supabase as any).from('obras').select('id,titulo,isbn').eq('ativo', true).order('titulo').limit(5000),
@@ -51,6 +51,49 @@ export async function addAcquisitionOrderItem(orderId: string, formData: FormDat
     p_pedido_id: orderId, p_obra_id: workId, p_quantidade: quantity, p_preco_unitario: price,
   });
   if (error) throw new Error('Não foi possível adicionar este título ao pedido.');
+  revalidatePath(route);
+}
+
+export async function registerAcquisitionQuote(orderId: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supplierId = requiredText(formData.get('fornecedor_id'), 64);
+  const validityValue = String(formData.get('validade') ?? '').trim();
+  const validity = validityValue || null;
+  if (validity && !/^\d{4}-\d{2}-\d{2}$/.test(validity)) throw new Error('Informe uma data de validade válida.');
+  const rawFreight = String(formData.get('frete') ?? '').trim().replace(',', '.');
+  const freight = rawFreight ? Number(rawFreight) : 0;
+  if (!Number.isFinite(freight) || freight < 0 || freight > 9999999999.99 || Math.abs(Math.round(freight * 100) - freight * 100) > 1e-7) {
+    throw new Error('Informe um frete válido.');
+  }
+  const observation = String(formData.get('observacao') ?? '').trim();
+  if (observation.length > 2000) throw new Error('A observação deve ter até 2.000 caracteres.');
+  const items: Array<{ item_id: string; preco_unitario: number }> = [];
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith('preco_')) continue;
+    const itemId = key.slice('preco_'.length);
+    const rawPrice = String(value).trim().replace(',', '.');
+    const price = Number(rawPrice);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)
+      || !rawPrice || !Number.isFinite(price) || price < 0 || price > 9999999999.99 || Math.abs(Math.round(price * 100) - price * 100) > 1e-7) {
+      throw new Error('Informe um preço válido para cada item do pedido.');
+    }
+    items.push({ item_id: itemId, preco_unitario: price });
+  }
+  if (!items.length) throw new Error('Adicione itens ao pedido antes de registrar uma cotação.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_pedido_aquisicao_registrar_cotacao', {
+    p_pedido_id: orderId, p_fornecedor_id: supplierId, p_validade: validity, p_frete: freight,
+    p_observacao: observation || null, p_itens: items,
+  });
+  if (error) throw new Error('Não foi possível registrar a cotação. Confira se há um preço para cada item do pedido.');
+  revalidatePath(route);
+}
+
+export async function selectAcquisitionQuote(quoteId: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_pedido_aquisicao_selecionar_cotacao', { p_cotacao_id: quoteId });
+  if (error) throw new Error('Não foi possível selecionar esta cotação. Confira a validade e a situação do pedido.');
   revalidatePath(route);
 }
 

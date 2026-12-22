@@ -1710,7 +1710,28 @@ select public.biblioteca_pedido_aquisicao_criar(:'qa_acquisition_supplier_id'::u
 select set_config('test.qa_acquisition_order_id', :'qa_acquisition_order_id', true);
 select public.biblioteca_pedido_aquisicao_adicionar_item(:'qa_acquisition_order_id'::uuid, :'qa_acquisition_work_id'::uuid, 2, 18.50)::text as qa_acquisition_item_id \gset
 select set_config('test.qa_acquisition_item_id', :'qa_acquisition_item_id', true);
+insert into public.biblioteca_fornecedores (nome) values ('Fornecedor Alternativo QA') returning id::text as qa_alternative_supplier_id \gset
+select public.biblioteca_pedido_aquisicao_registrar_cotacao(
+  :'qa_acquisition_order_id'::uuid, :'qa_acquisition_supplier_id'::uuid, current_date + 30, 0,
+  'Proposta original', jsonb_build_array(jsonb_build_object('item_id', :'qa_acquisition_item_id'::uuid, 'preco_unitario', 20.00))
+)::text as qa_first_quote_id \gset
+select public.biblioteca_pedido_aquisicao_registrar_cotacao(
+  :'qa_acquisition_order_id'::uuid, :'qa_alternative_supplier_id'::uuid, current_date + 30, 2.50,
+  'Proposta alternativa', jsonb_build_array(jsonb_build_object('item_id', :'qa_acquisition_item_id'::uuid, 'preco_unitario', 19.50))
+)::text as qa_selected_quote_id \gset
+select set_config('test.qa_selected_quote_id', :'qa_selected_quote_id', true);
+select set_config('test.qa_first_quote_id', :'qa_first_quote_id', true);
 select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'solicitar');
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_pedido_aquisicao_transicionar(current_setting('test.qa_acquisition_order_id')::uuid, 'aprovar');
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'pedido com cotações foi aprovado sem selecionar uma proposta'; end if;
+end;
+$$;
 do $$
 declare v_denied boolean := false;
 begin
@@ -1719,6 +1740,46 @@ begin
   exception when invalid_parameter_value then v_denied := true;
   end;
   if not v_denied then raise exception 'pedido solicitado recebeu exemplares antes da aprovação'; end if;
+end;
+$$;
+reset role;
+update public.biblioteca_cotacoes_aquisicao set validade = current_date - 1
+where id = current_setting('test.qa_first_quote_id')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_pedido_aquisicao_selecionar_cotacao(current_setting('test.qa_first_quote_id')::uuid);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'cotação vencida foi selecionada'; end if;
+end;
+$$;
+select public.biblioteca_pedido_aquisicao_selecionar_cotacao(:'qa_selected_quote_id'::uuid);
+do $$
+begin
+  if (select fornecedor_id from public.biblioteca_pedidos_aquisicao where id = current_setting('test.qa_acquisition_order_id')::uuid)
+    <> (select fornecedor_id from public.biblioteca_cotacoes_aquisicao where id = current_setting('test.qa_selected_quote_id')::uuid) then
+    raise exception 'seleção da cotação não atualizou o fornecedor do pedido';
+  end if;
+  if (select preco_unitario from public.biblioteca_itens_pedido_aquisicao where id = current_setting('test.qa_acquisition_item_id')::uuid) <> 19.50 then
+    raise exception 'seleção da cotação não atualizou o preço do item';
+  end if;
+  if (select cotacao.frete + sum(linha.preco_unitario * item.quantidade_solicitada)
+      from public.biblioteca_cotacoes_aquisicao cotacao
+      join public.biblioteca_itens_cotacao_aquisicao linha on linha.cotacao_id = cotacao.id
+      join public.biblioteca_itens_pedido_aquisicao item on item.id = linha.item_pedido_id
+      where cotacao.id = current_setting('test.qa_selected_quote_id')::uuid group by cotacao.frete) <> 41.50 then
+    raise exception 'total da cotação não conciliou preços dos itens e frete';
+  end if;
+  if (select count(*) from public.biblioteca_pedido_aquisicao_eventos
+      where pedido_id = current_setting('test.qa_acquisition_order_id')::uuid and acao = 'cotacao_registrada') <> 2
+    or (select count(*) from public.biblioteca_pedido_aquisicao_eventos
+      where pedido_id = current_setting('test.qa_acquisition_order_id')::uuid and acao = 'cotacao_selecionada') <> 1 then
+    raise exception 'eventos de cotação não foram auditados';
+  end if;
 end;
 $$;
 select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'aprovar');
@@ -1840,6 +1901,9 @@ begin
   if exists (select 1 from public.biblioteca_pedidos_aquisicao) then
     raise exception 'Livraria consultou pedidos internos de aquisição da Biblioteca';
   end if;
+  if exists (select 1 from public.biblioteca_cotacoes_aquisicao) then
+    raise exception 'Livraria consultou cotações internas da Biblioteca';
+  end if;
   if exists (select 1 from public.catalogo_assunto_relacoes) then
     raise exception 'Livraria consultou relações internas do vocabulário da Biblioteca';
   end if;
@@ -1849,6 +1913,11 @@ begin
   begin
     perform public.biblioteca_pedido_aquisicao_criar(null, 'tentativa pela Livraria');
     raise exception 'Livraria criou pedido de aquisição da Biblioteca';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.biblioteca_pedido_aquisicao_selecionar_cotacao(current_setting('test.qa_selected_quote_id')::uuid);
+    raise exception 'Livraria selecionou cotação de aquisição da Biblioteca';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -1865,4 +1934,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, múltiplos assuntos e hierarquia, pedidos de aquisição, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

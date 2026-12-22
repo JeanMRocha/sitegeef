@@ -10,13 +10,18 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
    ativo e observação opcional.
 2. Adicione cada obra e quantidade. O mesmo pedido aceita vários títulos e
    mantém um preço unitário opcional por título.
-3. Envie o pedido para aprovação. O estado passa de `rascunho` para
+3. Antes da aprovação, registre as propostas completas recebidas: escolha o
+   fornecedor, informe validade opcional, frete total e preço unitário para cada
+   título. Compare o total estimado (itens e frete). A cotação escolhida atualiza fornecedor e preços do
+   pedido; as demais ficam preservadas para auditoria. Propostas vencidas não
+   podem ser escolhidas.
+4. Envie o pedido para aprovação. O estado passa de `rascunho` para
    `solicitado`; a ação de aprovação registra operador e data.
-4. Após aprovação, registre cada entrega, inclusive em partes. Cada unidade
+5. Após aprovação, registre cada entrega, inclusive em partes. Cada unidade
    recebida gera um exemplar disponível com código único, fornecedor, número do
    pedido, datas e preço unitário. O estado fica `parcial` até todos os itens
    serem recebidos e então passa a `recebido`.
-5. Pedidos antes do recebimento total podem ser cancelados com motivo. O que já
+6. Pedidos antes do recebimento total podem ser cancelados com motivo. O que já
    foi recebido permanece no acervo e no histórico.
 
 ## Segurança e integridade
@@ -25,6 +30,10 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
 - Escritas são feitas por funções transacionais com `auth.uid()` e verificação
   da permissão efetiva `pode_biblioteca`; tabelas não concedem escrita direta.
 - A aprovação, recebimentos e cancelamento ficam em eventos append-only.
+- Cotações completas são imutáveis; a seleção fica limitada aos estados
+  `rascunho` e `solicitado`, grava auditoria e atualiza fornecedor/preços
+  atomicamente. Se houver cotações, a aprovação exige uma proposta selecionada.
+  Não existe regra automática de quantidade mínima de propostas.
 - As funções bloqueiam pedido/item durante transições e recebimentos, impedem
   receber acima do saldo e mantêm o histórico quando um pedido é cancelado.
 - Livraria pode manter seu acesso compartilhado ao catálogo, mas não lê nem
@@ -32,8 +41,8 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
 
 ## Limite funcional atual
 
-O fluxo registra aprovação operacional, mas não define limite financeiro,
-alçada por valor, cotação concorrente, empenho, pagamento ou integração com o
+O fluxo registra aprovação operacional e cotação concorrente, mas não define
+limite financeiro, alçada por valor, empenho, pagamento ou integração com o
 Financeiro. Esses controles dependem de decisão institucional; o valor da
 aquisição não é tratado como movimento financeiro.
 
