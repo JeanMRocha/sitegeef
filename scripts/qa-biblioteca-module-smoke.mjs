@@ -22,6 +22,7 @@ const routes = [
   "/admin/biblioteca/associados/tipos",
   "/admin/biblioteca/emprestimos",
   "/admin/biblioteca/emprestimos/novo",
+  "/admin/biblioteca/devolucao-rapida",
   "/admin/biblioteca/reservas",
   "/admin/biblioteca/multas",
   "/admin/biblioteca/aquisicoes",
@@ -70,6 +71,27 @@ commit;`, "Não foi possível criar as obras sintéticas para paginação do OPA
 
 function removeOpacPaginationFixture(fixture) {
   runLocalSql(`begin; delete from public.obras where titulo like '${fixture.prefix} %'; delete from public.catalogo_livros where titulo like '${fixture.prefix} %'; commit;`, "Não foi possível remover as obras sintéticas da paginação do OPAC");
+}
+
+function createQuickReturnFixture(runId) {
+  const ids = { bookId: randomUUID(), workId: randomUUID(), copyId: randomUUID(), loanId: randomUUID() };
+  const barcode = `QA-DEVOLUCAO-${runId.slice(0, 12)}`;
+  const personId = runLocalSql(
+    "select u.pessoa_id::text from public.usuarios_sistema u join auth.users a on a.id = u.id where a.email = 'fixture-leitura@geef.local' and u.pessoa_id is not null limit 1",
+    "Não foi possível localizar a pessoa vinculada à fixture de leitura",
+  ).trim();
+  if (!/^[0-9a-f-]{36}$/i.test(personId)) throw new Error("A fixture de leitura não tem pessoa vinculada.");
+  runLocalSql(`begin;
+insert into public.catalogo_livros (id, titulo, autor, editora, categoria, ativo) values ('${ids.bookId}', 'QA devolução rápida ${runId}', 'Equipe QA', 'GEEF QA', 'QA', true);
+insert into public.obras (id, livro_id, titulo, autor, editora, categoria, ativo) values ('${ids.workId}', '${ids.bookId}', 'QA devolução rápida ${runId}', 'Equipe QA', 'GEEF QA', 'QA', true);
+insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values ('${ids.copyId}', '${ids.workId}', '${barcode}', 'emprestado', 'Acervo QA');
+insert into public.emprestimos (id, exemplar_id, pessoa_id, data_retirada, prazo_devolucao, status, observacao) values ('${ids.loanId}', '${ids.copyId}', '${personId}', current_date, current_date + 30, 'em_aberto', 'Fixture temporária do smoke de devolução rápida');
+commit;`, "Não foi possível preparar o empréstimo temporário para devolução rápida");
+  return { ...ids, barcode };
+}
+
+function removeQuickReturnFixture(fixture) {
+  runLocalSql(`begin; delete from public.biblioteca_emprestimo_eventos where emprestimo_id = '${fixture.loanId}'; delete from public.emprestimos where id = '${fixture.loanId}'; delete from public.exemplares where id = '${fixture.copyId}'; delete from public.obras where id = '${fixture.workId}'; delete from public.catalogo_livros where id = '${fixture.bookId}'; commit;`, "Não foi possível remover a fixture temporária de devolução rápida");
 }
 
 function createFinanceMappingFixture(runId) {
@@ -165,6 +187,7 @@ let financeSourceFixture;
 let financeMappingFixture;
 let catalogImportFixture;
 let opacPaginationFixture;
+let quickReturnFixture;
 try {
   const results = [];
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -233,6 +256,7 @@ try {
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
+  quickReturnFixture = createQuickReturnFixture(randomUUID());
 
   for (const route of routes) {
     const routeUrl = `${baseUrl}${route}`;
@@ -320,6 +344,24 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  await page.goto(`${baseUrl}/admin/biblioteca/devolucao-rapida`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.locator('#codigo-exemplar-devolucao').fill(quickReturnFixture.barcode);
+  await page.getByRole("button", { name: "Registrar devolução", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/devolucao-rapida", { timeout: 15_000 });
+  const returnedLoan = runLocalSql(
+    `select emprestimo.status || '|' || exemplar.situacao from public.emprestimos emprestimo join public.exemplares exemplar on exemplar.id = emprestimo.exemplar_id where emprestimo.id = '${quickReturnFixture.loanId}'::uuid`,
+    "Não foi possível confirmar a devolução rápida no banco",
+  ).trim();
+  if (returnedLoan !== "devolvido|disponivel") throw new Error("A devolução rápida não encerrou o empréstimo nem liberou o exemplar.");
+  await page.locator('#codigo-exemplar-devolucao').fill(quickReturnFixture.barcode);
+  await page.getByRole("button", { name: "Registrar devolução", exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get("notice") === "error", { timeout: 15_000 });
+  if (new URL(page.url()).searchParams.get("notice_message") !== "Este exemplar não tem empréstimo em aberto.") {
+    throw new Error("A devolução rápida repetida não informou que o exemplar já foi devolvido.");
+  }
+  const quickReturnResult = results.find((result) => result.route === "/admin/biblioteca/devolucao-rapida");
+  if (quickReturnResult) quickReturnResult.title = "Devolução por código com atualização transacional";
 
   catalogImportFixture = { title: `QA capa CSV ${randomUUID()}` };
   const coverCsv = `titulo,autores,editora,isbn,assunto,sinopse,capa_url,publico\r\n${catalogImportFixture.title},Equipe QA,,,,,https://covers.openlibrary.org/b/id/12345-M.jpg,Geral`;
@@ -544,7 +586,11 @@ try {
         try {
           if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
         } finally {
-          if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
+          try {
+            if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
+          } finally {
+            if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
+          }
         }
       }
     }

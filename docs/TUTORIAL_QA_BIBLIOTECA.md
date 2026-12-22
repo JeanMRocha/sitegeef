@@ -420,7 +420,7 @@ o mesmo servidor ativo e execute:
 npm run qa:local:library-module
 ```
 
-O smoke verifica o OPAC público e autentica como `fixture-biblioteca@geef.local`, abre 18 rotas da
+O smoke verifica o OPAC público e autentica como `fixture-biblioteca@geef.local`, abre 19 rotas da
 Biblioteca, depois autentica como `fixture-financeiro@geef.local` para verificar
 o painel Financeiro e o razão com filtros de origem. As rotas exigem resposta
 HTTP 200, permanência na rota, um único título principal visível e nenhuma
@@ -432,6 +432,9 @@ Em Associados, verifica a coluna de circulação e a ação de bloqueio/liberaç
 Na importação CSV, valida a prévia, importa e exporta uma obra sintética com
 capa Open Library, confirma o round-trip e rejeita uma origem externa não
 permitida; a limpeza remove a obra e o registro do catálogo.
+Na devolução rápida, cria um empréstimo temporário, envia seu código, confirma
+no banco a devolução e a liberação do exemplar e verifica que uma repetição é
+recusada. A limpeza remove o empréstimo, a cópia e os registros de catálogo.
 Como Financeiro, cria conta de receita e centro de custo sintéticos, configura
 a integração da Livraria pela tela, cria uma venda pela RPC real e confirma a
 classificação, o filtro e o detalhe somente leitura no razão. Também grava os
@@ -473,10 +476,11 @@ conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
 do dispatcher agendado e da configuração do provedor no ambiente real.
 
 Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 18
-passos, com type-check, smoke de 31 rotas e volume de relatórios
+passos, com type-check, smoke de 32 rotas e volume de relatórios
 (200 linhas na lista e 205 no CSV, sem overflow horizontal a 390 px). O smoke
-de 31 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
-contagem total e filtros preservados; a limpeza foi confirmada no fluxo. A suíte
-Vitest passou 343 testes após os últimos casos de renovação. `npx --yes deno check
+de 32 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
+contagem total e filtros preservados, além da devolução rápida por código e
+rejeição de uma repetição; a limpeza das fixtures foi confirmada. A suíte
+Vitest passou 345 testes após cobrir a autorização da devolução rápida. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.

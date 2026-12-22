@@ -18,7 +18,7 @@ vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi
 
 import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoCirculacao, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
 import { getAcquisitionReport, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote, transitionAcquisitionOrder } from '@/app/admin/biblioteca/aquisicoes/actions';
-import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
+import { createEmprestimo, devolverEmprestimo, devolverEmprestimoPorCodigo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
 import { createProduto, receberVendaPendente, registrarMovimento, toggleProdutoStatus, updateProduto } from '@/app/admin/livraria/actions';
@@ -82,6 +82,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['criação de empréstimo', () => createEmprestimo({ exemplar_id: 'copy-id', pessoa_id: 'person-id', prazo_devolucao: '2026-12-30' })],
     ['edição de empréstimo', () => updateEmprestimo('loan-id', { observacao: 'QA' })],
     ['devolução de empréstimo', () => devolverEmprestimo('loan-id')],
+    ['devolução rápida por código', () => devolverEmprestimoPorCodigo('QA-1')],
     ['criação de reserva', () => createReserva({ pessoa_id: 'person-id', obra_id: 'book-id' })],
     ['cancelamento de reserva', () => cancelarReserva('reservation-id')],
     ['confirmação de reserva', () => confirmarReserva('reservation-id', 'copy-id')],
@@ -93,6 +94,14 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
   ])('interrompe %s antes de acessar os dados', async (_name, action) => {
     await expect(action()).rejects.toThrow('Access denied');
 
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('rejeita código de exemplar com controles antes da consulta', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const result = await devolverEmprestimoPorCodigo('QA-1\nQA-2');
+    expect(result.success).toBe(false);
     expect(createServiceRoleClient).not.toHaveBeenCalled();
     expect(createClient).not.toHaveBeenCalled();
   });

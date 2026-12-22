@@ -180,6 +180,42 @@ export async function devolverEmprestimo(id: string) {
   return { success: true };
 }
 
+export async function devolverEmprestimoPorCodigo(codigo: string) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const normalizedCode = codigo.trim().slice(0, 120);
+  if (!normalizedCode || /[\u0000-\u001f\u007f]/.test(normalizedCode)) {
+    return { success: false, message: 'Informe um código de exemplar válido.' };
+  }
+
+  const service = createServiceRoleClient();
+  const { data: copies, error: copyError } = await service
+    .from('exemplares')
+    .select('id')
+    .eq('codigo', normalizedCode)
+    .limit(2);
+  if (copyError) return { success: false, message: 'Não foi possível localizar o exemplar.' };
+  if (!copies?.length) return { success: false, message: 'Nenhum exemplar corresponde a esse código.' };
+  if (copies.length > 1) return { success: false, message: 'O código está duplicado no catálogo. Peça à equipe para corrigir o cadastro.' };
+
+  const { data: loans, error: loanError } = await service
+    .from('emprestimos')
+    .select('id')
+    .eq('exemplar_id', copies[0].id)
+    .eq('status', 'em_aberto')
+    .limit(2);
+  if (loanError) return { success: false, message: 'Não foi possível localizar o empréstimo ativo.' };
+  if (!loans?.length) return { success: false, message: 'Este exemplar não tem empréstimo em aberto.' };
+  if (loans.length > 1) return { success: false, message: 'Há mais de um empréstimo em aberto para este exemplar. Peça à equipe para conferir os registros.' };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_return_loan', { p_emprestimo_id: loans[0].id });
+  if (error) return { success: false, message: 'Não foi possível registrar a devolução. O empréstimo pode ter sido atualizado por outra pessoa.' };
+
+  invalidateAdminBibliotecaCache();
+  invalidateUserAreaCache();
+  return { success: true, message: 'Devolução registrada.' };
+}
+
 export async function getPessoasDisponiveis() {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();

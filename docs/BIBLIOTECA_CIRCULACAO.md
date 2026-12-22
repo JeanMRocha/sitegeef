@@ -34,6 +34,14 @@ Operações de circulação são gravadas em `biblioteca_emprestimo_eventos` e a
 parcelas preservam valor, meio, operador e data. Na área do leitor, a pessoa vê
 o total original, o que já pagou e o saldo pendente.
 
+Para processar devoluções em sequência pelo leitor de código, abra
+`/admin/biblioteca/devolucao-rapida` ou **Devolução rápida** na área de
+Empréstimos. O código precisa identificar exatamente um exemplar com um único
+empréstimo em aberto. A tela chama o mesmo RPC transacional da devolução
+individual, que libera o exemplar ou despacha a primeira reserva da fila. Códigos
+duplicados, exemplares sem empréstimo aberto e submissões repetidas são
+recusados sem alterar o estado.
+
 ## QA local
 
 `tests/sql/biblioteca-regras-circulacao.sql` confirma regras por associação,

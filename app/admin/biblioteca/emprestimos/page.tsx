@@ -56,6 +56,10 @@ async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSear
             <h3 className="module-title">Histórico de devoluções</h3>
             <p>Empréstimos já encerrados.</p>
           </Link>
+          <Link href="/admin/biblioteca/devolucao-rapida" className="module-card">
+            <h3 className="module-title">Devolução rápida</h3>
+            <p>Registre a devolução lendo o código do exemplar.</p>
+          </Link>
         </div>
       </section>
 
