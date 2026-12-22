@@ -1,8 +1,10 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
+import marc8 from "marc8";
 
 const SRU_ENDPOINT = "https://lx2.loc.gov/sru/lcdb?";
 const RESPONSE_LIMIT_BYTES = 1_000_000;
 const RESULT_LIMIT = 10;
+const ISO2709_RECORD_LIMIT = 10_000;
 
 export type RemoteCatalogRecord = {
   id: string;
@@ -170,6 +172,107 @@ export function parseMarcXmlFile(xml: string) {
     .filter((record): record is RemoteCatalogRecord => Boolean(record));
   if (!records.length) throw new Error("O MARCXML não contém registros bibliográficos reconhecidos.");
   return { total: rawRecords.length, records };
+}
+
+function decodeIso2709Text(bytes: Uint8Array, utf8: boolean) {
+  if (utf8) return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return marc8(Buffer.from(bytes).toString("latin1"), { normalization: "NFC" });
+}
+
+function readIso2709Record(bytes: Uint8Array): XmlObject {
+  if (bytes.length < 26 || bytes[bytes.length - 1] !== 0x1d) {
+    throw new Error("Registro ISO 2709 incompleto ou sem terminador.");
+  }
+  const leader = new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(0, 24));
+  const declaredLength = Number(leader.slice(0, 5));
+  const baseAddress = Number(leader.slice(12, 17));
+  if (!/^\d{5}/.test(leader) || declaredLength !== bytes.length || !/^\d{5}$/.test(leader.slice(12, 17))) {
+    throw new Error("Líder ISO 2709 inválido ou tamanho inconsistente.");
+  }
+  if (baseAddress < 25 || baseAddress >= bytes.length - 1 || bytes[baseAddress - 1] !== 0x1e) {
+    throw new Error("Diretório ISO 2709 fora dos limites do registro.");
+  }
+  if (leader[9] !== "a" && leader[9] !== " ") {
+    throw new Error("O registro ISO 2709 usa uma codificação não reconhecida.");
+  }
+  const directoryLength = baseAddress - 25;
+  if (directoryLength % 12 !== 0) throw new Error("Diretório ISO 2709 malformado.");
+  if (bytes.subarray(0, 24).some((byte) => byte < 0x20 || byte > 0x7e)) {
+    throw new Error("O líder ISO 2709 contém caracteres inválidos.");
+  }
+
+  const utf8 = leader[9] === "a";
+  const controlfield: XmlObject[] = [];
+  const datafield: XmlObject[] = [];
+  let previousEnd = 0;
+  for (let offset = 24; offset < baseAddress - 1; offset += 12) {
+    const tag = new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(offset, offset + 3));
+    const length = Number(new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(offset + 3, offset + 7)));
+    const start = Number(new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(offset + 7, offset + 12)));
+    const fieldStart = baseAddress + start;
+    const fieldEnd = fieldStart + length;
+    if (!/^\d{3}$/.test(tag) || !Number.isInteger(length) || length < 1 || !Number.isInteger(start) ||
+        start !== previousEnd || fieldEnd > bytes.length - 1 || bytes[fieldEnd - 1] !== 0x1e) {
+      throw new Error("Campo inválido no diretório ISO 2709.");
+    }
+    previousEnd = start + length;
+    const raw = bytes.subarray(fieldStart, fieldEnd - 1);
+    if (/^00[0-9]$/.test(tag)) {
+      controlfield.push({ "@_tag": tag, "#text": decodeIso2709Text(raw, utf8) });
+      continue;
+    }
+    if (raw.length < 2) throw new Error("Campo de dados sem indicadores ISO 2709.");
+    const indicators = new TextDecoder("ascii", { fatal: true }).decode(raw.subarray(0, 2));
+    const subfield: XmlObject[] = [];
+    let cursor = 2;
+    while (cursor < raw.length) {
+      if (raw[cursor] !== 0x1f || cursor + 1 >= raw.length) throw new Error("Subcampo MARC malformado.");
+      const code = String.fromCharCode(raw[cursor + 1]);
+      if (!/^[0-9A-Za-z]$/.test(code)) throw new Error("Código de subcampo MARC inválido.");
+      const next = raw.indexOf(0x1f, cursor + 2);
+      const end = next < 0 ? raw.length : next;
+      subfield.push({ "@_code": code, "#text": decodeIso2709Text(raw.subarray(cursor + 2, end), utf8) });
+      cursor = end;
+    }
+    datafield.push({ "@_tag": tag, "@_ind1": indicators[0], "@_ind2": indicators[1], subfield });
+  }
+  if (previousEnd !== bytes.length - baseAddress - 1) throw new Error("Diretório ISO 2709 não cobre todos os campos do registro.");
+
+  return { leader, controlfield, datafield };
+}
+
+export function parseIso2709File(bytes: Uint8Array) {
+  const rawRecords: XmlObject[] = [];
+  let offset = 0;
+  while (offset < bytes.length) {
+    while (offset < bytes.length && [0x09, 0x0a, 0x0d, 0x20].includes(bytes[offset])) offset += 1;
+    if (offset >= bytes.length) break;
+    if (rawRecords.length >= ISO2709_RECORD_LIMIT) throw new Error("O arquivo ISO 2709 ultrapassa o limite de 10.000 registros.");
+    if (offset + 5 > bytes.length) throw new Error("O arquivo ISO 2709 termina antes do líder do próximo registro.");
+    const lengthText = new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(offset, offset + 5));
+    const length = Number(lengthText);
+    if (!/^\d{5}$/.test(lengthText) || length < 26 || offset + length > bytes.length) {
+      throw new Error("O arquivo ISO 2709 contém um tamanho de registro inválido.");
+    }
+    rawRecords.push(readIso2709Record(bytes.subarray(offset, offset + length)));
+    offset += length;
+  }
+  if (!rawRecords.length) throw new Error("O arquivo não contém registros ISO 2709.");
+  const records = rawRecords.slice(0, RESULT_LIMIT).map(mapMarcRecord)
+    .filter((record): record is RemoteCatalogRecord => Boolean(record));
+  if (!records.length) throw new Error("O arquivo ISO 2709 não contém registros bibliográficos com título.");
+  return { total: rawRecords.length, records };
+}
+
+export function parseBibliographicImportFile(bytes: Uint8Array) {
+  let offset = 0;
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) offset = 3;
+  while (offset < bytes.length && [0x09, 0x0a, 0x0d, 0x20].includes(bytes[offset])) offset += 1;
+  if (bytes[offset] === 0x3c) {
+    const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { format: "marcxml" as const, ...parseMarcXmlFile(xml) };
+  }
+  return { format: "iso2709" as const, ...parseIso2709File(bytes) };
 }
 
 async function readLimitedBody(response: Response) {

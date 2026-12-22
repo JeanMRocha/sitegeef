@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireModuleAccess } from "@/lib/auth/permissions";
 import { searchRemoteCatalog, type RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
-import { MarcXmlUpload } from "./marcxml-upload";
+import { ArquivoCatalogacaoUpload } from "./arquivo-catalogacao-upload";
 
 export const metadata = { title: "Catalogação remota - Biblioteca GEEF" };
 
@@ -103,7 +103,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
         ) : null}
       </section>
 
-      <MarcXmlUpload />
+      <ArquivoCatalogacaoUpload />
     </div>
   );
 }

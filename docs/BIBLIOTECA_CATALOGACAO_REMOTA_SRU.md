@@ -16,18 +16,23 @@ catalográficos no cadastro de uma obra, mantendo a confirmação com o operador
    pode corrigir os campos, selecionar autoridades locais e somente então
    confirmar a criação.
 
-Também é possível enviar um arquivo MARCXML (até 1 MB) exportado por outro
-catálogo. O arquivo é lido em memória, não é armazenado e a tela mostra até dez
-registros para revisão. ISO 2709 (`.mrc`) ainda não é aceito.
+Também é possível enviar um arquivo MARCXML ou MARC21 ISO 2709 (`.mrc`), com até
+1 MB. O arquivo é lido em memória, não é armazenado e a tela mostra até dez
+registros para revisão. O parser verifica o líder, tamanho em bytes, diretório,
+terminadores e limites de cada campo antes de converter o registro. MARC-8 e
+UTF-8 são identificados pela posição 9 do líder; os campos MARC-8 são convertidos
+para Unicode normalizado e a saída MARCXML permanece UTF-8.
 
 O botão **Exportar MARCXML** gera uma coleção dos registros ativos do GEEF.
 Inclui autores, editoras, assuntos ativos e dados editoriais de publicação; não
 inclui exemplares, empréstimos, notas internas nem dados pessoais. A exportação
 é limitada a 10.000 obras e 25 MB por arquivo.
 
-Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html)
-e [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html).
-O arquivo de saída segue o [esquema MARC21 Slim XML da Library of Congress](https://www.loc.gov/standards/marcxml/xml/spy/spy.html).
+Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html),
+[lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html),
+[estrutura de registros MARC 21](https://www.loc.gov/marc/specifications/specrecstruc.html),
+[codificação de caracteres MARC 21](https://www.loc.gov/marc/specifications/specchargeneral.html) e
+[esquema MARC21 Slim XML](https://www.loc.gov/standards/marcxml/xml/spy/spy.html).
 
 ## Campos MARC usados
 
@@ -62,8 +67,9 @@ não importa sinopse, capa, disponibilidade ou exemplares.
 - DTD e XML inválido são recusados. Mensagens técnicas da fonte não são
   repassadas ao usuário.
 - A leitura de arquivo usa o mesmo limite de 1 MB e aceita MARCXML direto ou
-  uma coleção MARCXML. Não executa transformações nem consulta endereços
-  contidos no arquivo.
+  uma coleção MARCXML, ou registros concatenados em ISO 2709. Não executa
+  transformações nem consulta endereços contidos no arquivo. O preview está
+  limitado a dez obras e a 10.000 registros por arquivo ISO 2709.
 - A rota e a busca exigem a permissão `pode_biblioteca` e o perfil
   `bibliotecario`.
 - A consulta transmite título ou ISBN à Library of Congress. Não envia dados
@@ -74,8 +80,9 @@ não importa sinopse, capa, disponibilidade ou exemplares.
 ## Verificação
 
 `tests/biblioteca-sru-catalog.test.ts` cobre a construção do CQL, o endpoint
-fixo, o mapeamento MARC, o limite de resultados e XML inválido.
-`tests/biblioteca-marcxml-route.test.ts` cobre a permissão, o limite de tamanho
+fixo, o mapeamento MARC, o limite de resultados e XML inválido. Também cobre
+líder/diretório ISO 2709, campos UTF-8 e conversão MARC-8.
+`tests/biblioteca-catalog-import-route.test.ts` cobre a permissão, o limite de tamanho
 e a leitura temporária de arquivos sem gravação.
 `tests/biblioteca-marcxml-export.test.ts` e
 `tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML, escape

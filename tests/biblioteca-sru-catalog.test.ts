@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildSruUrl, parseMarcXmlFile, parseSruResponse, searchRemoteCatalog } from "@/lib/biblioteca/sru-catalog";
+import { buildSruUrl, parseBibliographicImportFile, parseIso2709File, parseMarcXmlFile, parseSruResponse, searchRemoteCatalog } from "@/lib/biblioteca/sru-catalog";
 
 const marcRecord = (id: string, title = "The divine comedy;") => `
   <record xmlns="http://www.loc.gov/MARC21/slim">
@@ -19,6 +19,29 @@ function responseXml(records = [marcRecord("123456")], total = records.length) {
     <zs:numberOfRecords>${total}</zs:numberOfRecords><zs:records>
       ${records.map((record, index) => `<zs:record><zs:recordData>${record}</zs:recordData><zs:recordPosition>${index + 1}</zs:recordPosition></zs:record>`).join("")}
     </zs:records></zs:searchRetrieveResponse>`;
+}
+
+function iso2709Record(titleBytes: Uint8Array, encoding: "a" | " ") {
+  const encoder = new TextEncoder();
+  const values = [
+    { tag: "001", content: encoder.encode("GEEF-ISO-01") },
+    { tag: "100", content: encoder.encode("  \x1FaAutor de QA") },
+    { tag: "245", content: Uint8Array.from([...encoder.encode("10\x1Fa"), ...titleBytes]) },
+    { tag: "264", content: encoder.encode(" 1\x1FaRecife\x1FbEditora QA\x1Fc2026") },
+  ];
+  const directory = values.map((field, index) => {
+    const start = values.slice(0, index).reduce((sum, previous) => sum + previous.content.length + 1, 0);
+    return `${field.tag}${String(field.content.length + 1).padStart(4, "0")}${String(start).padStart(5, "0")}`;
+  }).join("");
+  const directoryBytes = encoder.encode(`${directory}\x1e`);
+  const baseAddress = 24 + directoryBytes.length;
+  const fieldBytes = values.flatMap((field) => [...field.content, 0x1e]);
+  const recordLength = baseAddress + fieldBytes.length + 1;
+  const leader = [..."00000nam a2200000 i 4500"];
+  for (let index = 0; index < 5; index += 1) leader[index] = String(Math.floor(recordLength / (10 ** (4 - index))) % 10);
+  leader[9] = encoding;
+  for (let index = 0; index < 5; index += 1) leader[12 + index] = String(Math.floor(baseAddress / (10 ** (4 - index))) % 10);
+  return Uint8Array.from([...encoder.encode(leader.join("")), ...directoryBytes, ...fieldBytes, 0x1d]);
 }
 
 describe("catálogo remoto SRU/MARCXML", () => {
@@ -86,5 +109,27 @@ describe("catálogo remoto SRU/MARCXML", () => {
     expect(String(input)).toContain("https://lx2.loc.gov/sru/lcdb?");
     expect(init?.redirect).toBe("manual");
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("importa ISO 2709 UTF-8 com campos em ordem de diretório e seleciona a prévia", () => {
+    const bytes = iso2709Record(new TextEncoder().encode("Ação bibliográfica"), "a");
+    const result = parseIso2709File(bytes);
+
+    expect(result).toMatchObject({
+      total: 1,
+      records: [{ title: "Ação bibliográfica", author: "Autor de QA", publisher: "Editora QA", place: "Recife", year: "2026" }],
+    });
+    expect(parseBibliographicImportFile(bytes).format).toBe("iso2709");
+  });
+
+  it("decodifica MARC-8 pelo líder e rejeita registros truncados e campos malformados", () => {
+    const marc8Title = Uint8Array.from([...new TextEncoder().encode("Caf"), 0xe2, 0x65]);
+    expect(parseIso2709File(iso2709Record(marc8Title, " ")).records[0].title).toBe("Café");
+
+    const bytes = iso2709Record(new TextEncoder().encode("Título"), "a");
+    expect(() => parseIso2709File(bytes.subarray(0, bytes.length - 1))).toThrow("tamanho de registro inválido");
+    const broken = bytes.slice();
+    broken[24] = 0x78;
+    expect(() => parseIso2709File(broken)).toThrow("Campo inválido no diretório ISO 2709");
   });
 });

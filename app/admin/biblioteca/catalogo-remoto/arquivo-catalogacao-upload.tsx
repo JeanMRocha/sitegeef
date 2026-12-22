@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
 
-type MarcXmlResult = { total: number; records: RemoteCatalogRecord[] };
+type CatalogImportResult = { format: "marcxml" | "iso2709"; total: number; records: RemoteCatalogRecord[] };
 
 function newWorkHref(record: RemoteCatalogRecord) {
   const params = new URLSearchParams({ origem: "marcxml", titulo: record.title });
@@ -22,8 +22,8 @@ function newWorkHref(record: RemoteCatalogRecord) {
   return `/admin/biblioteca/nova-obra?${params.toString()}`;
 }
 
-export function MarcXmlUpload() {
-  const [result, setResult] = useState<MarcXmlResult | null>(null);
+export function ArquivoCatalogacaoUpload() {
+  const [result, setResult] = useState<CatalogImportResult | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -33,11 +33,11 @@ export function MarcXmlUpload() {
     setResult(null);
     setPending(true);
     try {
-      const response = await fetch("/api/admin/biblioteca/catalogo/marcxml", {
+      const response = await fetch("/api/admin/biblioteca/catalogo/importar-marc", {
         method: "POST",
         body: new FormData(event.currentTarget),
       });
-      const body = await response.json() as MarcXmlResult | { error?: string };
+      const body = await response.json() as CatalogImportResult | { error?: string };
       if (!response.ok || !("records" in body)) throw new Error("error" in body && body.error ? body.error : "Não foi possível ler o arquivo.");
       setResult(body);
     } catch (cause) {
@@ -50,12 +50,12 @@ export function MarcXmlUpload() {
   return (
     <section className="area-section">
       <div className="admin-card">
-        <h2 className="admin-section-title">Importar arquivo MARCXML</h2>
+        <h2 className="admin-section-title">Importar arquivo bibliográfico</h2>
         <p className="text-sm-muted">Use esta opção para registros exportados de outros catálogos. O arquivo é lido nesta sessão e não é armazenado.</p>
         <form onSubmit={handleSubmit} className="module-grid align-start">
           <label className="profile-form-field" style={{ flex: "1 1 24rem" }}>
-            <span>Arquivo MARCXML (até 1 MB)</span>
-            <input className="profile-form-input" type="file" name="arquivo" accept=".xml,.marcxml,application/xml,text/xml" required />
+            <span>MARCXML ou MARC21 ISO 2709 (até 1 MB)</span>
+            <input className="profile-form-input" type="file" name="arquivo" accept=".xml,.marcxml,.mrc,application/xml,text/xml,application/marc" required />
           </label>
           <button type="submit" className="profile-form-btn profile-form-btn-primary" disabled={pending}>
             {pending ? "Lendo arquivo..." : "Ler registros"}
