@@ -24,12 +24,14 @@ export async function createSlimsP2pSource(formData: FormData) {
   revalidatePath(PATH);
 }
 
-export async function deleteSlimsP2pSource(formData: FormData) {
+export async function toggleSlimsP2pSource(formData: FormData) {
   await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
   const id = String(formData.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Fonte P2P inválida.");
   const supabase = await createClient();
-  const { error } = await supabase.from("biblioteca_servidores_p2p").delete().eq("id", id);
-  if (error) throw new Error("Não foi possível remover a fonte P2P.");
+  const { data: source, error: selectError } = await supabase.from("biblioteca_servidores_p2p").select("ativo").eq("id", id).single();
+  if (selectError || !source) throw new Error("Não foi possível carregar a fonte P2P.");
+  const { error } = await supabase.from("biblioteca_servidores_p2p").update({ ativo: !source.ativo, atualizado_em: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error("Não foi possível atualizar a fonte P2P.");
   revalidatePath(PATH);
 }

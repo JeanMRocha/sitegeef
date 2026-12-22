@@ -30,7 +30,8 @@ O endpoint é somente leitura e usa a mesma consulta pública do OPAC.
 ## Consulta de servidores externos
 
 Bibliotecários podem manter fontes em `/admin/biblioteca/catalogo-remoto`.
-Cada registro guarda nome e URL base; a pesquisa fala com o endpoint
+Cada registro guarda nome e URL base; a equipe pode ativar ou desativar uma
+fonte sem perder o cadastro. A pesquisa fala com o endpoint
 `index.php?resultXML=true&search=Search&page=1` e permite filtrar palavras-chave,
 título, autor ou ISBN. Os resultados são uma prévia; só entram no catálogo do
 GEEF depois da revisão e confirmação no formulário de criação da obra.

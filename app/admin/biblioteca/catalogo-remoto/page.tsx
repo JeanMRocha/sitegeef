@@ -3,7 +3,7 @@ import { requireModuleAccess } from "@/lib/auth/permissions";
 import { searchRemoteCatalog, type RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
 import { searchZ3950Catalog } from "@/lib/biblioteca/z3950-catalog";
 import { ArquivoCatalogacaoUpload } from "./arquivo-catalogacao-upload";
-import { createSlimsP2pSource, deleteSlimsP2pSource } from "./actions";
+import { createSlimsP2pSource, toggleSlimsP2pSource } from "./actions";
 import { searchSlimsP2p } from "@/lib/biblioteca/slims-p2p-client";
 import { createClient } from "@/lib/supabase/server";
 
@@ -63,7 +63,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">Catalogação remota</h1>
-          <p className="admin-page-subtitle">Consulte registros MARC via SRU ou Z39.50 da Library of Congress e revise os dados antes de criar uma obra.</p>
+          <p className="admin-page-subtitle">Consulte catálogos externos via SRU, Z39.50 ou SLiMS P2P e revise os dados antes de criar uma obra.</p>
         </div>
         <div className="module-grid align-start">
           <Link href="/api/admin/biblioteca/catalogo/exportar-marc?formato=marcxml" className="profile-form-btn profile-form-btn-secondary">Exportar MARCXML</Link>
@@ -101,7 +101,7 @@ export default async function CatalogoRemotoPage({ searchParams }: {
           <label className="profile-form-field" style={{ flex: "1 1 28rem" }}><span>URL base HTTPS</span><input className="profile-form-input" type="url" name="url_base" required placeholder="https://biblioteca.exemplo.br/slims" /></label>
           <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar fonte</button>
         </form>
-        {(p2pSources ?? []).length ? <div className="module-grid">{p2pSources!.map((item) => <article className="admin-card" key={item.id}><h3>{item.nome}</h3><p className="text-sm-muted">{item.url_base} · {item.ativo ? "Ativa" : "Inativa"}</p><form action={deleteSlimsP2pSource}><input type="hidden" name="id" value={item.id} /><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover fonte</button></form></article>)}</div> : <div className="area-empty">Nenhuma fonte SLiMS cadastrada.</div>}
+        {(p2pSources ?? []).length ? <div className="module-grid">{p2pSources!.map((item) => <article className="admin-card" key={item.id}><h3>{item.nome}</h3><p className="text-sm-muted">{item.url_base} · {item.ativo ? "Ativa" : "Inativa"}</p><form action={toggleSlimsP2pSource}><input type="hidden" name="id" value={item.id} /><button type="submit" className="profile-form-btn profile-form-btn-secondary">{item.ativo ? "Desativar fonte" : "Reativar fonte"}</button></form></article>)}</div> : <div className="area-empty">Nenhuma fonte SLiMS cadastrada.</div>}
       </section>
 
       <section className="area-section">
