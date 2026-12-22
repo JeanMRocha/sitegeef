@@ -26,7 +26,7 @@ export function ImportarCatalogoForm() {
 
   return <section className="table-surface area-section">
     <h2>Importar bibliografia CSV</h2>
-    <p>Use o CSV de bibliografia exportado pelo GEEF; também são aceitos arquivos UTF-8 com os campos básicos titulo, autores, editora, isbn, assunto, sinopse e publico. Autores e papéis, identificadores alternativos, tipo de material, coleção, idioma, série e campos personalizados são preservados. Campos personalizados usam JSON na coluna campos_personalizados e os nomes precisam corresponder a campos ativos desta Biblioteca. O arquivo pode ter até 500 obras e 2 MB. IDs locais e códigos de exemplares são ignorados.</p>
+    <p>Use o CSV de bibliografia exportado pelo GEEF; também são aceitos arquivos UTF-8 com os campos básicos titulo, autores, editora, isbn, assunto, sinopse e publico. Autores e papéis, identificadores alternativos, tipo de material, coleção, idioma, série, capas de fontes públicas permitidas e campos personalizados são preservados. Campos personalizados usam JSON na coluna campos_personalizados e os nomes precisam corresponder a campos ativos desta Biblioteca. O arquivo pode ter até 500 obras e 2 MB. IDs locais e códigos de exemplares são ignorados.</p>
     <label className="profile-form-field"><span>Arquivo CSV</span><input type="file" accept=".csv,text/csv" onChange={(event) => { setArquivo(event.target.files?.[0] ?? null); setPreview(null); }} /></label>
     <div className="admin-page-header">
       <button type="button" disabled={!arquivo || busy} className="profile-form-btn profile-form-btn-secondary" onClick={() => submit('prever')}>{busy ? 'Processando…' : 'Validar e mostrar prévia'}</button>

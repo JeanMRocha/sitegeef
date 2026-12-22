@@ -40,6 +40,16 @@ describe('exportação CSV do catálogo', () => {
     expect(record).not.toHaveProperty('codigos_exemplares');
   });
 
+  it('preserva capas de fontes públicas permitidas e rejeita URLs locais ou sem HTTPS', () => {
+    const headers = 'titulo,autores,editora,isbn,assunto,sinopse,capa_url,publico';
+    const [cover] = validateBibliotecaImportCsv(`${headers}\r\nObra QA,Equipe,,,,,https://covers.openlibrary.org/b/id/12345-M.jpg,`);
+    expect(cover.capa_url).toBe('https://covers.openlibrary.org/b/id/12345-M.jpg');
+    const [brandCover] = validateBibliotecaImportCsv(`${headers}\r\nObra QA,Equipe,,,,,/brand/capa-qa.png,`);
+    expect(brandCover.capa_url).toBe('/brand/capa-qa.png');
+    expect(() => validateBibliotecaImportCsv(`${headers}\r\nObra QA,Equipe,,,,,http://covers.openlibrary.org/b/id/1-M.jpg,`)).toThrow('capa_url');
+    expect(() => validateBibliotecaImportCsv(`${headers}\r\nObra QA,Equipe,,,,,https://example.org/capa.jpg,`)).toThrow('capa_url');
+  });
+
   it('importa campos bibliográficos personalizados exportados como JSON', () => {
     const headers = 'livro_id,titulo,autores,editora,isbn,assunto,sinopse,publico,tipo_material,colecao,idioma,serie,identificadores_alternativos,codigos_exemplares,campos_personalizados,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada';
     const fields = JSON.stringify({ 'Coleção interna': 'Acervo, edição "QA"', 'Ano de catalogação': '2026' });

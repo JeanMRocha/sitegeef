@@ -190,7 +190,7 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.
 20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
-    verifica HTTP, título principal único e ausência de exceções em 17 rotas
+    verifica HTTP, título principal único e ausência de exceções em 18 rotas
     administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
     restrição do anexo digital por tipo de associação. Também verifica o
     histórico e a associação próprios da fixture Leitura, o estado vazio de uma
@@ -248,6 +248,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     update/delete aos movimentos manuais e confirmam que a linha foi alterada.
     O smoke gera uma venda pela RPC real da Livraria e limpa o produto e os
     movimentos de QA ao encerrar.
+34. O CSV de bibliografia exporta `capa_url` e o reimporta junto da obra, com
+    validação das fontes permitidas pelo OPAC no parser e na RPC. O smoke cobre
+    prévia, importação, exportação e rejeição de origem externa desconhecida;
+    remove a obra sintética ao encerrar.
 
 ## Próximas etapas de implementação
 

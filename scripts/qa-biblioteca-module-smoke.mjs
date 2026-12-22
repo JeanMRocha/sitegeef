@@ -16,6 +16,7 @@ if (!email || !financeEmail || !readerEmail || !unlinkedEmail || !password) thro
 const routes = [
   "/admin/biblioteca",
   "/admin/biblioteca/catalogo-remoto",
+  "/admin/biblioteca/importar-catalogo",
   "/admin/biblioteca/regras",
   "/admin/biblioteca/associados",
   "/admin/biblioteca/associados/tipos",
@@ -48,6 +49,10 @@ function runLocalSql(sql, operation) {
     throw new Error(`${operation}: ${result.stderr || result.error?.message || "psql falhou"}`);
   }
   return result.stdout;
+}
+
+function removeCatalogImportFixture(fixture) {
+  runLocalSql(`begin; delete from public.obras where titulo = '${fixture.title}'; delete from public.catalogo_livros where titulo = '${fixture.title}' and autor = 'Equipe QA'; commit;`, "Não foi possível remover a obra sintética da importação CSV");
 }
 
 function createFinanceSourceFixture(runId) {
@@ -109,6 +114,7 @@ commit;`;
 
 const browser = await chromium.launch({ headless: true });
 let financeSourceFixture;
+let catalogImportFixture;
 try {
   const results = [];
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -220,6 +226,12 @@ try {
         throw new Error("Acervo digital não explica como habilitar acesso para associados.");
       }
     }
+    if (route === "/admin/biblioteca/importar-catalogo") {
+      if (await page.locator('input[type="file"][accept=".csv,text/csv"]').count() !== 1
+        || await page.getByRole("button", { name: "Validar e mostrar prévia" }).count() !== 1) {
+        throw new Error("Importação de bibliografia não oferece arquivo CSV e prévia.");
+      }
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
     if (mobileWidth.content > mobileWidth.viewport + 1) throw new Error(`${route} excede viewport móvel: ${mobileWidth.content}/${mobileWidth.viewport}px.`);
@@ -229,6 +241,37 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  catalogImportFixture = { title: `QA capa CSV ${randomUUID()}` };
+  const coverCsv = `titulo,autores,editora,isbn,assunto,sinopse,capa_url,publico\r\n${catalogImportFixture.title},Equipe QA,,,,,https://covers.openlibrary.org/b/id/12345-M.jpg,Geral`;
+  const submitCatalogImport = async (acao, csv) => page.evaluate(async ({ action, content }) => {
+    const form = new FormData();
+    form.set("arquivo", new File([content], "catalogo-qa.csv", { type: "text/csv" }));
+    form.set("acao", action);
+    const response = await fetch("/api/admin/biblioteca/catalogo/importar", { method: "POST", body: form });
+    return { status: response.status, body: await response.json() };
+  }, { action: acao, content: csv });
+  const previewResult = await submitCatalogImport("prever", coverCsv);
+  if (previewResult.status !== 200 || previewResult.body.novos !== 1 || previewResult.body.total !== 1) {
+    throw new Error(`Prévia CSV de capa falhou (${previewResult.status}; ${JSON.stringify(previewResult.body)}).`);
+  }
+  const importedResult = await submitCatalogImport("importar", coverCsv);
+  if (importedResult.status !== 200 || importedResult.body.result?.created !== 1) {
+    throw new Error(`Importação CSV de capa falhou (${importedResult.status}; ${JSON.stringify(importedResult.body)}).`);
+  }
+  const exportedResult = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia");
+    return { status: response.status, body: await response.text() };
+  });
+  if (exportedResult.status !== 200 || !exportedResult.body.includes(catalogImportFixture.title)
+    || !exportedResult.body.includes("https://covers.openlibrary.org/b/id/12345-M.jpg")) {
+    throw new Error(`Exportação CSV não preservou a capa importada (${exportedResult.status}).`);
+  }
+  const invalidCoverResult = await submitCatalogImport("prever", coverCsv.replace("https://covers.openlibrary.org/b/id/12345-M.jpg", "https://example.org/capa.jpg"));
+  if (invalidCoverResult.status !== 400) {
+    throw new Error(`Prévia CSV aceitou uma origem de capa não permitida (${invalidCoverResult.status}).`);
+  }
+  results.push({ route: "/api/admin/biblioteca/catalogo/importar + exportar", title: "Round-trip CSV de capa com allowlist" });
 
   const financePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   financePage.on("pageerror", (error) => pageErrors.push(error.message));
@@ -368,6 +411,10 @@ try {
   try {
     await browser.close();
   } finally {
-    if (financeSourceFixture) removeFinanceSourceFixture(financeSourceFixture);
+    try {
+      if (financeSourceFixture) removeFinanceSourceFixture(financeSourceFixture);
+    } finally {
+      if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
+    }
   }
 }

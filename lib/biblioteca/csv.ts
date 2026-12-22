@@ -1,3 +1,5 @@
+import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
+
 export function escapeBibliotecaCsvCell(value: unknown) {
   const raw = String(value ?? '');
   const safe = /^[\t\r=+\-@]/.test(raw) ? `'${raw}` : raw;
@@ -103,9 +105,12 @@ export function validateBibliotecaImportCsv(input: string) {
     const autores = parseCatalogAuthors(get('autores'), linha);
     const autorPrincipal = autores.find((author) => author.papel === 'autor')?.nome ?? autores[0]?.nome ?? '';
     const identificadores = parseAlternateIdentifiers(get('identificadores_alternativos'), linha);
+    const capaSource = get('capa_url');
+    const capa_url = capaSource ? getPublicBookCoverUrl(capaSource) : null;
+    if (capaSource && !capa_url) throw new Error(`Linha ${linha}: capa_url deve usar uma fonte HTTPS pública permitida ou um asset /brand/.`);
     return {
       titulo, autor: autorPrincipal, autores, editora: get('editora'), isbn: get('isbn'), categoria: get('assunto'),
-      sinopse: get('sinopse'), publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
+      sinopse: get('sinopse'), capa_url, publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
       idioma: get('idioma'), serie: get('serie'), identificadores,
       edicao: get('edicao'), ano_publicacao: parsePublicationYear(get('ano_publicacao'), linha), descricao_fisica: get('descricao_fisica'),
       local_publicacao: get('local_publicacao'), classificacao: get('classificacao'), numero_chamada: get('numero_chamada'),

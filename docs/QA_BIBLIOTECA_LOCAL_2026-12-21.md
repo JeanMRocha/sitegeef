@@ -505,3 +505,15 @@ Capturas locais, ignoradas pelo Git:
   proteção das ações de update/delete. O teste SQL cobre imutabilidade de uma
   venda integrada. A consulta após o smoke confirmou que nenhum registro
   `QA origem financeira` permaneceu no banco.
+
+## Intercâmbio CSV de capas — 22/12/2026
+
+- A migration `20261223400000_biblioteca_csv_capas.sql` acrescenta `capa_url`
+  ao round-trip bibliográfico, preserva a capa ao criar obra a partir de um
+  registro compartilhado e rejeita origens fora do allowlist no RPC.
+- O smoke autenticado cobriu prévia, importação, exportação e rejeição de URL
+  inválida. A suíte integrada passou em 15 comandos, 337 testes e 28 rotas;
+  as contagens de obras/catálogos CSV temporários e vendas sintéticas ficaram
+  em zero após a limpeza.
+- A migration foi aplicada apenas ao PostgreSQL Docker local. O projeto remoto
+  não foi acessado nem alterado.

@@ -415,7 +415,7 @@ o mesmo servidor ativo e execute:
 npm run qa:local:library-module
 ```
 
-O smoke autentica como `fixture-biblioteca@geef.local`, abre 17 rotas da
+O smoke autentica como `fixture-biblioteca@geef.local`, abre 18 rotas da
 Biblioteca, depois autentica como `fixture-financeiro@geef.local` para verificar
 o painel Financeiro e o razão com filtros de origem. As rotas exigem resposta
 HTTP 200, permanência na rota, um único título principal visível e nenhuma
@@ -424,6 +424,9 @@ que o prazo sugerido pelo calendário está preenchido; em Regras, confere os
 campos de data e motivo. No acervo digital, valida a opção de visibilidade para
 associados e que o envio fica bloqueado quando não há tipo de associação ativo.
 Em Associados, verifica a coluna de circulação e a ação de bloqueio/liberação.
+Na importação CSV, valida a prévia, importa e exporta uma obra sintética com
+capa Open Library, confirma o round-trip e rejeita uma origem externa não
+permitida; a limpeza remove a obra e o registro do catálogo.
 Como Financeiro, cria uma venda sintética pela RPC real da Livraria, confere o
 filtro, rótulo e detalhe somente leitura no razão e remove o produto/venda no
 bloco de limpeza mesmo quando alguma verificação falha.
