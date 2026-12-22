@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from './actions';
 import { checkModuleAccess } from '@/lib/auth/permissions';
-import { getSerialIssuePageCount } from '@/lib/biblioteca/serial-issue-pagination';
+import { buildSerialIssuePageHref, getSerialIssuePageCount } from '@/lib/biblioteca/serial-issue-pagination';
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
@@ -38,11 +38,11 @@ function getTitle(title: CatalogTitle) {
   return Array.isArray(title) ? title[0]?.titulo : title?.titulo;
 }
 
-export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string; fasciculos?: string }> }) {
+export default async function SeriadosPage({ searchParams }: { searchParams: Promise<{ inicio?: string; fim?: string; fasciculos?: string; situacao_fasciculo?: string; assinatura?: string }> }) {
   const params = await searchParams;
   const requestedIssuePage = Number(params.fasciculos || 1);
   const [result, canOperate] = await Promise.all([
-    getSeriados({ start: params.inicio, end: params.fim }, requestedIssuePage),
+    getSeriados({ start: params.inicio, end: params.fim }, requestedIssuePage, { status: params.situacao_fasciculo, subscriptionId: params.assinatura }),
     checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
   ]);
   const subscriptions = result.subscriptions as unknown as Subscription[];
@@ -157,6 +157,23 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
       <section className="area-section">
         <h2>Fascículos previstos e recebidos</h2>
         <p className="text-sm-muted">{result.issueTotal} fascículo(s) · página {result.issuePage} de {issueTotalPages}</p>
+        <form method="get" className="module-grid align-start table-surface">
+          {params.inicio && <input type="hidden" name="inicio" value={params.inicio} />}
+          {params.fim && <input type="hidden" name="fim" value={params.fim} />}
+          <input type="hidden" name="fasciculos" value="1" />
+          <label className="profile-form-field"><span>Situação do fascículo</span><select className="profile-form-input" name="situacao_fasciculo" defaultValue={result.issueStatus}>
+            <option value="todas">Todas as situações</option>
+            <option value="previstos">Previstos</option>
+            <option value="atrasados">Atrasados</option>
+            <option value="recebidos">Recebidos</option>
+            <option value="cancelados">Cancelados</option>
+          </select></label>
+          <label className="profile-form-field"><span>Assinatura</span><select className="profile-form-input" name="assinatura" defaultValue={result.issueSubscriptionId ?? ''}>
+            <option value="">Todas as assinaturas</option>
+            {subscriptions.map((subscription) => <option key={subscription.id} value={subscription.id}>{getTitle(subscription.catalogo_livros) || 'Obra indisponível'}{subscription.ativo ? '' : ' (encerrada)'}</option>)}
+          </select></label>
+          <div><button className="profile-form-btn profile-form-btn-primary" type="submit">Filtrar fascículos</button></div>
+        </form>
         <div className="table-surface">
           {issues.length ? (
             <table className="admin-table">
@@ -195,9 +212,9 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
           ) : <p className="area-empty">Nenhum fascículo previsto. As previsões são geradas ao criar a assinatura e podem ser recalculadas.</p>}
         </div>
         {issueTotalPages > 1 && <nav className="page-pagination" aria-label="Paginação de fascículos">
-          <Link aria-disabled={result.issuePage <= 1} href={`/admin/biblioteca/seriados?${new URLSearchParams({ ...(params.inicio ? { inicio: params.inicio } : {}), ...(params.fim ? { fim: params.fim } : {}), fasciculos: String(Math.max(1, result.issuePage - 1)) })}`} className="profile-form-btn profile-form-btn-secondary">Anterior</Link>
+          <Link aria-disabled={result.issuePage <= 1} href={buildSerialIssuePageHref(params, Math.max(1, result.issuePage - 1))} className="profile-form-btn profile-form-btn-secondary">Anterior</Link>
           <span className="page-pagination-label">Página {result.issuePage} de {issueTotalPages}</span>
-          <Link aria-disabled={result.issuePage >= issueTotalPages} href={`/admin/biblioteca/seriados?${new URLSearchParams({ ...(params.inicio ? { inicio: params.inicio } : {}), ...(params.fim ? { fim: params.fim } : {}), fasciculos: String(Math.min(issueTotalPages, result.issuePage + 1)) })}`} className="profile-form-btn profile-form-btn-secondary">Próxima</Link>
+          <Link aria-disabled={result.issuePage >= issueTotalPages} href={buildSerialIssuePageHref(params, Math.min(issueTotalPages, result.issuePage + 1))} className="profile-form-btn profile-form-btn-secondary">Próxima</Link>
         </nav>}
       </section>
 

@@ -54,7 +54,10 @@ Encerramentos, edições e cancelamentos registram motivo, operador e horário;
 o acompanhamento informa previsões, atrasos, recebimentos e cancelamentos.
 O histórico de fascículos usa páginas de 50 registros, ordenadas da previsão
 mais recente para a mais antiga; a contagem total permite alcançar fascículos
-antigos sem um corte silencioso de resultados.
+antigos sem um corte silencioso de resultados. Os filtros de situação (previstos,
+atrasados, recebidos ou cancelados) e assinatura são executados no PostgreSQL,
+antes da paginação, e permanecem ao navegar pelo histórico. O filtro de atraso
+usa a mesma fronteira de data do relatório: previsão anterior ao dia corrente.
 Relatórios ficam disponíveis para consulta. Criar/editar assinaturas, gerar
 previsões, receber/cancelar fascículos e manter periodicidades exigem
 `pode_biblioteca_operar`; as ações repetem a validação no servidor. Não há
