@@ -15,6 +15,8 @@ async function handleSubmit(formData: FormData) {
   try {
     const created = await createObra({
       titulo: formData.get('titulo') as string,
+      autor: (formData.get('autor') as string) || undefined,
+      editora: (formData.get('editora') as string) || undefined,
       autor_ids: formData.getAll('autor_ids').map(String),
       editora_id: (formData.get('editora_id') as string) || undefined,
       isbn: (formData.get('isbn') as string) || undefined,
@@ -43,8 +45,19 @@ async function handleSubmit(formData: FormData) {
   redirect(buildFlashNoticeUrl(`/admin/biblioteca/${obra.id}`, { variant: 'success', message: 'Obra criada.' }));
 }
 
-export default async function NovaObraPage() {
+function importValue(value: string | undefined, maxLength: number) {
+  return value?.trim().slice(0, maxLength) || '';
+}
+
+export default async function NovaObraPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const value = (key: string, maxLength: number) => importValue(typeof params[key] === 'string' ? params[key] : undefined, maxLength);
+  const importedFromRemote = value('origem', 20) === 'loc-sru';
   const catalog = await getCatalogReferences();
+  const importedPlace = value('local_publicacao', 160);
+  const matchingPlace = catalog.locais_publicacao.find((place) => place.ativo && place.nome.trim().toLocaleLowerCase('pt-BR') === importedPlace.toLocaleLowerCase('pt-BR'));
 
   return (
     <div>
@@ -52,7 +65,7 @@ export default async function NovaObraPage() {
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">Nova Obra</h1>
-          <p className="admin-page-subtitle">Adicione um novo livro ao acervo</p>
+          <p className="admin-page-subtitle">{importedFromRemote ? 'Revise os dados importados; nada será salvo até confirmar a criação.' : 'Adicione um novo livro ao acervo'}</p>
         </div>
       </div>
 
@@ -65,33 +78,37 @@ export default async function NovaObraPage() {
               type="text"
               name="titulo"
               placeholder="Ex: O Evangelho Segundo o Espiritismo"
+              defaultValue={value('titulo', 240)}
               required
             />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
             <div className="admin-form-group">
-              <label>Autores</label>
+              <label>Autor importado ou texto livre</label>
+              <input type="text" name="autor" maxLength={200} defaultValue={value('autor', 200)} placeholder="Nome do autor" />
+              <span className="text-sm-muted">O cadastro de autoridade pode ser selecionado abaixo.</span>
               <select name="autor_ids" multiple className="profile-form-input" aria-label="Autores da obra">
                 {catalog.autores.filter((autor) => autor.ativo).map((autor) => <option key={autor.id} value={autor.id}>{autor.nome}</option>)}
               </select>
               <Link href="/admin/biblioteca/cadastros">Manter cadastros do catálogo</Link>
             </div>
             <div className="admin-form-group">
-              <label>Editora</label>
+              <label>Editora importada ou texto livre</label>
+              <input type="text" name="editora" maxLength={200} defaultValue={value('editora', 200)} placeholder="Nome da editora" />
               <select name="editora_id" className="profile-form-input"><option value="">— Selecione —</option>{catalog.editoras.filter((editora) => editora.ativo).map((editora) => <option key={editora.id} value={editora.id}>{editora.nome}</option>)}</select>
             </div>
           </div>
 
           <div className="grid-auto-300 mb-1-5">
-            <div className="admin-form-group"><label>Edição</label><input type="text" name="edicao" maxLength={80} /></div>
-            <div className="admin-form-group"><label>Ano de publicação</label><input type="number" name="ano_publicacao" min={1000} max={2200} /></div>
-            <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" /></div>
+            <div className="admin-form-group"><label>Edição</label><input type="text" name="edicao" maxLength={80} defaultValue={value('edicao', 80)} /></div>
+            <div className="admin-form-group"><label>Ano de publicação</label><input type="number" name="ano_publicacao" min={1000} max={2200} defaultValue={value('ano_publicacao', 4)} /></div>
+            <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" defaultValue={value('descricao_fisica', 240)} /></div>
           </div>
-          <div className="admin-form-group"><label>Local de publicação</label><select name="local_publicacao_id" className="profile-form-input"><option value="">— Não informado —</option>{catalog.locais_publicacao.filter((place) => place.ativo).map((place) => <option key={place.id} value={place.id}>{place.nome}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter locais de publicação</Link></div>
+          <div className="admin-form-group"><label>Local de publicação</label><select name="local_publicacao_id" className="profile-form-input" defaultValue={matchingPlace?.id ?? ''}><option value="">— Não informado —</option>{catalog.locais_publicacao.filter((place) => place.ativo).map((place) => <option key={place.id} value={place.id}>{place.nome}</option>)}</select>{importedPlace && !matchingPlace ? <span className="text-sm-muted">A fonte indicou “{importedPlace}”; cadastre ou selecione o local para gravá-lo como autoridade.</span> : null}<Link href="/admin/biblioteca/cadastros">Manter locais de publicação</Link></div>
           <div className="grid-auto-300 mb-1-5">
-            <div className="admin-form-group"><label>Classificação</label><input type="text" name="classificacao" maxLength={80} placeholder="Ex.: 133.9" /></div>
-            <div className="admin-form-group"><label>Número de chamada</label><input type="text" name="numero_chamada" maxLength={120} placeholder="Ex.: K18 e.2" /></div>
+            <div className="admin-form-group"><label>Classificação</label><input type="text" name="classificacao" maxLength={80} placeholder="Ex.: 133.9" defaultValue={value('classificacao', 80)} /></div>
+            <div className="admin-form-group"><label>Número de chamada</label><input type="text" name="numero_chamada" maxLength={120} placeholder="Ex.: K18 e.2" defaultValue={value('numero_chamada', 120)} /></div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
@@ -105,7 +122,7 @@ export default async function NovaObraPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
             <div className="admin-form-group">
               <label>ISBN</label>
-              <input type="text" name="isbn" placeholder="978-..." />
+              <input type="text" name="isbn" placeholder="978-..." defaultValue={value('isbn', 32)} />
             </div>
             <div className="admin-form-group">
               <label>Categoria</label>

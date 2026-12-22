@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { requireModuleAccess } from "@/lib/auth/permissions";
+import { searchRemoteCatalog, type RemoteCatalogRecord } from "@/lib/biblioteca/sru-catalog";
+
+export const metadata = { title: "Catalogação remota - Biblioteca GEEF" };
+
+function newWorkHref(record: RemoteCatalogRecord) {
+  const values: Record<string, string> = {
+    origem: "loc-sru",
+    titulo: record.title,
+    autor: record.author,
+    editora: record.publisher,
+    isbn: record.isbn,
+    local_publicacao: record.place,
+    edicao: record.edition,
+    ano_publicacao: record.year,
+    descricao_fisica: record.physicalDescription,
+    classificacao: record.classification,
+    numero_chamada: record.callNumber,
+  };
+  const params = new URLSearchParams();
+  Object.entries(values).forEach(([key, value]) => {
+    if (value) params.set(key, value);
+  });
+  return `/admin/biblioteca/nova-obra?${params.toString()}`;
+}
+
+export default async function CatalogoRemotoPage({ searchParams }: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+  const params = await searchParams;
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  let results: { total: number; records: RemoteCatalogRecord[] } | null = null;
+  let error = "";
+  if (query) {
+    try {
+      results = await searchRemoteCatalog(query);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : "Não foi possível consultar o catálogo remoto.";
+    }
+  }
+
+  return (
+    <div className="area-page">
+      <div className="admin-page-header">
+        <div>
+          <h1 className="admin-page-title">Catalogação remota</h1>
+          <p className="admin-page-subtitle">Consulte registros MARC da Library of Congress e revise os dados antes de criar uma obra.</p>
+        </div>
+        <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
+      </div>
+
+      <section className="area-section">
+        <form method="get" className="admin-card module-grid align-start">
+          <label className="profile-form-field" style={{ flex: "1 1 24rem" }}>
+            <span>Título ou ISBN</span>
+            <input className="profile-form-input" name="q" minLength={2} maxLength={100} required defaultValue={query} placeholder="Ex.: The Divine Comedy ou 9780631141907" />
+          </label>
+          <button type="submit" className="profile-form-btn profile-form-btn-primary">Buscar na Library of Congress</button>
+        </form>
+      </section>
+
+      <section className="area-section">
+        <div className="area-callout" role="note">
+          A consulta usa a fonte pública SRU da Library of Congress. Os registros podem estar em outro idioma ou edição; confirme os campos no formulário seguinte. Nenhum dado é gravado até você enviar a criação da obra.
+        </div>
+        {error ? <p className="area-callout" role="alert">{error}</p> : null}
+        {results ? (
+          <>
+            <p className="text-sm-muted">{results.total.toLocaleString("pt-BR")} registro(s) encontrados. Exibindo até 10.</p>
+            {results.records.length ? results.records.map((record) => (
+              <article className="admin-card mb-1-5" key={record.id}>
+                <div className="admin-page-header">
+                  <div>
+                    <h2 className="admin-page-title" style={{ fontSize: "1.15rem" }}>{record.title}</h2>
+                    <p className="admin-page-subtitle">{record.author || "Autor não informado"}</p>
+                  </div>
+                  <Link className="profile-form-btn profile-form-btn-primary" href={newWorkHref(record)}>Revisar e criar obra</Link>
+                </div>
+                <dl className="module-grid">
+                  {[
+                    ["Editora", record.publisher],
+                    ["Ano", record.year],
+                    ["Edição", record.edition],
+                    ["ISBN", record.isbn],
+                    ["Local", record.place],
+                    ["Descrição física", record.physicalDescription],
+                    ["Classificação", record.classification],
+                    ["Número de chamada", record.callNumber],
+                    ["Controle LOC", record.id],
+                  ].filter(([, value]) => value).map(([label, value]) => (
+                    <div key={label}><dt className="text-sm-muted">{label}</dt><dd>{value}</dd></div>
+                  ))}
+                </dl>
+              </article>
+            )) : <div className="area-empty">A fonte não retornou registros compatíveis.</div>}
+          </>
+        ) : null}
+      </section>
+    </div>
+  );
+}

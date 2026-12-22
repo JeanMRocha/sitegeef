@@ -416,6 +416,7 @@ export async function createObra(formData: {
   numero_chamada?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if ((formData.autor && formData.autor.trim().length > 200) || (formData.editora && formData.editora.trim().length > 200)) return null;
   if (!validPublicationDetails(formData)) return null;
   const supabase = await createClient();
   const authorIds = [...new Set(formData.autor_ids ?? [])];

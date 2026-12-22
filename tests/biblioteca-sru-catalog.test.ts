@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from "vitest";
+import { buildSruUrl, parseSruResponse, searchRemoteCatalog } from "@/lib/biblioteca/sru-catalog";
+
+const marcRecord = (id: string, title = "The divine comedy;") => `
+  <record xmlns="http://www.loc.gov/MARC21/slim">
+    <controlfield tag="001">${id}</controlfield>
+    <datafield tag="020"><subfield code="a">978-0-631-14190-7</subfield></datafield>
+    <datafield tag="100"><subfield code="a">Dante Alighieri,</subfield><subfield code="d">1265-1321.</subfield></datafield>
+    <datafield tag="245"><subfield code="a">${title}</subfield><subfield code="b">a poem.</subfield></datafield>
+    <datafield tag="250"><subfield code="a">Second edition /</subfield></datafield>
+    <datafield tag="264"><subfield code="a">Oxford,</subfield><subfield code="b">Example Press,</subfield><subfield code="c">1972 [c1965]</subfield></datafield>
+    <datafield tag="300"><subfield code="a">805 pages</subfield><subfield code="c">18 cm</subfield></datafield>
+    <datafield tag="050"><subfield code="a">PQ4302</subfield><subfield code="b">.F72c</subfield></datafield>
+    <datafield tag="082"><subfield code="a">851/.1</subfield></datafield>
+  </record>`;
+
+function responseXml(records = [marcRecord("123456")], total = records.length) {
+  return `<?xml version="1.0"?><zs:searchRetrieveResponse xmlns:zs="http://www.loc.gov/zing/srw/">
+    <zs:numberOfRecords>${total}</zs:numberOfRecords><zs:records>
+      ${records.map((record, index) => `<zs:record><zs:recordData>${record}</zs:recordData><zs:recordPosition>${index + 1}</zs:recordPosition></zs:record>`).join("")}
+    </zs:records></zs:searchRetrieveResponse>`;
+}
+
+describe("catálogo remoto SRU/MARCXML", () => {
+  it("consulta somente o endpoint fixo e monta CQL escapado para título ou ISBN", () => {
+    const titleUrl = buildSruUrl('Dante "Comédia"');
+    expect(titleUrl.origin + titleUrl.pathname).toBe("https://lx2.loc.gov/sru/lcdb");
+    expect(titleUrl.searchParams.get("query")).toBe('dc.title="Dante \\\"Comédia\\\""');
+    expect(titleUrl.searchParams.get("maximumRecords")).toBe("10");
+    expect(titleUrl.searchParams.get("recordSchema")).toBe("marcxml");
+
+    const isbnUrl = buildSruUrl("978-0-631-14190-7");
+    expect(isbnUrl.searchParams.get("query")).toBe('bath.isbn="9780631141907"');
+    expect(() => buildSruUrl("x" )).toThrow("entre 2 e 100");
+    expect(() => buildSruUrl("a".repeat(101))).toThrow("entre 2 e 100");
+  });
+
+  it("converte os campos MARC úteis e limita o resultado a dez obras", () => {
+    const records = Array.from({ length: 12 }, (_, index) => marcRecord(String(index + 1)));
+    const parsed = parseSruResponse(responseXml(records, 25));
+
+    expect(parsed.total).toBe(25);
+    expect(parsed.records).toHaveLength(10);
+    expect(parsed.records[0]).toMatchObject({
+      id: "1",
+      title: "The divine comedy; a poem.",
+      author: "Dante Alighieri, 1265-1321.",
+      publisher: "Example Press",
+      isbn: "978-0-631-14190-7",
+      edition: "Second edition",
+      year: "1972",
+      place: "Oxford",
+      physicalDescription: "805 pages; 18 cm",
+      classification: "851/.1",
+      callNumber: "PQ4302 .F72c",
+    });
+  });
+
+  it("recusa XML inválido, DTD e diagnóstico SRU", () => {
+    expect(() => parseSruResponse("<broken>")).toThrow("XML inválida");
+    expect(() => parseSruResponse(`<!DOCTYPE x [<!ENTITY bomb "x">]>${responseXml([])}`)).toThrow("XML inválida");
+    expect(() => parseSruResponse('<zs:searchRetrieveResponse xmlns:zs="urn:sru"><zs:diagnostics><zs:diagnostic><zs:message>Erro</zs:message></zs:diagnostic></zs:diagnostics></zs:searchRetrieveResponse>'))
+      .toThrow("não conseguiu concluir");
+  });
+
+  it("faz requisição com timeout e sem seguir redirecionamentos", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => new Response(responseXml(), {
+      status: 200,
+      headers: { "content-type": "text/xml; charset=utf-8" },
+    }));
+
+    const result = await searchRemoteCatalog("Dante", fetcher);
+
+    expect(result.records).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [input, init] = fetcher.mock.calls[0];
+    expect(String(input)).toContain("https://lx2.loc.gov/sru/lcdb?");
+    expect(init?.redirect).toBe("manual");
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});

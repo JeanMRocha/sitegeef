@@ -1,0 +1,65 @@
+# Catalogação remota SRU — Biblioteca GEEF
+
+## Objetivo
+
+Consultar registros bibliográficos públicos em MARCXML e reaproveitar campos
+catalográficos no cadastro de uma obra, mantendo a confirmação com o operador.
+
+## Fluxo
+
+1. Em **Administração → Biblioteca → Copiar de catálogo remoto**, pesquise por
+   título ou ISBN.
+2. A aplicação consulta o endpoint SRU público da Library of Congress, que
+   declara suporte à operação `searchRetrieve`, versão 1.1 e `marcxml`.
+3. A tela mostra até dez registros e os campos reconhecidos.
+4. **Revisar e criar obra** abre o cadastro local pré-preenchido. O operador
+   pode corrigir os campos, selecionar autoridades locais e somente então
+   confirmar a criação.
+
+Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html)
+e [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html).
+
+## Campos MARC usados
+
+| Campo | Destino no formulário GEEF |
+|---|---|
+| `001` | Identificação da fonte exibida para conferência |
+| `020$a` | ISBN |
+| `100$a` e `100$d` (ou `110$a`/`111$a`) | Autor |
+| `245$a` e `245$b` | Título |
+| `250$a` | Edição |
+| `260$a`/`264$a` | Local de publicação |
+| `260$b`/`264$b` | Editora |
+| `260$c`/`264$c` | Ano de publicação |
+| `300$a` e `300$c` | Descrição física |
+| `050$a` e `050$b` | Número de chamada |
+| `082$a` | Classificação |
+
+O local de publicação só fica associado quando corresponde a uma autoridade
+ativa já existente. O cadastro não cria automaticamente autoridades locais e
+não importa sinopse, capa, disponibilidade ou exemplares.
+
+## Limites de segurança e operação
+
+- O host é fixo (`https://lx2.loc.gov/sru/lcdb`); não há parâmetro de URL
+  arbitrário nem suporte a redirecionamentos, evitando SSRF.
+- A consulta aceita de 2 a 100 caracteres, usa CQL de título ou ISBN, limita a
+  resposta a 1 MB, a leitura a 8 segundos e os resultados a dez registros.
+- DTD e XML inválido são recusados. Mensagens técnicas da fonte não são
+  repassadas ao usuário.
+- A rota e a busca exigem a permissão `pode_biblioteca` e o perfil
+  `bibliotecario`.
+- A consulta transmite título ou ISBN à Library of Congress. Não envia dados
+  pessoais do GEEF.
+- Uma falha ou indisponibilidade da fonte não impede criar obras pelo cadastro
+  local normal.
+
+## Verificação
+
+`tests/biblioteca-sru-catalog.test.ts` cobre a construção do CQL, o endpoint
+fixo, o mapeamento MARC, o limite de resultados, XML inválido e as opções da
+requisição sem seguir redirecionamentos.
+
+O acesso à fonte foi verificado com uma consulta pública de teste. Isso confirma
+o endpoint da fonte, mas não substitui a validação visual autenticada do fluxo
+com as contas sintéticas de QA.
