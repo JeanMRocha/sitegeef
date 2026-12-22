@@ -340,9 +340,9 @@ O smoke autentica como `fixture-biblioteca@geef.local`, abre 16 rotas e exige
 resposta HTTP 200, permanência na rota, um único título principal visível e
 nenhuma exceção JavaScript no navegador. No formulário de empréstimo, também
 confirma que o prazo sugerido pelo calendário está preenchido; em Regras,
-confere os campos de data e motivo. A captura da tela fica em
-`.local-geef/qa-biblioteca-calendario.png`; a mesma página deve caber em 390 px
-sem overflow horizontal do documento. A captura móvel fica em
+confere os campos de data e motivo. Todas as 16 páginas devem caber em 390 px
+sem overflow horizontal do documento. As capturas desktop e móvel de Regras
+ficam em `.local-geef/qa-biblioteca-calendario.png` e
 `.local-geef/qa-biblioteca-calendario-mobile.png`.
 
 Para verificar o calendário de fechamentos, execute `npm run

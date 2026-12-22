@@ -57,12 +57,14 @@ try {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
       }
       await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario.png", fullPage: true });
-      await page.setViewportSize({ width: 390, height: 844 });
-      const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
-      if (mobileWidth.content > mobileWidth.viewport + 1) throw new Error(`Regras da Biblioteca excedem viewport móvel: ${mobileWidth.content}/${mobileWidth.viewport}px.`);
-      await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario-mobile.png", fullPage: true });
-      await page.setViewportSize({ width: 1280, height: 900 });
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+    if (mobileWidth.content > mobileWidth.viewport + 1) throw new Error(`${route} excede viewport móvel: ${mobileWidth.content}/${mobileWidth.viewport}px.`);
+    if (route === "/admin/biblioteca/regras") {
+      await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario-mobile.png", fullPage: true });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);

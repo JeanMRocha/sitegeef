@@ -88,6 +88,8 @@ Capturas locais, ignoradas pelo Git:
 - A verificação encontrou `/admin/biblioteca/acervo-digital` sem título
   principal. O cabeçalho foi adicionado ao gerenciador; a rota passou com
   `Acervo digital` na nova execução.
+- As mesmas 16 rotas passaram em viewport de 390 px sem overflow horizontal do
+  documento. As capturas desktop e móvel da tela de regras foram atualizadas.
 - `npm test` passou com 314 testes em 39 arquivos e `npm run type-check`
   terminou sem erros.
 - A cópia Docker local mantém taxa diária e teto de multa em zero e ainda não
