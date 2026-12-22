@@ -139,8 +139,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   módulo Biblioteca. A administração de usuários configura nome/limite e atribui
   a permissão aos papéis; a RPC da Biblioteca seleciona a menor faixa que cobre
   o total de itens mais frete e exige também a permissão geral de aprovação.
-  Nenhuma faixa é criada por padrão; empenho orçamentário continua fora do
-  escopo até decisão institucional.
+  Nenhuma faixa é criada por padrão. O Financeiro pode configurar orçamento por
+  período/centro de custo; cada aprovação reserva o total, pagamentos conciliam
+  a reserva e cancelamento libera o saldo não pago. Sem orçamento aplicável,
+  não há limite presumido. Período/centro ficam protegidos após compromisso.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -214,8 +216,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     legados mantêm compatibilidade e negações explícitas prevalecem.
 25. Aprovar pedidos de aquisição tem a permissão RBAC própria
     `pode_aprovar_aquisicoes_biblioteca`; a ação e a RPC do banco exigem o
-    mesmo privilégio, separado de solicitar/cancelar/receber. Faixas de valor e
-    empenho continuam sem configuração até definição institucional.
+    mesmo privilégio, separado de solicitar/cancelar/receber. Faixas e
+    orçamentos não recebem valores padrão: usuários autorizados do Financeiro
+    configuram os limites institucionais e a RPC reserva saldo ao aprovar.
 26. O leitor pode renovar o próprio empréstimo aberto no portal `/leitor`. A
     RPC resolve a conta vinculada, bloqueia a linha, aplica a política de
     circulação vigente, respeita a associação exigida e o limite de renovações,

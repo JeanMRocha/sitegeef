@@ -41,7 +41,7 @@ export default async function BibliotecaAcquisitionFinancePage() {
     <div className="area-page">
       <div className="admin-page-header">
         <div><span className="admin-dashboard-kicker">Financeiro · Biblioteca</span><h1 className="admin-page-title">Pagamentos de aquisições</h1><p className="admin-page-subtitle">Pedidos aprovados, saldo disponível e parcelas registradas no razão financeiro.</p></div>
-        <div className="module-grid align-start"><Link href="/admin/financeiro/configuracoes/biblioteca" className="admin-btn admin-btn-secondary">Configurar classificação</Link><Link href="/admin/biblioteca/aquisicoes" className="admin-btn admin-btn-secondary">Operação de aquisições</Link></div>
+        <div className="module-grid align-start"><Link href="/admin/financeiro/orcamentos-biblioteca" className="admin-btn admin-btn-secondary">Orçamentos</Link><Link href="/admin/financeiro/configuracoes/biblioteca" className="admin-btn admin-btn-secondary">Configurar classificação</Link><Link href="/admin/biblioteca/aquisicoes" className="admin-btn admin-btn-secondary">Operação de aquisições</Link></div>
       </div>
 
       <section className="area-section"><div className="stat-grid"><div className="stat-card"><span>Saldo aprovado disponível</span><strong>{currency(totalOutstanding)}</strong></div><div className="stat-card"><span>Pedidos com valor</span><strong>{orders.length}</strong></div></div></section>

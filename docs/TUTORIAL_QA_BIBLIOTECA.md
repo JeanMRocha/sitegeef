@@ -585,3 +585,26 @@ db:local:test-opac-visibility`.
 
 O teste usa somente o Supabase Docker local. Os limites reais são política da
 instituição e não são pré-configurados pelo módulo.
+
+## Orçamento de aquisições da Biblioteca
+
+1. Entre como `fixture-financeiro@geef.local` e abra
+   `/admin/financeiro/configuracoes/biblioteca`. Configure o centro de custo
+   usado pela despesa das aquisições.
+2. Abra `/admin/financeiro/orcamentos-biblioteca` e cadastre orçamento com nome,
+   período, limite aprovado e o mesmo centro de custo da integração.
+3. Como perfil autorizado a aprovar aquisições, solicite um pedido com todos os
+   preços. A aprovação reserva o total dos itens e o frete no orçamento
+   aplicável. Se o saldo não cobrir o pedido, ele permanece solicitado.
+4. Como Financeiro, registre pagamento parcial. A parcela passa a realizado e
+   o saldo ainda não pago continua reservado. Ao cancelar o pedido, somente o
+   saldo não pago é liberado.
+5. O Financeiro pode alterar nome/limite sem deixar o limite abaixo do valor
+   usado, ou desativar o orçamento para impedir novos compromissos. Período e
+   centro de custo são preservados depois do primeiro compromisso.
+6. Execute `npm run db:local:test-acquisition-budget`. A suíte transacional
+   valida acesso financeiro, limite, reserva, pagamento parcial, liberação,
+   auditoria, períodos sobrepostos e o fluxo sem orçamento configurado.
+
+O banco local reverte os registros de QA. Nenhum orçamento, limite ou período é
+criado como política institucional padrão.

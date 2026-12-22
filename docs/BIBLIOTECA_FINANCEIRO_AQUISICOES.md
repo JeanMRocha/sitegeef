@@ -56,8 +56,24 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
 - As faixas de aprovação são configuradas no módulo Biblioteca pela
   administração de usuários. O Financeiro não concede, altera nem contorna
   permissões de alçada; o pagamento só liquida um pedido que já foi aprovado.
-- O empenho orçamentário continua pendente de política institucional e não é
-  presumido pelo fluxo de pagamento.
+- O Financeiro configura orçamentos por período e centro de custo em
+  **Financeiro → Orçamentos Biblioteca**. A unidade de controle atual usa o
+  centro de custo definido na integração das aquisições. Períodos ativos para o
+  mesmo centro não podem se sobrepor.
+- Na aprovação, a RPC da Biblioteca reserva o total dos itens mais o frete no
+  orçamento ativo aplicável. A reserva e a aprovação são atômicas; limite
+  insuficiente ou preço ausente impede a aprovação. Pedidos sem orçamento
+  correspondente continuam com a regra anterior, sem empenho presumido.
+- Cada pagamento reduz a reserva não paga e aumenta o valor realizado no mesmo
+  compromisso. Cancelar um pedido libera apenas o saldo não pago. O valor
+  realizado permanece consumindo orçamento. O Financeiro não pode reduzir o
+  limite abaixo do uso registrado.
+- Criação, edição, desativação, reserva, parcelas e liberações geram eventos
+  em tabelas de auditoria cuja leitura é restrita ao Financeiro.
+- Período e centro de custo ficam imutáveis depois do primeiro compromisso;
+  desativar impede novos compromissos, preservando a conciliação histórica.
+- A tela, as RPCs e o RLS exigem `pode_financeiro`; Biblioteca e Livraria não
+  leem nem escrevem orçamento, compromisso ou auditoria diretamente.
 
 ## QA
 
@@ -65,3 +81,8 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
 para o perfil Biblioteca, conciliação de parcelas, idempotência e bloqueio de
 pagamento acima do aprovado. O teste executa dentro de uma transação e reverte
 os dados sintéticos.
+
+`npm run db:local:test-acquisition-budget` cobre escopo Financeiro, bloqueio por
+saldo insuficiente, conversão de reserva em pagamento, liberação após
+cancelamento, sobreposição de períodos, auditoria e compatibilidade quando não
+há orçamento ativo.

@@ -76,9 +76,12 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
 ## Limite funcional atual
 
 O fluxo registra aprovação operacional, cotação concorrente e alçadas
-configuráveis. O pagamento é feito separadamente pelo Financeiro, por parcelas,
-com conta de despesa, centro de custo e movimento vinculado à origem da
-aquisição. O empenho orçamentário ainda depende de política institucional.
+configuráveis. Quando o Financeiro define orçamento por período e centro de
+custo, aprovar reserva o total da compra; pagamento transforma reserva em valor
+realizado e cancelamento libera somente o saldo não pago. Sem orçamento
+aplicável, o sistema não presume limite. A gestão financeira fica em
+**Financeiro → Orçamentos Biblioteca** e a conciliação em **Financeiro →
+Aquisições Biblioteca**.
 
 ## Relatório de aquisições
 
@@ -98,4 +101,8 @@ alteração por Livraria. Também cobre o recebimento em duas partes, pagamentos
 financeiros por parcelas, idempotência, limite aprovado e separação dos perfis.
 `npm run db:local:test-acquisition-tiers` cobre configuração e auditoria das
 faixas, permissões dinâmicas, cálculo com frete, teto sem cobertura e
-compatibilidade sem política de faixas. Os registros são revertidos no fim.
+compatibilidade sem política de faixas. O comando
+`npm run db:local:test-acquisition-budget` cobre configuração protegida pelo Financeiro,
+limite disponível, reserva, pagamento parcial, liberação por cancelamento e
+ausência de compromisso sem orçamento aplicável. Os registros são revertidos
+no fim.

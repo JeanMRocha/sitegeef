@@ -43,6 +43,7 @@ async function FinanceiroContent() {
           <Link href="/admin/financeiro/configuracoes/biblioteca" className="admin-btn admin-btn-secondary">Integração Biblioteca</Link>
           <Link href="/admin/financeiro/multas-biblioteca" className="admin-btn admin-btn-secondary">Multas Biblioteca</Link>
           <Link href="/admin/financeiro/aquisicoes-biblioteca" className="admin-btn admin-btn-secondary">Aquisições Biblioteca</Link>
+          <Link href="/admin/financeiro/orcamentos-biblioteca" className="admin-btn admin-btn-secondary">Orçamentos Biblioteca</Link>
         </div>
       </div>
 

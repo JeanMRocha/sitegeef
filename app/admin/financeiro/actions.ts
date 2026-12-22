@@ -170,6 +170,62 @@ export async function getBibliotecaAcquisitionsFinance() {
   return data ?? [];
 }
 
+export async function getBibliotecaAcquisitionBudgets() {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_listar_orcamentos_biblioteca');
+  if (error) throw new Error('Não foi possível carregar os orçamentos de aquisições da Biblioteca.');
+  return data ?? [];
+}
+
+export async function saveBibliotecaAcquisitionBudget(formData: FormData) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const id = String(formData.get('orcamento_id') ?? '').trim() || null;
+  const name = String(formData.get('nome') ?? '').trim();
+  const startDate = String(formData.get('periodo_inicio') ?? '').trim();
+  const endDate = String(formData.get('periodo_fim') ?? '').trim();
+  const amountText = String(formData.get('limite') ?? '').trim();
+  const costCenterId = String(formData.get('centro_custo_id') ?? '').trim() || null;
+  const parsedAmount = Number(amountText);
+  const dateIsValid = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  if (id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    || name.length < 2 || name.length > 120 || !dateIsValid(startDate) || !dateIsValid(endDate)
+    || endDate < startDate || !Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 9999999999.99) {
+    throw new Error('Preencha nome, período e limite do orçamento corretamente.');
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('finance_orcamento_biblioteca_salvar', {
+    p_id: id,
+    p_nome: name,
+    p_periodo_inicio: startDate,
+    p_periodo_fim: endDate,
+    p_limite: parsedAmount,
+    p_centro_custo_id: costCenterId,
+  });
+  if (error) throw new Error('Não foi possível salvar o orçamento. Confira sobreposição, compromissos e saldo utilizado.');
+  revalidatePath('/admin/financeiro/orcamentos-biblioteca');
+  revalidatePath('/admin/financeiro/aquisicoes-biblioteca');
+  revalidatePath('/admin/biblioteca/aquisicoes');
+}
+
+export async function deactivateBibliotecaAcquisitionBudget(formData: FormData) {
+  await requireModuleAccess('pode_financeiro', ['financeiro']);
+  const id = String(formData.get('orcamento_id') ?? '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Orçamento inválido.');
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('finance_orcamento_biblioteca_desativar', { p_id: id });
+  if (error || data !== true) throw new Error('Não foi possível desativar o orçamento.');
+  revalidatePath('/admin/financeiro/orcamentos-biblioteca');
+  revalidatePath('/admin/financeiro/aquisicoes-biblioteca');
+  revalidatePath('/admin/biblioteca/aquisicoes');
+}
+
 export async function registerBibliotecaAcquisitionPayment(formData: FormData) {
   await requireModuleAccess('pode_financeiro', ['financeiro']);
   const orderId = String(formData.get('pedido_id') ?? '');

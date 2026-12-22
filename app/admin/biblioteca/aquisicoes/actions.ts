@@ -197,6 +197,12 @@ export async function transitionAcquisitionOrder(orderId: string, action: 'solic
   const { error } = await supabase.rpc('biblioteca_pedido_aquisicao_transicionar', {
     p_pedido_id: orderId, p_acao: action, p_motivo: reason || null,
   });
+  if (error?.message.includes('Saldo insuficiente no orçamento financeiro')) {
+    throw new Error('A aprovação foi recusada porque não há saldo no orçamento aplicável. Consulte o Financeiro.');
+  }
+  if (error?.message.includes('comprometer o orçamento')) {
+    throw new Error('Informe os preços de todos os itens para comprometer o orçamento.');
+  }
   if (error) throw new Error('Não foi possível alterar a situação do pedido.');
   revalidatePath(route);
 }

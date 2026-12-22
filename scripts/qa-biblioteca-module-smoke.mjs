@@ -254,6 +254,19 @@ function removeFinanceMappingFixture(fixture) {
   runLocalSql(`begin; ${restoreLivraria} ${restoreBiblioteca} delete from public.plano_contas where id in ('${fixture.accountId}'::uuid, '${fixture.fineAccountId}'::uuid, '${fixture.expenseAccountId}'::uuid); delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar as configurações financeiras anteriores");
 }
 
+function removeAcquisitionBudgetFixture(title) {
+  const safeTitle = title.replaceAll("'", "''");
+  runLocalSql(
+    `begin; delete from public.financeiro_orcamento_eventos event using public.financeiro_orcamentos budget where event.orcamento_id = budget.id and budget.nome = '${safeTitle}'; delete from public.financeiro_orcamentos where nome = '${safeTitle}' and modulo = 'biblioteca_aquisicoes' and not exists (select 1 from public.financeiro_orcamento_compromissos commitment where commitment.orcamento_id = financeiro_orcamentos.id); commit;`,
+    "Não foi possível remover o orçamento sintético após o smoke",
+  );
+  const remaining = runLocalSql(
+    `select count(*) from public.financeiro_orcamentos where nome = '${safeTitle}' and modulo = 'biblioteca_aquisicoes'`,
+    "Não foi possível confirmar a limpeza do orçamento sintético",
+  ).trim();
+  if (remaining !== "0") throw new Error("A limpeza não removeu o orçamento sintético ou ele já recebeu compromisso.");
+}
+
 function createFinanceSourceFixture(runId) {
   const title = `QA origem financeira ${runId}`;
   const userOutput = runLocalSql(
@@ -314,6 +327,7 @@ commit;`;
 const browser = await chromium.launch({ headless: true });
 let financeSourceFixture;
 let financeMappingFixture;
+let budgetFixtureTitle;
 let catalogImportFixture;
 let opacPaginationFixture;
 let opacVisibilityFixture;
@@ -833,6 +847,54 @@ try {
   ).trim();
   if (savedLibraryMappingCount !== "1") throw new Error("A tela Financeiro não salvou as classificações de multas e aquisições.");
   results.push({ route: "/admin/financeiro/configuracoes/biblioteca", title: "Mapeamentos financeiros da Biblioteca" });
+  const budgetsResponse = await financePage.goto(`${baseUrl}/admin/financeiro/orcamentos-biblioteca`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  const budgetsHeading = financePage.getByRole("heading", { name: "Orçamentos de aquisições", exact: true });
+  if (budgetsResponse?.status() !== 200 || await budgetsHeading.count() !== 1) {
+    throw new Error(`A gestão financeira de orçamentos não abriu (${budgetsResponse?.status() ?? "sem resposta"}).`);
+  }
+  const budgetTitle = budgetFixtureTitle = `QA orçamento ${randomUUID()}`;
+  const startDate = new Date().toISOString().slice(0, 10);
+  const end = new Date();
+  end.setDate(end.getDate() + 30);
+  await financePage.locator('[name="nome"]').fill(budgetTitle);
+  await financePage.locator('[name="periodo_inicio"]').fill(startDate);
+  await financePage.locator('[name="periodo_fim"]').fill(end.toISOString().slice(0, 10));
+  await financePage.locator('[name="limite"]').fill("250");
+  await financePage.locator('[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);
+  await financePage.getByRole("button", { name: "Criar orçamento", exact: true }).click();
+  const budgetCard = financePage.locator(".admin-card").filter({ hasText: budgetTitle });
+  await budgetCard.getByText("Ativo", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  if (!(await budgetCard.innerText()).includes("R$ 250,00") && !(await budgetCard.innerText()).includes("R$ 250,00")) {
+    throw new Error("O orçamento criado não exibiu seu limite configurado.");
+  }
+  const revisedBudgetTitle = `${budgetTitle} revisado`;
+  budgetFixtureTitle = revisedBudgetTitle;
+  await budgetCard.locator('[name="nome"]').fill(revisedBudgetTitle);
+  await budgetCard.locator('[name="limite"]').fill("275");
+  await budgetCard.getByRole("button", { name: "Salvar orçamento", exact: true }).click();
+  const revisedBudgetCard = financePage.locator(".admin-card").filter({ hasText: revisedBudgetTitle });
+  await revisedBudgetCard.getByText("Ativo", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  if (!(await revisedBudgetCard.innerText()).includes("R$ 275,00") && !(await revisedBudgetCard.innerText()).includes("R$ 275,00")) {
+    throw new Error("A atualização do orçamento não alterou o limite exibido.");
+  }
+  await revisedBudgetCard.getByRole("button", { name: "Desativar orçamento", exact: true }).click();
+  await revisedBudgetCard.getByText("Inativo", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  const budgetFixtureCount = runLocalSql(
+    `select count(*) from public.financeiro_orcamentos budget where budget.nome = '${revisedBudgetTitle.replaceAll("'", "''")}' and budget.modulo = 'biblioteca_aquisicoes'`,
+    "Não foi possível confirmar o orçamento criado pela tela Financeiro",
+  ).trim();
+  if (budgetFixtureCount !== "1") throw new Error("A tela Financeiro não persistiu o orçamento de aquisição.");
+  const budgetAuditCount = runLocalSql(
+    `select count(*) from public.financeiro_orcamento_eventos event join public.financeiro_orcamentos budget on budget.id = event.orcamento_id where budget.nome = '${revisedBudgetTitle.replaceAll("'", "''")}' and event.acao in ('criado', 'alterado', 'desativado')`,
+    "Não foi possível conferir a trilha de auditoria do orçamento sintético",
+  ).trim();
+  if (budgetAuditCount !== "3") throw new Error(`A tela não auditou criação, alteração e desativação do orçamento (${budgetAuditCount}/3).`);
+  removeAcquisitionBudgetFixture(revisedBudgetTitle);
+  budgetFixtureTitle = undefined;
+  results.push({ route: "/admin/financeiro/orcamentos-biblioteca", title: "Cadastro e desativação de orçamento" });
   financeSourceFixture = createFinanceSourceFixture(randomUUID());
   const financeLedgerResponse = await financePage.goto(`${baseUrl}/admin/financeiro/lancamentos?origem=livraria`, {
     waitUntil: "domcontentloaded",
@@ -990,33 +1052,23 @@ try {
   console.log(`Smoke Biblioteca aprovado: ${results.length} grupos de verificação, fluxos autenticados sem exceções e páginas/APIs protegidas para sessão anônima.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);
 } finally {
-  try {
-    await browser.close();
-  } finally {
+  await browser.close();
+  const cleanupErrors = [];
+  for (const cleanup of [
+    () => financeSourceFixture && removeFinanceSourceFixture(financeSourceFixture),
+    () => financeMappingFixture && removeFinanceMappingFixture(financeMappingFixture),
+    () => budgetFixtureTitle && removeAcquisitionBudgetFixture(budgetFixtureTitle),
+    () => catalogImportFixture && removeCatalogImportFixture(catalogImportFixture),
+    () => opacPaginationFixture && removeOpacPaginationFixture(opacPaginationFixture),
+    () => opacVisibilityFixture && removeOpacVisibilityFixture(opacVisibilityFixture),
+    () => quickReturnFixture && removeQuickReturnFixture(quickReturnFixture),
+    () => visitorFixture && removeVisitorFixture(visitorFixture),
+  ]) {
     try {
-      if (financeSourceFixture) removeFinanceSourceFixture(financeSourceFixture);
-    } finally {
-      try {
-        if (financeMappingFixture) removeFinanceMappingFixture(financeMappingFixture);
-      } finally {
-        try {
-          if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
-        } finally {
-          try {
-            if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
-          } finally {
-            try {
-              if (opacVisibilityFixture) removeOpacVisibilityFixture(opacVisibilityFixture);
-            } finally {
-              try {
-                if (quickReturnFixture) removeQuickReturnFixture(quickReturnFixture);
-              } finally {
-                if (visitorFixture) removeVisitorFixture(visitorFixture);
-              }
-            }
-          }
-        }
-      }
+      cleanup();
+    } catch (error) {
+      cleanupErrors.push(error instanceof Error ? error.message : String(error));
     }
   }
+  if (cleanupErrors.length) throw new AggregateError(cleanupErrors.map((message) => new Error(message)), "Falha na limpeza das fixtures locais de QA.");
 }

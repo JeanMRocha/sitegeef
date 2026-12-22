@@ -10,6 +10,10 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224310000_financeiro_auditar_compromissos_orcamentarios.sql", "state": "pending" },
+    { "file": "20261224300000_biblioteca_eventos_cotacao_cancelamento.sql", "state": "pending" },
+    { "file": "20261224290000_biblioteca_evento_cancelamento_aquisicao.sql", "state": "pending" },
+    { "file": "20261224280000_financeiro_orcamento_aquisicoes.sql", "state": "pending" },
     { "file": "20261224270000_biblioteca_inventario_excluir_copias_parceiras.sql", "state": "pending" },
     { "file": "20261224260000_biblioteca_alcadas_aquisicao.sql", "state": "pending" },
     { "file": "20261224250000_biblioteca_copias_interbibliotecas.sql", "state": "pending" },
