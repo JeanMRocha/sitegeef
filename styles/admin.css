@@ -1,5 +1,5 @@
-@import url('./identity-system.css');
-@import url('./utilities.css');
+@import './identity-system.css';
+@import './utilities.css';
 
 :root {
   --admin-sidebar-width: 290px;

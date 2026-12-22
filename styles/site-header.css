@@ -1,7 +1,5 @@
 /* Site Header - Public Navigation with Glassmorphism */
 
-@import url('./identity-system.css');
-
 .site-header {
   position: sticky;
   top: 0.85rem;
