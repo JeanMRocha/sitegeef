@@ -299,3 +299,18 @@ geração de exemplares e isolamento da Livraria por RLS.
 nega a leitura e inserção pela Livraria com claims sintéticas. Os testes em
 `tests/biblioteca-slims-p2p-client.test.ts` cobrem os bloqueios de endereço e os
 limites do XML/resposta.
+
+## Concorrência de circulação e fila
+
+Com o Supabase Docker local ativo e os fixtures importados, execute:
+
+```powershell
+npm run db:local:test-concurrency
+```
+
+O script abre sessões PostgreSQL simultâneas e confirma que apenas uma retirada
+vence quando duas sessões disputam o mesmo exemplar, que o limite por pessoa
+continua valendo quando duas sessões tentam emprestar cópias diferentes e que
+reservas simultâneas recebem posições FIFO distintas. Ele cria pessoas e obras
+sintéticas temporárias, restaura a configuração de circulação e remove os
+registros ao terminar.

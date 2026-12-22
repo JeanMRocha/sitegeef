@@ -49,6 +49,7 @@
     "db:local:import": "node scripts/import-geef-snapshot.mjs && docker cp .local-geef/snapshot/import.sql supabase_db_geef-biblioteca-local:/tmp/geef-import.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/geef-import.sql",
     "db:local:test-rls": "docker cp tests/sql/biblioteca-livraria-rls.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-livraria-rls.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-livraria-rls.sql",
     "db:local:test-p2p-rls": "docker cp tests/sql/biblioteca-servidores-p2p-rls.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-servidores-p2p-rls.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-servidores-p2p-rls.sql",
+    "db:local:test-concurrency": "node scripts/test-biblioteca-concurrency.mjs",
     "db:local:stop": "npx supabase stop --workdir .local-geef",
     "apply-rls-sensitive-modules": "node scripts/apply-migration.js supabase/migrations/20260515_rls_sensitive_modules.sql",
     "check-migration": "node scripts/verify-migration.js",
