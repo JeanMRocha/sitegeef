@@ -10,6 +10,7 @@ export default async function BibliotecaSistemaPage() {
     <section className="area-section"><h2>Regras ativas de circulação</h2><div className="module-grid">
       <article className="admin-card"><p className="text-xs-muted">Prazo padrão</p><strong className="admin-page-title">{settings.prazo_padrao_dias} dias</strong></article>
       <article className="admin-card"><p className="text-xs-muted">Renovações</p><strong className="admin-page-title">{settings.max_renovacoes}</strong></article>
+      <article className="admin-card"><p className="text-xs-muted">Empréstimos simultâneos por pessoa</p><strong className="admin-page-title">{settings.limite_emprestimos_pessoa ? settings.limite_emprestimos_pessoa : 'Sem limite'}</strong></article>
       <article className="admin-card"><p className="text-xs-muted">Associação ativa exigida</p><strong className="admin-page-title">{settings.exige_associacao_ativa ? 'Sim' : 'Não'}</strong></article>
       <article className="admin-card"><p className="text-xs-muted">Multa diária</p><strong className="admin-page-title">{Number(settings.multa_atraso_dia).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></article>
     </div><Link href="/admin/biblioteca/regras" className="profile-form-btn profile-form-btn-secondary">Editar regras</Link></section>

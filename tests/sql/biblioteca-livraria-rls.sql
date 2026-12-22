@@ -719,6 +719,9 @@ reset role;
 insert into public.exemplares (obra_id, codigo, situacao)
 values (:'atomic_obra_id'::uuid, '__qa_atomic_biblioteca__', 'disponivel');
 select id::text as atomic_exemplar_id from public.exemplares where codigo = '__qa_atomic_biblioteca__' \gset
+insert into public.exemplares (obra_id, codigo, situacao)
+values (:'atomic_obra_id'::uuid, '__qa_atomic_biblioteca_dois__', 'disponivel');
+select id::text as atomic_exemplar_dois_id from public.exemplares where codigo = '__qa_atomic_biblioteca_dois__' \gset
 select current_setting('test.associacao_pessoa_id') as atomic_pessoa_id \gset
 select id::text as atomic_pessoa_dois_id from public.pessoas pessoa
 where status = 'ativo' and not exists (select 1 from public.biblioteca_associacoes associacao where associacao.pessoa_id = pessoa.id and associacao.status = 'ativo')
@@ -728,8 +731,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select set_config('test.atomic_pessoa_nao_associada', :'atomic_pessoa_dois_id', true);
 select set_config('test.atomic_exemplar_id', :'atomic_exemplar_id', true);
+select set_config('test.atomic_exemplar_dois_id', :'atomic_exemplar_dois_id', true);
 update public.biblioteca_configuracoes
-set exige_associacao_ativa = true, multa_atraso_dia = 2, multa_atraso_maxima = 5 where id is true;
+set exige_associacao_ativa = true, multa_atraso_dia = 2, multa_atraso_maxima = 5,
+  limite_emprestimos_pessoa = (select count(*) + 1 from public.emprestimos where pessoa_id = current_setting('test.associacao_pessoa_id')::uuid and status = 'em_aberto') where id is true;
 do $$
 declare
   v_denied boolean := false;
@@ -772,6 +777,21 @@ $$;
 select (public.library_create_loan(:'atomic_exemplar_id'::uuid, :'atomic_pessoa_id'::uuid, current_date + 7, current_date)).id as atomic_emprestimo_id \gset
 select set_config('test.atomic_emprestimo_id', :'atomic_emprestimo_id', true);
 do $$
+declare v_denied boolean := false; v_abertos integer; v_limite integer;
+begin
+  select limite_emprestimos_pessoa into v_limite from public.biblioteca_configuracoes where id is true;
+  select count(*) into v_abertos from public.emprestimos
+    where pessoa_id = current_setting('test.associacao_pessoa_id')::uuid and status = 'em_aberto';
+  if v_abertos <> v_limite then raise exception 'primeiro empréstimo não ocupou a última vaga configurada'; end if;
+  begin
+    perform public.library_create_loan(current_setting('test.atomic_exemplar_dois_id')::uuid,
+      current_setting('test.associacao_pessoa_id')::uuid, current_date + 7, current_date);
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'limite de empréstimos simultâneos foi excedido'; end if;
+end;
+$$;
+do $$
 begin
   if not exists (select 1 from public.biblioteca_emprestimo_eventos where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid and tipo = 'criado') then
     raise exception 'criação de empréstimo não foi auditada';
@@ -802,6 +822,18 @@ end;
 $$;
 update public.emprestimos set prazo_devolucao = current_date - 3 where id = current_setting('test.atomic_emprestimo_id')::uuid;
 select public.library_return_loan(:'atomic_emprestimo_id'::uuid);
+select set_config('test.atomic_emprestimo_dois_id',
+  (public.library_create_loan(:'atomic_exemplar_dois_id'::uuid, :'atomic_pessoa_id'::uuid, current_date + 7, current_date)).id::text, true);
+do $$
+begin
+  if not exists (
+    select 1 from public.emprestimos
+    where id = current_setting('test.atomic_emprestimo_dois_id')::uuid and status = 'em_aberto'
+  ) then
+    raise exception 'devolução não liberou vaga para novo empréstimo';
+  end if;
+end;
+$$;
 select id::text as qa_fine_id from public.biblioteca_multas where emprestimo_id = current_setting('test.atomic_emprestimo_id')::uuid \gset
 select set_config('test.qa_fine_id', :'qa_fine_id', true);
 do $$
@@ -1934,4 +1966,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

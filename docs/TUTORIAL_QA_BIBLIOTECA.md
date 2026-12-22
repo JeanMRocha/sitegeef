@@ -43,6 +43,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    é recusada. Para validar multas, configure R$ 2 por dia e teto de R$ 5, crie
    um empréstimo atrasado e devolva-o; confira a multa em `/admin/biblioteca/multas`
    e no painel do leitor. Restaure os valores institucionais ao final.
+   Para o limite simultâneo, defina 1, mantenha um empréstimo aberto e tente
+   emprestar outro exemplar à mesma pessoa; a RPC deve recusar. Devolva o
+   primeiro e confirme que uma nova vaga foi liberada. Use 0 para remover o teto.
 6. Entre com `fixture-livraria`, crie produto e estoque. Uma venda paga deve
    aparecer em `/admin/financeiro` com origem `livraria`; o perfil Livraria não
    deve abrir os dados financeiros. Registre também uma venda pendente, abra

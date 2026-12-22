@@ -113,6 +113,20 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     });
   });
 
+  it('recusa limite de empréstimos simultâneos fora da faixa configurável', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+
+    await expect(saveBibliotecaConfiguracoes({
+      prazo_padrao_dias: 14,
+      max_renovacoes: 1,
+      limite_emprestimos_pessoa: 101,
+      exige_associacao_ativa: false,
+      multa_atraso_dia: 0,
+      multa_atraso_maxima: 0,
+    })).rejects.toThrow('Uma regra de circulação está fora dos limites permitidos.');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it('exporta empréstimos em todas as páginas, acima do limite de 1.000 linhas', async () => {
     requireModuleAccess.mockResolvedValue(undefined);
     const range = vi.fn()

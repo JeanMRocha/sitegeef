@@ -64,6 +64,7 @@ export async function getBibliotecaConfiguracoes() {
 export async function saveBibliotecaConfiguracoes(input: {
   prazo_padrao_dias: number;
   max_renovacoes: number;
+  limite_emprestimos_pessoa?: number;
   exige_associacao_ativa: boolean;
   multa_atraso_dia: number;
   multa_atraso_maxima: number;
@@ -71,14 +72,16 @@ export async function saveBibliotecaConfiguracoes(input: {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
     || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20
+    || !Number.isInteger(input.limite_emprestimos_pessoa ?? 0) || (input.limite_emprestimos_pessoa ?? 0) < 0 || (input.limite_emprestimos_pessoa ?? 0) > 100
     || !Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0
     || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0) {
-    throw new Error('Prazo ou limite de renovações inválido.');
+    throw new Error('Uma regra de circulação está fora dos limites permitidos.');
   }
   const supabase = await createClient();
   const { error } = await supabase.from('biblioteca_configuracoes').update({
     prazo_padrao_dias: input.prazo_padrao_dias,
     max_renovacoes: input.max_renovacoes,
+    limite_emprestimos_pessoa: input.limite_emprestimos_pessoa ?? 0,
     exige_associacao_ativa: input.exige_associacao_ativa,
     multa_atraso_dia: input.multa_atraso_dia,
     multa_atraso_maxima: input.multa_atraso_maxima,
