@@ -23,10 +23,11 @@ terminadores e limites de cada campo antes de converter o registro. MARC-8 e
 UTF-8 são identificados pela posição 9 do líder; os campos MARC-8 são convertidos
 para Unicode normalizado e a saída MARCXML permanece UTF-8.
 
-O botão **Exportar MARCXML** gera uma coleção dos registros ativos do GEEF.
-Inclui autores, editoras, assuntos ativos e dados editoriais de publicação; não
-inclui exemplares, empréstimos, notas internas nem dados pessoais. A exportação
-é limitada a 10.000 obras e 25 MB por arquivo.
+Os botões de exportação geram MARCXML ou MARC21 ISO 2709 (`.mrc`, UTF-8) para
+os registros ativos do GEEF. Ambos incluem autores, editoras, assuntos ativos e
+dados editoriais de publicação; não incluem exemplares, empréstimos, notas
+internas nem dados pessoais. Cada exportação é limitada a 10.000 obras e 25 MB;
+o ISO 2709 mantém comprimentos e posições calculados em bytes.
 
 Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html),
 [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html),
@@ -85,8 +86,9 @@ líder/diretório ISO 2709, campos UTF-8 e conversão MARC-8.
 `tests/biblioteca-catalog-import-route.test.ts` cobre a permissão, o limite de tamanho
 e a leitura temporária de arquivos sem gravação.
 `tests/biblioteca-marcxml-export.test.ts` e
-`tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML, escape
-de conteúdo e autorização do download.
+`tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML e ISO
+2709, escape de conteúdo, comprimentos em bytes, round-trip dos dados principais
+e autorização do download.
 
 O acesso à fonte foi verificado com uma consulta pública de teste. Isso confirma
 o endpoint da fonte, mas não substitui a validação visual autenticada do fluxo
