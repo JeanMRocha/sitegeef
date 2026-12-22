@@ -67,6 +67,9 @@ async function UsuariosList({ searchParams }: { searchParams: UsuariosSearchPara
   return (
     <div className="area-page">
       <AdminPageTitleAdd title="Usuários e Permissões" href="/admin/usuarios/novo" />
+      <div className="area-section">
+        <Link href="/admin/usuarios/papeis" className="profile-form-btn profile-form-btn-secondary">Administrar papéis RBAC</Link>
+      </div>
 
       <div className="admin-card table-surface">
         {erro ? <div className="area-empty">{erro}</div> : null}

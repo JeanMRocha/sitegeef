@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261223340000_rbac_papeis_personalizados.sql", "state": "prepared_local" },
     { "file": "20261223330000_biblioteca_bloqueio_circulacao_associacao.sql", "state": "prepared_local" },
     { "file": "20261223320000_biblioteca_anexos_por_tipo_associacao.sql", "state": "prepared_local" },
     { "file": "20261223310000_biblioteca_politica_reservas_por_tipo.sql", "state": "prepared_local" },

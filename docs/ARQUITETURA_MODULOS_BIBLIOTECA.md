@@ -129,6 +129,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   flags e perfis legados, inclusive quando um override explícito nega acesso.
   A compatibilidade por perfil só é usada se a RPC RBAC ainda não estiver
   disponível.
+- Administradores podem criar e editar papéis personalizados em
+  `/admin/usuarios/papeis`, atribuindo somente permissões do catálogo. Papéis de
+  sistema não são editáveis e papel com atribuição não pode ser excluído; as
+  mudanças em papéis e atribuições ficam na auditoria RBAC.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.
@@ -191,6 +195,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 22. O bloqueio de circulação por associação é separado do estado associativo e
     da exigência configurável de associação ativa; triggers impedem empréstimo,
     renovação e reserva enquanto bloqueada, e o histórico grava cada mudança.
+23. A administração RBAC permite criar/editar papéis personalizados, audita as
+    mudanças, protege papéis de sistema e bloqueia exclusão enquanto atribuído.
 
 ## Próximas etapas de implementação
 

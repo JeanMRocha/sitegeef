@@ -3,6 +3,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { randomUUID } from 'node:crypto';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateOffset } from '@/lib/admin/query-helpers';
 import { requireAdministrator } from '@/lib/auth/permissions';
@@ -425,5 +426,87 @@ export async function setUserPermissionOverride(userId: string, permissionId: st
   if (result.error || result.data !== true) return { success: false };
   invalidateUserAreaCache();
   revalidatePath(`/admin/usuarios/${userId}`);
+  return { success: true };
+}
+
+export async function getRbacRoleManagement() {
+  await requireAdministrator();
+  const supabase = await createClient();
+  const [{ data: roles, error: rolesError }, { data: permissions, error: permissionsError }, { data: rolePermissions, error: rolePermissionsError }, { data: assignments, error: assignmentsError }] = await Promise.all([
+    supabase.from('rbac_roles').select('id, role_key, nome, modulo, descricao, sistema').eq('ativo', true).order('modulo').order('nome'),
+    supabase.from('rbac_permissions').select('id, permission_key, nome, modulo').order('modulo').order('nome'),
+    supabase.from('rbac_role_permissions').select('role_id, permission_id'),
+    supabase.from('rbac_user_roles').select('role_id'),
+  ]);
+  if (rolesError || permissionsError || rolePermissionsError || assignmentsError) {
+    throw new Error('Não foi possível carregar os papéis e permissões.');
+  }
+  return {
+    roles: roles || [],
+    permissions: permissions || [],
+    rolePermissions: rolePermissions || [],
+    assignmentCounts: (assignments || []).reduce((counts: Record<string, number>, assignment: { role_id: string }) => {
+      counts[assignment.role_id] = (counts[assignment.role_id] || 0) + 1;
+      return counts;
+    }, {}),
+  };
+}
+
+function parseRbacRoleForm(formData: FormData) {
+  const nome = String(formData.get('nome') || '').trim();
+  const modulo = String(formData.get('modulo') || '').trim().toLowerCase();
+  const descricao = String(formData.get('descricao') || '').trim();
+  const permissionIds = formData.getAll('permission_ids').map(String);
+  if (nome.length < 2 || nome.length > 120 || !/^[a-z][a-z0-9_-]{0,63}$/.test(modulo) || descricao.length > 500
+    || permissionIds.some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+    || new Set(permissionIds).size !== permissionIds.length) return null;
+  return { nome, modulo, descricao: descricao || null, permissionIds };
+}
+
+export async function createRbacRole(formData: FormData) {
+  await requireAdministrator();
+  const data = parseRbacRoleForm(formData);
+  if (!data) return { success: false };
+  const slug = data.nome.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 55);
+  if (!slug) return { success: false };
+  const supabase = await createClient();
+  const { data: roleId, error } = await supabase.rpc('rbac_criar_papel', {
+    p_role_key: `custom:${slug}-${randomUUID().slice(0, 8)}`,
+    p_nome: data.nome,
+    p_modulo: data.modulo,
+    p_descricao: data.descricao,
+    p_permission_ids: data.permissionIds,
+  });
+  if (error || typeof roleId !== 'string') return { success: false };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/usuarios/papeis');
+  return { success: true };
+}
+
+export async function updateRbacRole(roleId: string, formData: FormData) {
+  await requireAdministrator();
+  const data = parseRbacRoleForm(formData);
+  if (!data) return { success: false };
+  const supabase = await createClient();
+  const { data: updated, error } = await supabase.rpc('rbac_atualizar_papel', {
+    p_role_id: roleId,
+    p_nome: data.nome,
+    p_modulo: data.modulo,
+    p_descricao: data.descricao,
+    p_permission_ids: data.permissionIds,
+  });
+  if (error || updated !== true) return { success: false };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/usuarios/papeis');
+  return { success: true };
+}
+
+export async function deleteRbacRole(roleId: string) {
+  await requireAdministrator();
+  const supabase = await createClient();
+  const { data: deleted, error } = await supabase.rpc('rbac_excluir_papel', { p_role_id: roleId });
+  if (error || deleted !== true) return { success: false };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/usuarios/papeis');
   return { success: true };
 }
