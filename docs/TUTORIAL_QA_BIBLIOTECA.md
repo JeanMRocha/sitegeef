@@ -155,6 +155,9 @@ corrigido antes da próxima rodada.
    encontrado pelo campo ISBN/identificador.
 4. Digite `%` ou `_` no termo. Esses caracteres são tratados como texto literal,
    não como curingas SQL. Use **Limpar filtros** para voltar ao catálogo completo.
+5. O smoke automatizado cria 27 obras temporárias, confere 24 na primeira
+   página e 3 na segunda, verifica a contagem e a preservação do filtro e
+   remove as obras mesmo quando ocorre uma falha.
 
 ## Testes automatizados
 
@@ -417,7 +420,7 @@ o mesmo servidor ativo e execute:
 npm run qa:local:library-module
 ```
 
-O smoke autentica como `fixture-biblioteca@geef.local`, abre 18 rotas da
+O smoke verifica o OPAC público e autentica como `fixture-biblioteca@geef.local`, abre 18 rotas da
 Biblioteca, depois autentica como `fixture-financeiro@geef.local` para verificar
 o painel Financeiro e o razão com filtros de origem. As rotas exigem resposta
 HTTP 200, permanência na rota, um único título principal visível e nenhuma
@@ -469,9 +472,11 @@ O teste usa e-mails `qa.geef.local` e executa em transaction/rollback; não
 conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
 do dispatcher agendado e da configuração do provedor no ambiente real.
 
-Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 17
-passos, com type-check, smoke autenticado de 30 rotas e volume de relatórios
-(200 linhas na lista e 205 no CSV, sem overflow horizontal a 390 px). A suíte
+Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 18
+passos, com type-check, smoke de 31 rotas e volume de relatórios
+(200 linhas na lista e 205 no CSV, sem overflow horizontal a 390 px). O smoke
+de 31 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
+contagem total e filtros preservados; a limpeza foi confirmada no fluxo. A suíte
 Vitest passou 343 testes após os últimos casos de renovação. `npx --yes deno check
 supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
 e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.

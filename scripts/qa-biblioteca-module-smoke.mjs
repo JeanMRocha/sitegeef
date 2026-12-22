@@ -55,6 +55,23 @@ function removeCatalogImportFixture(fixture) {
   runLocalSql(`begin; delete from public.obras where titulo = '${fixture.title}'; delete from public.catalogo_livros where titulo = '${fixture.title}' and autor = 'Equipe QA'; commit;`, "Não foi possível remover a obra sintética da importação CSV");
 }
 
+function createOpacPaginationFixture(runId) {
+  const prefix = `QA OPAC navegação ${runId}`;
+  runLocalSql(`begin;
+insert into public.catalogo_livros (id, titulo, categoria, ativo)
+select gen_random_uuid(), '${prefix} ' || lpad(numero::text, 2, '0'), 'QA OPAC', true
+from generate_series(1, 27) numero;
+insert into public.obras (id, livro_id, titulo, ativo)
+select gen_random_uuid(), livro.id, livro.titulo, true
+from public.catalogo_livros livro where livro.titulo like '${prefix} %';
+commit;`, "Não foi possível criar as obras sintéticas para paginação do OPAC");
+  return { prefix };
+}
+
+function removeOpacPaginationFixture(fixture) {
+  runLocalSql(`begin; delete from public.obras where titulo like '${fixture.prefix} %'; delete from public.catalogo_livros where titulo like '${fixture.prefix} %'; commit;`, "Não foi possível remover as obras sintéticas da paginação do OPAC");
+}
+
 function createFinanceMappingFixture(runId) {
   const accountCode = `QA-${runId.slice(0, 12)}`;
   const accountName = `QA Livraria ${runId}`;
@@ -147,6 +164,7 @@ const browser = await chromium.launch({ headless: true });
 let financeSourceFixture;
 let financeMappingFixture;
 let catalogImportFixture;
+let opacPaginationFixture;
 try {
   const results = [];
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -187,6 +205,24 @@ try {
     throw new Error("O feed RSS público da Biblioteca não incluiu o catálogo sintético.");
   }
   results.push({ route: "/api/biblioteca/rss", title: "Feed RSS do catálogo público" });
+  opacPaginationFixture = createOpacPaginationFixture(randomUUID());
+  const paginationQuery = new URLSearchParams({ titulo: opacPaginationFixture.prefix });
+  const paginationResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros?${paginationQuery}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const paginationCards = publicPage.locator("article.biblioteca-book-card");
+  if (paginationResponse?.status() !== 200
+    || await paginationCards.count() !== 24
+    || await publicPage.getByText("27 livros encontrados", { exact: true }).count() !== 1
+    || await publicPage.getByRole("navigation", { name: "Paginação do catálogo" }).getByText("Página 1 de 2", { exact: true }).count() !== 1) {
+    throw new Error("A primeira página do OPAC não apresentou 24 de 27 obras com o total e a página corretos.");
+  }
+  await publicPage.getByRole("link", { name: "Próxima página", exact: true }).click();
+  await publicPage.waitForURL((url) => url.searchParams.get("page") === "2" && url.searchParams.get("titulo") === opacPaginationFixture.prefix, { timeout: 10_000 });
+  if (await paginationCards.count() !== 3
+    || await publicPage.getByRole("navigation", { name: "Paginação do catálogo" }).getByText("Página 2 de 2", { exact: true }).count() !== 1
+    || await publicPage.getByRole("link", { name: "Página anterior", exact: true }).count() !== 1) {
+    throw new Error("A última página do OPAC não apresentou os 3 registros restantes ou perdeu o filtro.");
+  }
+  results.push({ route: "/biblioteca/livros?page=2", title: "Paginação pública com filtros preservados (24 + 3 obras)" });
   await publicContext.close();
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -505,7 +541,11 @@ try {
       try {
         if (financeMappingFixture) removeFinanceMappingFixture(financeMappingFixture);
       } finally {
-        if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
+        try {
+          if (catalogImportFixture) removeCatalogImportFixture(catalogImportFixture);
+        } finally {
+          if (opacPaginationFixture) removeOpacPaginationFixture(opacPaginationFixture);
+        }
       }
     }
   }
