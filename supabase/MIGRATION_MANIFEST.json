@@ -12,6 +12,7 @@
   "local_files": [
     { "file": "20261223180000_catalogo_multiplos_assuntos.sql", "state": "prepared_local" },
     { "file": "20261223190000_biblioteca_relatorios_multiplos_assuntos.sql", "state": "prepared_local" },
+    { "file": "20261223200000_catalogo_termos_equivalentes.sql", "state": "prepared_local" },
     { "file": "20261223170000_catalogo_relacoes_assuntos.sql", "state": "prepared_local" },
     { "file": "20261223160000_biblioteca_pedidos_aquisicao.sql", "state": "prepared_local" },
     { "file": "20260510_create_ops_events.sql", "state": "legacy_bundle" },

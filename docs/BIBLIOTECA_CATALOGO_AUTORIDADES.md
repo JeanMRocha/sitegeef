@@ -5,9 +5,11 @@
 - `catalogo_autores`, `catalogo_editoras` e `catalogo_assuntos` guardam valores
   controlados ligados ao registro bibliográfico compartilhado por Biblioteca e
   Livraria.
-- `catalogo_assunto_relacoes` registra assunto mais amplo, termo relacionado e
-  ver também. Referências cruzadas são simétricas, enquanto a hierarquia é
-  direcional e rejeita ciclos. A Livraria não lê nem altera essas relações.
+- `catalogo_assunto_relacoes` registra assunto mais amplo, termo relacionado,
+  termo equivalente e ver também. Referências cruzadas são simétricas, enquanto
+  a hierarquia é direcional e rejeita ciclos. No OPAC, o papel anônimo lê apenas
+  equivalências entre assuntos ativos; a Livraria não lê nem altera essas
+  relações.
 - `catalogo_livro_assuntos` permite atribuir até 50 assuntos ativos a uma obra,
   mantendo um principal para os formulários, relatórios e importações legados.
   Novas obras e alterações no campo de categoria também mantêm essa associação.
@@ -21,7 +23,8 @@
   papel. O campo textual legado `autor` é mantido como autor principal para
   compatibilidade com a busca, relatórios e formulários existentes.
 - A edição da obra permite atribuir vários assuntos e marcar o principal. O
-  OPAC mostra todos os assuntos ativos e busca por qualquer assunto atribuído.
+  OPAC mostra todos os assuntos ativos, busca por qualquer assunto atribuído e
+  encontra obras pelo termo equivalente associado a um assunto do catálogo.
 - `biblioteca_localizacoes` normaliza o local físico. Cada exemplar mantém o
   texto legado `localizacao` junto de `localizacao_id`.
 - `catalogo_tipos_materiais`, `catalogo_colecoes`, `catalogo_idiomas` e

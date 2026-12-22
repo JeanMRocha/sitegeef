@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 
 const route = '/admin/biblioteca/cadastros/assuntos';
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const relationTypes = ['mais_amplo', 'relacionado', 'ver_tambem'] as const;
+const relationTypes = ['mais_amplo', 'relacionado', 'ver_tambem', 'equivalente'] as const;
 type RelationType = (typeof relationTypes)[number];
 
 export async function getSubjectRelations() {

@@ -1751,6 +1751,8 @@ select id::text as qa_subject_work_id from public.obras where livro_id = :'qa_ca
 select set_config('test.qa_subject_a', :'qa_subject_a', true);
 select set_config('test.qa_subject_b', :'qa_subject_b', true);
 select set_config('test.qa_subject_c', :'qa_subject_c', true);
+insert into public.catalogo_assuntos (nome) values ('QA assunto equivalente D') returning id::text as qa_subject_d \gset
+select set_config('test.qa_subject_d', :'qa_subject_d', true);
 select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_b'::uuid, 'mais_amplo', true);
 select public.library_set_subject_relation(:'qa_subject_b'::uuid, :'qa_subject_c'::uuid, 'mais_amplo', true);
 do $$
@@ -1765,6 +1767,7 @@ begin
 end;
 $$;
 select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_c'::uuid, 'relacionado', true);
+select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_d'::uuid, 'equivalente', true);
 select public.library_set_work_subjects(:'qa_subject_work_id'::uuid,
   array[:'qa_subject_a'::uuid, :'qa_subject_b'::uuid, :'qa_subject_c'::uuid]);
 select public.biblioteca_inventario_iniciar(
@@ -1784,6 +1787,11 @@ begin
   end if;
   if (select count(*) from public.catalogo_livro_assuntos where livro_id = current_setting('qa.catalog_book_id')::uuid and principal) <> 1 then
     raise exception 'obra deve manter exatamente um assunto principal';
+  end if;
+  if (select count(*) from public.catalogo_assunto_relacoes where tipo = 'equivalente'
+      and ((assunto_id = current_setting('test.qa_subject_a')::uuid and relacionado_id = current_setting('test.qa_subject_d')::uuid)
+        or (assunto_id = current_setting('test.qa_subject_d')::uuid and relacionado_id = current_setting('test.qa_subject_a')::uuid))) <> 2 then
+    raise exception 'termo equivalente não foi gravado nos dois sentidos';
   end if;
   if (select total_snapshot from public.biblioteca_inventarios where id = current_setting('test.qa_secondary_subject_inventory_id')::uuid) <> (
     select count(*) from public.exemplares exemplar join public.obras obra on obra.id = exemplar.obra_id
@@ -1809,6 +1817,12 @@ begin
   end if;
   if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_busca => 'QA assunto hierarquia B')) then
     raise exception 'busca geral do OPAC não encontrou assunto secundário';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_categoria => 'QA assunto equivalente D')) then
+    raise exception 'filtro de categoria do OPAC não encontrou termo equivalente';
+  end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_busca => 'QA assunto equivalente D')) then
+    raise exception 'busca geral do OPAC não encontrou termo equivalente';
   end if;
 end;
 $$;
