@@ -19,6 +19,7 @@ Escopo: configuração e integração executadas somente em `.local-geef`, no Do
 
 - `npm run type-check` — aprovado.
 - `npm run db:local:test-acquisition-budget` — aprovado; autorização, RLS, reserva, excesso de limite, pagamento parcial, cancelamento, concorrência de períodos, auditoria e ausência de política ativa.
+- `npm run db:local:test-acquisition-budget-concurrency` — aprovado com duas sessões PostgreSQL: uma aprovação reservou R$ 7 de um teto de R$ 10; a segunda aguardou o lock e foi recusada.
 - `npm run db:local:test-acquisition-tiers` — aprovado.
 - `npm run db:local:test-rls` — aprovado; regressão da matriz geral não observada.
 - `npm run qa:local:library-module` — aprovado com 46 grupos de verificação, incluindo criação, edição, auditoria e desativação do orçamento na tela Financeiro, sessão autenticada e sem exceções do navegador.

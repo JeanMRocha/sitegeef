@@ -70,7 +70,8 @@ para o teste de permissão e roteiro visual.
    razão pelo módulo Financeiro; alçadas por valor são configuradas com
    permissões RBAC por faixa. O Financeiro configura orçamentos por período e
    centro de custo sem valores padrão; a aprovação compromete saldo e o
-   cancelamento libera a parte não paga.
+   cancelamento libera a parte não paga. Sessões PostgreSQL concorrentes
+   confirmam que aprovações simultâneas não excedem o limite configurado.
 2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.

@@ -16,6 +16,7 @@ const steps = [
   "db:local:test-reader-association",
   "db:local:test-p2p-rls",
   "db:local:test-concurrency",
+  "db:local:test-acquisition-budget-concurrency",
   "db:local:test-calendar",
   "db:local:test-circulation-policy",
   "db:local:test-reservation-policy",

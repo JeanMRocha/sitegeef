@@ -605,6 +605,9 @@ instituição e não são pré-configurados pelo módulo.
 6. Execute `npm run db:local:test-acquisition-budget`. A suíte transacional
    valida acesso financeiro, limite, reserva, pagamento parcial, liberação,
    auditoria, períodos sobrepostos e o fluxo sem orçamento configurado.
+7. Execute `npm run db:local:test-acquisition-budget-concurrency`. Duas sessões
+   aprovam simultaneamente pedidos acima do saldo conjunto; apenas a primeira
+   reserva é confirmada e a outra aguarda o lock antes de ser recusada.
 
 O banco local reverte os registros de QA. Nenhum orçamento, limite ou período é
 criado como política institucional padrão.
