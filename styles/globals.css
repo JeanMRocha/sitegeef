@@ -4133,6 +4133,108 @@ a.button.musica-icon-button {
   margin: 0 0 1rem;
 }
 
+.library-receipt-page {
+  margin: 0 auto;
+  max-width: 56rem;
+  padding: 1rem;
+}
+
+.library-receipt-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.library-circulation-receipt {
+  background: #fff;
+  border: 1px solid var(--color-border, #cbdcc2);
+  border-radius: 0.9rem;
+  color: #20261f;
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 2rem;
+}
+
+.library-receipt-heading {
+  border-bottom: 2px solid var(--color-primary, #416b38);
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.library-receipt-heading h1,
+.library-receipt-heading p {
+  margin: 0.3rem 0 0;
+}
+
+.library-receipt-details {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.library-receipt-details > div {
+  min-width: 0;
+}
+
+.library-receipt-details dt {
+  color: var(--color-text-muted, #526154);
+  font-size: 0.8rem;
+  margin-bottom: 0.2rem;
+}
+
+.library-receipt-details dd {
+  font-weight: 650;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.library-receipt-note {
+  border-top: 1px solid var(--color-border, #cbdcc2);
+  color: var(--color-text-muted, #526154);
+  margin: 1.5rem 0;
+  padding-top: 1rem;
+}
+
+.library-receipt-signatures {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 3rem;
+}
+
+.library-receipt-signatures > div {
+  border-top: 1px solid currentColor;
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.4rem;
+}
+
+.library-receipt-signatures small,
+.library-receipt-reference {
+  color: var(--color-text-muted, #526154);
+  font-size: 0.75rem;
+}
+
+.library-receipt-reference {
+  margin: 2rem 0 0;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .library-circulation-receipt {
+    padding: 1.25rem;
+  }
+
+  .library-receipt-details,
+  .library-receipt-signatures {
+    grid-template-columns: 1fr;
+  }
+}
+
 .biblioteca-book-card {
   background: rgba(248, 252, 244, 0.86);
   border: 1px solid var(--color-border, #cbdcc2);
@@ -9809,5 +9911,35 @@ a.button.musica-icon-button {
 
   .library-report-print .admin-table tr {
     break-inside: avoid;
+  }
+
+  .library-circulation-receipt,
+  .library-circulation-receipt * {
+    visibility: visible !important;
+  }
+
+  .library-circulation-receipt {
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #111 !important;
+    inset: 0 auto auto 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    position: absolute !important;
+    width: 100% !important;
+  }
+
+  .library-circulation-receipt * {
+    color: #111 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .library-receipt-toolbar,
+  .library-receipt-print-actions {
+    display: none !important;
   }
 }

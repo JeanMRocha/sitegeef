@@ -73,6 +73,24 @@ export async function getEmprestimoById(id: string) {
   return data;
 }
 
+export async function getEmprestimoComprovante(id: string) {
+  try {
+    await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  } catch {
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('emprestimos')
+    .select('id, data_retirada, prazo_devolucao, data_devolucao, status, pessoas(nome), exemplares(codigo, obra:obras(titulo, autor))')
+    .eq('id', id)
+    .single();
+
+  if (error) return null;
+  return data;
+}
+
 export async function getEmprestimoEventos(id: string) {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
@@ -213,7 +231,7 @@ export async function devolverEmprestimoPorCodigo(codigo: string) {
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
-  return { success: true, message: 'Devolução registrada.' };
+  return { success: true, message: 'Devolução registrada.', emprestimoId: loans[0].id };
 }
 
 export async function getPessoasDisponiveis() {

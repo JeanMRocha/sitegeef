@@ -83,6 +83,7 @@ async function EmprestimoContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Empréstimo</h1>
           <p className="admin-page-subtitle">{emprestimo.exemplares?.obra?.titulo}</p>
         </div>
+        <Link href={`/admin/biblioteca/emprestimos/${id}/comprovante`} className="admin-btn admin-btn-secondary">Comprovante imprimível</Link>
         <form action={() => handleDevolver(id)}>
           <button
             type="submit"

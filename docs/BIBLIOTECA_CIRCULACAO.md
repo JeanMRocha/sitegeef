@@ -42,6 +42,12 @@ individual, que libera o exemplar ou despacha a primeira reserva da fila. Códig
 duplicados, exemplares sem empréstimo aberto e submissões repetidas são
 recusados sem alterar o estado.
 
+Após a devolução rápida, a equipe recebe um comprovante imprimível. Também é
+possível abrir o comprovante nos detalhes do empréstimo. A consulta exige
+permissão de consulta ou de operação da Biblioteca e mostra somente os dados
+necessários ao recibo, sem e-mail da pessoa. O botão de impressão oculta os
+controles da página e imprime apenas o comprovante.
+
 ## QA local
 
 `tests/sql/biblioteca-regras-circulacao.sql` confirma regras por associação,

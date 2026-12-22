@@ -348,12 +348,26 @@ try {
   await page.goto(`${baseUrl}/admin/biblioteca/devolucao-rapida`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.locator('#codigo-exemplar-devolucao').fill(quickReturnFixture.barcode);
   await page.getByRole("button", { name: "Registrar devolução", exact: true }).click();
-  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/devolucao-rapida", { timeout: 15_000 });
+  await page.waitForURL((url) => url.pathname.endsWith("/comprovante") && url.searchParams.get("tipo") === "devolucao", { timeout: 15_000 });
+  if (await page.getByRole("heading", { name: "Comprovante de devolução", exact: true }).count() !== 1
+    || (await page.locator("body").innerText()).includes("fixture-leitura@geef.local")) {
+    throw new Error("A devolução rápida não abriu comprovante ou expôs e-mail pessoal.");
+  }
+  await page.emulateMedia({ media: "print" });
+  const printReceiptStyles = await page.locator(".library-circulation-receipt").evaluate((element) => ({
+    visibility: getComputedStyle(element).visibility,
+    toolbarDisplay: getComputedStyle(document.querySelector(".library-receipt-toolbar")).display,
+  }));
+  if (printReceiptStyles.visibility !== "visible" || printReceiptStyles.toolbarDisplay !== "none") {
+    throw new Error("O comprovante não está preparado para impressão sem os controles da tela.");
+  }
+  await page.emulateMedia({ media: "screen" });
   const returnedLoan = runLocalSql(
     `select emprestimo.status || '|' || exemplar.situacao from public.emprestimos emprestimo join public.exemplares exemplar on exemplar.id = emprestimo.exemplar_id where emprestimo.id = '${quickReturnFixture.loanId}'::uuid`,
     "Não foi possível confirmar a devolução rápida no banco",
   ).trim();
   if (returnedLoan !== "devolvido|disponivel") throw new Error("A devolução rápida não encerrou o empréstimo nem liberou o exemplar.");
+  await page.goto(`${baseUrl}/admin/biblioteca/devolucao-rapida`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.locator('#codigo-exemplar-devolucao').fill(quickReturnFixture.barcode);
   await page.getByRole("button", { name: "Registrar devolução", exact: true }).click();
   await page.waitForURL((url) => url.searchParams.get("notice") === "error", { timeout: 15_000 });
@@ -361,7 +375,7 @@ try {
     throw new Error("A devolução rápida repetida não informou que o exemplar já foi devolvido.");
   }
   const quickReturnResult = results.find((result) => result.route === "/admin/biblioteca/devolucao-rapida");
-  if (quickReturnResult) quickReturnResult.title = "Devolução por código com atualização transacional";
+  if (quickReturnResult) quickReturnResult.title = "Devolução por código com comprovante imprimível";
 
   catalogImportFixture = { title: `QA capa CSV ${randomUUID()}` };
   const coverCsv = `titulo,autores,editora,isbn,assunto,sinopse,capa_url,publico\r\n${catalogImportFixture.title},Equipe QA,,,,,https://covers.openlibrary.org/b/id/12345-M.jpg,Geral`;

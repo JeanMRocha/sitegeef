@@ -12,6 +12,9 @@ export default async function DevolucaoRapidaPage() {
   async function devolver(formData: FormData) {
     'use server';
     const result = await devolverEmprestimoPorCodigo(String(formData.get('codigo') ?? ''));
+    if (result.success && result.emprestimoId) {
+      redirect(`/admin/biblioteca/emprestimos/${result.emprestimoId}/comprovante?tipo=devolucao`);
+    }
     redirect(buildFlashNoticeUrl('/admin/biblioteca/devolucao-rapida', {
       variant: result.success ? 'success' : 'error',
       message: result.message,
