@@ -232,6 +232,9 @@ empréstimo continua sendo aplicada quando a retirada for registrada.
 3. O teste automatizado `npm run qa:local:library-module` valida o detalhe e o
    feed; `npm test` cobre a serialização e evita que texto de catálogo encerre
    o elemento `script` JSON-LD.
+4. Na obra sintética, confirme que a capa local aparece na lista e no detalhe.
+   URLs HTTP, domínios arbitrários e buckets privados não devem ser carregados;
+   a política está coberta em `tests/biblioteca-public-metadata.test.ts`.
 
 ## Dados editoriais da obra
 

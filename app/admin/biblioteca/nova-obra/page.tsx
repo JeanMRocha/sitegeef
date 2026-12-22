@@ -186,8 +186,9 @@ export default async function NovaObraPage({ searchParams }: {
             <input
               type="url"
               name="capa_url"
-              placeholder="https://..."
+              placeholder="https://covers.openlibrary.org/..."
             />
+            <p className="text-sm-muted">O OPAC exibe capas hospedadas em Google Books, Open Library, no bucket público do Supabase ou em /brand.</p>
           </div>
 
           <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>

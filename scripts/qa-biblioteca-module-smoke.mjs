@@ -36,15 +36,23 @@ try {
   const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const publicPage = await publicContext.newPage();
   const publicCatalogResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros`, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  const bookLink = publicPage.getByRole("link", { name: "Acervo sintético de QA" });
+  const bookLink = publicPage.getByRole("link", { name: "Acervo sintético de QA", exact: true });
   if (publicCatalogResponse?.status() !== 200 || await bookLink.count() !== 1) {
     throw new Error("O catálogo público não exibiu o título sintético de QA.");
+  }
+  const catalogCover = publicPage.getByRole("img", { name: "Capa de Acervo sintético de QA" });
+  if (await catalogCover.count() !== 1 || !(await catalogCover.evaluate((image) => image.complete && image.naturalWidth > 0))) {
+    throw new Error("O OPAC não carregou a capa pública permitida do título sintético.");
   }
   await bookLink.click();
   await publicPage.waitForURL("**/biblioteca/livros/*", { timeout: 10_000 });
   const detailSchema = JSON.parse((await publicPage.locator('script[type="application/ld+json"]').innerText()).trim());
   if (detailSchema["@type"] !== "Book" || detailSchema.name !== "Acervo sintético de QA") {
     throw new Error("A página pública do livro não publicou Schema.org Book válido.");
+  }
+  const detailCover = publicPage.getByRole("img", { name: "Capa de Acervo sintético de QA" });
+  if (await detailCover.count() !== 1 || !(await detailCover.evaluate((image) => image.complete && image.naturalWidth > 0))) {
+    throw new Error("O detalhe público não exibiu a capa permitida da obra.");
   }
   results.push({ route: new URL(publicPage.url()).pathname, title: "Detalhe do livro com JSON-LD" });
   const feedResponse = await fetch(`${baseUrl}/api/biblioteca/rss`);

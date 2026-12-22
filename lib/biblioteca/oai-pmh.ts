@@ -1,4 +1,5 @@
 import type { PublicLibraryBook } from './public-biblioteca';
+import { getPublicBookCoverUrl } from './public-cover';
 
 const namespace = 'http://www.openarchives.org/OAI/2.0/';
 const dcNamespace = 'http://www.openarchives.org/OAI/2.0/oai_dc/';
@@ -58,7 +59,7 @@ function metadata(book: PublicLibraryBook) {
     ['dc:format', catalog?.descricao_fisica], ['dc:coverage', catalog?.local_publicacao],
     ['dc:relation', catalog?.serie], ['dc:identifier', `urn:uuid:${book.id}`],
     ['dc:identifier', catalog?.isbn], ['dc:identifier', catalog?.classificacao],
-    ['dc:identifier', catalog?.numero_chamada], ['dc:relation', book.capa_url],
+    ['dc:identifier', catalog?.numero_chamada], ['dc:relation', getPublicBookCoverUrl(book.capa_url)],
   ];
   for (const subject of book.assuntos) entries.push(['dc:subject', subject.nome]);
   for (const identifier of catalog?.identificadores ?? []) entries.push(['dc:identifier', `${identifier.tipo}:${identifier.valor}`]);

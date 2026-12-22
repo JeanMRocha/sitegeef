@@ -19,6 +19,12 @@ provedor OAI-PMH. O link de assinatura fica visível na página do catálogo.
 Descrições e títulos são escapados para XML, e JSON-LD impede que texto de
 catálogo feche a tag de script.
 
+O OPAC renderiza capas locais em `/brand/`, capas HTTPS de Google Books e Open
+Library e objetos públicos do bucket de capas do Supabase. A lista é explícita:
+URLs arbitrárias e HTTP não são carregados no navegador. As imagens usam
+`no-referrer`, e fontes externas não recebem o endereço da página GEEF como
+referência.
+
 Não execute `REINDEX` como tarefa rotineira. Use manutenção de índice apenas
 após diagnóstico de corrupção ou bloat pelo responsável técnico do banco.
 

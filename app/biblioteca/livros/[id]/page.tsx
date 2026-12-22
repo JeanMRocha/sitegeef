@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { countAvailableLibraryCopies, getPublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
+import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 import { serializeBookJsonLd } from '@/lib/biblioteca/public-metadata';
 import { createReaderReservation } from '../../actions';
 
@@ -23,6 +25,7 @@ export default async function BibliotecaLivroPage({ params }: Props) {
   if (!book) notFound();
   const catalog = book.livro[0];
   const available = countAvailableLibraryCopies(book);
+  const coverUrl = getPublicBookCoverUrl(book.capa_url);
   const metadata = [
     ['Editora', book.editora],
     ['Edição', catalog?.edicao],
@@ -52,6 +55,7 @@ export default async function BibliotecaLivroPage({ params }: Props) {
       </section>
 
       <section className="content-card">
+        {coverUrl && <Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={360} height={500} sizes="(max-width: 680px) 80vw, 360px" unoptimized referrerPolicy="no-referrer" className="biblioteca-book-detail-cover" />}
         <div className="biblioteca-book-meta">
           {book.assuntos.map((subject) => <span key={subject.id}>{subject.nome}</span>)}
           {book.categoria && <span>{book.categoria}</span>}

@@ -268,6 +268,7 @@ async function EditObraContent({ id }: { id: string }) {
               name="capa_url"
               defaultValue={obra.capa_url || ''}
             />
+            <p className="text-sm-muted">O OPAC exibe capas hospedadas em Google Books, Open Library, no bucket público do Supabase ou em /brand.</p>
           </div>
 
           <div className="form-actions-row">

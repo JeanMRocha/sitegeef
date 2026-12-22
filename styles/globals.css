@@ -4135,6 +4135,36 @@ a.button.musica-icon-button {
   text-underline-offset: 0.16em;
 }
 
+.biblioteca-book-cover-link {
+  display: block;
+  width: min(100%, 10rem);
+  margin: 0 auto 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border, #cbdcc2);
+  border-radius: 0.65rem;
+  background: var(--surface-primary, #f8fcf4);
+}
+
+.biblioteca-book-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 11;
+  object-fit: contain;
+}
+
+.biblioteca-book-detail-cover {
+  display: block;
+  width: min(100%, 22.5rem);
+  height: auto;
+  max-height: 31.25rem;
+  margin: 0 auto 1.25rem;
+  border: 1px solid var(--color-border, #cbdcc2);
+  border-radius: 0.75rem;
+  background: var(--surface-primary, #f8fcf4);
+  object-fit: contain;
+}
+
 .biblioteca-book-detail-metadata {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

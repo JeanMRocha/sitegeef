@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
 import { buildLibraryRssFeed, serializeBookJsonLd } from '@/lib/biblioteca/public-metadata';
+import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 
 const book: PublicLibraryBook = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -18,6 +19,8 @@ const book: PublicLibraryBook = {
   marcadores: [],
   campos_personalizados: [],
 };
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('metadados públicos do catálogo', () => {
   it('serializa Schema.org Book sem permitir fechamento do script', () => {
@@ -42,5 +45,16 @@ describe('metadados públicos do catálogo', () => {
     expect(feed).toContain('https://geef.example/biblioteca/livros/11111111-1111-4111-8111-111111111111');
     expect(feed).toContain('<category>Espiritismo &amp; estudo</category>');
     expect(feed).not.toContain('Documento interno');
+  });
+
+  it('permite somente origens públicas conhecidas para capas', () => {
+    expect(getPublicBookCoverUrl('/brand/capa.png')).toBe('/brand/capa.png');
+    expect(getPublicBookCoverUrl('https://covers.openlibrary.org/b/isbn/9780000000001-M.jpg')).toContain('covers.openlibrary.org');
+    expect(getPublicBookCoverUrl('http://covers.openlibrary.org/b/id/1-M.jpg')).toBeNull();
+    expect(getPublicBookCoverUrl('https://127.0.0.1/capa.jpg')).toBeNull();
+    expect(getPublicBookCoverUrl('https://not-allowlisted.example/capa.jpg')).toBeNull();
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
+    expect(getPublicBookCoverUrl('https://project.supabase.co/storage/v1/object/public/covers/book.jpg')).toContain('/storage/v1/object/public/');
+    expect(getPublicBookCoverUrl('https://project.supabase.co/storage/v1/object/sign/covers/book.jpg')).toBeNull();
   });
 });

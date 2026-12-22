@@ -1,7 +1,9 @@
 import type { PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
+import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 
 export function serializeBookJsonLd(book: PublicLibraryBook) {
   const catalog = book.livro[0];
+  const coverUrl = getPublicBookCoverUrl(book.capa_url);
   const data = {
     '@context': 'https://schema.org',
     '@type': 'Book',
@@ -13,7 +15,7 @@ export function serializeBookJsonLd(book: PublicLibraryBook) {
     ...(catalog?.edicao ? { bookEdition: catalog.edicao } : {}),
     ...(catalog?.ano_publicacao ? { datePublished: String(catalog.ano_publicacao) } : {}),
     ...(book.sinopse ? { description: book.sinopse } : {}),
-    ...(book.capa_url ? { image: book.capa_url } : {}),
+    ...(coverUrl ? { image: coverUrl } : {}),
     ...(book.categoria ? { genre: book.categoria } : {}),
     ...(book.assuntos.length ? { keywords: book.assuntos.map((subject) => subject.nome) } : {}),
   };

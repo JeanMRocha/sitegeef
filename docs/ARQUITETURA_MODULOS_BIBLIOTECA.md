@@ -227,6 +227,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     consulta pública que filtra obras e catálogo ativos; o feed só recebe os
     campos públicos do catálogo, e a serialização escapa conteúdo para XML e
     contexto JSON dentro de `script`.
+30. O OPAC e a página de detalhe exibem capas de rotas `/brand/`, Google Books,
+    Open Library e bucket público Supabase. O allowlist rejeita HTTP, origens
+    desconhecidas e caminhos locais fora dos assets de marca; a requisição de
+    imagem não envia o `Referer` da página.
 
 ## Próximas etapas de implementação
 

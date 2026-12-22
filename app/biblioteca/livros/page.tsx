@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { countAvailableLibraryCopies, listPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
+import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
 
@@ -118,8 +120,10 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
           <div className="biblioteca-books-grid">
             {books.map((book) => {
               const available = countAvailableLibraryCopies(book);
+              const coverUrl = getPublicBookCoverUrl(book.capa_url);
               return (
                 <article key={book.id} className="biblioteca-book-card">
+                  {coverUrl && <Link href={`/biblioteca/livros/${book.id}`} className="biblioteca-book-cover-link" aria-label={`Ver detalhes de ${book.titulo}`}><Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={160} height={220} sizes="(max-width: 680px) 40vw, 160px" unoptimized referrerPolicy="no-referrer" className="biblioteca-book-cover" /></Link>}
                   <div className="biblioteca-book-card-header">
                     <h3><Link href={`/biblioteca/livros/${book.id}`}>{book.titulo}</Link></h3>
                     <span className={`biblioteca-book-status${available ? " is-available" : ""}`}>{available ? `${available} disponível${available === 1 ? "" : "eis"}` : "Indisponível"}</span>
