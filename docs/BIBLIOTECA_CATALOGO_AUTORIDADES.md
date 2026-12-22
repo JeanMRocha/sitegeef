@@ -65,6 +65,10 @@ série e local de publicação. A ficha pública do catálogo mostra esses dados
 quando informados. O QA local recria tipos e idiomas básicos depois de importar
 o snapshot sanitizado.
 
+Classificação e número de chamada também são gravados por obra, sem impor
+DDC, CDU ou uma regra local específica. Os valores são validados no servidor e
+no banco, aparecem no OPAC e entram no CSV bibliográfico.
+
 Na lista administrativa do acervo, **Exportar bibliografia CSV** gera uma linha
 por obra com autores ordenados e seus papéis, autoridades principais,
 identificadores alternativos, campos personalizados ativos, dados editoriais,

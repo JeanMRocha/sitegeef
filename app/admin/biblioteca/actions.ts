@@ -352,7 +352,7 @@ export async function getObraById(id: string) {
 
   const { data: catalogReferences } = await supabase
     .from('catalogo_livros')
-    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, local_publicacao_id, edicao, ano_publicacao, descricao_fisica, catalogo_livro_autores(autor_id, ordem)')
+    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, local_publicacao_id, edicao, ano_publicacao, descricao_fisica, classificacao, numero_chamada, catalogo_livro_autores(autor_id, ordem)')
     .eq('id', data.livro_id)
     .maybeSingle();
   return { ...data, catalogReferences };
@@ -369,12 +369,14 @@ async function resolveCatalogReferenceName(
   return data.nome;
 }
 
-function validPublicationDetails(details: { edicao?: string; ano_publicacao?: number | null; descricao_fisica?: string }) {
+function validPublicationDetails(details: { edicao?: string; ano_publicacao?: number | null; descricao_fisica?: string; classificacao?: string; numero_chamada?: string }) {
   const edition = details.edicao?.trim();
   const physical = details.descricao_fisica?.trim();
   const year = details.ano_publicacao;
   return (!edition || edition.length <= 80)
     && (!physical || physical.length <= 240)
+    && (!details.classificacao || details.classificacao.trim().length <= 80)
+    && (!details.numero_chamada || details.numero_chamada.trim().length <= 120)
     && (year == null || (Number.isInteger(year) && year >= 1000 && year <= 2200));
 }
 
@@ -398,6 +400,8 @@ export async function createObra(formData: {
   edicao?: string;
   ano_publicacao?: number;
   descricao_fisica?: string;
+  classificacao?: string;
+  numero_chamada?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   if (!validPublicationDetails(formData)) return null;
@@ -437,12 +441,14 @@ export async function createObra(formData: {
     });
     if (authorityError) return null;
   }
-  if (formData.edicao || formData.ano_publicacao || formData.descricao_fisica) {
+  if (formData.edicao || formData.ano_publicacao || formData.descricao_fisica || formData.classificacao || formData.numero_chamada) {
     const { error: publicationError } = await supabase.rpc('library_set_work_publication_details', {
       p_obra_id: data.id,
       p_edicao: formData.edicao || null,
       p_ano_publicacao: formData.ano_publicacao || null,
       p_descricao_fisica: formData.descricao_fisica || null,
+      p_classificacao: formData.classificacao || null,
+      p_numero_chamada: formData.numero_chamada || null,
     });
     if (publicationError) return null;
   }
@@ -478,6 +484,8 @@ export async function updateObra(
     edicao?: string;
     ano_publicacao?: number | null;
     descricao_fisica?: string;
+    classificacao?: string;
+    numero_chamada?: string;
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
@@ -518,12 +526,14 @@ export async function updateObra(
     });
     if (authorityError) return { success: false };
   }
-  if (formData.edicao !== undefined || formData.ano_publicacao !== undefined || formData.descricao_fisica !== undefined) {
+  if (formData.edicao !== undefined || formData.ano_publicacao !== undefined || formData.descricao_fisica !== undefined || formData.classificacao !== undefined || formData.numero_chamada !== undefined) {
     const { error: publicationError } = await supabase.rpc('library_set_work_publication_details', {
       p_obra_id: id,
       p_edicao: formData.edicao || null,
       p_ano_publicacao: formData.ano_publicacao ?? null,
       p_descricao_fisica: formData.descricao_fisica || null,
+      p_classificacao: formData.classificacao || null,
+      p_numero_chamada: formData.numero_chamada || null,
     });
     if (publicationError) return { success: false };
   }

@@ -113,6 +113,8 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                     {book.livro[0]?.ano_publicacao && <span>Ano: {book.livro[0].ano_publicacao}</span>}
                     {book.livro[0]?.descricao_fisica && <span>{book.livro[0].descricao_fisica}</span>}
                     {book.livro[0]?.local_publicacao && <span>Local de publicação: {book.livro[0].local_publicacao}</span>}
+                    {book.livro[0]?.classificacao && <span>Classificação: {book.livro[0].classificacao}</span>}
+                    {book.livro[0]?.numero_chamada && <span>Número de chamada: {book.livro[0].numero_chamada}</span>}
                     {book.livro[0]?.isbn && <span>ISBN: {book.livro[0].isbn}</span>}
                     {book.livro[0]?.identificadores?.map((identifier) => <span key={`${identifier.tipo}:${identifier.valor}`}>{identifier.tipo.toUpperCase()}: {identifier.valor}</span>)}
                     {book.publico && <span>{book.publico}</span>}

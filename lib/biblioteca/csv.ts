@@ -108,12 +108,12 @@ export function validateBibliotecaImportCsv(input: string) {
       sinopse: get('sinopse'), publico: get('publico'), tipo_material: get('tipo_material'), colecao: get('colecao'),
       idioma: get('idioma'), serie: get('serie'), identificadores,
       edicao: get('edicao'), ano_publicacao: parsePublicationYear(get('ano_publicacao'), linha), descricao_fisica: get('descricao_fisica'),
-      local_publicacao: get('local_publicacao'),
+      local_publicacao: get('local_publicacao'), classificacao: get('classificacao'), numero_chamada: get('numero_chamada'),
       campos_personalizados: parseCustomCatalogFields(get('campos_personalizados'), linha), linha,
     };
   });
-  if (records.some((record) => record.edicao.length > 80 || record.descricao_fisica.length > 240 || record.local_publicacao.length > 160)) {
-    throw new Error('Edição aceita até 80 caracteres, descrição física até 240 e local de publicação até 160 caracteres.');
+  if (records.some((record) => record.edicao.length > 80 || record.descricao_fisica.length > 240 || record.local_publicacao.length > 160 || record.classificacao.length > 80 || record.numero_chamada.length > 120)) {
+    throw new Error('Edição aceita até 80 caracteres, descrição física até 240, local de publicação até 160, classificação até 80 e número de chamada até 120 caracteres.');
   }
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 obras.');
   const seen = new Set<string>();

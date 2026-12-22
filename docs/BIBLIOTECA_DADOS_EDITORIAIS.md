@@ -6,12 +6,15 @@ tipo, coleção e local de publicação. Esses campos adaptam dados presentes na
 Bibliography do SLiMS 9 Bulian sem duplicar tabelas de obra compartilhadas com
 a Livraria.
 
+Classificação e número de chamada seguem no mesmo registro. O sistema não
+impõe um padrão universal: a Biblioteca pode usar DDC, CDU ou regra local.
+
 ## Operação
 
 Ao criar ou editar uma obra, informe a edição (até 80 caracteres), o ano (entre
-1000 e 2200), uma descrição física (até 240 caracteres) e um local de publicação
-mantido em **Cadastros do catálogo**. Exemplos: `2ª edição`, `1984` e
-`256 páginas; 21 cm`. Os dados são opcionais. A validação é
+1000 e 2200), uma descrição física (até 240 caracteres), local de publicação,
+classificação (até 80) e número de chamada (até 120). Exemplos: `2ª edição`,
+`1984`, `256 páginas; 21 cm`, `133.9` e `K18 e.2`. Os dados são opcionais. A validação é
 repetida na RPC protegida por `pode_biblioteca`; um trigger também bloqueia
 escritas diretas de perfis de Livraria nessas colunas.
 
@@ -26,7 +29,9 @@ Biblioteca, os valores editoriais enviados só preenchem campos vazios.
 As migrations `20261223040000_catalogo_dados_editoriais.sql`,
 `20261223050000_biblioteca_csv_dados_editoriais.sql`,
 `20261223060000_catalogo_locais_publicacao.sql` e
-`20261223070000_biblioteca_csv_local_publicacao.sql` estão marcadas
+`20261223070000_biblioteca_csv_local_publicacao.sql`,
+`20261223080000_catalogo_classificacao_chamada.sql` e
+`20261223090000_biblioteca_csv_classificacao_chamada.sql` estão marcadas
 `prepared_local`. O teste SQL local verifica leitura pública, gravação
 autorizada, rejeição atômica de ano fora do intervalo, inclusão CSV sem
 sobrescrita, sincronização da autoridade de local de publicação e bloqueio do

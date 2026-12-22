@@ -38,10 +38,13 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
-1. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
+1. Bibliography: integrar aquisição bibliográfica e atributos de exemplar
+   (fornecedor, pedido, datas, invoice, preço, coleção e estado configurável)
+   preservando os fluxos separados de Biblioteca e Livraria.
+2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.
-2. System: definir políticas institucionais restantes e revisar a orientação de
+3. System: definir políticas institucionais restantes e revisar a orientação de
    backup/recuperação conforme o ambiente Supabase contratado.
 
 ## Evidências e limites

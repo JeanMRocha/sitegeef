@@ -42,6 +42,8 @@ type ObraDetalhe = {
     edicao?: string | null;
     ano_publicacao?: number | null;
     descricao_fisica?: string | null;
+    classificacao?: string | null;
+    numero_chamada?: string | null;
     catalogo_livro_autores?: Array<{ autor_id: string; ordem: number }> | null;
   } | null;
   exemplares?: ObraExemplar[] | null;
@@ -65,6 +67,8 @@ async function handleUpdate(id: string, formData: FormData) {
       edicao: (formData.get('edicao') as string) || undefined,
       ano_publicacao: formData.get('ano_publicacao') ? Number(formData.get('ano_publicacao')) : null,
       descricao_fisica: (formData.get('descricao_fisica') as string) || undefined,
+      classificacao: (formData.get('classificacao') as string) || '',
+      numero_chamada: (formData.get('numero_chamada') as string) || '',
       sinopse: (formData.get('sinopse') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       publico: (formData.get('publico') as string) || undefined,
@@ -196,6 +200,10 @@ async function EditObraContent({ id }: { id: string }) {
             <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" defaultValue={obra.catalogReferences?.descricao_fisica ?? ''} /></div>
           </div>
           <div className="admin-form-group"><label>Local de publicação</label><select name="local_publicacao_id" defaultValue={obra.catalogReferences?.local_publicacao_id ?? ''} className="profile-form-input form-control-full"><option value="">— Não informado —</option>{catalog.locais_publicacao.filter((place) => place.ativo || place.id === obra.catalogReferences?.local_publicacao_id).map((place) => <option key={place.id} value={place.id}>{place.nome}{place.ativo ? '' : ' (inativo)'}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter locais de publicação</Link></div>
+          <div className="grid-auto-300 mb-1-5">
+            <div className="admin-form-group"><label>Classificação</label><input type="text" name="classificacao" maxLength={80} defaultValue={obra.catalogReferences?.classificacao ?? ''} placeholder="Ex.: 133.9" /></div>
+            <div className="admin-form-group"><label>Número de chamada</label><input type="text" name="numero_chamada" maxLength={120} defaultValue={obra.catalogReferences?.numero_chamada ?? ''} placeholder="Ex.: K18 e.2" /></div>
+          </div>
 
           <div className="grid-auto-300 mb-1-5">
             <div className="admin-form-group"><label>Tipo de material</label><select name="tipo_material_id" defaultValue={obra.catalogReferences?.tipo_material_id ?? ''} className="profile-form-input form-control-full"><option value="">— Selecione —</option>{catalog.tipos_materiais.filter((type) => type.ativo || type.id === obra.catalogReferences?.tipo_material_id).map((type) => <option key={type.id} value={type.id}>{type.nome}{type.ativo ? '' : ' (inativo)'}</option>)}</select></div>

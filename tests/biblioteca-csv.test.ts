@@ -41,12 +41,12 @@ describe('exportação CSV do catálogo', () => {
   });
 
   it('importa campos bibliográficos personalizados exportados como JSON', () => {
-    const headers = 'livro_id,titulo,autores,editora,isbn,assunto,sinopse,publico,tipo_material,colecao,idioma,serie,identificadores_alternativos,codigos_exemplares,campos_personalizados,edicao,ano_publicacao,descricao_fisica,local_publicacao';
+    const headers = 'livro_id,titulo,autores,editora,isbn,assunto,sinopse,publico,tipo_material,colecao,idioma,serie,identificadores_alternativos,codigos_exemplares,campos_personalizados,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada';
     const fields = JSON.stringify({ 'Coleção interna': 'Acervo, edição "QA"', 'Ano de catalogação': '2026' });
-    const csv = serializeBibliotecaCsv([headers.split(','), ['ignored', 'Obra QA', 'Equipe', 'Editora', '', 'Assunto', 'Resumo', 'Adulto', 'Livro', '', '', '', '', '', fields, '2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro']]);
+    const csv = serializeBibliotecaCsv([headers.split(','), ['ignored', 'Obra QA', 'Equipe', 'Editora', '', 'Assunto', 'Resumo', 'Adulto', 'Livro', '', '', '', '', '', fields, '2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro', '133.9', 'K18 e.2']]);
     const [record] = validateBibliotecaImportCsv(csv);
     expect(record.campos_personalizados).toEqual({ 'Coleção interna': 'Acervo, edição "QA"', 'Ano de catalogação': '2026' });
-    expect(record).toMatchObject({ edicao: '2ª edição', ano_publicacao: 1984, descricao_fisica: '256 páginas; 21 cm', local_publicacao: 'Rio de Janeiro' });
+    expect(record).toMatchObject({ edicao: '2ª edição', ano_publicacao: 1984, descricao_fisica: '256 páginas; 21 cm', local_publicacao: 'Rio de Janeiro', classificacao: '133.9', numero_chamada: 'K18 e.2' });
     expect(record).not.toHaveProperty('livro_id');
   });
 
@@ -55,8 +55,8 @@ describe('exportação CSV do catálogo', () => {
     const csv = (edition: string, year: string, description: string) => serializeBibliotecaCsv([headers, ['Obra QA', 'Equipe', '', '', '', '', '', edition, year, description]]);
     expect(() => validateBibliotecaImportCsv(csv('', '0999', ''))).toThrow('ano de publicação fora do intervalo');
     expect(() => validateBibliotecaImportCsv(csv('E'.repeat(81), '', ''))).toThrow('Edição aceita até 80 caracteres');
-    expect(() => validateBibliotecaImportCsv(serializeBibliotecaCsv([headers, ['Obra QA', 'Equipe', '', '', '', '', '', '', '', 'D'.repeat(241), '']]))).toThrow('descrição física até 240 e local de publicação até 160');
-    expect(() => validateBibliotecaImportCsv(serializeBibliotecaCsv([headers, ['Obra QA', 'Equipe', '', '', '', '', '', '', '', '', 'L'.repeat(161)]]))).toThrow('local de publicação até 160 caracteres');
+    expect(() => validateBibliotecaImportCsv(serializeBibliotecaCsv([headers, ['Obra QA', 'Equipe', '', '', '', '', '', '', '', 'D'.repeat(241), '']]))).toThrow('descrição física até 240');
+    expect(() => validateBibliotecaImportCsv(serializeBibliotecaCsv([headers, ['Obra QA', 'Equipe', '', '', '', '', '', '', '', '', 'L'.repeat(161)]]))).toThrow('local de publicação até 160');
   });
 
   it('rejeita JSON ou valores personalizados fora dos limites', () => {

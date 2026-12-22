@@ -32,7 +32,7 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
   });
 
   it('exporta valores personalizados públicos e internos na coluna de intercâmbio', async () => {
-    const work = { id: 'work-1', livro: [{ id: 'book-1', titulo: 'Obra QA', autor: 'Equipe QA', editora: null, isbn: null, categoria: null, sinopse: null, publico: null, tipo_material: null, colecao: null, idioma: null, serie: null, edicao: '2ª edição', ano_publicacao: 1984, descricao_fisica: '256 páginas; 21 cm', local_publicacao: 'Rio de Janeiro' }] };
+    const work = { id: 'work-1', livro: [{ id: 'book-1', titulo: 'Obra QA', autor: 'Equipe QA', editora: null, isbn: null, categoria: null, sinopse: null, publico: null, tipo_material: null, colecao: null, idioma: null, serie: null, edicao: '2ª edição', ano_publicacao: 1984, descricao_fisica: '256 páginas; 21 cm', local_publicacao: 'Rio de Janeiro', classificacao: '133.9', numero_chamada: 'K18 e.2' }] };
     const from = vi.fn((table: string) => {
       let selection = '';
       const query = {
@@ -59,7 +59,7 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     expect(response.status).toBe(200);
     expect(customColumn).toBeGreaterThan(-1);
     expect(JSON.parse(rows[1][customColumn])).toEqual({ Acervo: 'Público QA', 'Nota privada': 'Interno QA' });
-    expect(rows[0].slice(-4)).toEqual(['edicao', 'ano_publicacao', 'descricao_fisica', 'local_publicacao']);
-    expect(rows[1].slice(-4)).toEqual(['2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro']);
+    expect(rows[0].slice(-6)).toEqual(['edicao', 'ano_publicacao', 'descricao_fisica', 'local_publicacao', 'classificacao', 'numero_chamada']);
+    expect(rows[1].slice(-6)).toEqual(['2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro', '133.9', 'K18 e.2']);
   });
 });

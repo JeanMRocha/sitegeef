@@ -1113,7 +1113,7 @@ select id::text as qa_material_type_id from public.catalogo_tipos_materiais wher
 select id::text as qa_language_id from public.catalogo_idiomas where nome = 'Português' \gset
 select set_config('test.qa_language_id', :'qa_language_id', true);
 select public.library_set_work_catalog_metadata(:'qa_work_id'::uuid, array[:'qa_author_primary'::uuid, :'qa_author_secondary'::uuid], null, null, :'qa_material_type_id'::uuid, :'qa_collection_id'::uuid, :'qa_language_id'::uuid, :'qa_series_id'::uuid);
-select public.library_set_work_publication_details(:'qa_work_id'::uuid, '2ª edição', 1984, '256 páginas; 21 cm');
+select public.library_set_work_publication_details(:'qa_work_id'::uuid, '2ª edição', 1984, '256 páginas; 21 cm', '133.9', 'K18 e.2');
 insert into public.catalogo_locais_publicacao (nome) values ('Porto Alegre QA') returning id::text as qa_publication_place_id \gset
 select public.library_set_work_publication_place(:'qa_work_id'::uuid, :'qa_publication_place_id'::uuid);
 do $$
@@ -1122,7 +1122,7 @@ begin
     select 1 from public.catalogo_livros book join public.obras work on work.livro_id = book.id
     where work.id = current_setting('test.qa_work_id')::uuid
       and book.edicao = '2ª edição' and book.ano_publicacao = 1984
-      and book.descricao_fisica = '256 páginas; 21 cm' and book.local_publicacao = 'Porto Alegre QA'
+      and book.descricao_fisica = '256 páginas; 21 cm' and book.classificacao = '133.9' and book.numero_chamada = 'K18 e.2' and book.local_publicacao = 'Porto Alegre QA'
       and book.local_publicacao_id = (select place.id from public.catalogo_locais_publicacao place where place.nome_normalizado = 'porto alegre qa')
   ) then raise exception 'dados editoriais não foram preservados no catálogo compartilhado'; end if;
   begin
@@ -1144,12 +1144,12 @@ select set_config('test.qa_custom_field_id', :'qa_custom_field_id', true);
 select public.library_set_work_custom_fields(:'qa_work_id'::uuid, jsonb_build_object(:'qa_custom_field_id', 'Acervo catalogado QA'));
 select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
   'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
-  'edicao', 'Edição CSV QA', 'ano_publicacao', 2004, 'descricao_fisica', '144 páginas; 20 cm', 'local_publicacao', 'Rio de Janeiro QA',
+  'edicao', 'Edição CSV QA', 'ano_publicacao', 2004, 'descricao_fisica', '144 páginas; 20 cm', 'local_publicacao', 'Rio de Janeiro QA', 'classificacao', '133.9', 'numero_chamada', 'K18 e.2',
   'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor importado QA')
 )))::text as qa_custom_csv_import \gset
 select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
   'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
-  'edicao', 'Edição que não deve sobrescrever', 'ano_publicacao', 2010, 'descricao_fisica', 'Outra descrição', 'local_publicacao', 'Outro local QA',
+  'edicao', 'Edição que não deve sobrescrever', 'ano_publicacao', 2010, 'descricao_fisica', 'Outra descrição', 'local_publicacao', 'Outro local QA', 'classificacao', '999', 'numero_chamada', 'X1',
   'campos_personalizados', jsonb_build_object('QA Campo público', 'Valor que não deve sobrescrever')
 )))::text as qa_custom_csv_repeat \gset
 select set_config('test.qa_custom_csv_import', :'qa_custom_csv_import', true);
@@ -1262,7 +1262,7 @@ begin
     select 1 from public.catalogo_livros book
     where book.isbn = '9780000000197' and book.edicao = 'Edição CSV QA'
       and book.ano_publicacao = 2004 and book.descricao_fisica = '144 páginas; 20 cm'
-      and book.local_publicacao = 'Rio de Janeiro QA'
+      and book.local_publicacao = 'Rio de Janeiro QA' and book.classificacao = '133.9' and book.numero_chamada = 'K18 e.2'
   ) then raise exception 'importação CSV não gravou os dados editoriais'; end if;
 end;
 $$;
@@ -1317,6 +1317,7 @@ begin
     select 1 from public.catalogo_livros book join public.obras work on work.livro_id = book.id
     where work.id = current_setting('test.qa_work_id')::uuid and book.edicao = '2ª edição'
       and book.ano_publicacao = 1984 and book.descricao_fisica = '256 páginas; 21 cm'
+      and book.classificacao = '133.9' and book.numero_chamada = 'K18 e.2'
       and book.local_publicacao = 'Porto Alegre QA'
   ) then raise exception 'dados editoriais não estão disponíveis para o OPAC público'; end if;
 end;
@@ -1357,6 +1358,13 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou dados editoriais por escrita direta'; end if;
+  v_denied := false;
+  begin
+    update public.catalogo_livros set classificacao = '999', numero_chamada = 'X1'
+    where id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria alterou classificação ou número de chamada'; end if;
   v_denied := false;
   begin
     perform public.library_set_work_publication_place(current_setting('test.qa_work_id')::uuid, null);
