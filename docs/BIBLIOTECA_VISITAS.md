@@ -20,3 +20,7 @@ Datas de registro podem voltar até 365 dias.
 O teste `npm run db:local:test-visitas` cobre o registro, correção, validação
 de saldo e data, isolamento da tabela e bloqueio a leitores sem permissão. Ele
 executa em uma transação revertida no Supabase Docker local.
+
+Perfis com consulta podem abrir o resumo agregado, mas não recebem o formulário
+de registro/correção. A ação do servidor continua exigindo permissão efetiva de
+operação da Biblioteca.

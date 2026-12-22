@@ -282,6 +282,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     estado, criação/exclusão de exemplar e manutenção de assuntos, campos,
     identificadores e marcadores exigem `pode_biblioteca_operar`, inclusive por
     acesso direto às páginas dedicadas.
+42. O resumo agregado de visitas é consultável; registrar contagens e corrigir
+    valores só aparece com `pode_biblioteca_operar`, cuja validação também é
+    repetida pela ação do servidor.
 
 ## Próximas etapas de implementação
 

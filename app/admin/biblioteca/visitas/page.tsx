@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getBibliotecaResumoVisitas, registrarVisitaBiblioteca } from './actions';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = { title: 'Visitas à Biblioteca GEEF' };
 
@@ -33,7 +34,10 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
     && toTime - fromTime <= 365 * 86_400_000;
   const from = validPeriod ? requestedFrom : localDate(defaultStart);
   const to = validPeriod ? requestedTo : today;
-  const rows = await getBibliotecaResumoVisitas(from, to);
+  const [rows, canOperate] = await Promise.all([
+    getBibliotecaResumoVisitas(from, to),
+    checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
+  ]);
   const totals = rows.reduce((result, row) => ({
     associados: result.associados + Number(row.associados),
     visitantes: result.visitantes + Number(row.visitantes),
@@ -56,7 +60,7 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
       <Link href="/admin/biblioteca/sistema" className="profile-form-btn profile-form-btn-secondary">Sistema da Biblioteca</Link>
     </div>
 
-    <section className="area-section" aria-labelledby="biblioteca-registrar-visita-title">
+    {canOperate && <section className="area-section" aria-labelledby="biblioteca-registrar-visita-title">
       <h2 id="biblioteca-registrar-visita-title">Registrar contagem</h2>
       <div className="table-surface">
         <form action={submit} className="admin-form module-grid align-start">
@@ -69,7 +73,7 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
           <button className="profile-form-btn profile-form-btn-primary" type="submit">Registrar</button>
         </form>
       </div>
-    </section>
+    </section>}
 
     <section className="area-section" aria-labelledby="biblioteca-visitas-totais-title">
       <h2 id="biblioteca-visitas-totais-title">Resumo do período</h2>
