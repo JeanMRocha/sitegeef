@@ -29,7 +29,7 @@ export type PublicLibrarySearch = {
   serie?: string;
 };
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string) {
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
   const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
@@ -63,6 +63,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     let query = supabase.from('obras')
       .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
       .eq('ativo', true).eq('livro.ativo', true).order('id').limit(1000);
+    if (workId) query = query.eq('id', workId);
     if (bookIds) query = query.in('livro_id', bookIds);
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query;
@@ -161,6 +162,10 @@ const getCachedPublicLibraryBooks = unstable_cache(() => loadPublicLibraryBooks(
   revalidate: 60,
   tags: ["public-library-books"],
 });
+const getCachedPublicLibraryBook = unstable_cache((workId: string) => loadPublicLibraryBooks({}, false, workId), ["public-library-book"], {
+  revalidate: 60,
+  tags: ["public-library-books"],
+});
 const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, true), ["public-library-books-oai-pmh"], {
   revalidate: 60,
   tags: ["public-library-books"],
@@ -170,6 +175,12 @@ export async function listPublicLibraryBooks(search?: string | PublicLibrarySear
   const filters = typeof search === 'string' ? { busca: search } : search;
   if (!filters || !Object.values(filters).some((value) => value?.trim())) return getCachedPublicLibraryBooks();
   return loadPublicLibraryBooks(filters);
+}
+
+export async function getPublicLibraryBook(workId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) return null;
+  const books = await getCachedPublicLibraryBook(workId);
+  return books[0] ?? null;
 }
 
 export async function listPublicLibraryBooksForOaiPmh() {

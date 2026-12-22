@@ -7,6 +7,7 @@ import { createReaderReservation } from "../actions";
 export const metadata: Metadata = {
   title: "Livros | Biblioteca GEEF",
   description: "Consulte os livros disponíveis no acervo da biblioteca do GEEF.",
+  alternates: { types: { 'application/rss+xml': '/api/biblioteca/rss' } },
 };
 
 type SearchValue = string | string[] | undefined;
@@ -83,6 +84,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <h2 id="biblioteca-books-title">Acervo</h2>
             <p>{books.length} {books.length === 1 ? "livro encontrado" : "livros encontrados"}</p>
           </div>
+          <Link className="button button-secondary" href="/api/biblioteca/rss" type="application/rss+xml">Assinar atualizações (RSS)</Link>
           <form method="get" className="biblioteca-books-search" role="search">
             <label htmlFor="biblioteca-books-search-input">Buscar no catálogo</label>
             <div>
@@ -119,7 +121,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
               return (
                 <article key={book.id} className="biblioteca-book-card">
                   <div className="biblioteca-book-card-header">
-                    <h3>{book.titulo}</h3>
+                    <h3><Link href={`/biblioteca/livros/${book.id}`}>{book.titulo}</Link></h3>
                     <span className={`biblioteca-book-status${available ? " is-available" : ""}`}>{available ? `${available} disponível${available === 1 ? "" : "eis"}` : "Indisponível"}</span>
                   </div>
                   {book.autor && <p className="biblioteca-book-author">{book.autor}</p>}

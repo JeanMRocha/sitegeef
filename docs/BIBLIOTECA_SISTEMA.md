@@ -11,6 +11,14 @@ trigram são mantidos pelo PostgreSQL em cada gravação; não há rotina manual
 reindexação do catálogo. Uma falha da consulta retorna uma lista vazia e fica
 coberta pelo teste SQL local.
 
+Cada registro ativo do catálogo tem uma página pública em
+`/biblioteca/livros/<id>`, com os dados bibliográficos publicados como
+Schema.org `Book` em JSON-LD. O feed RSS 2.0 em `/api/biblioteca/rss` lista
+somente registros públicos ativos e usa os mesmos dados catalográficos do
+provedor OAI-PMH. O link de assinatura fica visível na página do catálogo.
+Descrições e títulos são escapados para XML, e JSON-LD impede que texto de
+catálogo feche a tag de script.
+
 Não execute `REINDEX` como tarefa rotineira. Use manutenção de índice apenas
 após diagnóstico de corrupção ou bloat pelo responsável técnico do banco.
 

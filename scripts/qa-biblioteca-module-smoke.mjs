@@ -32,6 +32,31 @@ const routes = [
 
 const browser = await chromium.launch({ headless: true });
 try {
+  const results = [];
+  const publicContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const publicPage = await publicContext.newPage();
+  const publicCatalogResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const bookLink = publicPage.getByRole("link", { name: "Acervo sintético de QA" });
+  if (publicCatalogResponse?.status() !== 200 || await bookLink.count() !== 1) {
+    throw new Error("O catálogo público não exibiu o título sintético de QA.");
+  }
+  await bookLink.click();
+  await publicPage.waitForURL("**/biblioteca/livros/*", { timeout: 10_000 });
+  const detailSchema = JSON.parse((await publicPage.locator('script[type="application/ld+json"]').innerText()).trim());
+  if (detailSchema["@type"] !== "Book" || detailSchema.name !== "Acervo sintético de QA") {
+    throw new Error("A página pública do livro não publicou Schema.org Book válido.");
+  }
+  results.push({ route: new URL(publicPage.url()).pathname, title: "Detalhe do livro com JSON-LD" });
+  const feedResponse = await fetch(`${baseUrl}/api/biblioteca/rss`);
+  const feedBody = await feedResponse.text();
+  if (feedResponse.status !== 200
+    || !feedResponse.headers.get("content-type")?.includes("application/rss+xml")
+    || !feedBody.includes("Acervo sintético de QA")) {
+    throw new Error("O feed RSS público da Biblioteca não incluiu o catálogo sintético.");
+  }
+  results.push({ route: "/api/biblioteca/rss", title: "Feed RSS do catálogo público" });
+  await publicContext.close();
+
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -41,7 +66,6 @@ try {
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
 
-  const results = [];
   for (const route of routes) {
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
     if (route === "/admin/biblioteca/acervo-digital") {

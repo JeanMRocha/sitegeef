@@ -222,6 +222,17 @@ empréstimo continua sendo aplicada quando a retirada for registrada.
    `npm run qa:local:library-module` para validar o isolamento SQL e a tela em
    Chromium, incluindo largura móvel de 390 px.
 
+## Metadados públicos e RSS do catálogo
+
+1. Abra `/biblioteca/livros` e selecione o título `Acervo sintético de QA`.
+   A página `/biblioteca/livros/<id>` deve apresentar os dados bibliográficos
+   públicos e uma tag JSON-LD `Book` com título, autoria e ISBN.
+2. Confira **Assinar atualizações (RSS)** e abra `/api/biblioteca/rss`. A
+   resposta deve ser RSS 2.0, incluir o registro ativo e escapar caracteres XML.
+3. O teste automatizado `npm run qa:local:library-module` valida o detalhe e o
+   feed; `npm test` cobre a serialização e evita que texto de catálogo encerre
+   o elemento `script` JSON-LD.
+
 ## Dados editoriais da obra
 
 1. Entre como `fixture-biblioteca@geef.local` e crie ou edite uma obra.

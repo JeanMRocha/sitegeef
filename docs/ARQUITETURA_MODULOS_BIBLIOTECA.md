@@ -222,6 +222,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     resolve a identidade autenticada no servidor e não concede leitura direta
     das tabelas de associações. O smoke autenticado valida o código permanente,
     oculta uma associação de outra pessoa e confere o layout móvel.
+29. O catálogo público agora oferece detalhe por obra com JSON-LD Schema.org
+    `Book` e feed RSS 2.0 em `/api/biblioteca/rss`. O detalhe reutiliza a
+    consulta pública que filtra obras e catálogo ativos; o feed só recebe os
+    campos públicos do catálogo, e a serialização escapa conteúdo para XML e
+    contexto JSON dentro de `script`.
 
 ## Próximas etapas de implementação
 

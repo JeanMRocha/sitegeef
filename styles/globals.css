@@ -4129,6 +4129,56 @@ a.button.musica-icon-button {
   line-height: 1.2;
 }
 
+.biblioteca-book-card h3 a {
+  color: inherit;
+  text-decoration-color: var(--color-primary, #16451d);
+  text-underline-offset: 0.16em;
+}
+
+.biblioteca-book-detail-metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.7rem;
+  margin: 1.25rem 0;
+}
+
+.biblioteca-book-detail-metadata > div {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--color-border, #cbdcc2);
+  border-radius: 0.75rem;
+  background: rgba(248, 252, 244, 0.86);
+}
+
+.biblioteca-book-detail-metadata dt {
+  margin-bottom: 0.2rem;
+  color: var(--color-text-muted, #526154);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.biblioteca-book-detail-metadata dd {
+  margin: 0;
+  color: var(--color-text, #1b271a);
+  overflow-wrap: anywhere;
+}
+
+.biblioteca-book-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, #cbdcc2);
+}
+
+.biblioteca-book-detail-actions p {
+  margin: 0;
+  color: var(--color-text-muted, #526154);
+}
+
 .biblioteca-book-status {
   background: rgba(80, 88, 80, 0.1);
   border-radius: 999px;
