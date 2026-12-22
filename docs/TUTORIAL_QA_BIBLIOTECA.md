@@ -154,9 +154,13 @@ corrigido antes da próxima rodada.
 3. Confira os filtros de editora, categoria, ISBN/identificador, idioma e série.
    O identificador alternativo sintético `GEEF-QA-ALT-2026` também deve ser
    encontrado pelo campo ISBN/identificador.
-4. Digite `%` ou `_` no termo. Esses caracteres são tratados como texto literal,
-   não como curingas SQL. Use **Limpar filtros** para voltar ao catálogo completo.
-5. O smoke automatizado cria 27 obras temporárias, confere 24 na primeira
+4. No campo simples, procure `Acervo sintitico de QA` (grafia incorreta de
+   “sintético”). A obra sintética deve aparecer pela busca aproximada. Termos
+   de até três caracteres não acionam essa busca.
+5. Digite `%` ou `_` no termo. Esses caracteres são tratados como texto literal,
+   não como curingas SQL nem como correspondência aproximada. Use **Limpar
+   filtros** para voltar ao catálogo completo.
+6. O smoke automatizado cria 27 obras temporárias, confere 24 na primeira
    página e 3 na segunda, verifica a contagem e a preservação do filtro e
    remove as obras mesmo quando ocorre uma falha.
 

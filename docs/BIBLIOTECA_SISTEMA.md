@@ -6,10 +6,13 @@ A busca pública inclui campo simples em título, autor, editora, categoria,
 idioma, série, ISBN e identificadores alternativos. A busca avançada combina
 filtros por título, autor, editora, categoria, ISBN/identificador, idioma e
 série. Os critérios são aplicados juntos no PostgreSQL; curingas fornecidos no
-texto são escapados e as consultas retornam somente registros ativos. Índices
-trigram são mantidos pelo PostgreSQL em cada gravação; não há rotina manual de
-reindexação do catálogo. Uma falha da consulta retorna uma lista vazia e fica
-coberta pelo teste SQL local.
+texto são escapados e as consultas retornam somente registros ativos. A busca
+simples também tolera erros de digitação com similaridade trigram (limiar 0,42)
+nos campos bibliográficos e assuntos. Termos curtos e entradas com curingas não
+usam a correspondência aproximada, preservando a busca literal. Índices GIN
+trigram são mantidos pelo PostgreSQL; não há rotina manual de reindexação do
+catálogo nem serviço externo de pesquisa. O teste SQL valida grafia aproximada,
+busca literal e os filtros combinados.
 
 Cada registro ativo do catálogo tem uma página pública em
 `/biblioteca/livros/<id>`, com os dados bibliográficos publicados como

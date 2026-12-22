@@ -60,6 +60,16 @@ begin
   if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_titulo => 'Acervo sintético', p_autor => 'Equipe QA', p_editora => 'GEEF QA', p_categoria => 'QA')) then
     raise exception 'busca avançada não combinou título, autor, editora e categoria';
   end if;
+  if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_busca => 'Acervo sintitico de QA')) then
+    raise exception 'busca pública aproximada não tolerou erro de digitação no título';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_buscar_catalogo_publico_paginado_com_disponibilidade(
+      p_busca => 'Acervo sintitico de QA'
+    ) where obra_id is not null
+  ) then
+    raise exception 'paginação do OPAC não exibiu resultado aproximado';
+  end if;
   if not exists (select 1 from public.biblioteca_buscar_catalogo_avancada(p_isbn => 'GEEF-QA-ALT-2026')) then
     raise exception 'busca avançada não encontrou identificador alternativo';
   end if;
