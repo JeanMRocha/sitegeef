@@ -20,8 +20,14 @@ Também é possível enviar um arquivo MARCXML (até 1 MB) exportado por outro
 catálogo. O arquivo é lido em memória, não é armazenado e a tela mostra até dez
 registros para revisão. ISO 2709 (`.mrc`) ainda não é aceito.
 
+O botão **Exportar MARCXML** gera uma coleção dos registros ativos do GEEF.
+Inclui autores, editoras, assuntos ativos e dados editoriais de publicação; não
+inclui exemplares, empréstimos, notas internas nem dados pessoais. A exportação
+é limitada a 10.000 obras e 25 MB por arquivo.
+
 Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3950/lcserver.html)
 e [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServers.html).
+O arquivo de saída segue o [esquema MARC21 Slim XML da Library of Congress](https://www.loc.gov/standards/marcxml/xml/spy/spy.html).
 
 ## Campos MARC usados
 
@@ -38,6 +44,10 @@ e [lista de servidores SRU](https://www.loc.gov/standards/sru/resources/lcServer
 | `300$a` e `300$c` | Descrição física |
 | `050$a` e `050$b` | Número de chamada |
 | `082$a` | Classificação |
+
+Na exportação, a classificação local vai em `084$a` com identificador de
+esquema `GEEF`, e o número de chamada local em `090$a`; o sistema não presume
+que os valores sigam DDC ou CDU.
 
 O local de publicação só fica associado quando corresponde a uma autoridade
 ativa já existente. O cadastro não cria automaticamente autoridades locais e
@@ -67,6 +77,9 @@ não importa sinopse, capa, disponibilidade ou exemplares.
 fixo, o mapeamento MARC, o limite de resultados e XML inválido.
 `tests/biblioteca-marcxml-route.test.ts` cobre a permissão, o limite de tamanho
 e a leitura temporária de arquivos sem gravação.
+`tests/biblioteca-marcxml-export.test.ts` e
+`tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML, escape
+de conteúdo e autorização do download.
 
 O acesso à fonte foi verificado com uma consulta pública de teste. Isso confirma
 o endpoint da fonte, mas não substitui a validação visual autenticada do fluxo

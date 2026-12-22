@@ -49,7 +49,10 @@ export default async function CatalogoRemotoPage({ searchParams }: {
           <h1 className="admin-page-title">Catalogação remota</h1>
           <p className="admin-page-subtitle">Consulte registros MARC da Library of Congress e revise os dados antes de criar uma obra.</p>
         </div>
-        <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
+        <div className="module-grid align-start">
+          <Link href="/api/admin/biblioteca/catalogo/exportar-marcxml" className="profile-form-btn profile-form-btn-secondary">Exportar MARCXML</Link>
+          <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>
+        </div>
       </div>
 
       <section className="area-section">
