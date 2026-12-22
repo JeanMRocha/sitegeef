@@ -265,6 +265,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 37. Páginas de importação bibliográfica e de exemplares exigem permissão de
     operação; o catálogo só mostra atalhos de inclusão/importação/exportação a
     operadores. Os endpoints continuam validando a permissão no servidor.
+38. A listagem de associados mantém consulta, mas oculta criação, alteração de
+    tipo, bloqueio de circulação, mudança de status e exportação para quem não
+    tem `pode_biblioteca_operar`. As páginas de nova associação, tipos e
+    renovação aplicam o mesmo gate no servidor.
 
 ## Próximas etapas de implementação
 
