@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { createReserva, getPessoasDisponiveis, getObrasDisponiveis } from '../actions';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
+import { PersonSelectWithCardLookup } from '../../emprestimos/novo/person-select-with-card-lookup';
 
 export const metadata = {
   title: 'Nova Reserva - Admin GEEF',
@@ -54,21 +55,7 @@ export default async function NovaReservaPage() {
       <div className="admin-card form-panel-centered-sm">
         <form action={handleSubmit}>
           <LgpdFormNotice text="Usamos os dados para registrar a reserva e organizar a fila de espera." />
-          <div className="admin-form-group">
-            <label>Pessoa *</label>
-            <select
-              name="pessoa_id"
-              required
-              className="profile-form-input"
-            >
-              <option value="">— Selecione —</option>
-              {pessoas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PersonSelectWithCardLookup people={pessoas} />
 
           <div className="admin-form-group">
             <label>Obra *</label>

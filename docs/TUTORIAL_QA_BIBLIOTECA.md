@@ -136,3 +136,7 @@ A busca foi verificada em Chromium contra o Supabase Docker local em
 21/12/2026: HTTP 200, pessoa `Leitor Associado QA` selecionada para
 `GEEF-BIB-00000001` e nenhuma exceção de página. A leitura de código físico
 precisa ser confirmada com o leitor usado na unidade.
+
+O mesmo fluxo está disponível em `/admin/biblioteca/reservas/nova`. Confirme
+que o leitor ativo é selecionado antes de escolher a obra; a política de
+empréstimo continua sendo aplicada quando a retirada for registrada.

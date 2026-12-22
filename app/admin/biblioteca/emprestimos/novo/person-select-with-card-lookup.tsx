@@ -23,7 +23,7 @@ export function PersonSelectWithCardLookup({ people }: { people: PersonOption[] 
       } else {
         setPersonId(result.person.id);
         setIsError(false);
-        setMessage(`${result.person.nome} localizada. Situação da associação: ${result.vigency}. As regras de empréstimo serão verificadas ao registrar.`);
+        setMessage(`${result.person.nome} localizada. Situação da associação: ${result.vigency}. A seleção identifica a pessoa; as regras da operação continuam valendo.`);
       }
     } catch {
       setIsError(true);

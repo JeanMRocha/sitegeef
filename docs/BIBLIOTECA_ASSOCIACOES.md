@@ -21,6 +21,9 @@ empréstimo.
   aplicando no RPC a exigência de associação configurada para a Biblioteca.
   Um leitor que emula teclado pode enviar o código e Enter; hardware físico
   ainda precisa de verificação na operação local.
+- **Nova Reserva** também aceita o código para preencher o mesmo cadastro de
+  pessoa ativa. Reservar não substitui as regras verificadas quando o
+  empréstimo for registrado.
 - **Nova associação** permite escolher pessoa ativa, tipo opcional, início, fim
   previsto e observação.
 - **Tipos de associação** permite criar e desativar classificações locais.

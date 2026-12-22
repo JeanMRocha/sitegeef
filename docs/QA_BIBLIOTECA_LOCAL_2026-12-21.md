@@ -390,3 +390,11 @@ Capturas locais, ignoradas pelo Git:
   sem erros de JavaScript. O fixture atual não tem multa persistida, portanto a
   renderização mostrou zeros; os valores positivos foram verificados pelo teste
   SQL transacional. Nenhuma migration remota foi aplicada.
+
+## Verificação posterior — carteirinha em nova reserva
+
+- `/admin/biblioteca/reservas/nova` localizou `GEEF-BIB-00000001` e selecionou
+  `Leitor Associado QA` com HTTP 200, associação vigente e nenhuma exceção no
+  Chromium. A validação de identidade reutiliza a Server Action já protegida
+  para o perfil Biblioteca; a elegibilidade do empréstimo permanece no RPC de
+  circulação.
