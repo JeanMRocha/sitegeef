@@ -5,6 +5,7 @@
 
 node_modules/
 .next/
+.next-dev/
 .next-local-qa/
 out/
 dist/
