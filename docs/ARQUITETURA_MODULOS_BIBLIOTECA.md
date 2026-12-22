@@ -178,8 +178,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.
 20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
-    verifica HTTP, título principal único e ausência de exceções em 15 rotas
-    administrativas.
+    verifica HTTP, título principal único e ausência de exceções em 16 rotas
+    administrativas, incluindo o cadastro de fechamentos e o prazo sugerido;
+    a tela de regras também é verificada em 390 px sem overflow do documento.
+21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
+    trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
 
 ## Próximas etapas de implementação
 

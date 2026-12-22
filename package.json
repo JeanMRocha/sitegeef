@@ -50,6 +50,7 @@
     "db:local:test-rls": "docker cp tests/sql/biblioteca-livraria-rls.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-livraria-rls.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-livraria-rls.sql",
     "db:local:test-p2p-rls": "docker cp tests/sql/biblioteca-servidores-p2p-rls.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-servidores-p2p-rls.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-servidores-p2p-rls.sql",
     "db:local:test-concurrency": "node scripts/test-biblioteca-concurrency.mjs",
+    "db:local:test-calendar": "docker cp tests/sql/biblioteca-calendario-fechamentos.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-calendario-fechamentos.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-calendario-fechamentos.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "db:local:stop": "npx supabase stop --workdir .local-geef",

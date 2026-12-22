@@ -46,10 +46,6 @@ export default async function NovoEmprestimoPage() {
   const exemplares = (await getExemplaresdisponveisParaEmprestimo()) as ExemplarOption[];
   const rules = await getBibliotecaLoanRules();
 
-  const today = new Date();
-  const returnDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + rules.prazo_padrao_dias);
-  const defaultReturnDate = `${returnDate.getFullYear()}-${String(returnDate.getMonth() + 1).padStart(2, '0')}-${String(returnDate.getDate()).padStart(2, '0')}`;
-
   return (
     <div>
       {/* Header */}
@@ -96,9 +92,10 @@ export default async function NovoEmprestimoPage() {
             <input
               type="date"
               name="prazo_devolucao"
-              defaultValue={defaultReturnDate}
+              defaultValue={rules.prazo_sugerido}
               required
             />
+            <p className="text-sm-muted">Se o prazo escolhido coincidir com um fechamento cadastrado, o sistema o ajustará para o próximo dia aberto.</p>
           </div>
 
           <div className="form-actions-row">

@@ -336,6 +336,16 @@ o mesmo servidor ativo e execute:
 npm run qa:local:library-module
 ```
 
-O smoke autentica como `fixture-biblioteca@geef.local`, abre 15 rotas e exige
+O smoke autentica como `fixture-biblioteca@geef.local`, abre 16 rotas e exige
 resposta HTTP 200, permanência na rota, um único título principal visível e
-nenhuma exceção JavaScript no navegador.
+nenhuma exceção JavaScript no navegador. No formulário de empréstimo, também
+confirma que o prazo sugerido pelo calendário está preenchido; em Regras,
+confere os campos de data e motivo. A captura da tela fica em
+`.local-geef/qa-biblioteca-calendario.png`; a mesma página deve caber em 390 px
+sem overflow horizontal do documento. A captura móvel fica em
+`.local-geef/qa-biblioteca-calendario-mobile.png`.
+
+Para verificar o calendário de fechamentos, execute `npm run
+db:local:test-calendar`. O teste confirma que um prazo que cair em data
+fechada é avançado tanto no cálculo sugerido quanto na criação do empréstimo,
+e que o usuário da Livraria não consegue ler nem alterar o calendário.

@@ -155,7 +155,7 @@ async function EmprestimoContent({ id }: { id: string }) {
       {/* Edit Form */}
       <div className="admin-card form-panel-centered-sm">
         <h2 className="form-card-title">Renovar Empréstimo</h2>
-        <p className="text-sm-muted">Cada envio consome uma renovação. O novo prazo precisa ser posterior ao atual.</p>
+        <p className="text-sm-muted">Cada envio consome uma renovação. O novo prazo precisa ser posterior ao atual; se cair em fechamento cadastrado, será ajustado para o próximo dia aberto.</p>
 
         <form action={(formData) => handleUpdate(id, formData)}>
           <LgpdFormNotice text="Usamos estes dados para controlar a devolução e o histórico do empréstimo." />

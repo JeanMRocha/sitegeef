@@ -34,7 +34,7 @@ Abra **Sistema da Biblioteca** no cabeçalho administrativo para ver as regras
 ativas e chegar às ferramentas e orientações operacionais.
 
 - [Regras de empréstimo](/admin/biblioteca/regras): prazo, renovações,
-  elegibilidade de associação e multa.
+  elegibilidade de associação, multa e calendário explícito de fechamentos.
 - [Relatórios](/admin/biblioteca/relatorios): métricas, filtros, CSV, impressão
   e definições pessoais salvas.
 - [Inventário](/admin/biblioteca/inventarios): sessões e conferência do acervo.
@@ -42,3 +42,5 @@ ativas e chegar às ferramentas e orientações operacionais.
 
 As configurações que alteram regras de circulação requerem `pode_biblioteca`;
 backup e recuperação permanecem operações de infraestrutura fora do módulo.
+Consulte [Calendário de fechamentos](BIBLIOTECA_CALENDARIO.md) para a regra de
+prorrogação e os testes locais.

@@ -93,6 +93,49 @@ export async function saveBibliotecaConfiguracoes(input: {
   revalidatePath('/admin/biblioteca/regras');
 }
 
+export async function getBibliotecaDatasFechadas() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('biblioteca_datas_fechadas')
+    .select('data, motivo, criado_em')
+    .gte('data', new Date().toISOString().slice(0, 10))
+    .order('data')
+    .limit(100);
+  if (error) throw new Error('Não foi possível carregar os fechamentos da Biblioteca.');
+  return data ?? [];
+}
+
+export async function addBibliotecaDataFechada(data: string, motivo: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const normalizedReason = motivo.trim();
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(data) ? new Date(`${data}T12:00:00`) : null;
+  if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== data
+    || data < new Date().toISOString().slice(0, 10)
+    || normalizedReason.length < 3 || normalizedReason.length > 200) {
+    throw new Error('Informe uma data de hoje em diante e um motivo entre 3 e 200 caracteres.');
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from('biblioteca_datas_fechadas').insert({
+    data,
+    motivo: normalizedReason,
+    criado_por: (await supabase.auth.getUser()).data.user?.id ?? null,
+  });
+  if (error) throw new Error('Não foi possível registrar a data de fechamento.');
+  revalidatePath('/admin/biblioteca/regras');
+  revalidatePath('/admin/biblioteca/emprestimos/novo');
+}
+
+export async function removeBibliotecaDataFechada(data: string) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data de fechamento inválida.');
+  const supabase = await createClient();
+  const { error } = await supabase.from('biblioteca_datas_fechadas').delete().eq('data', data);
+  if (error) throw new Error('Não foi possível remover a data de fechamento.');
+  revalidatePath('/admin/biblioteca/regras');
+  revalidatePath('/admin/biblioteca/emprestimos/novo');
+}
+
 export type BibliotecaReportPeriod = BibliotecaReportFilters;
 
 function applyExemplarFilters<T extends { eq: (column: string, value: string) => T }>(query: T, filters: BibliotecaReportFilters) {

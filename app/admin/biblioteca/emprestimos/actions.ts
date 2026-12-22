@@ -132,7 +132,14 @@ export async function getBibliotecaLoanRules() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
   const { data } = await supabase.from('biblioteca_configuracoes').select('prazo_padrao_dias, max_renovacoes, exige_associacao_ativa').eq('id', true).single();
-  return data ?? { prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false };
+  const rules = data ?? { prazo_padrao_dias: 14, max_renovacoes: 1, exige_associacao_ativa: false };
+  const dataRetirada = new Date().toISOString().slice(0, 10);
+  const { data: prazoSugerido, error } = await supabase.rpc('library_calculate_due_date', {
+    p_data_retirada: dataRetirada,
+    p_dias: rules.prazo_padrao_dias,
+  });
+  if (error || !prazoSugerido) throw new Error('Não foi possível calcular o prazo com o calendário da Biblioteca.');
+  return { ...rules, prazo_sugerido: prazoSugerido };
 }
 
 export async function devolverEmprestimo(id: string) {

@@ -14,6 +14,7 @@ const routes = [
   "/admin/biblioteca/regras",
   "/admin/biblioteca/associados",
   "/admin/biblioteca/emprestimos",
+  "/admin/biblioteca/emprestimos/novo",
   "/admin/biblioteca/reservas",
   "/admin/biblioteca/multas",
   "/admin/biblioteca/aquisicoes",
@@ -47,6 +48,21 @@ try {
     if (response?.status() !== 200) throw new Error(`${route}: HTTP ${response?.status() ?? "sem resposta"}.`);
     if (new URL(page.url()).pathname !== route) throw new Error(`${route}: redirecionou para ${page.url()}.`);
     if (headingCount !== 1 || !title) throw new Error(`${route}: esperado um h1 visível, encontrados ${headingCount}.`);
+    if (route === "/admin/biblioteca/emprestimos/novo") {
+      const dueDate = await page.locator('input[name="prazo_devolucao"]').inputValue();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Novo empréstimo não calculou prazo sugerido pelo calendário.");
+    }
+    if (route === "/admin/biblioteca/regras") {
+      if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
+        throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
+      }
+      await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario.png", fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+      if (mobileWidth.content > mobileWidth.viewport + 1) throw new Error(`Regras da Biblioteca excedem viewport móvel: ${mobileWidth.content}/${mobileWidth.viewport}px.`);
+      await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario-mobile.png", fullPage: true });
+      await page.setViewportSize({ width: 1280, height: 900 });
+    }
     results.push({ route, title });
   }
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);

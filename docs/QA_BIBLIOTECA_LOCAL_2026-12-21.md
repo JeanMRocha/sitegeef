@@ -83,7 +83,7 @@ Capturas locais, ignoradas pelo Git:
 ## Verificação posterior — navegação administrativa
 
 - Em 22/12/2026, o smoke autenticado `npm run qa:local:library-module`
-  verificou 15 rotas principais com `fixture-biblioteca`: HTTP 200, URL
+  verificou 16 rotas principais com `fixture-biblioteca`: HTTP 200, URL
   preservada, exatamente um `h1` visível e nenhuma exceção JavaScript.
 - A verificação encontrou `/admin/biblioteca/acervo-digital` sem título
   principal. O cabeçalho foi adicionado ao gerenciador; a rota passou com
@@ -94,6 +94,11 @@ Capturas locais, ignoradas pelo Git:
   tem mapeamento financeiro da Biblioteca. São valores deliberadamente não
   definidos no fixture institucional; confirmar com a instituição antes de
   registrar recebimentos ou pagamentos em ambiente operacional.
+- A migration `20261223290000_biblioteca_calendario_fechamentos.sql` foi
+  aplicada no reset local. `npm run db:local:test-calendar` confirmou sugestão
+  e ajuste transacional de vencimento em data fechada, além de negar leitura,
+  escrita e cálculo de prazo ao perfil Livraria. Os testes SQL foram revertidos
+  ao final; o recurso permanece `prepared_local`.
 
 ## Verificação posterior — filtros dos relatórios
 
