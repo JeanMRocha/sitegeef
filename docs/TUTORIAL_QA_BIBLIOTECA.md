@@ -181,3 +181,21 @@ empréstimo continua sendo aplicada quando a retirada for registrada.
 5. Ano fora do intervalo deve falhar sem alterar os dados que já estavam
    salvos. A migration desta etapa está `prepared_local`; não aplicar no remoto
    sem passar pelo gate de migrations.
+
+## Situações configuráveis de exemplares
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/situacoes`.
+2. Crie `em_reparo`, marque **Impede empréstimo** e deixe a opção de inventário
+   incluída. Renomeie o status e confirme que os formulários mostram o novo nome.
+3. Abra `/admin/biblioteca/emprestimos/novo`: um exemplar com `em_reparo` não
+   pode ser selecionado nem aceito pela RPC de empréstimo.
+4. Crie outro status com **Ignorar no inventário**, atribua-o ao exemplar e
+   inicie inventário filtrado por esse status. O snapshot deve excluir a cópia.
+5. Tente editar ou importar os estados `emprestado` e `reservado`; esses códigos
+   devem ser recusados fora dos fluxos de circulação.
+6. Entre como `fixture-livraria@geef.local`: a leitura e a escrita do catálogo
+   de regras devem ser negadas pelo RLS.
+
+O teste de integração automatizado repete o bloqueio de empréstimo, a exclusão
+do snapshot e a negação de leitura pela Livraria em `npm run db:local:test-rls`.

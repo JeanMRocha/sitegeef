@@ -71,6 +71,8 @@ describe('exportação CSV do catálogo', () => {
     expect(validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toHaveLength(1);
     expect(() => validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo\r\nIMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toThrow('Códigos de exemplar repetidos');
     expect(() => validateExemplarImportCsv(`${header}IMP-002,,Obra,Autora,,emprestado,Boa,Estante,acervo`)).toThrow('exige vínculo de circulação');
+    expect(validateExemplarImportCsv(`${header}IMP-003,,Obra,Autora,,em_reparo,Regular,Estante,acervo`, ['disponivel', 'em_reparo'])).toHaveLength(1);
+    expect(() => validateExemplarImportCsv(`${header}IMP-004,,Obra,Autora,,inativa,Boa,Estante,acervo`, ['disponivel', 'em_reparo'])).toThrow('situação "inativa"');
   });
 
   it('valida e importa metadados opcionais de aquisição do exemplar', () => {

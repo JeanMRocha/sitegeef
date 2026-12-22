@@ -30,6 +30,11 @@
 - `catalogo_campos_personalizados` guarda definições tipadas e
   `catalogo_livro_campos_personalizados` guarda valores por obra, incluindo a
   política de exibição no OPAC. Veja `docs/BIBLIOTECA_CAMPOS_PERSONALIZADOS.md`.
+- `biblioteca_situacoes_exemplares` mantém os códigos de situação do exemplar,
+  os nomes exibidos, o bloqueio de empréstimo e a regra para ignorar o inventário.
+  Os estados transacionais `emprestado` e `reservado` são atualizados pelos
+  fluxos de circulação. A manutenção fica em **Cadastros do catálogo → Situações
+  dos exemplares**.
 
 ## Conciliação e escrita
 
@@ -63,6 +68,11 @@ formulário do exemplar que as utiliza, para evitar remoção acidental do vínc
 Na edição da obra, **Identificadores bibliográficos** permite incluir e remover
 IDs alternativos. A busca pública encontra esses valores e o catálogo público
 os exibe. O ISBN principal permanece no campo já existente.
+Situações próprias podem ser criadas, renomeadas, desativadas e reativadas. Uma
+situação pode bloquear empréstimos e/ou ser ignorada no inventário. Códigos são
+imutáveis e não são apagados enquanto existem exemplares ligados. Códigos
+controlados pela circulação não podem ser escolhidos na importação nem editados
+manualmente; a API e as RPCs aplicam as mesmas regras do formulário.
 Os formulários de obra também selecionam tipo de material, coleção, idioma,
 série e local de publicação. A ficha pública do catálogo mostra esses dados
 quando informados. O QA local recria tipos e idiomas básicos depois de importar
@@ -94,5 +104,6 @@ desativar registros antigos.
 `npm run db:local:prepare`, `npm run db:local:reset`,
 `npm run db:local:import` e `npm run db:local:test-rls` verificam a migration,
 backfill, referências de dados importados, permissão da Biblioteca e bloqueio
-de escrita da Livraria. O manifesto permanece `prepared_local`; nenhuma
-migration remota foi aplicada.
+de escrita da Livraria. A importação local recria as cinco situações de sistema
+depois de preparar as contas sintéticas. O manifesto permanece `prepared_local`;
+nenhuma migration remota foi aplicada.

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { inventoryDateExclusiveEnd, validateBibliotecaInventoryFilters, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
-import { inventorySituations, type BibliotecaInventorySituation } from '@/lib/biblioteca/inventory-situations';
+import { getSituacoesExemplares } from '../situacoes/actions';
 
 export type InventarioItem = {
   id: string;
@@ -24,7 +24,7 @@ export type Inventario = {
   observacao: string | null;
   localizacao_id: string | null;
   assunto_id: string | null;
-  situacao_exemplar: BibliotecaInventorySituation | null;
+  situacao_exemplar: string | null;
 };
 
 export async function listarInventarios(filters: BibliotecaInventoryFilters = {}) {
@@ -100,7 +100,8 @@ export async function iniciarInventario(formData: FormData) {
   if (titulo.length < 2 || titulo.length > 160) throw new Error('Informe um título entre 2 e 160 caracteres.');
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if ((localizacaoId && !uuidPattern.test(localizacaoId)) || (assuntoId && !uuidPattern.test(assuntoId))) throw new Error('Selecione uma localização e um assunto válidos.');
-  if (situacaoExemplar && !inventorySituations.includes(situacaoExemplar as BibliotecaInventorySituation)) throw new Error('Selecione uma situação de exemplar válida.');
+  const statuses = await getSituacoesExemplares();
+  if (situacaoExemplar && !statuses.some((status) => status.codigo === situacaoExemplar)) throw new Error('Selecione uma situação ativa.');
   const supabase = await createClient();
   const { data, error } = await (supabase as any).rpc('biblioteca_inventario_iniciar', {
     p_titulo: titulo,

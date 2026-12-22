@@ -8,7 +8,9 @@
    snapshot. Opcionalmente escolha localização e assunto/categoria. Sem filtros,
    a sessão inclui todo o acervo; com ambos, somente exemplares que atendem aos
    dois critérios entram no snapshot. Também é possível incluir só exemplares
-   com uma situação de circulação específica. O escopo fica gravado no histórico.
+   com uma situação específica. Situações marcadas **Ignorar no inventário** são
+   sempre excluídas do snapshot, mesmo quando escolhidas no filtro. O escopo fica
+   gravado no histórico.
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
    sessão. A leitura repetida de um código é idempotente.
 4. Códigos do snapshot ficam como localizados. Códigos que não estavam no
@@ -38,6 +40,9 @@ inventário.
 O relatório da sessão exibe o estado atual do exemplar; isso é informativo e
 não altera a circulação. Uma ausência durante o inventário não prova perda:
 exemplares emprestados ou em processamento devem ser conciliados pela equipe.
+As situações de estado são configuradas em **Biblioteca → Cadastros do catálogo
+→ Situações dos exemplares**. Estados como emprestado e reservado continuam
+incluídos quando sua regra não manda ignorá-los.
 
 ## Verificação local
 

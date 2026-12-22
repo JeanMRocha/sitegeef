@@ -127,7 +127,7 @@ export function validateBibliotecaImportCsv(input: string) {
   return records;
 }
 
-export function validateExemplarImportCsv(input: string) {
+export function validateExemplarImportCsv(input: string, allowedSituations: string[] = ['disponivel', 'danificado', 'perdido']) {
   const rows = parseBibliotecaCsv(input);
   const headers = rows.shift()?.map((header) => header.trim().toLowerCase()) ?? [];
   const required = ['codigo_exemplar', 'titulo', 'autor', 'isbn', 'situacao', 'conservacao', 'localizacao', 'origem'];
@@ -143,7 +143,7 @@ export function validateExemplarImportCsv(input: string) {
     if (!titulo) throw new Error(`Linha ${index + 2}: título obrigatório para localizar a obra.`);
     if (codigo.length > 120) throw new Error(`Linha ${index + 2}: código do exemplar excede 120 caracteres.`);
     const situacao = (get('situacao') || 'disponivel').toLowerCase();
-    if (!['disponivel', 'danificado', 'perdido'].includes(situacao)) {
+    if (!allowedSituations.includes(situacao)) {
       throw new Error(`Linha ${index + 2}: situação "${situacao}" exige vínculo de circulação e não pode ser importada como exemplar isolado.`);
     }
     const date = (key: string) => {

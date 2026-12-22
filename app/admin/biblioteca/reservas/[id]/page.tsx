@@ -23,6 +23,7 @@ type ExemplarReserva = {
   id: string;
   codigo: string;
   situacao: string;
+  situacao_config?: { nome: string; impede_emprestimo: boolean; controlado_circulacao: boolean } | Array<{ nome: string; impede_emprestimo: boolean; controlado_circulacao: boolean }> | null;
 };
 
 async function handleCancel(id: string) {
@@ -58,7 +59,11 @@ async function ReservaContent({ id }: { id: string }) {
     notFound();
   }
   const exemplares = (await getExemplaresdisponiveisParaReserva(reserva.obra_id)) as ExemplarReserva[];
-  const exemplaresDisponiveis = exemplares.filter((e) => e.situacao === 'disponivel');
+  const situationFor = (exemplar: ExemplarReserva) => Array.isArray(exemplar.situacao_config) ? exemplar.situacao_config[0] : exemplar.situacao_config;
+  const exemplaresDisponiveis = exemplares.filter((e) => {
+    const status = situationFor(e);
+    return status && !status.impede_emprestimo && !status.controlado_circulacao;
+  });
 
   const diasEsperando = Math.floor(
     (new Date().getTime() - new Date(reserva.criado_em).getTime()) / (1000 * 60 * 60 * 24)
@@ -185,8 +190,8 @@ async function ReservaContent({ id }: { id: string }) {
                 className="profile-panel"
               >
                 <span>{e.codigo}</span>
-                <span className={e.situacao === 'disponivel' ? 'inline-status inline-status-success' : 'inline-status inline-status-primary'}>
-                  {e.situacao}
+                <span className={situationFor(e) && !situationFor(e)?.impede_emprestimo ? 'inline-status inline-status-success' : 'inline-status inline-status-primary'}>
+                  {situationFor(e)?.nome ?? e.situacao}
                 </span>
               </div>
             ))}

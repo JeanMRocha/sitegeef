@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getCatalogReferences } from '../cadastros/actions';
 import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { getSituacoesExemplares } from '../situacoes/actions';
 
 export const metadata = {
   title: 'Editar Obra - Admin GEEF',
@@ -117,11 +118,15 @@ async function EditObraContent({ id }: { id: string }) {
   if (!obra) {
     notFound();
   }
-  const catalog = await getCatalogReferences();
+  const [catalog, situacoes] = await Promise.all([getCatalogReferences(), getSituacoesExemplares({ includeInactive: true })]);
+  const situationByCode = new Map(situacoes.map((situacao) => [situacao.codigo, situacao]));
   const selectedAuthors = obra.catalogReferences?.catalogo_livro_autores?.map((author) => author.autor_id) ?? [];
 
   const exemplares = obra.exemplares ?? [];
-  const disponiveis = exemplares.filter((e) => e.situacao === 'disponivel').length;
+  const disponiveis = exemplares.filter((e) => {
+    const situation = situationByCode.get(e.situacao);
+    return situation ? situation.ativo && !situation.impede_emprestimo && !situation.controlado_circulacao : e.situacao === 'disponivel';
+  }).length;
   const emprestados = exemplares.filter((e) => e.situacao === 'emprestado').length;
   const reservados = exemplares.filter((e) => e.situacao === 'reservado').length;
 
@@ -312,7 +317,9 @@ async function EditObraContent({ id }: { id: string }) {
                 <div>
                   <p className="text-xs-muted mt-035">Situação</p>
                   <span className={`inline-status ${
-                    exemplar.situacao === 'disponivel'
+                    situationByCode.get(exemplar.situacao)?.impede_emprestimo && !situationByCode.get(exemplar.situacao)?.controlado_circulacao
+                      ? 'inline-status-danger'
+                      : exemplar.situacao === 'disponivel'
                       ? 'inline-status-success'
                       : exemplar.situacao === 'emprestado'
                         ? 'inline-status-warning'
@@ -322,7 +329,7 @@ async function EditObraContent({ id }: { id: string }) {
                             ? 'inline-status-danger'
                             : 'inline-status-neutral'
                   }`}>
-                    {exemplar.situacao}
+                    {situationByCode.get(exemplar.situacao)?.nome ?? exemplar.situacao}
                   </span>
                 </div>
                 <div className="form-actions-row mt-075">

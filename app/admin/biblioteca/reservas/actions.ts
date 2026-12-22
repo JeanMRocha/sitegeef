@@ -151,12 +151,18 @@ export async function getObrasDisponiveis() {
 export async function getExemplaresdisponiveisParaReserva(obra_id: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
+  const { data: statuses, error: statusError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
+    .select('codigo,impede_emprestimo,controlado_circulacao').eq('ativo', true);
+  if (statusError || !statuses?.length) return [];
+  const selectableStatuses = statuses.filter((status: { codigo: string; impede_emprestimo: boolean; controlado_circulacao: boolean }) =>
+    status.codigo === 'reservado' || (!status.impede_emprestimo && !status.controlado_circulacao));
+  if (!selectableStatuses.length) return [];
 
   const { data, error } = await supabase
     .from('exemplares')
-    .select('id, codigo, situacao')
+    .select('id, codigo, situacao, situacao_config:biblioteca_situacoes_exemplares(nome,impede_emprestimo,controlado_circulacao)')
     .eq('obra_id', obra_id)
-    .in('situacao', ['disponivel', 'reservado']);
+    .in('situacao', selectableStatuses.map((status: { codigo: string }) => status.codigo));
 
   if (error) return [];
 

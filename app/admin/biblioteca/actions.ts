@@ -126,13 +126,18 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
     (supabase as any).from('exemplares').select('id,obra:obras!inner(livro:catalogo_livros!inner(assunto_principal_id))', { count: 'exact', head: true }),
     period,
   );
+  const { data: situationRows, error: situationError } = await (supabase as any)
+    .from('biblioteca_situacoes_exemplares').select('codigo,impede_emprestimo,controlado_circulacao').eq('ativo', true);
+  if (situationError) throw new Error('Não foi possível carregar as situações do acervo.');
+  const loanableCodes = (situationRows ?? []).filter((row: { impede_emprestimo: boolean; controlado_circulacao: boolean }) => !row.impede_emprestimo && !row.controlado_circulacao).map((row: { codigo: string }) => row.codigo);
+  const maintenanceCodes = (situationRows ?? []).filter((row: { codigo: string; impede_emprestimo: boolean; controlado_circulacao: boolean }) => row.impede_emprestimo && !row.controlado_circulacao && !['danificado', 'perdido'].includes(row.codigo)).map((row: { codigo: string }) => row.codigo);
   const [obras, exemplares, disponiveis, emprestados, reservados, manutencao, emprestimos, atrasados, reservas, associados, multas] = await Promise.all([
     obrasQuery,
     exemplarQuery(),
-    exemplarQuery().eq('situacao', 'disponivel'),
+    loanableCodes.length ? exemplarQuery().in('situacao', loanableCodes) : Promise.resolve({ count: 0, error: null }),
     exemplarQuery().eq('situacao', 'emprestado'),
     exemplarQuery().eq('situacao', 'reservado'),
-    exemplarQuery().in('situacao', ['danificado', 'perdido']),
+    exemplarQuery().in('situacao', ['danificado', 'perdido', ...maintenanceCodes]),
     openLoansQuery,
     overdueLoansQuery,
     supabase.from('reservas').select('id', { count: 'exact', head: true }).eq('status', 'aguardando'),
@@ -666,6 +671,11 @@ export async function updateExemplar(
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   if (!validAcquisitionDetails(formData)) return { success: false };
   const supabase = await createClient();
+  if (formData.situacao) {
+    const { data: situation, error: situationError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
+      .select('codigo,ativo,controlado_circulacao').eq('codigo', formData.situacao).maybeSingle();
+    if (situationError || !situation || !situation.ativo || situation.controlado_circulacao) return { success: false };
+  }
   const locationName = formData.localizacao_id !== undefined
     ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id || undefined)
     : formData.localizacao;

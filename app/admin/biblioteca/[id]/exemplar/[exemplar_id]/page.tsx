@@ -5,6 +5,7 @@ import { getExemplarById, updateExemplar } from '../../../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { getCatalogReferences } from '../../../cadastros/actions';
+import { getSituacoesExemplares } from '../../../situacoes/actions';
 
 export const metadata = {
   title: 'Editar Exemplar - Admin GEEF',
@@ -80,9 +81,12 @@ async function EditExemplarContent({
   if (!exemplar) {
     notFound();
   }
-  const catalog = await getCatalogReferences();
-
-  const situacoes = ['disponivel', 'emprestado', 'reservado', 'danificado', 'perdido'];
+  const [catalog, situacoesTodas] = await Promise.all([
+    getCatalogReferences(), getSituacoesExemplares({ includeInactive: true }),
+  ]);
+  const situacoes = [...situacoesTodas.filter((situacao) => situacao.ativo && !situacao.controlado_circulacao), ...situacoesTodas.filter((situacao) => !situacao.ativo && situacao.codigo === exemplar.situacao)];
+  const situacaoAtual = situacoesTodas.find((situacao) => situacao.codigo === exemplar.situacao);
+  if (situacaoAtual?.controlado_circulacao && !situacoes.some((situacao) => situacao.codigo === situacaoAtual.codigo)) situacoes.push(situacaoAtual);
   const conservacoes = ['excelente', 'bom', 'regular', 'danificado'];
   const origens = ['acervo', 'compra', 'doacao'];
 
@@ -165,11 +169,12 @@ async function EditExemplarContent({
             <select
               name="situacao"
               defaultValue={exemplar.situacao || 'disponivel'}
+              disabled={!situacaoAtual?.ativo || situacaoAtual.controlado_circulacao}
               className="profile-form-input form-control-full"
             >
               {situacoes.map((sit) => (
-                <option key={sit} value={sit}>
-                  {sit.charAt(0).toUpperCase() + sit.slice(1)}
+                <option key={sit.codigo} value={sit.codigo}>
+                  {sit.nome}{sit.ativo ? '' : ' (inativa)'}{sit.controlado_circulacao ? ' (controlada pela circulação)' : ''}
                 </option>
               ))}
             </select>

@@ -71,6 +71,7 @@ const statements = [
   "delete from auth.users where email like 'snapshot-%@geef.local' or email like 'fixture-%@geef.local';",
   `do $$ declare table_list text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into table_list from pg_tables where schemaname = 'public'; if table_list is not null then execute 'truncate table ' || table_list || ' restart identity cascade'; end if; end $$;`,
   'insert into public.biblioteca_configuracoes (id) values (true) on conflict (id) do nothing;',
+  "insert into public.biblioteca_situacoes_exemplares (codigo, nome, impede_emprestimo, ignorar_inventario, controlado_circulacao, sistema) values ('disponivel', 'Disponível', false, false, false, true), ('emprestado', 'Emprestado', true, false, true, true), ('reservado', 'Reservado', true, false, true, true), ('danificado', 'Danificado', true, false, false, true), ('perdido', 'Perdido', true, true, false, true) on conflict (codigo) do nothing;",
   "insert into public.catalogo_tipos_materiais (nome) values ('Livro'), ('Revista'), ('Periódico'), ('Folheto'), ('Material audiovisual'), ('Outro') on conflict (nome_normalizado) do nothing;",
   "insert into public.catalogo_idiomas (nome) values ('Português') on conflict (nome_normalizado) do nothing;",
 ];

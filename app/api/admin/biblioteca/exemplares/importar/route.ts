@@ -16,8 +16,11 @@ export async function POST(request: Request) {
     const file = form.get('arquivo');
     const acao = form.get('acao');
     if (!(file instanceof File) || file.size > 2_000_000) return Response.json({ error: 'Selecione um CSV de até 2 MB.' }, { status: 400 });
-    const records = validateExemplarImportCsv(await file.text());
     const supabase = createServiceRoleClient();
+    const { data: situationRows, error: situationsError } = await supabase.from('biblioteca_situacoes_exemplares')
+      .select('codigo').eq('ativo', true).eq('controlado_circulacao', false);
+    if (situationsError) throw new Error('Não foi possível validar situações do catálogo.');
+    const records = validateExemplarImportCsv(await file.text(), (situationRows ?? []).map((row) => row.codigo));
     if (acao === 'importar') {
       const authenticated = await createClient();
       const { data, error } = await authenticated.rpc('library_import_exemplars_csv', {

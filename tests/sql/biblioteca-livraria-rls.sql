@@ -1656,5 +1656,43 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+insert into public.biblioteca_situacoes_exemplares (codigo, nome, impede_emprestimo, ignorar_inventario)
+values ('qa_digital', 'Digital QA', true, true);
+update public.exemplares set situacao = 'qa_digital' where codigo = 'QA-IMPORT-COPY-001';
+update public.biblioteca_configuracoes set exige_associacao_ativa = false where id is true;
+do $$
+declare
+  v_denied boolean := false;
+  v_inventory_id uuid;
+begin
+  begin
+    perform public.library_create_loan(
+      (select id from public.exemplares where codigo = 'QA-IMPORT-COPY-001'),
+      current_setting('test.associacao_pessoa_id')::uuid,
+      current_date + 7,
+      current_date
+    );
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'situação com bloqueio de empréstimo permitiu circulação'; end if;
+  v_inventory_id := public.biblioteca_inventario_iniciar('QA situação ignorada', null, null, null, 'qa_digital');
+  if (select total_snapshot from public.biblioteca_inventarios where id = v_inventory_id) <> 0 then
+    raise exception 'situação configurada para ignorar apareceu no snapshot de inventário';
+  end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.biblioteca_situacoes_exemplares where codigo = 'qa_digital') then
+    raise exception 'Livraria consultou as regras internas de situação de exemplar';
+  end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, aquisição/fornecedor normalizados, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, aquisição/fornecedor normalizados, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'

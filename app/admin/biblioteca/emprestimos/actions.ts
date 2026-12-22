@@ -165,6 +165,9 @@ export async function getExemplaresdisponveisParaEmprestimo() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
 
+  const { data: statuses, error: statusError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
+    .select('codigo').eq('ativo', true).eq('impede_emprestimo', false).eq('controlado_circulacao', false);
+  if (statusError || !statuses?.length) return [];
   const { data, error } = await supabase
     .from('exemplares')
     .select(
@@ -173,7 +176,7 @@ export async function getExemplaresdisponveisParaEmprestimo() {
       obra:obras (id, titulo, autor)
     `
     )
-    .eq('situacao', 'disponivel')
+    .in('situacao', statuses.map((status: { codigo: string }) => status.codigo))
     .order('codigo');
 
   if (error) return [];
