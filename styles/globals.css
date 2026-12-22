@@ -9404,6 +9404,58 @@ a.button.musica-icon-button {
   font-size: 0.75rem;
 }
 
+.library-membership-card-print {
+  display: grid;
+  justify-items: center;
+}
+
+.library-membership-card {
+  display: grid;
+  align-content: space-between;
+  gap: 0.2rem;
+  width: min(100%, 440px);
+  min-height: 260px;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 0.8rem;
+  background: var(--admin-surface);
+}
+
+.library-membership-card header {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.library-membership-card h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+}
+
+.library-membership-card p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.library-membership-barcode {
+  width: min(100%, 300px);
+  height: 44px;
+  margin: 0.35rem auto 0;
+}
+
+.library-card-status-active,
+.library-card-status-inactive {
+  width: fit-content;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.library-card-status-active { background: var(--status-success-bg); color: var(--status-success-text); }
+.library-card-status-inactive { background: var(--status-warning-bg); color: var(--status-warning-text); }
+
 @page {
   size: A4;
   margin: 10mm;
@@ -9442,6 +9494,40 @@ a.button.musica-icon-button {
     height: 15mm;
     margin: 2mm auto 1mm;
   }
+
+  .library-membership-card-print,
+  .library-membership-card-print * {
+    visibility: visible !important;
+  }
+
+  .library-membership-card-print {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 85.6mm;
+    height: 54mm;
+  }
+
+  .library-membership-card {
+    box-sizing: border-box;
+    width: 85.6mm;
+    height: 54mm;
+    min-height: 0;
+    padding: 4mm;
+    gap: 0.5mm;
+    border: 0.25mm solid #777;
+    border-radius: 2mm;
+    background: #fff !important;
+    color: #111 !important;
+    break-inside: avoid;
+  }
+
+  .library-membership-card h2 { font-size: 11pt; }
+  .library-membership-card p,
+  .library-membership-card header { font-size: 7pt; }
+  .library-membership-barcode { width: 72mm; height: 12mm; margin: 0 auto; }
+  .library-membership-card .library-label-code { font-size: 7pt; }
+  .library-membership-card-toolbar { display: none !important; }
 
   .library-report-print,
   .library-report-print * {

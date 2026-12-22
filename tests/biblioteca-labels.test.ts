@@ -16,6 +16,7 @@ describe('etiquetas Code 39', () => {
     expect(result.bars.length).toBe(50);
     expect(result.width).toBeGreaterThan(0);
     expect(result.bars[0]).toEqual({ x: 0, width: 1 });
+    expect(code39Bars('GEEF-BIB-00000001').bars.length).toBeGreaterThan(0);
   });
 
   it('recusa caracteres não representáveis e códigos excessivos', () => {

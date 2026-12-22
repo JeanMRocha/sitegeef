@@ -48,7 +48,7 @@ export default async function AssociadosBibliotecaPage({
         <div className="table-surface library-filter-surface">
           <form method="get" className="module-grid align-start">
             <label className="profile-form-field library-search-field">
-              <span>Buscar pessoa</span>
+              <span>Buscar pessoa ou código da carteirinha</span>
               <input name="search" defaultValue={search} className="profile-form-input" />
             </label>
             <button className="profile-form-btn profile-form-btn-secondary" type="submit">Buscar</button>
@@ -61,7 +61,7 @@ export default async function AssociadosBibliotecaPage({
           {associacoes.length === 0 ? <div className="area-empty"><p>Nenhuma associação encontrada.</p></div> : (
             <table className="admin-table">
               <thead><tr><th>Pessoa</th><th>Tipo</th><th>Status</th><th>Início</th><th>Fim</th><th>Observações</th><th>Atualizar</th></tr></thead>
-              <tbody>{associacoes.map((item: { id: string; nome: string; status: string; inicio_em: string; fim_em: string | null; observacoes: string | null; tipo_associacao_id: string | null; tipo_associacao_nome: string | null }) => (
+              <tbody>{associacoes.map((item: { id: string; nome: string; status: string; inicio_em: string; fim_em: string | null; observacoes: string | null; tipo_associacao_id: string | null; tipo_associacao_nome: string | null; codigo_cartao: string }) => (
                 <tr key={item.id}>
                   <td><strong>{item.nome}</strong></td>
                   <td>
@@ -78,6 +78,7 @@ export default async function AssociadosBibliotecaPage({
                   <td>{item.fim_em || '—'}</td>
                   <td>{item.observacoes || '—'}</td>
                   <td>
+                    <Link href={`/admin/biblioteca/associados/${item.id}/carteirinha`} className="profile-form-btn profile-form-btn-secondary">Carteirinha · {item.codigo_cartao}</Link>
                     <Link href={`/admin/biblioteca/associados/${item.id}/historico`} className="profile-form-btn profile-form-btn-secondary">Histórico</Link>
                     {item.status === 'ativo' && item.inicio_em < hoje && (!item.fim_em || item.fim_em < hoje) && <Link href={`/admin/biblioteca/associados/${item.id}/renovar`} className="profile-form-btn profile-form-btn-secondary">Nova vigência</Link>}
                     <form action={saveAssociationStatus.bind(null, item.id)} className="module-grid align-start">

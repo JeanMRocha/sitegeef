@@ -79,6 +79,7 @@
     ,{ "file": "20261221390000_biblioteca_relatorio_seriados.sql", "state": "prepared_local" }
     ,{ "file": "20261221400000_biblioteca_seriados_desempenho.sql", "state": "prepared_local" }
     ,{ "file": "20261221410000_biblioteca_relatorio_circulacao_associacao.sql", "state": "prepared_local" }
+    ,{ "file": "20261221420000_biblioteca_carteirinha_associacao.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

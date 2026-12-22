@@ -22,7 +22,8 @@ validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
 - `biblioteca_associacoes` mantém o histórico de adesões e permite uma única
   adesão ativa por pessoa. O cadastro contém vigência, estado e observação;
   não presume mensalidade. A regra de elegibilidade é definida na configuração
-  própria da Biblioteca GEEF.
+  própria da Biblioteca GEEF. Cada adesão recebe um código de carteirinha
+  sequencial imutável; a nova vigência é outro registro e recebe novo código.
 - `biblioteca_associacao_eventos` registra criação e mudanças de cada adesão
   com operador, horário e nomes dos campos alterados. O log não armazena valores
   de observação, não pode ser consultado pela Livraria e impede apagar a adesão.

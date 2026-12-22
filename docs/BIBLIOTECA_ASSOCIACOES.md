@@ -9,7 +9,13 @@ empréstimo.
 ## Operação
 
 - Em **Biblioteca → Associados**, a equipe pode buscar pessoas, consultar o
-  estado e período de cada associação e manter a classificação.
+  estado e período de cada associação, conferir seu código permanente e manter
+  a classificação.
+- **Carteirinha** imprime nome, tipo, estado, vigência e o código Code 39 da
+  associação. O código é atribuído pelo banco, único e imutável; nova vigência
+  recebe outro código por ser um novo registro. O leitor não precisa receber ou
+  exibir dados de conta GEEF no cartão. A busca de associados aceita o código
+  impresso, incluindo a entrada de leitores de código de barras.
 - **Nova associação** permite escolher pessoa ativa, tipo opcional, início, fim
   previsto e observação.
 - **Tipos de associação** permite criar e desativar classificações locais.
@@ -47,7 +53,7 @@ histórico tem a mesma checagem e o perfil Livraria não pode consultá-lo. O
 cadastro de tipo é opcional, então associações antigas continuam válidas e
 aparecem como **Sem classificação**.
 
-As migrations de tipos, renovação e auditoria foram declaradas como
+As migrations de tipos, renovação, auditoria e carteirinha foram declaradas como
 `prepared_local`. Validar com `npm run db:local:prepare`, `npm run
 db:local:reset` e `npm run db:local:test-rls`. Não aplicar ao Supabase remoto
 sem passar pelo gate de migration e autorização operacional correspondente.

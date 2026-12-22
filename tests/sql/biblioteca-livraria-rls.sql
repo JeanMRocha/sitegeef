@@ -162,6 +162,39 @@ select id::text as associacao_pessoa_id from public.pessoas where status = 'ativ
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select public.biblioteca_criar_associacao(:'associacao_pessoa_id'::uuid, current_date - 1, null, 'QA Biblioteca')::text as qa_association_id \gset
+select set_config('test.qa_association_id', :'qa_association_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(
+      (select codigo_cartao from public.biblioteca_listar_associacoes_v2(null) where id = current_setting('test.qa_association_id')::uuid)
+    ) where id = current_setting('test.qa_association_id')::uuid
+  ) then
+    raise exception 'busca não encontrou associação pelo código de barras';
+  end if;
+  if not exists (
+    select 1 from public.biblioteca_listar_associacoes_v2(null)
+    where id = current_setting('test.qa_association_id')::uuid and codigo_cartao ~ '^GEEF-BIB-[0-9]{8,}$'
+  ) then
+    raise exception 'associação não recebeu código permanente de carteirinha';
+  end if;
+end;
+$$;
+reset role;
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    update public.biblioteca_associacoes
+    set codigo_cartao = 'GEEF-BIB-99999999'
+    where id = current_setting('test.qa_association_id')::uuid;
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'código permanente da carteirinha pôde ser alterado'; end if;
+end;
+$$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select public.biblioteca_criar_tipo_associacao('QA Tipo Biblioteca', 'Classificação sintética')::text as qa_membership_type_id \gset
 select id::text as qa_duration_person_id from public.biblioteca_buscar_pessoas_associacao(null)
 where id <> :'associacao_pessoa_id'::uuid
@@ -1226,4 +1259,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, autoridades normalizadas, fascículos seriados e relatório histórico de associação aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, autoridades, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'

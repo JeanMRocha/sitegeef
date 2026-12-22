@@ -362,3 +362,17 @@ Capturas locais, ignoradas pelo Git:
 - Chromium autenticado localmente exibiu o conjunto e baixou CSV com HTTP 200,
   filtros de data e sem erros de JavaScript. Nenhuma migration remota foi
   aplicada.
+
+## Verificação posterior — carteirinha de associado
+
+- Cada associação existente recebeu código único `GEEF-BIB-########`, gerado
+  pelo banco e imutável. A nova vigência recebe outro código. A equipe pode
+  imprimir nome, tipo, estado, datas e código Code 39; a busca da lista aceita
+  o código digitado. Leitura com dispositivo físico não foi testada.
+- Reset com 82 migrations e import passaram. O teste SQL validou código
+  atribuído, busca por código, tentativa de alteração negada e isolamento do
+  módulo; type-check, build e 205 testes passaram.
+- Chromium local autenticado abriu a carteirinha HTTP 200, confirmou o código,
+  SVG Code 39, visibilidade no modo de impressão e busca do associado pelo
+  código digitado. Sem erros de JavaScript; nenhuma migration remota foi
+  aplicada.
