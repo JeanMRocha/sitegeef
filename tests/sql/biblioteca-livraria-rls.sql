@@ -1396,6 +1396,12 @@ begin
   if not v_denied then raise exception 'perfil Livraria alterou autoridade de catálogo'; end if;
   v_denied := false;
   begin
+    insert into public.biblioteca_fornecedores (nome) values ('QA Fornecedor Negado Livraria');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria criou fornecedor da Biblioteca'; end if;
+  v_denied := false;
+  begin
     insert into public.catalogo_idiomas (nome) values ('QA Idioma Negado Livraria');
   exception when insufficient_privilege then v_denied := true;
   end;
@@ -1551,7 +1557,7 @@ begin
   if (current_setting('qa.copy_first')::jsonb->>'created')::integer <> 1 then raise exception 'importação não criou exemplar novo'; end if;
   if (current_setting('qa.copy_second')::jsonb->>'created')::integer <> 0 or (current_setting('qa.copy_second')::jsonb->>'skipped_existing')::integer <> 1 then raise exception 'reimportação não ignorou código existente'; end if;
   if not exists (select 1 from public.exemplares where codigo = 'QA-IMPORT-COPY-001' and situacao = 'disponivel' and conservacao = 'Boa') then raise exception 'reimportação alterou exemplar existente'; end if;
-  if not exists (select 1 from public.exemplares where codigo = 'QA-IMPORT-COPY-001' and fornecedor = 'Distribuidora QA' and numero_pedido = 'PED-QA-001' and data_pedido = '2026-12-01' and data_recebimento = '2026-12-05' and numero_fatura = 'NF-QA-001' and data_fatura = '2026-12-03' and preco_aquisicao = 42.50) then raise exception 'importação não preservou dados de aquisição do exemplar'; end if;
+  if not exists (select 1 from public.exemplares copy join public.biblioteca_fornecedores supplier on supplier.id = copy.fornecedor_id where copy.codigo = 'QA-IMPORT-COPY-001' and copy.fornecedor = 'Distribuidora QA' and supplier.nome = copy.fornecedor and copy.numero_pedido = 'PED-QA-001' and copy.data_pedido = '2026-12-01' and copy.data_recebimento = '2026-12-05' and copy.numero_fatura = 'NF-QA-001' and copy.data_fatura = '2026-12-03' and copy.preco_aquisicao = 42.50) then raise exception 'importação não preservou nem normalizou dados de aquisição do exemplar'; end if;
 end;
 $$;
 do $$

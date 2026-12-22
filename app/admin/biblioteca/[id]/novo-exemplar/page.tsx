@@ -23,7 +23,7 @@ async function handleSubmit(obraId: string, formData: FormData) {
       conservacao: (formData.get('conservacao') as string) || undefined,
       localizacao_id: (formData.get('localizacao_id') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
-      fornecedor: (formData.get('fornecedor') as string) || undefined,
+      fornecedor_id: (formData.get('fornecedor_id') as string) || undefined,
       numero_pedido: (formData.get('numero_pedido') as string) || undefined,
       data_pedido: (formData.get('data_pedido') as string) || undefined,
       data_recebimento: (formData.get('data_recebimento') as string) || undefined,
@@ -106,7 +106,7 @@ export default async function NovoExemplarPage({ params }: { params: Promise<Obr
           <fieldset className="admin-form-group" style={{ border: '1px solid var(--color-border, #d1d5db)', borderRadius: '0.75rem', padding: '1rem' }}>
             <legend>Dados da aquisição (opcionais)</legend>
             <div className="grid-auto-300">
-              <label>Fornecedor<input className="profile-form-input" name="fornecedor" maxLength={200} /></label>
+              <label>Fornecedor<select className="profile-form-input" name="fornecedor_id"><option value="">— Não informado —</option>{catalog.fornecedores.filter((supplier) => supplier.ativo).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nome}</option>)}</select></label>
               <label>Número do pedido<input className="profile-form-input" name="numero_pedido" maxLength={80} /></label>
               <label>Data do pedido<input className="profile-form-input" type="date" name="data_pedido" /></label>
               <label>Data de recebimento<input className="profile-form-input" type="date" name="data_recebimento" /></label>

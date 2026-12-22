@@ -8,6 +8,8 @@
 - `catalogo_locais_publicacao` mantém lugares de publicação controlados, ligados
   a `catalogo_livros.local_publicacao_id`; o rótulo sincronizado é usado no
   OPAC e no intercâmbio CSV.
+- `biblioteca_fornecedores` normaliza o fornecedor dos exemplares de aquisição;
+  o texto legado permanece sincronizado para importação e exportação CSV.
 - `catalogo_livro_autores` permite vários créditos por livro e registra ordem e
   papel. O campo textual legado `autor` é mantido como autor principal para
   compatibilidade com a busca, relatórios e formulários existentes.
@@ -41,7 +43,7 @@ nega escrita direta à Livraria.
 
 Em **Administração → Biblioteca → Cadastros do catálogo**, a equipe da
 Biblioteca cria autores, editoras, assuntos/categorias, locais de publicação,
-localizações, tipos de material, coleções, idiomas e séries. Itens
+fornecedores, localizações, tipos de material, coleções, idiomas e séries. Itens
 referenciados podem ser desativados e reativados; não há exclusão física. A
 Livraria pode consultar autoridades ao vincular o catálogo compartilhado, mas
 suas ações de cadastro são recusadas pelo controle de acesso da aplicação e

@@ -86,7 +86,8 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
     exemplares e que o arquivo de bibliografia inclui autores, identificadores,
     campos personalizados, dados editoriais, local de publicação, classificação
     e número de chamada. Confira fornecedor, pedido, datas, fatura e valor em
-    reais no CSV de exemplares; a importação não altera código existente nem
+    reais no CSV de exemplares; confira também o fornecedor em Cadastros do
+    catálogo. A importação não altera código existente nem
     gera lançamento no razão.
     Um perfil sem acesso à Biblioteca deve receber HTTP 403.
 12. Em uma associação sintética, registre um empréstimo, altere o estado para

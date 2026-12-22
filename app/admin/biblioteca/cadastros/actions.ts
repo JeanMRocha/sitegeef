@@ -11,6 +11,7 @@ const references = {
   assuntos: 'catalogo_assuntos',
   locais_publicacao: 'catalogo_locais_publicacao',
   localizacoes: 'biblioteca_localizacoes',
+  fornecedores: 'biblioteca_fornecedores',
   tipos_materiais: 'catalogo_tipos_materiais',
   colecoes: 'catalogo_colecoes',
   idiomas: 'catalogo_idiomas',
@@ -35,7 +36,7 @@ export async function getCatalogReferences() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
   const pairs = await Promise.all(Object.entries(references).map(async ([kind, table]) => {
-    const columns = kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 'id,nome,ativo,descricao' : kind === 'marcadores' ? 'id,nome,ativo,url' : 'id,nome,ativo';
+    const columns = kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' || kind === 'fornecedores' ? 'id,nome,ativo,descricao' : kind === 'marcadores' ? 'id,nome,ativo,url' : 'id,nome,ativo';
     const { data, error } = await (supabase as any).from(table).select(columns).order('nome').limit(1000);
     if (error) throw new Error('Não foi possível carregar os cadastros do catálogo.');
     return [kind, data ?? []] as const;
@@ -59,7 +60,7 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
     throw new Error('O nome informado não atende ao limite deste cadastro.');
   }
   const supabase = await createClient();
-  const payload = kind === 'marcadores' ? { nome, url } : kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? { nome, descricao } : { nome };
+  const payload = kind === 'marcadores' ? { nome, url } : kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' || kind === 'fornecedores' ? { nome, descricao } : { nome };
   const { error } = await (supabase as any).from(table).insert(payload);
   if (error?.code === '23505') throw new Error('Já existe um cadastro com este nome.');
   if (error) throw new Error('Não foi possível criar o cadastro.');

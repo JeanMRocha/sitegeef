@@ -360,11 +360,14 @@ export async function getObraById(id: string) {
 
 async function resolveCatalogReferenceName(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'catalogo_locais_publicacao' | 'biblioteca_localizacoes' | 'catalogo_tipos_materiais' | 'catalogo_colecoes' | 'catalogo_idiomas' | 'catalogo_series',
-  id: string | null | undefined
+  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'catalogo_locais_publicacao' | 'biblioteca_localizacoes' | 'biblioteca_fornecedores' | 'catalogo_tipos_materiais' | 'catalogo_colecoes' | 'catalogo_idiomas' | 'catalogo_series',
+  id: string | null | undefined,
+  allowInactive = false
 ) {
   if (!id) return null;
-  const { data, error } = await supabase.from(table).select('id,nome').eq('id', id).eq('ativo', true).maybeSingle();
+  let query = supabase.from(table).select('id,nome').eq('id', id);
+  if (!allowInactive) query = query.eq('ativo', true);
+  const { data, error } = await query.maybeSingle();
   if (error || !data) throw new Error('Uma das autoridades selecionadas está indisponível.');
   return data.nome;
 }
@@ -595,6 +598,7 @@ export async function createExemplar(formData: {
   localizacao_id?: string;
   origem?: string;
   fornecedor?: string;
+  fornecedor_id?: string;
   numero_pedido?: string;
   data_pedido?: string;
   data_recebimento?: string;
@@ -608,6 +612,7 @@ export async function createExemplar(formData: {
   const locationName = formData.localizacao_id
     ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id)
     : formData.localizacao || null;
+  const supplierName = await resolveCatalogReferenceName(supabase, 'biblioteca_fornecedores', formData.fornecedor_id);
 
   const { data, error } = await supabase
     .from('exemplares')
@@ -619,7 +624,7 @@ export async function createExemplar(formData: {
         localizacao: locationName,
         origem: formData.origem || 'acervo',
         situacao: 'disponivel',
-        fornecedor: formData.fornecedor?.trim() || null,
+        fornecedor: supplierName,
         numero_pedido: formData.numero_pedido?.trim() || null,
         data_pedido: formData.data_pedido || null,
         data_recebimento: formData.data_recebimento || null,
@@ -649,6 +654,7 @@ export async function updateExemplar(
     origem?: string;
     situacao?: string;
     fornecedor?: string;
+    fornecedor_id?: string;
     numero_pedido?: string;
     data_pedido?: string;
     data_recebimento?: string;
@@ -663,9 +669,13 @@ export async function updateExemplar(
   const locationName = formData.localizacao_id !== undefined
     ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id || undefined)
     : formData.localizacao;
-  const { localizacao_id: _locationId, fornecedor, numero_pedido, data_pedido, data_recebimento, numero_fatura, data_fatura, preco_aquisicao, ...otherFields } = formData;
+  const supplierName = formData.fornecedor_id !== undefined
+    ? await resolveCatalogReferenceName(supabase, 'biblioteca_fornecedores', formData.fornecedor_id || undefined, true)
+    : formData.fornecedor;
+  const { localizacao_id: _locationId, fornecedor: _supplierName, fornecedor_id: _supplierId, numero_pedido, data_pedido, data_recebimento, numero_fatura, data_fatura, preco_aquisicao, ...otherFields } = formData;
   const acquisitionFields: Record<string, string | null> = {};
-  if (fornecedor !== undefined) acquisitionFields.fornecedor = fornecedor.trim() || null;
+  if (formData.fornecedor_id !== undefined || formData.fornecedor !== undefined) acquisitionFields.fornecedor = supplierName?.trim() || null;
+  if (formData.fornecedor_id !== undefined) acquisitionFields.fornecedor_id = formData.fornecedor_id || null;
   if (numero_pedido !== undefined) acquisitionFields.numero_pedido = numero_pedido.trim() || null;
   if (data_pedido !== undefined) acquisitionFields.data_pedido = data_pedido || null;
   if (data_recebimento !== undefined) acquisitionFields.data_recebimento = data_recebimento || null;

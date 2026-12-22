@@ -27,6 +27,7 @@ type ExemplarDetalhe = {
   origem?: string | null;
   situacao?: string | null;
   fornecedor?: string | null;
+  fornecedor_id?: string | null;
   numero_pedido?: string | null;
   data_pedido?: string | null;
   data_recebimento?: string | null;
@@ -48,7 +49,7 @@ async function handleUpdate(obraId: string, exemplarId: string, formData: FormDa
       conservacao: (formData.get('conservacao') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
       situacao: (formData.get('situacao') as string) || undefined,
-      fornecedor: (formData.get('fornecedor') as string) || '',
+      fornecedor_id: (formData.get('fornecedor_id') as string) || '',
       numero_pedido: (formData.get('numero_pedido') as string) || '',
       data_pedido: (formData.get('data_pedido') as string) || '',
       data_recebimento: (formData.get('data_recebimento') as string) || '',
@@ -177,7 +178,7 @@ async function EditExemplarContent({
           <fieldset className="admin-form-group" style={{ border: '1px solid var(--color-border, #d1d5db)', borderRadius: '0.75rem', padding: '1rem' }}>
             <legend>Dados da aquisição (opcionais)</legend>
             <div className="grid-auto-300">
-              <label>Fornecedor<input className="profile-form-input" name="fornecedor" maxLength={200} defaultValue={exemplar.fornecedor ?? ''} /></label>
+              <label>Fornecedor<select className="profile-form-input" name="fornecedor_id" defaultValue={exemplar.fornecedor_id ?? ''}><option value="">— Não informado —</option>{catalog.fornecedores.filter((supplier) => supplier.ativo || supplier.id === exemplar.fornecedor_id).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nome}{supplier.ativo ? '' : ' (inativo)'}</option>)}</select></label>
               <label>Número do pedido<input className="profile-form-input" name="numero_pedido" maxLength={80} defaultValue={exemplar.numero_pedido ?? ''} /></label>
               <label>Data do pedido<input className="profile-form-input" type="date" name="data_pedido" defaultValue={exemplar.data_pedido ?? ''} /></label>
               <label>Data de recebimento<input className="profile-form-input" type="date" name="data_recebimento" defaultValue={exemplar.data_recebimento ?? ''} /></label>

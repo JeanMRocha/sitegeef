@@ -8,6 +8,7 @@ const sections: Array<{ kind: ReferenceKind; title: string; description?: boolea
   { kind: 'editoras', title: 'Editoras' },
   { kind: 'assuntos', title: 'Assuntos e categorias' },
   { kind: 'locais_publicacao', title: 'Locais de publicação' },
+  { kind: 'fornecedores', title: 'Fornecedores', description: true },
   { kind: 'localizacoes', title: 'Localizações', description: true },
   { kind: 'tipos_materiais', title: 'Tipos de material' },
   { kind: 'colecoes', title: 'Coleções', description: true },
