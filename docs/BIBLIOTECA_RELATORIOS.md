@@ -5,7 +5,8 @@
 Em **Administração → Biblioteca → Relatórios**, escolha a data inicial e final
 para limitar os empréstimos em aberto e atrasados pela data de retirada. O
 filtro é inclusivo nas duas pontas. **Localização** limita exemplares e listas
-de circulação; **assunto/categoria** limita obras, exemplares e circulação.
+de circulação; **assunto/categoria** limita obras, exemplares e circulação por
+qualquer assunto vinculado à obra, inclusive assuntos secundários.
 Localização e assunto podem ser combinados. Sem seleção, são usados todos os
 registros disponíveis.
 

@@ -95,23 +95,24 @@ export type BibliotecaReportPeriod = BibliotecaReportFilters;
 function applyExemplarFilters<T extends { eq: (column: string, value: string) => T }>(query: T, filters: BibliotecaReportFilters) {
   let filtered = query;
   if (filters.locationId) filtered = filtered.eq('localizacao_id', filters.locationId);
-  if (filters.subjectId) filtered = filtered.eq('obra.livro.assunto_principal_id', filters.subjectId);
+  if (filters.subjectId) filtered = filtered.eq('obra.livro.catalogo_livro_assuntos.assunto_id', filters.subjectId);
   return filtered;
 }
 
 function applyLoanFilters<T extends { eq: (column: string, value: string) => T }>(query: T, filters: BibliotecaReportFilters) {
   let filtered = query;
   if (filters.locationId) filtered = filtered.eq('exemplares.localizacao_id', filters.locationId);
-  if (filters.subjectId) filtered = filtered.eq('exemplares.obra.livro.assunto_principal_id', filters.subjectId);
+  if (filters.subjectId) filtered = filtered.eq('exemplares.obra.livro.catalogo_livro_assuntos.assunto_id', filters.subjectId);
   return filtered;
 }
 
 async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
   const supabase = createServiceRoleClient();
   const today = new Date().toISOString().slice(0, 10);
-  const loanSelection = 'id, prazo_devolucao, pessoas(nome), exemplares!inner(codigo, localizacao_id, obra:obras!inner(titulo, livro:catalogo_livros!inner(assunto_principal_id)))';
-  let openLoansQuery = applyLoanFilters(supabase.from('emprestimos').select(loanSelection, { count: 'exact' }).eq('status', 'em_aberto').order('prazo_devolucao').limit(200), period);
-  let overdueLoansQuery = applyLoanFilters(supabase.from('emprestimos').select(loanSelection, { count: 'exact' }).eq('status', 'em_aberto').lt('prazo_devolucao', today).order('prazo_devolucao').limit(200), period);
+  const subjectSelection = period.subjectId ? 'catalogo_livro_assuntos!inner(assunto_id)' : 'catalogo_livro_assuntos(assunto_id)';
+  const loanSelection = `id, prazo_devolucao, pessoas(nome), exemplares!inner(codigo, localizacao_id, obra:obras!inner(titulo, livro:catalogo_livros!inner(${subjectSelection})))`;
+  let openLoansQuery = applyLoanFilters((supabase as any).from('emprestimos').select(loanSelection, { count: 'exact' }).eq('status', 'em_aberto').order('prazo_devolucao').limit(200), period);
+  let overdueLoansQuery = applyLoanFilters((supabase as any).from('emprestimos').select(loanSelection, { count: 'exact' }).eq('status', 'em_aberto').lt('prazo_devolucao', today).order('prazo_devolucao').limit(200), period);
   if (period.from) {
     openLoansQuery = openLoansQuery.gte('data_retirada', period.from);
     overdueLoansQuery = overdueLoansQuery.gte('data_retirada', period.from);
@@ -120,10 +121,10 @@ async function loadBibliotecaReport(period: BibliotecaReportPeriod) {
     openLoansQuery = openLoansQuery.lte('data_retirada', period.to);
     overdueLoansQuery = overdueLoansQuery.lte('data_retirada', period.to);
   }
-  let obrasQuery = supabase.from('obras').select('id,livro:catalogo_livros!inner(assunto_principal_id)', { count: 'exact', head: true }).eq('ativo', true);
-  if (period.subjectId) obrasQuery = obrasQuery.eq('livro.assunto_principal_id', period.subjectId);
+  let obrasQuery = supabase.from('obras').select(`id,livro:catalogo_livros!inner(${subjectSelection})`, { count: 'exact', head: true }).eq('ativo', true);
+  if (period.subjectId) obrasQuery = obrasQuery.eq('livro.catalogo_livro_assuntos.assunto_id', period.subjectId);
   const exemplarQuery = () => applyExemplarFilters(
-    (supabase as any).from('exemplares').select('id,obra:obras!inner(livro:catalogo_livros!inner(assunto_principal_id))', { count: 'exact', head: true }),
+    (supabase as any).from('exemplares').select(`id,obra:obras!inner(livro:catalogo_livros!inner(${subjectSelection}))`, { count: 'exact', head: true }),
     period,
   );
   const { data: situationRows, error: situationError } = await (supabase as any)
@@ -270,7 +271,7 @@ export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaR
 
   for (let start = 0; ; start += pageSize) {
     let query = applyLoanFilters((supabase as any).from('emprestimos')
-      .select('prazo_devolucao, data_retirada, pessoas(nome), exemplares!inner(codigo, localizacao_id, obra:obras!inner(titulo, livro:catalogo_livros!inner(assunto_principal_id)))')
+      .select(`prazo_devolucao, data_retirada, pessoas(nome), exemplares!inner(codigo, localizacao_id, obra:obras!inner(titulo, livro:catalogo_livros!inner(${period.subjectId ? 'catalogo_livro_assuntos!inner(assunto_id)' : 'catalogo_livro_assuntos(assunto_id)'})))`)
       .eq('status', 'em_aberto')
       .order('prazo_devolucao'), period);
     if (period.from) query = query.gte('data_retirada', period.from);

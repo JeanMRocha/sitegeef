@@ -7,8 +7,9 @@
    dos exemplares existentes naquele momento; novos registros não alteram esse
    snapshot. Opcionalmente escolha localização e assunto/categoria. Sem filtros,
    a sessão inclui todo o acervo; com ambos, somente exemplares que atendem aos
-   dois critérios entram no snapshot. Também é possível incluir só exemplares
-   com uma situação específica. Situações marcadas **Ignorar no inventário** são
+   dois critérios entram no snapshot. O filtro de assunto considera todos os
+   assuntos atribuídos à obra, não apenas o principal. Também é possível incluir
+   só exemplares com uma situação específica. Situações marcadas **Ignorar no inventário** são
    sempre excluídas do snapshot, mesmo quando escolhidas no filtro. O escopo fica
    gravado no histórico.
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma

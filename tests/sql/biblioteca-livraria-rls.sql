@@ -1767,6 +1767,11 @@ $$;
 select public.library_set_subject_relation(:'qa_subject_a'::uuid, :'qa_subject_c'::uuid, 'relacionado', true);
 select public.library_set_work_subjects(:'qa_subject_work_id'::uuid,
   array[:'qa_subject_a'::uuid, :'qa_subject_b'::uuid, :'qa_subject_c'::uuid]);
+select public.biblioteca_inventario_iniciar(
+  'Inventário QA assunto secundário', 'Filtro por assunto não principal',
+  null, :'qa_subject_c'::uuid, null
+)::text as qa_secondary_subject_inventory_id \gset
+select set_config('test.qa_secondary_subject_inventory_id', :'qa_secondary_subject_inventory_id', true);
 do $$
 begin
   if (select count(*) from public.catalogo_assunto_relacoes where tipo = 'relacionado'
@@ -1779,6 +1784,19 @@ begin
   end if;
   if (select count(*) from public.catalogo_livro_assuntos where livro_id = current_setting('qa.catalog_book_id')::uuid and principal) <> 1 then
     raise exception 'obra deve manter exatamente um assunto principal';
+  end if;
+  if (select total_snapshot from public.biblioteca_inventarios where id = current_setting('test.qa_secondary_subject_inventory_id')::uuid) <> (
+    select count(*) from public.exemplares exemplar join public.obras obra on obra.id = exemplar.obra_id
+    left join public.biblioteca_situacoes_exemplares situacao on situacao.codigo = exemplar.situacao
+    where obra.livro_id = current_setting('qa.catalog_book_id')::uuid
+      and coalesce(situacao.ignorar_inventario, false) is false
+  ) then raise exception 'inventário não encontrou exemplares pelo assunto secundário (snapshot %, exemplares obra %)',
+    (select total_snapshot from public.biblioteca_inventarios where id = current_setting('test.qa_secondary_subject_inventory_id')::uuid),
+    (select count(*) from public.exemplares exemplar join public.obras obra on obra.id = exemplar.obra_id where obra.livro_id = current_setting('qa.catalog_book_id')::uuid);
+  end if;
+  if not exists (select 1 from public.library_report_breakdown('assunto', null, current_setting('test.qa_subject_c')::uuid)
+    where label = 'QA assunto hierarquia C' and exemplares > 0) then
+    raise exception 'relatório não encontrou a obra pelo assunto secundário';
   end if;
 end;
 $$;
