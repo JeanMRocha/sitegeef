@@ -207,6 +207,27 @@ export async function getBibliotecaRelatorioTendencia(filters: BibliotecaReportP
   }));
 }
 
+export async function getBibliotecaRelatorioAssociacao(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_report_association_breakdown', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+    p_location_id: filters.locationId || null,
+    p_subject_id: filters.subjectId || null,
+  });
+  if (error) throw new Error('Não foi possível carregar a circulação por associação.');
+  return ((data ?? []) as Array<{ grupo: string; emprestimos: number; pessoas: number; devolvidos: number; em_aberto: number; atrasados: number }>).map((row) => ({
+    grupo: row.grupo,
+    emprestimos: Number(row.emprestimos) || 0,
+    pessoas: Number(row.pessoas) || 0,
+    devolvidos: Number(row.devolvidos) || 0,
+    em_aberto: Number(row.em_aberto) || 0,
+    atrasados: Number(row.atrasados) || 0,
+  }));
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   validateBibliotecaReportFilters(period);

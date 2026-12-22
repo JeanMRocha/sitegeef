@@ -1,6 +1,5 @@
 \set ON_ERROR_STOP on
 begin;
-
 select id::text as biblioteca_user_id from auth.users where email = 'fixture-biblioteca@geef.local' \gset
 select id::text as livraria_user_id from auth.users where email = 'fixture-livraria@geef.local' \gset
 select id::text as financeiro_user_id from auth.users where email = 'fixture-financeiro@geef.local' \gset
@@ -1061,6 +1060,21 @@ begin
   if (select count(*) from public.library_report_monthly_trend((current_date - interval '2 months')::date, current_date, null, null)) <> 3 then
     raise exception 'tendência não respeitou o período mensal informado';
   end if;
+  if not exists (
+    select 1 from public.library_report_association_breakdown(current_date, current_date, null, null)
+    where grupo = 'Dentro da vigência cadastrada' and emprestimos > 0 and pessoas > 0
+  ) then
+    raise exception 'relatório de circulação não identificou associação vigente na retirada';
+  end if;
+  if (select count(*) from public.library_report_association_breakdown(current_date, current_date, null, null)) <> 2 then
+    raise exception 'relatório por associação não preservou grupos vazios';
+  end if;
+  begin
+    perform * from public.library_report_association_breakdown(current_date, current_date - 1, null, null);
+    raise exception 'relatório por associação aceitou período invertido';
+  exception when sqlstate '22023' then
+    null;
+  end;
   begin
     perform * from public.library_report_breakdown('service_role', null, null);
     raise exception 'agregação aceitou dimensão não permitida';
@@ -1125,6 +1139,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria executou tendência da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform * from public.library_report_association_breakdown();
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria executou cruzamento de circulação e associação da Biblioteca'; end if;
 end;
 $$;
 do $$
@@ -1206,4 +1226,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, autoridades normalizadas e fascículos seriados aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, autoridades normalizadas, fascículos seriados e relatório histórico de associação aprovados; dados de teste revertidos.'

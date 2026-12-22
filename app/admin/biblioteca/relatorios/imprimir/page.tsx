@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
@@ -45,12 +45,13 @@ export default async function BibliotecaRelatorioImprimivelPage({
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
-  const [report, loans, references, aggregatedRows, trendRows] = await Promise.all([
+  const [report, loans, references, aggregatedRows, trendRows, associationRows] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
     getBibliotecaRelatorioAgregado(breakdown, filters),
     datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(filters) : Promise.resolve([]),
+    datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(filters) : Promise.resolve([]),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -88,6 +89,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     {formulaResults.length > 0 && <section className="area-section"><h2>Fórmulas personalizadas</h2><div className="module-grid">{formulaResults.map((formula) => <Metric key={`${formula.nome}:${formula.expressao}`} label={`${formula.nome} · ${formula.expressao}`} value={formula.valor ?? '—'} />)}</div></section>}
     {breakdown && <section className="area-section"><h2>Agregação: {bibliotecaReportBreakdowns.find((item) => item.id === breakdown)?.label}</h2>{aggregatedRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Grupo</th><th>Obras</th><th>Exemplares</th></tr></thead><tbody>{aggregatedRows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.obras}</td><td>{row.exemplares}</td></tr>)}</tbody></table></div> : <p>Nenhum registro corresponde aos filtros selecionados.</p>}</section>}
     {datasets.includes('tendencias') && <section className="area-section"><h2>Tendências mensais de circulação</h2><div className="table-surface"><table className="admin-table"><thead><tr><th>Mês</th><th>Empréstimos</th><th>Devoluções</th></tr></thead><tbody>{trendRows.map((row) => <tr key={row.mes}><td>{new Date(`${row.mes}T00:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td>{row.emprestimos}</td><td>{row.devolucoes}</td></tr>)}</tbody></table></div></section>}
+    {datasets.includes('associacao') && <section className="area-section"><h2>Circulação conforme datas de associação</h2><p>Classifica empréstimos pelas datas de vigência cadastradas na retirada. O histórico não guarda valores anteriores de status e esta visão não substitui a regra de elegibilidade.</p><div className="table-surface"><table className="admin-table"><thead><tr><th>Faixa de vigência</th><th>Empréstimos</th><th>Pessoas</th><th>Devolvidos</th><th>Em aberto</th><th>Atrasados</th></tr></thead><tbody>{associationRows.map((row) => <tr key={row.grupo}><td>{row.grupo}</td><td>{row.emprestimos}</td><td>{row.pessoas}</td><td>{row.devolvidos}</td><td>{row.em_aberto}</td><td>{row.atrasados}</td></tr>)}</tbody></table></div></section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;

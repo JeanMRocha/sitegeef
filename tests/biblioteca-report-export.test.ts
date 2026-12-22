@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
+  getBibliotecaRelatorioAssociacao: vi.fn(),
   getBibliotecaRelatorioTendencia: vi.fn(),
 }));
 
@@ -11,6 +12,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaEmprestimosParaExportacao,
   getBibliotecaRelatorio,
   getBibliotecaRelatorioAgregado,
+  getBibliotecaRelatorioAssociacao,
   getBibliotecaRelatorioTendencia,
 }));
 
@@ -22,6 +24,7 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     vi.clearAllMocks();
     getBibliotecaRelatorioAgregado.mockResolvedValue([]);
     getBibliotecaRelatorioTendencia.mockResolvedValue([]);
+    getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
   });
 
   it('exporta empréstimos completos com escape de CSV e neutralização de fórmulas', async () => {
@@ -114,6 +117,22 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     getBibliotecaRelatorioAgregado.mockClear();
     await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?breakdown=service_role'));
     expect(getBibliotecaRelatorioAgregado).toHaveBeenCalledWith(null, {});
+  });
+
+  it('exporta o cruzamento de circulação por situação de associação com os filtros aplicados', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
+    getBibliotecaRelatorioAssociacao.mockResolvedValue([{
+      grupo: 'Dentro da vigência cadastrada', emprestimos: 4, pessoas: 2, devolvidos: 2, em_aberto: 2, atrasados: 1,
+    }]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=associacao&from=2026-11-01'));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioAssociacao).toHaveBeenCalledWith({ from: '2026-11-01' });
+    expect(body).toContain('"associacao","Dentro da vigência cadastrada","4"');
+    expect(body).toContain('pessoas: 2; devolvidos: 2; em aberto: 2; atrasados: 1');
   });
 
   it('exporta tendências mensais quando o dataset está selecionado', async () => {

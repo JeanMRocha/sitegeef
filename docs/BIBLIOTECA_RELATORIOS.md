@@ -53,11 +53,16 @@ agregação, datasets, métricas e fórmulas pessoais.
 
 O construtor permite escolher quais conjuntos entram na visualização, impressão
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
-**Empréstimos atrasados**, **Empréstimos em aberto** e **Tendências mensais de
-circulação**. A seleção acompanha os
+**Empréstimos atrasados**, **Empréstimos em aberto**, **Tendências mensais de
+circulação** e **Circulação conforme datas de associação**. Este último
+classifica cada retirada pelas datas de vigência cadastradas para a associação
+naquela data e detalha empréstimos, pessoas, devolvidos, abertos e atrasados.
+O histórico atual não guarda os valores anteriores de status; portanto esta
+visão não reconstrói suspensões históricas nem substitui a regra de elegibilidade.
+A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os cinco identificadores previstos, e o CSV inclui apenas as métricas
+somente os seis identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
 
 Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica

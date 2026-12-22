@@ -106,10 +106,17 @@ const reportBookId = fixtureUuid('fixture-biblioteca-report-book');
 const reportWorkId = fixtureUuid('fixture-biblioteca-report-work');
 const reportCopyId = fixtureUuid('fixture-biblioteca-report-copy');
 const reportLoanId = fixtureUuid('fixture-biblioteca-report-loan');
+const reportMemberPersonId = fixtureUuid('fixture-biblioteca-report-member');
+const reportUnassociatedPersonId = fixtureUuid('fixture-biblioteca-report-unassociated-member');
+statements.push(`insert into public.pessoas_allowlist (nome, email, ativo) select 'Leitor Associado QA', 'leitor-associado@geef.local', true where not exists (select 1 from public.pessoas_allowlist where lower(btrim(email)) = 'leitor-associado@geef.local');`);
+statements.push(`insert into public.pessoas_allowlist (nome, email, ativo) select 'Leitor sem associação QA', 'leitor-sem-associacao@geef.local', true where not exists (select 1 from public.pessoas_allowlist where lower(btrim(email)) = 'leitor-sem-associacao@geef.local');`);
+statements.push(`insert into public.pessoas (id, nome, email, status, allowlist_id) select ${sql(reportMemberPersonId)}, 'Leitor Associado QA', allowlist.email, 'ativo', allowlist.id from public.pessoas_allowlist allowlist where lower(btrim(allowlist.email)) = 'leitor-associado@geef.local' and allowlist.ativo on conflict (id) do update set nome = excluded.nome, email = excluded.email, status = excluded.status, allowlist_id = excluded.allowlist_id;`);
+statements.push(`insert into public.pessoas (id, nome, email, status, allowlist_id) select ${sql(reportUnassociatedPersonId)}, 'Leitor sem associação QA', allowlist.email, 'ativo', allowlist.id from public.pessoas_allowlist allowlist where lower(btrim(allowlist.email)) = 'leitor-sem-associacao@geef.local' and allowlist.ativo on conflict (id) do update set nome = excluded.nome, email = excluded.email, status = excluded.status, allowlist_id = excluded.allowlist_id;`);
 statements.push(`insert into public.catalogo_livros (id, titulo, autor, editora, categoria, ativo) values (${sql(reportBookId)}, 'Acervo sintético de QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
 statements.push(`insert into public.obras (id, livro_id, titulo, autor, editora, categoria, ativo) values (${sql(reportWorkId)}, ${sql(reportBookId)}, 'Acervo sintético de QA', 'Equipe QA GEEF', 'GEEF QA', 'QA', true);`);
 statements.push(`insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values (${sql(reportCopyId)}, ${sql(reportWorkId)}, 'QA-BIB-001', 'emprestado', 'Acervo de teste local');`);
-statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, prazo_devolucao, status, observacao) values (${sql(reportLoanId)}, ${sql(reportCopyId)}, ${sql(qaReaderPersonId)}, current_date + 7, 'em_aberto', 'Fixture sintética para relatórios locais.');`);
+statements.push(`insert into public.biblioteca_associacoes (pessoa_id, status, inicio_em) values (${sql(reportMemberPersonId)}, 'ativo', current_date - 30);`);
+statements.push(`insert into public.emprestimos (id, exemplar_id, pessoa_id, prazo_devolucao, status, observacao) values (${sql(reportLoanId)}, ${sql(reportCopyId)}, ${sql(reportMemberPersonId)}, current_date + 7, 'em_aberto', 'Fixture sintética para relatórios locais.');`);
 
 statements.push('select public.rbac_reconcile_legacy_profiles();');
 statements.push("select setval(pg_get_serial_sequence('public.ops_events', 'id'), coalesce(max(id), 0) + 1, false) from public.ops_events;");

@@ -345,3 +345,20 @@ Capturas locais, ignoradas pelo Git:
   reset local de 80 migrations e o teste RLS já haviam passado na etapa de
   filtros. A resposta CSV foi validada pelo teste de rota; sessão visual real
   não foi repetida nesta etapa.
+
+## Verificação posterior — circulação por vigência de associação
+
+- O conjunto opcional de relatório agrupa empréstimos conforme as datas de
+  vigência cadastradas para a associação na retirada e informa empréstimos,
+  pessoas, devolvidos, abertos e atrasados. O mesmo filtro de período,
+  localização e assunto vale na tela, impressão e CSV.
+- O histórico atual não guarda valores anteriores do status da associação;
+  portanto não se infere suspensão histórica. O indicador mede apenas vigência
+  pelas datas registradas.
+- A migration `20261221410000` foi aplicada no reset local de 81 migrations.
+  O importador prepara pessoas sintéticas com e sem associação para o relatório.
+  O teste SQL validou agregados, período inválido e bloqueio à Livraria; reset,
+  import e RLS passaram. Type-check, build de produção e 205 testes passaram.
+- Chromium autenticado localmente exibiu o conjunto e baixou CSV com HTTP 200,
+  filtros de data e sem erros de JavaScript. Nenhuma migration remota foi
+  aplicada.
