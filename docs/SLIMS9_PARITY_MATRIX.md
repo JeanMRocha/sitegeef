@@ -39,9 +39,11 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 ## Ordem de implementação
 
 1. Bibliography: pedidos agrupados por fornecedor agora cobrem rascunho,
-   solicitação, aprovação, recebimento parcial e criação rastreável dos
-   exemplares. Seguem pendentes cotação concorrente e regras de alçada,
-   empenho e pagamento; valores permanecem separados do razão financeiro.
+   solicitação, comparação de cotações por item e frete, validade, seleção de
+   proposta, aprovação, recebimento parcial e criação rastreável dos
+   exemplares. Permanecem pendentes a quantidade mínima de propostas e regras
+   de alçada, empenho e pagamento; valores continuam separados do razão
+   financeiro até decisão institucional.
 2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.
