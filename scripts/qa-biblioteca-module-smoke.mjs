@@ -13,6 +13,7 @@ const routes = [
   "/admin/biblioteca/catalogo-remoto",
   "/admin/biblioteca/regras",
   "/admin/biblioteca/associados",
+  "/admin/biblioteca/associados/tipos",
   "/admin/biblioteca/emprestimos",
   "/admin/biblioteca/emprestimos/novo",
   "/admin/biblioteca/reservas",
@@ -66,6 +67,9 @@ try {
         throw new Error("Regras da Biblioteca não exibem os três critérios de circulação.");
       }
       await page.screenshot({ path: ".local-geef/qa-biblioteca-calendario.png", fullPage: true });
+    }
+    if (route === "/admin/biblioteca/associados/tipos" && await page.locator('input[name="vigencia_padrao_dias"]').count() < 1) {
+      throw new Error("Tipos de associação não exibem o formulário de vigência e política de reservas.");
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));

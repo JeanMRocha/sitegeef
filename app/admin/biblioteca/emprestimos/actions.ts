@@ -136,6 +136,18 @@ export async function getEffectiveBibliotecaLoanRules(pessoaId: string, exemplar
   return (result as Array<{ prazo_dias: number; max_renovacoes: number; limite_emprestimos_pessoa: number; regra_id: string | null }> | null)?.[0] ?? null;
 }
 
+export async function getBibliotecaLoanRules() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('biblioteca_configuracoes')
+    .select('prazo_padrao_dias, max_renovacoes, limite_emprestimos_pessoa, exige_associacao_ativa')
+    .eq('id', true)
+    .single();
+  if (error || !data) throw new Error('Não foi possível carregar os padrões gerais da Biblioteca.');
+  return data;
+}
+
 export async function updateEmprestimo(
   id: string,
   formData: {

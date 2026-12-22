@@ -941,6 +941,32 @@ export async function setBibliotecaTipoAssociacaoActive(id: string, active: bool
   return { success: true };
 }
 
+export async function getBibliotecaPoliticasReservaAssociacao() {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_listar_politicas_reserva_associacao');
+  if (error) throw new Error('Não foi possível carregar as regras de reserva por tipo.');
+  return data ?? [];
+}
+
+export async function setBibliotecaPoliticaReservaAssociacao(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const permite = formData.get('permite_reservas') === 'on';
+  const limite = Number(formData.get('limite_reservas_ativas'));
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !Number.isInteger(limite) || limite < 0 || limite > 100) return { success: false };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_definir_politica_reserva_associacao', {
+    p_tipo_associacao_id: id,
+    p_permite_reservas: permite,
+    p_limite_reservas_ativas: limite,
+  });
+  if (error || data !== true) return { success: false };
+  revalidatePath('/admin/biblioteca/associados/tipos');
+  revalidatePath('/admin/biblioteca/reservas');
+  revalidatePath('/biblioteca/leitor');
+  return { success: true };
+}
+
 export async function getPessoasElegiveisBiblioteca(search?: string) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();

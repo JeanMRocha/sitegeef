@@ -34,6 +34,12 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    `fixture-livraria` e confirme a negativa. Em **Tipos de associação**, defina
    30 dias e crie/renove uma adesão sem fim manual; confirme o fim inclusivo em
    30 dias. Informe um fim manual e confirme que ele prevalece.
+   Em **Tipos de associação**, desative reservas para um tipo e confirme que
+   uma pessoa vigente daquele tipo não consegue criar uma nova. Reative e
+   configure limite 1; mantenha uma reserva aguardando ou confirmada e tente
+   reservar outra obra. Confirme o bloqueio tanto na conta de leitor como pelo
+   fluxo administrativo. Cancele uma reserva aguardando e confirme que a vaga
+   volta a ser usada. Pessoas sem associação vigente continuam sem esse teto.
 4. Entre com `fixture-leitura`, abra `/biblioteca/livros`, reserve uma obra e
    acompanhe ou cancele em `/biblioteca/leitor`.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,

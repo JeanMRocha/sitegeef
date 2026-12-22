@@ -29,7 +29,10 @@ empréstimo.
 - **Tipos de associação** permite criar e desativar classificações locais.
   Cada tipo pode ter vigência padrão em dias (1 a 3650) ou ficar sem prazo.
   Desativar preserva os registros históricos; tipo desativado não pode ser
-  atribuído em novos cadastros.
+  atribuído em novos cadastros. A política do tipo também permite bloquear
+  reservas ou limitar quantas reservas aguardando/confirmadas uma pessoa mantém;
+  zero significa sem teto. Sem associação vigente, a Biblioteca permite reserva
+  sem limite, preservando o comportamento anterior.
 - **Nova vigência** encerra a associação ativa no dia anterior ao novo início e
   cria outra linha de histórico atomicamente. A equipe informa as datas e pode
   escolher um tipo ativo. Se o tipo tiver prazo e não for informada data final,
@@ -65,5 +68,6 @@ aparecem como **Sem classificação**.
 
 As migrations de tipos, renovação, auditoria e carteirinha foram declaradas como
 `prepared_local`. Validar com `npm run db:local:prepare`, `npm run
-db:local:reset` e `npm run db:local:test-rls`. Não aplicar ao Supabase remoto
+db:local:reset` e `npm run db:local:test-rls` e `npm run
+db:local:test-reservation-policy`. Não aplicar ao Supabase remoto
 sem passar pelo gate de migration e autorização operacional correspondente.

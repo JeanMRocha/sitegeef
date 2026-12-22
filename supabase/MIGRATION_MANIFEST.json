@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261223310000_biblioteca_politica_reservas_por_tipo.sql", "state": "prepared_local" },
     { "file": "20261223300000_biblioteca_regras_circulacao_por_escopo.sql", "state": "prepared_local" },
     { "file": "20261223290000_biblioteca_calendario_fechamentos.sql", "state": "prepared_local" },
     { "file": "20261223280000_biblioteca_servidores_p2p.sql", "state": "prepared_local" },

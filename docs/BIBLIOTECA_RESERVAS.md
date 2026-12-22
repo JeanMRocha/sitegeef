@@ -1,0 +1,43 @@
+# Reservas da Biblioteca
+
+## Política por tipo de associação
+
+Em **Biblioteca → Associados → Tipos de associação**, cada tipo pode permitir
+ou bloquear novas reservas e definir um limite de reservas ativas por pessoa.
+Reserva ativa significa estado **aguardando** ou **confirmado**. O limite zero
+remove o teto. Pessoas sem associação vigente ou sem tipo continuam com o
+comportamento padrão da Biblioteca: reservas permitidas sem limite.
+
+A política só se aplica a uma associação com estado ativo e vigência que inclui
+a data atual. O bloqueio impede criar novas reservas; ele não cancela nem apaga
+reservas existentes. Uma reserva da mesma pessoa para a mesma obra também
+continua sendo recusada pela regra de duplicidade.
+
+Os fluxos do bibliotecário e do leitor usam a mesma verificação no banco. O
+limite é contado e protegido sob bloqueio da linha da pessoa, por isso chamadas
+concorrentes em obras diferentes não conseguem passar juntas do teto. Tanto
+reservas aguardando quanto confirmadas contam. Cancelar uma reserva aguardando
+libera a vaga.
+
+## Auditoria e acesso
+
+Cada edição da política registra valores anteriores e novos, operador e horário.
+Leitores não podem alterar políticas. A Livraria não pode listar, configurar ou
+consultar a auditoria das regras de reserva. A política é configurável somente
+por equipe com acesso à Biblioteca.
+
+## QA local
+
+A migration `20261223310000_biblioteca_politica_reservas_por_tipo.sql` está
+`prepared_local`; nenhuma escrita remota foi feita. Após preparar, recriar e
+importar o banco Docker:
+
+```powershell
+npm run db:local:test-reservation-policy
+npm run db:local:test-reservation-concurrency
+```
+
+O teste exercita criação por bibliotecário e leitor, limite em reservas
+confirmadas e aguardando, bloqueio por tipo, auditoria e isolamento RLS da
+Livraria. O segundo teste usa sessões PostgreSQL paralelas para verificar que
+duas obras diferentes não ultrapassam o teto da mesma pessoa.
