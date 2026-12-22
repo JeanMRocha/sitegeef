@@ -46,6 +46,7 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <Link href="/admin/biblioteca/cadastros" className="profile-form-btn profile-form-btn-secondary">Cadastros do catálogo</Link>
         <Link href="/admin/biblioteca/sistema" className="profile-form-btn profile-form-btn-secondary">Sistema da Biblioteca</Link>
         <Link href="/admin/biblioteca/etiquetas" className="profile-form-btn profile-form-btn-secondary">Etiquetas</Link>
+        <Link href="/admin/biblioteca/acervo-digital" className="profile-form-btn profile-form-btn-secondary">Acervo digital</Link>
       </div>
 
       <section className="area-section">

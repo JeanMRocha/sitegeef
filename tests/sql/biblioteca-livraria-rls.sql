@@ -1389,5 +1389,49 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+insert into public.biblioteca_acervo_digital (id, livro_id, titulo, nome_arquivo, storage_path, content_type, tamanho_bytes, sha256_hex, visibilidade, publicado)
+values
+  ('a0a10000-0000-4000-8000-000000000001', :'qa_catalog_book_id'::uuid, 'PDF interno QA', 'interno.pdf', :'qa_catalog_book_id' || '/interno.pdf', 'application/pdf', 64, repeat('a',64), 'interno', true),
+  ('a0a10000-0000-4000-8000-000000000002', :'qa_catalog_book_id'::uuid, 'PDF público QA', 'publico.pdf', :'qa_catalog_book_id' || '/publico.pdf', 'application/pdf', 64, repeat('b',64), 'publico', true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_acervo_digital where livro_id = current_setting('qa.catalog_book_id')::uuid) <> 2 then raise exception 'Biblioteca não listou os documentos interno e público'; end if;
+  if exists (select 1 from storage.buckets where id = 'biblioteca-digital' and public is true) then raise exception 'bucket digital não está privado'; end if;
+end;
+$$;
+reset role;
+set local role anon;
+do $$
+begin
+  if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000001') <> 0 then raise exception 'catálogo público leu metadado interno'; end if;
+  if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000002') <> 1 then raise exception 'catálogo público não leu documento publicado'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'financeiro_user_id', true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_acervo_digital where visibilidade = 'interno') <> 0 then raise exception 'perfil Financeiro leu metadados internos'; end if;
+  if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000002') <> 1 then raise exception 'perfil Financeiro não leu metadado público'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    insert into public.biblioteca_acervo_digital (livro_id, titulo, nome_arquivo, storage_path, content_type, tamanho_bytes, sha256_hex)
+    values (current_setting('qa.catalog_book_id')::uuid, 'PDF negado', 'negado.pdf', 'livraria/negado.pdf', 'application/pdf', 64, repeat('c',64));
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria inseriu documento digital da Biblioteca'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, acervo digital, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'

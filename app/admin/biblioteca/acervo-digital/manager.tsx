@@ -1,0 +1,101 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+type Work = { livro_id: string; titulo: string };
+type DigitalDocument = {
+  id: string;
+  livro_id: string;
+  titulo: string;
+  nome_arquivo: string;
+  tamanho_bytes: number;
+  visibilidade: 'interno' | 'publico';
+  publicado: boolean;
+  ativo: boolean;
+  criado_em: string;
+  livro?: { titulo: string } | Array<{ titulo: string }> | null;
+};
+
+function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
+  const router = useRouter();
+  const [visibility, setVisibility] = useState(document.visibilidade);
+  const [published, setPublished] = useState(document.publicado);
+  const [active, setActive] = useState(document.ativo);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(`/api/admin/biblioteca/acervo-digital/${document.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibilidade: visibility, publicado: published, ativo: active }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Falha ao salvar a publicação.');
+      setMessage('Salvo.'); router.refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao salvar a publicação.'); }
+    finally { setBusy(false); }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Excluir permanentemente "${document.titulo}" e o PDF armazenado?`)) return;
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(`/api/admin/biblioteca/acervo-digital/${document.id}`, { method: 'DELETE' });
+      const result = response.status === 204 ? null : await response.json();
+      if (!response.ok) throw new Error(result?.error ?? 'Falha ao excluir o documento.');
+      setMessage('Documento removido.'); router.refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao excluir o documento.'); }
+    finally { setBusy(false); }
+  }
+
+  return <tr>
+    <td><strong>{document.titulo}</strong><br /><span className="text-sm-muted">{Array.isArray(document.livro) ? document.livro[0]?.titulo : document.livro?.titulo} · {document.nome_arquivo} · {(document.tamanho_bytes / 1024 / 1024).toFixed(1)} MB</span></td>
+    <td>{new Date(document.criado_em).toLocaleDateString('pt-BR')}</td>
+    <td><select aria-label={`Visibilidade de ${document.titulo}`} className="profile-form-input" value={visibility} onChange={(event) => setVisibility(event.target.value as DigitalDocument['visibilidade'])}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></td>
+    <td><label><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /> Publicado</label><br /><label><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Ativo</label></td>
+    <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir PDF</button></div>{message && <small role="status">{message}</small>}</td>
+  </tr>;
+}
+
+export function DigitalLibraryManager({ works, documents, loadError }: { works: Work[]; documents: DigitalDocument[]; loadError: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function upload(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setMessage('');
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    form.set('publicado', form.get('publicado') === 'on' ? 'true' : 'false');
+    try {
+      const response = await fetch('/api/admin/biblioteca/acervo-digital', { method: 'POST', body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Falha ao enviar o PDF.');
+      setMessage('PDF adicionado ao acervo digital.'); formElement.reset(); router.refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao enviar o PDF.'); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="area-page">
+    <section className="area-section table-surface">
+      <h2>Adicionar PDF</h2>
+      <p>Arquivos ficam em bucket privado. O acesso interno é o padrão; marque publicação e selecione Público para disponibilizar o download no catálogo. Limite: 50 MB por PDF.</p>
+      <form className="module-grid align-start" onSubmit={upload}>
+        <label className="profile-form-field"><span>Obra</span><select className="profile-form-input" name="livro_id" required defaultValue=""><option value="" disabled>Selecione uma obra</option>{works.map((work) => <option key={work.livro_id} value={work.livro_id}>{work.titulo}</option>)}</select></label>
+        <label className="profile-form-field"><span>Título do documento</span><input className="profile-form-input" name="titulo" required minLength={2} maxLength={200} /></label>
+        <label className="profile-form-field"><span>Arquivo PDF</span><input type="file" name="arquivo" accept="application/pdf,.pdf" required /></label>
+        <label className="profile-form-field"><span>Visibilidade</span><select className="profile-form-input" name="visibilidade" defaultValue="interno"><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></label>
+        <label className="profile-form-field"><span><input type="checkbox" name="publicado" /> Publicado</span></label>
+        <button type="submit" className="profile-form-btn profile-form-btn-primary" disabled={busy || !works.length}>{busy ? 'Enviando…' : 'Adicionar PDF'}</button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </section>
+    <section className="area-section">
+      <h2>Documentos cadastrados</h2>
+      {loadError ? <p role="alert">Não foi possível carregar o acervo digital.</p> : <div className="table-surface"><table className="admin-table"><thead><tr><th>Documento</th><th>Cadastrado</th><th>Visibilidade</th><th>Publicação</th><th>Ações</th></tr></thead><tbody>{documents.map((document) => <DigitalDocumentRow key={document.id} document={document} />)}</tbody></table>{!documents.length && <p>Nenhum documento digital cadastrado.</p>}</div>}
+    </section>
+  </div>;
+}

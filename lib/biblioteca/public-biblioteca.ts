@@ -12,6 +12,7 @@ export type PublicLibraryBook = {
   publico: string | null;
   livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
+  documentos_digitais: Array<{ id: string; titulo: string }>;
 };
 
 async function loadPublicLibraryBooks(search?: string) {
@@ -27,13 +28,17 @@ async function loadPublicLibraryBooks(search?: string) {
 
   let query = supabase
     .from("obras")
-    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie), exemplares(id, situacao)")
+    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie), exemplares(id, situacao), documentos_digitais:biblioteca_acervo_digital(id,titulo,visibilidade,publicado,ativo)")
     .eq("ativo", true);
   if (bookIds) query = query.in("livro_id", bookIds);
   const { data, error } = await query.order("titulo");
 
   if (error) return [];
-  const books = (data ?? []) as unknown as Array<PublicLibraryBook & { livro_id: string; livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null } | null }>;
+  const books = (data ?? []) as unknown as Array<Omit<PublicLibraryBook, 'livro' | 'documentos_digitais'> & {
+    livro_id: string;
+    livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null } | null;
+    documentos_digitais?: Array<{ id: string; titulo: string; visibilidade: string; publicado: boolean; ativo: boolean }> | null;
+  }>;
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
   const { data: identifierRows, error: identifierError } = catalogIds.length
     ? await (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds)
@@ -46,7 +51,11 @@ async function loadPublicLibraryBooks(search?: string) {
   }
   return books.map((book) => {
     const catalog = Array.isArray(book.livro) ? book.livro[0] : book.livro;
-    return { ...book, livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }] };
+    return {
+      ...book,
+      livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
+      documentos_digitais: (book.documentos_digitais ?? []).filter((document) => document.ativo && document.publicado && document.visibilidade === 'publico').map(({ id, titulo }) => ({ id, titulo })),
+    };
   });
 }
 

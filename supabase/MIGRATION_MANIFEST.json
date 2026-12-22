@@ -85,6 +85,8 @@
     ,{ "file": "20261221450000_biblioteca_importar_catalogo_csv.sql", "state": "prepared_local" }
     ,{ "file": "20261221460000_biblioteca_importar_exemplares_csv.sql", "state": "prepared_local" }
     ,{ "file": "20261221470000_biblioteca_importar_autoridades_csv.sql", "state": "prepared_local" }
+    ,{ "file": "20261221480000_biblioteca_acervo_digital.sql", "state": "prepared_local" }
+    ,{ "file": "20261221480000_biblioteca_acervo_digital.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

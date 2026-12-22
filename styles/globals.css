@@ -4126,6 +4126,22 @@ a.button.musica-icon-button {
   margin: 0.75rem 0 0;
 }
 
+.biblioteca-book-digital {
+  border-top: 1px solid var(--color-border, #cbdcc2);
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+}
+
+.biblioteca-book-digital h4 {
+  font-size: 0.85rem;
+  margin: 0 0 0.35rem;
+}
+
+.biblioteca-book-digital ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
 .biblioteca-books-empty {
   background: rgba(248, 252, 244, 0.86);
   border: 1px dashed var(--color-border, #cbdcc2);

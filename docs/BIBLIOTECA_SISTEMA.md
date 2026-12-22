@@ -35,6 +35,7 @@ ativas e chegar às ferramentas e orientações operacionais.
 - [Relatórios](/admin/biblioteca/relatorios): métricas, filtros, CSV, impressão
   e definições pessoais salvas.
 - [Inventário](/admin/biblioteca/inventarios): sessões e conferência do acervo.
+- [Acervo digital](/admin/biblioteca/acervo-digital): PDFs privados ligados às obras, publicação pública por documento e download com autorização.
 
 As configurações que alteram regras de circulação requerem `pode_biblioteca`;
 backup e recuperação permanecem operações de infraestrutura fora do módulo.

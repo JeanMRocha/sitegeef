@@ -70,6 +70,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
                     {book.publico && <span>{book.publico}</span>}
                   </div>
                   {book.sinopse && <p className="biblioteca-book-summary">{book.sinopse}</p>}
+                  {(book.documentos_digitais ?? []).length > 0 && <div className="biblioteca-book-digital"><h4>Acervo digital</h4><ul>{(book.documentos_digitais ?? []).map((document) => <li key={document.id}><a href={`/api/biblioteca/documentos/${document.id}`}>{document.titulo} (PDF)</a></li>)}</ul></div>}
                   <form action={async () => {
                     'use server';
                     await createReaderReservation(book.id);
