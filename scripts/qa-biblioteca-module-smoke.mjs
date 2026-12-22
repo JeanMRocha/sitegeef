@@ -31,6 +31,7 @@ const routes = [
   "/admin/biblioteca/reservas/nova",
   "/admin/biblioteca/multas",
   "/admin/biblioteca/aquisicoes",
+  "/admin/biblioteca/interbibliotecas",
   "/admin/biblioteca/inventarios",
   "/admin/biblioteca/seriados",
   "/admin/biblioteca/relatorios",
@@ -469,6 +470,7 @@ try {
     if (route === "/admin/biblioteca") {
       for (const label of [
         "Adicionar obra",
+        "Intercâmbio entre bibliotecas",
         "Exportar bibliografia CSV",
         "Importar bibliografia CSV",
         "Importar exemplares CSV",

@@ -111,8 +111,18 @@ try {
     return (await fetch("/api/admin/biblioteca/acervo-digital", { method: "POST", body: form })).status;
   });
   if (uploadStatus !== 403) throw new Error(`API de upload aceitou o perfil de consulta (HTTP ${uploadStatus}).`);
+
+  response = await page.goto(`${baseUrl}/admin/biblioteca/interbibliotecas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (response?.status() !== 200 || await page.getByRole("heading", { name: "Intercâmbio entre bibliotecas", exact: true }).count() !== 1) {
+    throw new Error(`Perfil de consulta não abriu intercâmbio interbibliotecas (${response?.status() ?? "sem resposta"}; ${page.url()}).`);
+  }
+  if (await page.getByRole("button", { name: "Cadastrar instituição", exact: true }).count() !== 0
+    || await page.getByRole("button", { name: "Registrar solicitação", exact: true }).count() !== 0
+    || await page.getByRole("button", { name: "Atualizar situação", exact: true }).count() !== 0) {
+    throw new Error("Perfil de consulta recebeu controles de escrita no intercâmbio interbibliotecas.");
+  }
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
-  console.log("QA RBAC consulta-only aprovado: catálogo remoto e acervo digital consultáveis; escrita oculta; POST de upload negado com HTTP 403.");
+  console.log("QA RBAC consulta-only aprovado: catálogo remoto, acervo digital e intercâmbio consultáveis; escrita oculta; POST de upload negado com HTTP 403.");
 } finally {
   try {
     if (browser) await browser.close();
