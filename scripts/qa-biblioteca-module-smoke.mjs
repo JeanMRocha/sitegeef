@@ -1,5 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { chromium } from "playwright";
 
@@ -35,6 +36,57 @@ const routes = [
   "/admin/biblioteca/acervo-digital",
   "/admin/biblioteca/sistema",
 ];
+
+async function mapInBatches(items, batchSize, operation) {
+  const results = [];
+  for (let offset = 0; offset < items.length; offset += batchSize) {
+    const batch = items.slice(offset, offset + batchSize);
+    results.push(...await Promise.all(batch.map(operation)));
+  }
+  return results;
+}
+
+async function collectProtectedBibliotecaPages(directory, segments = []) {
+  const pageRoutes = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      const segment = entry.name.startsWith("[")
+        ? "00000000-0000-0000-0000-000000000001"
+        : entry.name.startsWith("(") ? "" : entry.name;
+      pageRoutes.push(...await collectProtectedBibliotecaPages(
+        join(directory, entry.name),
+        segment ? [...segments, segment] : segments,
+      ));
+    } else if (entry.name === "page.tsx") {
+      pageRoutes.push(`/admin/biblioteca${segments.length ? `/${segments.join("/")}` : ""}`);
+    }
+  }
+  return pageRoutes;
+}
+
+async function collectProtectedBibliotecaApis(directory, segments = []) {
+  const apiHandlers = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      const segment = entry.name.startsWith("[")
+        ? "00000000-0000-0000-0000-000000000001"
+        : entry.name.startsWith("(") ? "" : entry.name;
+      apiHandlers.push(...await collectProtectedBibliotecaApis(
+        join(directory, entry.name),
+        segment ? [...segments, segment] : segments,
+      ));
+    } else if (entry.name === "route.ts") {
+      const source = await readFile(join(directory, entry.name), "utf8");
+      const methodPattern = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\b|export\s+const\s+(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s*=/g;
+      for (const match of source.matchAll(methodPattern)) {
+        const method = match[1] ?? match[2];
+        const route = `/api/admin/biblioteca${segments.length ? `/${segments.join("/")}` : ""}`;
+        apiHandlers.push([method, route]);
+      }
+    }
+  }
+  return apiHandlers;
+}
 
 function runLocalSql(sql, operation) {
   const result = spawnSync("docker", [
@@ -676,10 +728,35 @@ try {
     throw new Error("A rota de carteirinha não redirecionou a sessão anônima para o login.");
   }
   results.push({ route: "/leitor/associacao (sem sessão)", title: "Redirecionamento para login" });
+
+  const protectedPages = await collectProtectedBibliotecaPages("app/admin/biblioteca");
+  const pageAccessChecks = await mapInBatches(protectedPages, 6, async (route) => {
+    const response = await anonymousContext.request.get(`${baseUrl}${route}`, { maxRedirects: 0, timeout: 30_000 });
+    const location = response.headers()["location"] ?? "";
+    if (response.status() !== 307 || !location.startsWith("/login?")) {
+      throw new Error(`A página administrativa ${route} não redirecionou a sessão anônima para login (${response.status()}).`);
+    }
+    return route;
+  });
+  results.push({ route: "Páginas administrativas da Biblioteca (sessão anônima)", title: `${pageAccessChecks.length} páginas redirecionam para login` });
+
+  const protectedApis = await collectProtectedBibliotecaApis("app/api/admin/biblioteca");
+  const apiAccessChecks = await mapInBatches(protectedApis, 4, async ([method, route]) => {
+    const response = await anonymousContext.request.fetch(`${baseUrl}${route}`, {
+      method,
+      maxRedirects: 0,
+      timeout: 30_000,
+    });
+    if (response.status() !== 403) {
+      throw new Error(`A API ${method} ${route} aceitou ou tratou incorretamente uma sessão anônima (${response.status()}).`);
+    }
+    return `${method} ${route}`;
+  });
+  results.push({ route: "APIs administrativas da Biblioteca (sessão anônima)", title: `${apiAccessChecks.length} handlers retornam 403` });
   await anonymousContext.close();
 
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
-  console.log(`Smoke autenticado Biblioteca e leitor aprovado: ${results.length} rotas, títulos válidos e sem exceções.`);
+  console.log(`Smoke Biblioteca aprovado: ${results.length} grupos de verificação, fluxos autenticados sem exceções e páginas/APIs protegidas para sessão anônima.`);
   for (const result of results) console.log(`${result.route} — ${result.title}`);
 } finally {
   try {

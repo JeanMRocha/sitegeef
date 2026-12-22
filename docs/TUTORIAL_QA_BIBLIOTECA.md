@@ -510,12 +510,13 @@ do dispatcher agendado e da configuração do provedor no ambiente real.
    como fórmulas por planilhas.
 
 Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 20
-passos, com type-check, smoke de 34 rotas e volume de relatórios
-(200 linhas no resumo, 25 por página na lista completa e 205 em cada CSV, sem
-overflow horizontal a 390 px). O smoke
-de 34 rotas inclui paginação real do OPAC com 27 obras temporárias (24 + 3),
-contagem total e filtros preservados, exportação mínima de associados com
-negação ao perfil Financeiro, devolução rápida com rejeição de repetição, e
+passos, com type-check, smoke de 34 fluxos autenticados, controle de acesso
+anônimo em 46 páginas administrativas e 15 handlers de API, além do volume de
+relatórios (200 linhas no resumo, 25 por página na lista completa e 205 em cada
+CSV, sem overflow horizontal a 390 px). Os fluxos autenticados incluem
+paginação real do OPAC com 27 obras temporárias
+(24 + 3), contagem total e filtros preservados, exportação mínima de associados
+com negação ao perfil Financeiro, devolução rápida com rejeição de repetição, e
 registro/correção de visita pela interface; a limpeza das fixtures foi
 confirmada. A suíte Vitest passou 352 testes após cobrir a exportação de
 associados. `npx --yes deno check

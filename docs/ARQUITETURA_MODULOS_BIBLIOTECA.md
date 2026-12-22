@@ -191,12 +191,13 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     com 205 empréstimos: 200 linhas na tela, 205 no CSV e tabela rolável em
     viewport móvel de 390 px.
 20. `npm run qa:local:library-module` autentica como fixture Biblioteca e
-    verifica HTTP, título principal único e ausência de exceções em 18 rotas
+    verifica HTTP, título principal único e ausência de exceções nas rotas
     administrativas, incluindo o cadastro de fechamentos, o prazo sugerido e a
     restrição do anexo digital por tipo de associação. Também verifica o
     histórico e a associação próprios da fixture Leitura, o estado vazio de uma
-    conta sem pessoa vinculada e o redirecionamento anônimo; todas as rotas são
-    conferidas em 390 px sem overflow do documento.
+    conta sem pessoa vinculada e o redirecionamento anônimo; as 20 rotas
+    administrativas abertas no navegador são conferidas em 390 px sem overflow
+    do documento.
 21. O calendário local de fechamentos calcula e ajusta vencimentos por RPC e
     trigger; RLS impede leitura e gravação pela Livraria e não presume feriados.
 22. O bloqueio de circulação por associação é separado do estado associativo e
@@ -258,6 +259,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     Financeiro. Confirma a conta/centro da venda e grava as classificações de
     multas e aquisições; os cadastros sintéticos e configurações anteriores são
     restaurados no `finally`.
+36. O smoke enumera as 46 páginas administrativas da Biblioteca e confirma que
+    sessões anônimas são redirecionadas ao login. Também chama os 15 métodos de
+    API administrativa com sessão anônima e exige resposta HTTP 403.
 
 ## Próximas etapas de implementação
 
