@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeBibliotecaCsvCell, parseBibliotecaCsv, serializeBibliotecaCsv, validateBibliotecaImportCsv } from '@/lib/biblioteca/csv';
+import { escapeBibliotecaCsvCell, parseBibliotecaCsv, serializeBibliotecaCsv, validateBibliotecaImportCsv, validateExemplarImportCsv } from '@/lib/biblioteca/csv';
 
 describe('exportação CSV do catálogo', () => {
   it('escapa aspas e separadores sem quebrar a célula', () => {
@@ -25,5 +25,12 @@ describe('exportação CSV do catálogo', () => {
     expect(validateBibliotecaImportCsv(`${header}Obra,Autora,,,,,`)).toHaveLength(1);
     expect(() => validateBibliotecaImportCsv(`${header}Obra,Autora,,,,,\r\nObra,Autora,,,,,`)).toThrow('Obras repetidas');
     expect(() => validateBibliotecaImportCsv('titulo,autores\r\nObra,Autora')).toThrow('Cabeçalho inválido');
+  });
+
+  it('valida códigos únicos e impede copiar estado de empréstimo sem vínculo', () => {
+    const header = 'codigo_exemplar,obra_id,titulo,autor,isbn,situacao,conservacao,localizacao,origem\r\n';
+    expect(validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toHaveLength(1);
+    expect(() => validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo\r\nIMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toThrow('Códigos de exemplar repetidos');
+    expect(() => validateExemplarImportCsv(`${header}IMP-002,,Obra,Autora,,emprestado,Boa,Estante,acervo`)).toThrow('exige vínculo de circulação');
   });
 });

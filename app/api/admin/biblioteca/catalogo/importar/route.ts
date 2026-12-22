@@ -1,6 +1,7 @@
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { validateBibliotecaImportCsv } from '@/lib/biblioteca/csv';
+import { revalidatePath } from 'next/cache';
 
 function keyFor(record: { titulo: string; autor: string; isbn: string }) {
   const isbn = record.isbn.toLowerCase().replace(/[^0-9x]/g, '');
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
         p_items: records.map(({ linha: _linha, ...record }) => record),
       });
       if (error) throw new Error(error.message);
+      if (data?.created) revalidatePath('/admin/biblioteca');
       return Response.json({ result: data });
     }
     if (acao !== 'prever') return Response.json({ error: 'Ação inválida.' }, { status: 400 });

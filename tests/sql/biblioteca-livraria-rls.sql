@@ -1342,5 +1342,43 @@ begin
 end;
 $$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.library_import_exemplars_csv(jsonb_build_array(jsonb_build_object('codigo','QA-IMPORT-COPY-001','titulo',titulo,'autor',autor,'situacao','disponivel','conservacao','Boa','localizacao','Acervo de teste local','origem','acervo')))::text as qa_copy_first from public.catalogo_livros where id = :'qa_catalog_book_id'::uuid \gset
+select public.library_import_exemplars_csv(jsonb_build_array(jsonb_build_object('codigo','QA-IMPORT-COPY-001','titulo',titulo,'autor',autor,'situacao','danificado','conservacao','Revisar','localizacao','Outra estante','origem','doacao')))::text as qa_copy_second from public.catalogo_livros where id = :'qa_catalog_book_id'::uuid \gset
+select set_config('qa.copy_first', :'qa_copy_first', true);
+select set_config('qa.copy_second', :'qa_copy_second', true);
+do $$
+begin
+  if (current_setting('qa.copy_first')::jsonb->>'created')::integer <> 1 then raise exception 'importação não criou exemplar novo'; end if;
+  if (current_setting('qa.copy_second')::jsonb->>'created')::integer <> 0 or (current_setting('qa.copy_second')::jsonb->>'skipped_existing')::integer <> 1 then raise exception 'reimportação não ignorou código existente'; end if;
+  if not exists (select 1 from public.exemplares where codigo = 'QA-IMPORT-COPY-001' and situacao = 'disponivel' and conservacao = 'Boa') then raise exception 'reimportação alterou exemplar existente'; end if;
+end;
+$$;
+do $$
+declare v_rejected boolean := false;
+begin
+  begin
+    perform public.library_import_exemplars_csv('[{"codigo":"QA-IMPORT-COPY-BAD-STATE","titulo":"Acervo sintético de QA","autor":"Equipe QA GEEF","situacao":"emprestado"}]'::jsonb);
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'importação aceitou exemplar emprestado sem vínculo'; end if;
+  if exists (select 1 from public.exemplares where codigo = 'QA-IMPORT-COPY-BAD-STATE') then raise exception 'situação inválida deixou exemplar gravado'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.library_import_exemplars_csv('[{"codigo":"QA-IMPORT-COPY-DENY","titulo":"Acervo sintético de QA","autor":"Equipe QA GEEF"}]'::jsonb);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria executou importação de exemplares da Biblioteca'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'RLS, operações atômicas, inventário, autoridades, importação CSV, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
+\echo 'RLS, operações atômicas, inventário, autoridades, importação de bibliografia/exemplares, seriados, relatório por associação e carteirinha com busca por código aprovados; dados de teste revertidos.'
