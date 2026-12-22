@@ -121,12 +121,23 @@ from generate_series(1, 27) numero;
 insert into public.obras (id, livro_id, titulo, ativo)
 select gen_random_uuid(), livro.id, livro.titulo, true
 from public.catalogo_livros livro where livro.titulo like '${prefix} %';
+insert into public.exemplares (obra_id, codigo, situacao)
+select obra.id, 'QA-OPAC-' || obra.id::text, 'disponivel'
+from public.obras obra
+where obra.titulo like '${prefix} %'
+order by obra.titulo
+limit 3;
 commit;`, "Não foi possível criar as obras sintéticas para paginação do OPAC");
   return { prefix };
 }
 
 function removeOpacPaginationFixture(fixture) {
   runLocalSql(`begin; delete from public.obras where titulo like '${fixture.prefix} %'; delete from public.catalogo_livros where titulo like '${fixture.prefix} %'; commit;`, "Não foi possível remover as obras sintéticas da paginação do OPAC");
+  const remaining = runLocalSql(
+    `select (select count(*) from public.obras where titulo like '${fixture.prefix} %') + (select count(*) from public.catalogo_livros where titulo like '${fixture.prefix} %')`,
+    "Não foi possível confirmar a limpeza das obras sintéticas da paginação do OPAC",
+  ).trim();
+  if (remaining !== "0") throw new Error("A limpeza da fixture de paginação do OPAC deixou registros no banco local.");
 }
 
 function createQuickReturnFixture(runId) {
@@ -335,6 +346,23 @@ try {
     throw new Error("A última página do OPAC não apresentou os 3 registros restantes ou perdeu o filtro.");
   }
   results.push({ route: "/biblioteca/livros?page=2", title: "Paginação pública com filtros preservados (24 + 3 obras)" });
+  const availabilityQuery = new URLSearchParams({
+    titulo: opacPaginationFixture.prefix,
+    disponibilidade: "disponiveis",
+    ordem: "titulo_desc",
+  });
+  const availabilityResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros?${availabilityQuery}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const availabilityCards = publicPage.locator("article.biblioteca-book-card");
+  if (availabilityResponse?.status() !== 200
+    || await availabilityCards.count() !== 3
+    || await publicPage.getByText("3 livros encontrados", { exact: true }).count() !== 1
+    || await publicPage.locator("#biblioteca-books-availability").inputValue() !== "disponiveis"
+    || await publicPage.locator("#biblioteca-books-sort").inputValue() !== "titulo_desc"
+    || !(await availabilityCards.first().innerText()).includes("03")
+    || !(await availabilityCards.last().innerText()).includes("01")) {
+    throw new Error("O filtro público de disponibilidade não retornou os três exemplares livres com o total correto.");
+  }
+  results.push({ route: "/biblioteca/livros?disponibilidade=disponiveis", title: "OPAC filtrado por exemplares disponíveis" });
   await publicContext.close();
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });

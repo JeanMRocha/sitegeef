@@ -48,9 +48,12 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 O catálogo público também permite ordenar resultados por título A–Z ou Z–A.
 Na direção inversa, a paginação percorre os blocos estáveis em ordem reversa,
-sem carregar o acervo inteiro para ordenar em memória. A validação fica em
-`tests/biblioteca-public-sort.test.ts` e a operação está descrita em
-`docs/BIBLIOTECA_SISTEMA.md`.
+sem carregar o acervo inteiro para ordenar em memória. O filtro por
+disponibilidade considera estados ativos liberados para empréstimo e atualiza
+total e paginação no PostgreSQL sem expor linhas de exemplares. Testes de banco
+e navegador estão em `tests/sql/biblioteca-opac-disponibilidade.sql` e
+`docs/QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md`; a operação está
+descrita em `docs/BIBLIOTECA_SISTEMA.md`.
 
 1. Bibliography: pedidos agrupados por fornecedor cobrem rascunho, solicitação,
    comparação de cotações por item e frete, validade, seleção de proposta,

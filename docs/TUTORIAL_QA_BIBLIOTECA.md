@@ -543,3 +543,11 @@ smoke confirmou 39 grupos e o teste de volume verificou 205 linhas nos CSVs e
 ausência de overflow em 390 px. O teste consulta-only confirmou HTTP 403 no
 upload e restaurou os overrides anteriores; a consulta final encontrou zero
 overrides temporários para o fixture de Biblioteca.
+
+Nova rodada em 22/12/2026: o filtro do OPAC por exemplares disponíveis foi
+aplicado pelo fluxo local de migrations, sem reset ou importação. A suíte passou
+22 comandos; Vitest passou 367 testes e o smoke autenticado validou 40 grupos,
+incluindo três obras elegíveis no filtro. A RPC pública funcionou para a sessão
+anônima enquanto `SELECT` direto em `public.exemplares` permaneceu revogado. O
+registro completo está em
+[`QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md`](QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md).

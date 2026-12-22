@@ -21,6 +21,7 @@ const steps = [
   "db:local:test-reminders",
   "db:local:test-association-expiry",
   "db:local:test-opac-pagination",
+  "db:local:test-opac-availability",
   "test",
   "type-check",
   "qa:local:library-module",

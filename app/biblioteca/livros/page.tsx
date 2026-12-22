@@ -25,6 +25,7 @@ type SearchParams = {
   serie?: SearchValue;
   page?: SearchValue;
   ordem?: SearchValue;
+  disponibilidade?: SearchValue;
 };
 
 export default async function BibliotecaLivrosPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -42,17 +43,22 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   };
   const requestedSort = value(params.ordem);
   const sort: PublicLibrarySort = requestedSort === 'titulo_desc' ? 'titulo_desc' : 'titulo_asc';
+  const requestedAvailability = value(params.disponibilidade);
+  const availabilityOnly = requestedAvailability === 'disponiveis';
   const rawPage = value(params.page);
   const parsedPage = Number(rawPage);
   const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-  const hasSearch = Object.values(filters).some(Boolean);
+  const hasSearch = Object.values(filters).some(Boolean) || availabilityOnly;
   const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => key !== 'busca' && Boolean(entry));
-  const pageResult = await listPublicLibraryBooksPage(filters, requestedPage, 24, sort);
-  if ((rawPage && String(pageResult.page) !== rawPage) || (requestedSort && requestedSort !== sort)) {
+  const pageResult = await listPublicLibraryBooksPage(filters, requestedPage, 24, sort, availabilityOnly);
+  if ((rawPage && String(pageResult.page) !== rawPage)
+    || (requestedSort && requestedSort !== sort)
+    || (requestedAvailability && requestedAvailability !== 'disponiveis')) {
     const query = new URLSearchParams();
     Object.entries(filters).forEach(([key, entry]) => { if (entry) query.set(key, entry); });
     if (pageResult.page > 1) query.set('page', String(pageResult.page));
     if (sort !== 'titulo_asc') query.set('ordem', sort);
+    if (availabilityOnly) query.set('disponibilidade', 'disponiveis');
     redirect(`/biblioteca/livros${query.size ? `?${query.toString()}` : ''}`);
   }
   const publicBooks = pageResult.books;
@@ -112,6 +118,11 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <select id="biblioteca-books-sort" name="ordem" defaultValue={sort}>
               <option value="titulo_asc">Título: A a Z</option>
               <option value="titulo_desc">Título: Z a A</option>
+            </select>
+            <label htmlFor="biblioteca-books-availability">Disponibilidade</label>
+            <select id="biblioteca-books-availability" name="disponibilidade" defaultValue={availabilityOnly ? 'disponiveis' : 'todos'}>
+              <option value="todos">Todos os livros</option>
+              <option value="disponiveis">Somente com exemplar disponível</option>
             </select>
             <details className="biblioteca-books-search-advanced" open={hasAdvancedSearch || undefined}>
               <summary>Busca avançada</summary>
@@ -187,11 +198,11 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
         {pageResult.totalPages > 1 && (
           <nav className="biblioteca-books-pagination" aria-label="Paginação do catálogo">
             {pageResult.page > 1
-              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page - 1, sort)} rel="prev">Página anterior</Link>
+              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page - 1, sort, availabilityOnly)} rel="prev">Página anterior</Link>
               : <span />}
             <span aria-current="page">Página {pageResult.page} de {pageResult.totalPages}</span>
             {pageResult.page < pageResult.totalPages
-              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page + 1, sort)} rel="next">Próxima página</Link>
+              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page + 1, sort, availabilityOnly)} rel="next">Próxima página</Link>
               : <span />}
           </nav>
         )}
@@ -200,10 +211,11 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   );
 }
 
-function pageHref(filters: Record<string, string>, page: number, sort: PublicLibrarySort) {
+function pageHref(filters: Record<string, string>, page: number, sort: PublicLibrarySort, availabilityOnly: boolean) {
   const query = new URLSearchParams();
   Object.entries(filters).forEach(([key, entry]) => { if (entry) query.set(key, entry); });
   if (page > 1) query.set('page', String(page));
   if (sort !== 'titulo_asc') query.set('ordem', sort);
+  if (availabilityOnly) query.set('disponibilidade', 'disponiveis');
   return `/biblioteca/livros?${query.toString()}`;
 }

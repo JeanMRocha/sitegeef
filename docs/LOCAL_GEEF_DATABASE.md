@@ -67,6 +67,12 @@ Para executar os testes de isolamento no banco local:
 npm run db:local:test-rls
 ```
 
+O catálogo público e a restrição de disponibilidade também podem ser validados
+com `npm run db:local:test-opac-pagination` e
+`npm run db:local:test-opac-availability`. Os testes usam uma transação e
+terminam com `ROLLBACK`; o último confirma que o perfil anônimo chama a RPC,
+mas não tem permissão de leitura direta de `public.exemplares`.
+
 O teste assume que o snapshot sanitizado e as contas fixture foram importados.
 Ele cria registros marcadores dentro de uma transação e termina com `ROLLBACK`.
 As migrations foram validadas no stack local e ainda não foram aplicadas ao

@@ -199,6 +199,7 @@ export async function listPublicLibraryBooksPage(
   requestedPage = 1,
   pageSize = 24,
   sort: PublicLibrarySort = 'titulo_asc',
+  availabilityOnly = false,
 ) {
   const safePageSize = Math.max(1, Math.min(Math.floor(pageSize) || 24, 100));
   const safeRequestedPage = Math.max(1, Math.min(Math.floor(requestedPage) || 1, 100_000));
@@ -207,7 +208,7 @@ export async function listPublicLibraryBooksPage(
   ) as Record<keyof PublicLibrarySearch, string>;
   const supabase = createServiceRoleClient();
   const fetchPage = async (page: number) => {
-    const { data, error } = await (supabase as any).rpc('biblioteca_buscar_catalogo_publico_paginado', {
+    const { data, error } = await (supabase as any).rpc('biblioteca_buscar_catalogo_publico_paginado_com_disponibilidade', {
       p_busca: filters.busca || null,
       p_titulo: filters.titulo || null,
       p_autor: filters.autor || null,
@@ -218,6 +219,7 @@ export async function listPublicLibraryBooksPage(
       p_serie: filters.serie || null,
       p_pagina: page,
       p_por_pagina: safePageSize,
+      p_somente_disponiveis: availabilityOnly,
     });
     if (error) throw new Error('Falha ao buscar a página pública do catálogo.');
     return (data ?? []) as Array<{ obra_id: string | null; total_count: number | string }>;

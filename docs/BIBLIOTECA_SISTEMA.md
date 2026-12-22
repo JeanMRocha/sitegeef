@@ -26,15 +26,21 @@ URLs arbitrárias e HTTP não são carregados no navegador. As imagens usam
 referência.
 
 O catálogo público carrega 24 obras por página (ajustável na chamada do
-serviço, até 100) por meio da função SQL `biblioteca_buscar_catalogo_publico_paginado`.
+serviço, até 100) por meio da função SQL
+`biblioteca_buscar_catalogo_publico_paginado_com_disponibilidade`.
 O PostgreSQL aplica os mesmos filtros da busca avançada, calcula o total e
 ordena de forma estável por título e identificador. A pessoa leitora pode
 escolher título de A a Z ou de Z a A; a paginação inverte os blocos sem carregar
 todo o catálogo para a memória. Os links preservam filtros e ordenação; páginas
 além do fim são redirecionadas para a última página válida. A paginação do
-catálogo não altera os conjuntos completos usados pelo RSS e pelo OAI-PMH.
-Evidências de testes ficam em
-[`QA_BIBLIOTECA_OPAC_ORDENACAO_2026-12-22.md`](QA_BIBLIOTECA_OPAC_ORDENACAO_2026-12-22.md).
+catálogo também pode restringir resultados a obras com ao menos um exemplar em
+situação ativa e liberada para empréstimo. O filtro é aplicado antes da
+contagem e da paginação; os links preservam filtros e ordenação. A página pública
+recebe os IDs elegíveis por uma RPC e não tem leitura direta da tabela de
+exemplares. A ordenação e os filtros da lista não alteram os conjuntos completos
+usados pelo RSS e pelo OAI-PMH. A migration, o teste SQL e o QA do navegador
+estão documentados em
+[`QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md`](QA_BIBLIOTECA_OPAC_DISPONIBILIDADE_2026-12-22.md).
 
 Não execute `REINDEX` como tarefa rotineira. Use manutenção de índice apenas
 após diagnóstico de corrupção ou bloat pelo responsável técnico do banco.
