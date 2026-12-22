@@ -75,6 +75,13 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
   `docs/BIBLIOTECA_P2P.md`.
 - A manutenção de autoridades e a hierarquia de assuntos estão em
   `docs/BIBLIOTECA_CATALOGO_AUTORIDADES.md`.
+- Anexos digitais podem ser internos, públicos ou publicados para tipos
+  determinados de associados da Biblioteca. A leitura por associado exige conta
+  vinculada, tipo correspondente e vigência ativa; a política é aplicada pelo
+  RLS e confirmada novamente antes de emitir a URL assinada. O teste SQL cobre
+  acesso anônimo, tipo permitido/incompatível, expiração e isolamento da tabela
+  de vínculos. Detalhes em `docs/BIBLIOTECA_ACERVO_DIGITAL.md` e
+  `docs/TUTORIAL_QA_BIBLIOTECA.md`.
 - Implementações locais e testes não provam migração aplicada, RLS hospedada,
   impressão física, nem regras institucionais ainda não decididas.
 
