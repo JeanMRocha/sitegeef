@@ -1722,10 +1722,19 @@ select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 insert into public.biblioteca_acervo_digital (id, livro_id, titulo, nome_arquivo, storage_path, content_type, tamanho_bytes, sha256_hex, visibilidade, publicado)
 values
   ('a0a10000-0000-4000-8000-000000000001', :'qa_catalog_book_id'::uuid, 'PDF interno QA', 'interno.pdf', :'qa_catalog_book_id' || '/interno.pdf', 'application/pdf', 64, repeat('a',64), 'interno', true),
-  ('a0a10000-0000-4000-8000-000000000002', :'qa_catalog_book_id'::uuid, 'Anexo público QA', 'publico.rtf', :'qa_catalog_book_id' || '/publico.rtf', 'application/rtf', 64, repeat('b',64), 'publico', true);
+  ('a0a10000-0000-4000-8000-000000000002', :'qa_catalog_book_id'::uuid, 'Anexo público QA', 'publico.rtf', :'qa_catalog_book_id' || '/publico.rtf', 'application/rtf', 64, repeat('b',64), 'publico', true),
+  ('a0a10000-0000-4000-8000-000000000003', :'qa_catalog_book_id'::uuid, 'Anexo tipo QA', 'tipo.pdf', :'qa_catalog_book_id' || '/tipo.pdf', 'application/pdf', 64, repeat('e',64), 'associados', true),
+  ('a0a10000-0000-4000-8000-000000000004', :'qa_catalog_book_id'::uuid, 'Anexo outro tipo QA', 'outro-tipo.pdf', :'qa_catalog_book_id' || '/outro-tipo.pdf', 'application/pdf', 64, repeat('f',64), 'associados', true),
+  ('a0a10000-0000-4000-8000-000000000005', :'qa_catalog_book_id'::uuid, 'Anexo sem tipo QA', 'sem-tipo.pdf', :'qa_catalog_book_id' || '/sem-tipo.pdf', 'application/pdf', 64, repeat('1',64), 'associados', true);
+select public.biblioteca_criar_tipo_associacao('QA Anexo Tipo Permitido', 'Tipo sintético para RLS')::text as qa_attachment_type_id \gset
+select public.biblioteca_criar_tipo_associacao('QA Anexo Outro Tipo', 'Tipo sintético sem acesso')::text as qa_attachment_other_type_id \gset
+select set_config('test.qa_attachment_other_type_id', :'qa_attachment_other_type_id', true);
+select public.biblioteca_atualizar_tipo_associacao(:'qa_renewed_association_id'::uuid, :'qa_attachment_type_id'::uuid);
+select public.biblioteca_definir_tipos_acesso_anexo('a0a10000-0000-4000-8000-000000000003', array[:'qa_attachment_type_id'::uuid]);
+select public.biblioteca_definir_tipos_acesso_anexo('a0a10000-0000-4000-8000-000000000004', array[:'qa_attachment_other_type_id'::uuid]);
 do $$
 begin
-  if (select count(*) from public.biblioteca_acervo_digital where livro_id = current_setting('qa.catalog_book_id')::uuid) <> 2 then raise exception 'Biblioteca não listou os documentos interno e público'; end if;
+  if (select count(*) from public.biblioteca_acervo_digital where livro_id = current_setting('qa.catalog_book_id')::uuid) <> 5 then raise exception 'Biblioteca não listou os documentos interno, público e por associação'; end if;
   if exists (select 1 from storage.buckets where id = 'biblioteca-digital' and public is true) then raise exception 'bucket digital não está privado'; end if;
 end;
 $$;
@@ -1746,6 +1755,61 @@ do $$
 begin
   if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000001') <> 0 then raise exception 'catálogo público leu metadado interno'; end if;
   if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000002') <> 1 then raise exception 'catálogo público não leu documento publicado'; end if;
+  if exists (select 1 from public.biblioteca_acervo_digital where id in ('a0a10000-0000-4000-8000-000000000003', 'a0a10000-0000-4000-8000-000000000004')) then raise exception 'catálogo anônimo leu anexos limitados a associados'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000003') <> 1 then raise exception 'associado com tipo permitido não leu seu anexo'; end if;
+  if exists (select 1 from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000004') then raise exception 'associado leu anexo de outro tipo'; end if;
+  if exists (select 1 from public.biblioteca_acervo_digital_tipos_associacao) then raise exception 'associado leu a lista de tipos autorizados'; end if;
+end;
+$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+select public.biblioteca_definir_tipo_associacao_ativo(:'qa_attachment_other_type_id'::uuid, false);
+do $$
+declare v_rejected boolean := false;
+begin
+  begin
+    perform public.biblioteca_definir_tipos_acesso_anexo('a0a10000-0000-4000-8000-000000000003', '{}'::uuid[]);
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'anexo limitado aceitou zero tipos'; end if;
+  v_rejected := false;
+  begin
+    perform public.biblioteca_definir_tipos_acesso_anexo('a0a10000-0000-4000-8000-000000000005', array[current_setting('test.qa_attachment_other_type_id', true)::uuid]);
+  exception when check_violation then v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'novo anexo aceitou tipo inativo'; end if;
+end;
+$$;
+reset role;
+update public.biblioteca_associacoes set fim_em = current_date
+where id = :'qa_renewed_association_id'::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if not exists (select 1 from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000003') then
+    raise exception 'fim da vigência inclusivo não autorizou o associado até a data final';
+  end if;
+end;
+$$;
+reset role;
+update public.biblioteca_associacoes set inicio_em = current_date - 2, fim_em = current_date - 1
+where id = :'qa_renewed_association_id'::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'leitura_user_id', true);
+do $$
+begin
+  if exists (select 1 from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000003') then
+    raise exception 'associação vencida manteve acesso ao anexo';
+  end if;
 end;
 $$;
 reset role;
@@ -1755,6 +1819,7 @@ do $$
 begin
   if (select count(*) from public.biblioteca_acervo_digital where visibilidade = 'interno') <> 0 then raise exception 'perfil Financeiro leu metadados internos'; end if;
   if (select count(*) from public.biblioteca_acervo_digital where id = 'a0a10000-0000-4000-8000-000000000002') <> 1 then raise exception 'perfil Financeiro não leu metadado público'; end if;
+  if exists (select 1 from public.biblioteca_acervo_digital where id in ('a0a10000-0000-4000-8000-000000000003', 'a0a10000-0000-4000-8000-000000000004')) then raise exception 'perfil Financeiro leu anexos restritos a associados'; end if;
 end;
 $$;
 reset role;

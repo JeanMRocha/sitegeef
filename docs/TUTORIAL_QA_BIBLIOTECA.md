@@ -1,5 +1,17 @@
 # Tutorial de QA local — Biblioteca GEEF
 
+## Anexos digitais por tipo de associação
+
+1. No ambiente local, abra **Biblioteca → Associados → Tipos de associação** e crie dois tipos de QA.
+2. Em **Biblioteca → Acervo digital**, envie um arquivo de teste e selecione **Tipos de associados**.
+3. Marque somente o primeiro tipo e publique o documento.
+4. Entre no catálogo público com uma conta QA vinculada a uma pessoa com associação vigente desse tipo. O anexo deve aparecer e baixar.
+5. Entre com conta sem associação, com associação vencida ou de outro tipo. O anexo não deve aparecer e o download deve retornar 403.
+6. Confira como equipe Biblioteca que o anexo pode ser baixado, e como Financeiro/Livraria que o metadado permanece oculto.
+7. Desative o tipo e tente selecioná-lo em novo anexo. O servidor deve rejeitar a seleção; o acesso de uma associação existente continua governado pela vigência dessa associação.
+
+O teste SQL `tests/sql/biblioteca-livraria-rls.sql` verifica a restrição no banco para anônimo, associado autorizado, tipo incompatível e Financeiro. A migration está preparada somente para a cópia local; este tutorial não valida o Supabase remoto.
+
 ## Preparar ambiente isolado
 
 No checkout do GEEF, suba o Autoreflex e o Supabase local:

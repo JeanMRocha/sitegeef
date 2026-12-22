@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { countAvailableLibraryCopies, listPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
+import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
 
 export const metadata: Metadata = {
@@ -35,7 +36,31 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   };
   const hasSearch = Object.values(filters).some(Boolean);
   const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => key !== 'busca' && Boolean(entry));
-  const books = await listPublicLibraryBooks(filters);
+  const publicBooks = await listPublicLibraryBooks(filters);
+  const catalogIds = [...new Set(publicBooks.map((book) => (book as typeof book & { livro_id?: string }).livro_id).filter((id): id is string => Boolean(id)))];
+  const supabase = await createClient();
+  const memberDocuments = catalogIds.length
+    ? await (supabase as any).from('biblioteca_acervo_digital')
+      .select('id,livro_id,titulo,nome_arquivo')
+      .in('livro_id', catalogIds)
+      .eq('ativo', true)
+      .eq('publicado', true)
+      .eq('visibilidade', 'associados')
+    : { data: [], error: null };
+  const memberDocumentsByBook = new Map<string, Array<{ id: string; titulo: string; nome_arquivo: string }>>();
+  if (!memberDocuments.error) {
+    for (const document of memberDocuments.data ?? []) {
+      memberDocumentsByBook.set(document.livro_id, [...(memberDocumentsByBook.get(document.livro_id) ?? []), document]);
+    }
+  }
+  const books = publicBooks.map((book) => {
+    const livroId = (book as typeof book & { livro_id?: string }).livro_id;
+    const visibleMemberDocuments = livroId ? memberDocumentsByBook.get(livroId) ?? [] : [];
+    return {
+      ...book,
+      documentos_digitais: [...book.documentos_digitais, ...visibleMemberDocuments],
+    };
+  });
 
   return (
     <main className="public-page public-page--animated biblioteca-books-page">

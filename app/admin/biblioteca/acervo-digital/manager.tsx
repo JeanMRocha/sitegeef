@@ -4,22 +4,25 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 type Work = { livro_id: string; titulo: string };
+type AssociationType = { id: string; nome: string; ativo: boolean };
 type DigitalDocument = {
   id: string;
   livro_id: string;
   titulo: string;
   nome_arquivo: string;
   tamanho_bytes: number;
-  visibilidade: 'interno' | 'publico';
+  visibilidade: 'interno' | 'publico' | 'associados';
+  tipos_associacao: string[];
   publicado: boolean;
   ativo: boolean;
   criado_em: string;
   livro?: { titulo: string } | Array<{ titulo: string }> | null;
 };
 
-function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
+function DigitalDocumentRow({ document, types }: { document: DigitalDocument; types: AssociationType[] }) {
   const router = useRouter();
   const [visibility, setVisibility] = useState(document.visibilidade);
+  const [associationTypes, setAssociationTypes] = useState(document.tipos_associacao);
   const [published, setPublished] = useState(document.publicado);
   const [active, setActive] = useState(document.ativo);
   const [message, setMessage] = useState('');
@@ -30,7 +33,7 @@ function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
     try {
       const response = await fetch(`/api/admin/biblioteca/acervo-digital/${document.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visibilidade: visibility, publicado: published, ativo: active }),
+        body: JSON.stringify({ visibilidade: visibility, publicado: published, ativo: active, tipos_associacao: associationTypes }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? 'Falha ao salvar a publicação.');
@@ -54,16 +57,17 @@ function DigitalDocumentRow({ document }: { document: DigitalDocument }) {
   return <tr>
     <td><strong>{document.titulo}</strong><br /><span className="text-sm-muted">{Array.isArray(document.livro) ? document.livro[0]?.titulo : document.livro?.titulo} · {document.nome_arquivo} · {(document.tamanho_bytes / 1024 / 1024).toFixed(1)} MB</span></td>
     <td>{new Date(document.criado_em).toLocaleDateString('pt-BR')}</td>
-    <td><select aria-label={`Visibilidade de ${document.titulo}`} className="profile-form-input" value={visibility} onChange={(event) => setVisibility(event.target.value as DigitalDocument['visibilidade'])}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></td>
+    <td><select aria-label={`Visibilidade de ${document.titulo}`} className="profile-form-input" value={visibility} onChange={(event) => { const next = event.target.value as DigitalDocument['visibilidade']; setVisibility(next); if (next !== 'associados') setAssociationTypes([]); }}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option><option value="associados">Tipos de associados</option></select>{visibility === 'associados' && <select aria-label={`Tipos de associação com acesso a ${document.titulo}`} className="profile-form-input" multiple value={associationTypes} onChange={(event) => setAssociationTypes(Array.from(event.target.selectedOptions, (option) => option.value))}>{types.map((type) => <option key={type.id} value={type.id}>{type.nome}{type.ativo ? '' : ' (inativo)'}</option>)}</select>}</td>
     <td><label><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /> Publicado</label><br /><label><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Ativo</label></td>
     <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir arquivo</button></div>{message && <small role="status">{message}</small>}</td>
   </tr>;
 }
 
-export function DigitalLibraryManager({ works, documents, loadError }: { works: Work[]; documents: DigitalDocument[]; loadError: boolean }) {
+export function DigitalLibraryManager({ works, documents, types, loadError }: { works: Work[]; documents: DigitalDocument[]; types: AssociationType[]; loadError: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [uploadVisibility, setUploadVisibility] = useState<DigitalDocument['visibilidade']>('interno');
 
   async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage('');
@@ -94,7 +98,8 @@ export function DigitalLibraryManager({ works, documents, loadError }: { works: 
         <label className="profile-form-field"><span>Obra</span><select className="profile-form-input" name="livro_id" required defaultValue=""><option value="" disabled>Selecione uma obra</option>{works.map((work) => <option key={work.livro_id} value={work.livro_id}>{work.titulo}</option>)}</select></label>
         <label className="profile-form-field"><span>Título do documento</span><input className="profile-form-input" name="titulo" required minLength={2} maxLength={200} /></label>
         <label className="profile-form-field"><span>Arquivo</span><input type="file" name="arquivo" accept=".pdf,.rtf,.txt,.odt,.odp,.ods,.doc,.xls,.ppt,.avi,.mpeg,.mp4,.mkv,.wmv,.jpg,.jpeg,.png,.gif,.ogg,.mp3,.wma,.csv" required /></label>
-        <label className="profile-form-field"><span>Visibilidade</span><select className="profile-form-input" name="visibilidade" defaultValue="interno"><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option></select></label>
+        <label className="profile-form-field"><span>Visibilidade</span><select className="profile-form-input" name="visibilidade" value={uploadVisibility} onChange={(event) => setUploadVisibility(event.target.value as DigitalDocument['visibilidade'])}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option><option value="associados">Tipos de associados</option></select></label>
+        {uploadVisibility === 'associados' && <label className="profile-form-field"><span>Tipos de associação autorizados</span><select className="profile-form-input" name="tipos_associacao" multiple required size={Math.min(Math.max(types.filter((type) => type.ativo).length, 2), 6)}>{types.filter((type) => type.ativo).map((type) => <option key={type.id} value={type.id}>{type.nome}</option>)}</select><small>Use Ctrl (Windows/Linux) ou Command (Mac) para selecionar mais de um tipo.</small></label>}
         <label className="profile-form-field"><span><input type="checkbox" name="publicado" /> Publicado</span></label>
         <button type="submit" className="profile-form-btn profile-form-btn-primary" disabled={busy || !works.length}>{busy ? 'Enviando…' : 'Adicionar anexo'}</button>
       </form>
@@ -102,7 +107,7 @@ export function DigitalLibraryManager({ works, documents, loadError }: { works: 
     </section>
     <section className="area-section">
       <h2>Documentos cadastrados</h2>
-      {loadError ? <p role="alert">Não foi possível carregar o acervo digital.</p> : <div className="table-surface"><table className="admin-table"><thead><tr><th>Documento</th><th>Cadastrado</th><th>Visibilidade</th><th>Publicação</th><th>Ações</th></tr></thead><tbody>{documents.map((document) => <DigitalDocumentRow key={document.id} document={document} />)}</tbody></table>{!documents.length && <p>Nenhum documento digital cadastrado.</p>}</div>}
+      {loadError ? <p role="alert">Não foi possível carregar o acervo digital.</p> : <div className="table-surface"><table className="admin-table"><thead><tr><th>Documento</th><th>Cadastrado</th><th>Visibilidade</th><th>Publicação</th><th>Ações</th></tr></thead><tbody>{documents.map((document) => <DigitalDocumentRow key={document.id} document={document} types={types} />)}</tbody></table>{!documents.length && <p>Nenhum documento digital cadastrado.</p>}</div>}
     </section>
   </div>;
 }

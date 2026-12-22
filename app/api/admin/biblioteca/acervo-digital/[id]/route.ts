@@ -7,15 +7,33 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
     const { id } = await params;
     const body = await request.json();
-    if (!/^[0-9a-f-]{36}$/i.test(id) || !['interno', 'publico'].includes(body.visibilidade) || typeof body.publicado !== 'boolean' || typeof body.ativo !== 'boolean') {
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !['interno', 'publico', 'associados'].includes(body.visibilidade) || typeof body.publicado !== 'boolean' || typeof body.ativo !== 'boolean' || !Array.isArray(body.tipos_associacao) || body.tipos_associacao.some((typeId: unknown) => typeof typeId !== 'string' || !/^[0-9a-f-]{36}$/i.test(typeId)) || new Set(body.tipos_associacao).size !== body.tipos_associacao.length) {
       return Response.json({ error: 'Estado de publicação inválido.' }, { status: 400 });
     }
+    if (body.visibilidade !== 'associados' && body.tipos_associacao.length) {
+      return Response.json({ error: 'Tipos de associação só se aplicam a anexos de associados.' }, { status: 400 });
+    }
+    if (body.visibilidade === 'associados' && !body.tipos_associacao.length) {
+      return Response.json({ error: 'Selecione ao menos um tipo de associação.' }, { status: 400 });
+    }
     const supabase = await createClient();
+    const { data: previous, error: previousError } = await supabase.from('biblioteca_acervo_digital')
+      .select('visibilidade,publicado,ativo').eq('id', id).maybeSingle();
+    if (previousError) throw new Error(previousError.message);
+    if (!previous) return Response.json({ error: 'Documento digital não encontrado.' }, { status: 404 });
     const { data, error } = await supabase.from('biblioteca_acervo_digital')
       .update({ visibilidade: body.visibilidade, publicado: body.publicado, ativo: body.ativo, atualizado_em: new Date().toISOString() })
       .eq('id', id).select('id,visibilidade,publicado,ativo').maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return Response.json({ error: 'Documento digital não encontrado.' }, { status: 404 });
+    const { error: accessError } = await (supabase as any).rpc('biblioteca_definir_tipos_acesso_anexo', {
+      p_documento_id: id,
+      p_tipos_associacao_id: body.tipos_associacao,
+    });
+    if (accessError) {
+      await supabase.from('biblioteca_acervo_digital').update(previous).eq('id', id);
+      throw new Error(accessError.message);
+    }
     revalidateTag('public-library-books');
     revalidatePath('/biblioteca/livros');
     return Response.json({ document: data });

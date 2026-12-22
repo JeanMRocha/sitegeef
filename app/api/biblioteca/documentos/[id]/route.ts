@@ -13,9 +13,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (error || !document || !document.ativo) return Response.json({ error: 'Documento não encontrado.' }, { status: 404 });
 
   const publicAccess = document.visibilidade === 'publico' && document.publicado;
+  let memberAccess = false;
   if (!publicAccess) {
     try { await requireModuleAccess('pode_biblioteca', ['bibliotecario']); }
-    catch { return Response.json({ error: 'Acesso negado ao documento digital.' }, { status: 403 }); }
+    catch {
+      if (document.visibilidade === 'associados' && document.publicado) {
+        const userClient = await import('@/lib/supabase/server').then(({ createClient }) => createClient());
+        const { data, error: accessError } = await (userClient as any).rpc('biblioteca_pode_acessar_anexo_associado', { p_documento_id: id });
+        memberAccess = !accessError && data === true;
+      }
+      if (!memberAccess) return Response.json({ error: 'Acesso negado ao documento digital.' }, { status: 403 });
+    }
   }
 
   const { data: signed, error: signError } = await admin.storage.from(BUCKET)
