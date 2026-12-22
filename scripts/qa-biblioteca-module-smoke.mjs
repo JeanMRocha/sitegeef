@@ -42,6 +42,9 @@ try {
   const results = [];
   for (const route of routes) {
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    if (route === "/admin/biblioteca/acervo-digital") {
+      await page.waitForLoadState("networkidle", { timeout: 15_000 });
+    }
     const headings = page.locator("main h1, [role=main] h1, h1");
     await headings.first().waitFor({ state: "visible", timeout: 10_000 });
     const headingCount = await headings.count();
@@ -70,6 +73,26 @@ try {
     }
     if (route === "/admin/biblioteca/associados/tipos" && await page.locator('input[name="vigencia_padrao_dias"]').count() < 1) {
       throw new Error("Tipos de associação não exibem o formulário de vigência e política de reservas.");
+    }
+    if (route === "/admin/biblioteca/acervo-digital") {
+      const visibility = page.locator('form select[name="visibilidade"]');
+      if (await visibility.locator('option[value="associados"]').count() !== 1) {
+        throw new Error("Acervo digital não oferece visibilidade limitada aos associados.");
+      }
+      await visibility.selectOption("associados");
+      const allowedTypes = page.locator('form select[name="tipos_associacao"]');
+      await allowedTypes.waitFor({ state: "attached", timeout: 5_000 });
+      if (await allowedTypes.count() !== 1 || !(await allowedTypes.evaluate((element) => element.hasAttribute("required")))) {
+        throw new Error("Anexo de associados não exige seleção de tipo de associação.");
+      }
+      const hasActiveType = (await allowedTypes.locator("option").count()) > 0;
+      const submit = page.locator('form button[type="submit"]');
+      if (!hasActiveType && !(await submit.isDisabled())) {
+        throw new Error("Upload para associados ficou ativo sem tipo de associação configurado.");
+      }
+      if (!hasActiveType && !(await page.getByText("Cadastre um tipo ativo em Biblioteca → Associados → Tipos de associação antes de publicar para associados.").isVisible())) {
+        throw new Error("Acervo digital não explica como habilitar acesso para associados.");
+      }
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileWidth = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
