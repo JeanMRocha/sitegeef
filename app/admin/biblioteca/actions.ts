@@ -340,7 +340,7 @@ export async function getObraById(id: string) {
     .select(
       `
       *,
-      exemplares (id, codigo, conservacao, localizacao, origem, situacao)
+      exemplares (id, codigo, conservacao, localizacao, origem, situacao, fornecedor, numero_pedido, data_pedido, data_recebimento, numero_fatura, data_fatura, preco_aquisicao)
     `
     )
     .eq('id', id)
@@ -594,8 +594,16 @@ export async function createExemplar(formData: {
   localizacao?: string;
   localizacao_id?: string;
   origem?: string;
+  fornecedor?: string;
+  numero_pedido?: string;
+  data_pedido?: string;
+  data_recebimento?: string;
+  numero_fatura?: string;
+  data_fatura?: string;
+  preco_aquisicao?: string;
 }) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!validAcquisitionDetails(formData)) return null;
   const supabase = await createClient();
   const locationName = formData.localizacao_id
     ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id)
@@ -611,6 +619,13 @@ export async function createExemplar(formData: {
         localizacao: locationName,
         origem: formData.origem || 'acervo',
         situacao: 'disponivel',
+        fornecedor: formData.fornecedor?.trim() || null,
+        numero_pedido: formData.numero_pedido?.trim() || null,
+        data_pedido: formData.data_pedido || null,
+        data_recebimento: formData.data_recebimento || null,
+        numero_fatura: formData.numero_fatura?.trim() || null,
+        data_fatura: formData.data_fatura || null,
+        preco_aquisicao: formData.preco_aquisicao ? formData.preco_aquisicao.replace(',', '.') : null,
       },
     ])
     .select()
@@ -633,19 +648,36 @@ export async function updateExemplar(
     localizacao_id?: string;
     origem?: string;
     situacao?: string;
+    fornecedor?: string;
+    numero_pedido?: string;
+    data_pedido?: string;
+    data_recebimento?: string;
+    numero_fatura?: string;
+    data_fatura?: string;
+    preco_aquisicao?: string;
   }
 ) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  if (!validAcquisitionDetails(formData)) return { success: false };
   const supabase = await createClient();
   const locationName = formData.localizacao_id !== undefined
     ? await resolveCatalogReferenceName(supabase, 'biblioteca_localizacoes', formData.localizacao_id || undefined)
     : formData.localizacao;
-  const { localizacao_id: _locationId, ...otherFields } = formData;
+  const { localizacao_id: _locationId, fornecedor, numero_pedido, data_pedido, data_recebimento, numero_fatura, data_fatura, preco_aquisicao, ...otherFields } = formData;
+  const acquisitionFields: Record<string, string | null> = {};
+  if (fornecedor !== undefined) acquisitionFields.fornecedor = fornecedor.trim() || null;
+  if (numero_pedido !== undefined) acquisitionFields.numero_pedido = numero_pedido.trim() || null;
+  if (data_pedido !== undefined) acquisitionFields.data_pedido = data_pedido || null;
+  if (data_recebimento !== undefined) acquisitionFields.data_recebimento = data_recebimento || null;
+  if (numero_fatura !== undefined) acquisitionFields.numero_fatura = numero_fatura.trim() || null;
+  if (data_fatura !== undefined) acquisitionFields.data_fatura = data_fatura || null;
+  if (preco_aquisicao !== undefined) acquisitionFields.preco_aquisicao = preco_aquisicao ? preco_aquisicao.replace(',', '.') : null;
 
   const { error } = await supabase
     .from('exemplares')
     .update({
       ...otherFields,
+      ...acquisitionFields,
       ...(formData.localizacao_id !== undefined ? { localizacao: locationName } : {}),
     })
     .eq('id', id);
@@ -657,6 +689,30 @@ export async function updateExemplar(
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return { success: true };
+}
+
+function validAcquisitionDetails(details: {
+  fornecedor?: string;
+  numero_pedido?: string;
+  data_pedido?: string;
+  data_recebimento?: string;
+  numero_fatura?: string;
+  data_fatura?: string;
+  preco_aquisicao?: string;
+}) {
+  const validDate = (value?: string) => {
+    if (!value) return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  const validMoney = !details.preco_aquisicao || (/^\d{1,10}(?:[.,]\d{1,2})?$/.test(details.preco_aquisicao) && Number(details.preco_aquisicao.replace(',', '.')) <= 9999999999.99);
+  return (details.fornecedor?.trim().length ?? 0) <= 200
+    && (details.numero_pedido?.trim().length ?? 0) <= 80
+    && (details.numero_fatura?.trim().length ?? 0) <= 100
+    && validDate(details.data_pedido) && validDate(details.data_recebimento) && validDate(details.data_fatura)
+    && (!details.data_pedido || !details.data_recebimento || details.data_recebimento >= details.data_pedido)
+    && validMoney;
 }
 
 export async function deleteExemplar(id: string) {

@@ -62,4 +62,14 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     expect(rows[0].slice(-6)).toEqual(['edicao', 'ano_publicacao', 'descricao_fisica', 'local_publicacao', 'classificacao', 'numero_chamada']);
     expect(rows[1].slice(-6)).toEqual(['2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro', '133.9', 'K18 e.2']);
   });
+
+  it('exporta dados de aquisição junto aos exemplares', async () => {
+    const exemplar = { codigo: 'QA-ITEM-1', situacao: 'disponivel', conservacao: 'Boa', localizacao: 'Estante', origem: 'compra', fornecedor: 'Distribuidora QA', numero_pedido: 'PED-1', data_pedido: '2026-12-01', data_recebimento: '2026-12-05', numero_fatura: 'NF-1', data_fatura: '2026-12-03', preco_aquisicao: 42.5, obra: [{ id: 'work-1', titulo: 'Obra QA', autor: 'Equipe QA', isbn: null, livro: [{ titulo: 'Obra QA' }] }] };
+    const from = vi.fn(() => ({ select: () => ({ order: () => ({ range: async () => ({ data: [exemplar], error: null }) }) }) }));
+    createServiceRoleClient.mockReturnValue({ from });
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=exemplares'));
+    const rows = parseBibliotecaCsv(await response.text());
+    expect(rows[0].slice(-7)).toEqual(['fornecedor', 'numero_pedido', 'data_pedido', 'data_recebimento', 'numero_fatura', 'data_fatura', 'preco_aquisicao']);
+    expect(rows[1].slice(-7)).toEqual(['Distribuidora QA', 'PED-1', '2026-12-01', '2026-12-05', 'NF-1', '2026-12-03', '42.5']);
+  });
 });

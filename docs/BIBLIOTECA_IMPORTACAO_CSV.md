@@ -18,8 +18,10 @@ A prévia é informativa e pode ficar desatualizada se outro operador editar o c
 
 ## Importação de exemplares
 
-Use **Biblioteca → Importar exemplares CSV** com o CSV exportado pelo GEEF. O `obra_id` local é ignorado; a obra precisa existir e é identificada por ISBN ou pelo par título/autor. Código de exemplar já cadastrado é ignorado sem alteração de situação, conservação, localização ou origem.
+Use **Biblioteca → Importar exemplares CSV** com o CSV exportado pelo GEEF. O `obra_id` local é ignorado; a obra precisa existir e é identificada por ISBN ou pelo par título/autor. Código de exemplar já cadastrado é ignorado sem alteração de situação, conservação, localização, origem ou dados de aquisição.
+
+Colunas opcionais de aquisição: `fornecedor`, `numero_pedido`, `data_pedido`, `data_recebimento`, `numero_fatura`, `data_fatura` e `preco_aquisicao`. Datas usam `AAAA-MM-DD`, recebimento não pode anteceder o pedido e preço aceita zero ou valor positivo com até duas casas decimais. O valor é histórico de aquisição em reais; a importação não cria lançamento no razão financeiro.
 
 São aceitas as situações `disponivel`, `danificado` e `perdido`. `emprestado` e `reservado` são rejeitados porque o arquivo não inclui os vínculos de pessoa, empréstimo ou reserva; reconstitua esses estados pelos fluxos de circulação. A prévia sinaliza obras ausentes e bloqueia a gravação até que sejam cadastradas. A localização é sincronizada com as autoridades da Biblioteca.
 
-IDs locais, capa, autoridades além de autor/editor/assunto/tipo/coleção/idioma/série/local de publicação e códigos de exemplares ainda não são importados. As migrations `20261221450000_biblioteca_importar_catalogo_csv.sql`, `20261221460000_biblioteca_importar_exemplares_csv.sql`, `20261221470000_biblioteca_importar_autoridades_csv.sql`, `20261223030000_biblioteca_csv_campos_personalizados.sql`, `20261223050000_biblioteca_csv_dados_editoriais.sql` e `20261223070000_biblioteca_csv_local_publicacao.sql` estão preparadas para validação local; não foram aplicadas ao Supabase remoto.
+IDs locais, capa, fornecedores normalizados e códigos de exemplares dentro do CSV bibliográfico ainda não são importados. As migrations de importação bibliográfica, exemplares, autoridades, campos personalizados, dados editoriais, local de publicação, classificação/chamada e aquisição de exemplares estão preparadas para validação local; não foram aplicadas ao Supabase remoto.

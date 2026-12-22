@@ -28,7 +28,7 @@ export function ImportarExemplaresForm() {
 
   return <section className="table-surface area-section">
     <h2>Importar exemplares CSV</h2>
-    <p>Use o CSV exportado de exemplares com cabeçalho: codigo_exemplar, obra_id, titulo, autor, isbn, situacao, conservacao, localizacao, origem. Até 500 exemplares e 2 MB. O ID de obra é ignorado; a obra é localizada por ISBN ou por título e autor.</p>
+    <p>Use o CSV exportado de exemplares com cabeçalho: codigo_exemplar, obra_id, titulo, autor, isbn, situacao, conservacao, localizacao, origem. Fornecedor, pedido, datas, fatura e preço são opcionais. Até 500 exemplares e 2 MB. O ID de obra é ignorado; a obra é localizada por ISBN ou por título e autor.</p>
     <p>São aceitas situações disponível, danificado e perdido. Empréstimos e reservas precisam ser reconstituídos pelos fluxos de circulação para manter os vínculos corretos.</p>
     <label className="profile-form-field"><span>Arquivo CSV</span><input type="file" accept=".csv,text/csv" onChange={(event) => { setArquivo(event.target.files?.[0] ?? null); setPreview(null); }} /></label>
     <div className="admin-page-header">

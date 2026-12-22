@@ -35,16 +35,16 @@ export async function GET(request: Request) {
 
     if (type === 'exemplares') {
       const exemplares = await fetchAll((from, to) => supabase.from('exemplares')
-        .select('codigo,conservacao,localizacao,origem,situacao,obra:obras!inner(id,titulo,autor,isbn,livro:catalogo_livros!inner(titulo,editora,categoria))')
+        .select('codigo,conservacao,localizacao,origem,situacao,fornecedor,numero_pedido,data_pedido,data_recebimento,numero_fatura,data_fatura,preco_aquisicao,obra:obras!inner(id,titulo,autor,isbn,livro:catalogo_livros!inner(titulo,editora,categoria))')
         .order('codigo').range(from, to));
       const rows = exemplares.map((raw) => {
         const item = raw as any;
         const obra = Array.isArray(item.obra) ? item.obra[0] : item.obra;
         const book = Array.isArray(obra?.livro) ? obra.livro[0] : obra?.livro;
-        return [item.codigo, obra?.id, book?.titulo ?? obra?.titulo, obra?.autor, obra?.isbn, item.situacao, item.conservacao, item.localizacao, item.origem];
+        return [item.codigo, obra?.id, book?.titulo ?? obra?.titulo, obra?.autor, obra?.isbn, item.situacao, item.conservacao, item.localizacao, item.origem, item.fornecedor, item.numero_pedido, item.data_pedido, item.data_recebimento, item.numero_fatura, item.data_fatura, item.preco_aquisicao];
       });
       return csvResponse([
-        ['codigo_exemplar', 'obra_id', 'titulo', 'autor', 'isbn', 'situacao', 'conservacao', 'localizacao', 'origem'],
+        ['codigo_exemplar', 'obra_id', 'titulo', 'autor', 'isbn', 'situacao', 'conservacao', 'localizacao', 'origem', 'fornecedor', 'numero_pedido', 'data_pedido', 'data_recebimento', 'numero_fatura', 'data_fatura', 'preco_aquisicao'],
         ...rows,
       ], 'biblioteca-exemplares.csv');
     }

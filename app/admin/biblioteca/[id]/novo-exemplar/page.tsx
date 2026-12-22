@@ -23,6 +23,13 @@ async function handleSubmit(obraId: string, formData: FormData) {
       conservacao: (formData.get('conservacao') as string) || undefined,
       localizacao_id: (formData.get('localizacao_id') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
+      fornecedor: (formData.get('fornecedor') as string) || undefined,
+      numero_pedido: (formData.get('numero_pedido') as string) || undefined,
+      data_pedido: (formData.get('data_pedido') as string) || undefined,
+      data_recebimento: (formData.get('data_recebimento') as string) || undefined,
+      numero_fatura: (formData.get('numero_fatura') as string) || undefined,
+      data_fatura: (formData.get('data_fatura') as string) || undefined,
+      preco_aquisicao: (formData.get('preco_aquisicao') as string) || undefined,
     });
     if (!exemplar) throw new Error('O exemplar não foi salvo.');
   } catch (error) {
@@ -95,6 +102,19 @@ export default async function NovoExemplarPage({ params }: { params: Promise<Obr
               <option value="doacao">Doação</option>
             </select>
           </div>
+
+          <fieldset className="admin-form-group" style={{ border: '1px solid var(--color-border, #d1d5db)', borderRadius: '0.75rem', padding: '1rem' }}>
+            <legend>Dados da aquisição (opcionais)</legend>
+            <div className="grid-auto-300">
+              <label>Fornecedor<input className="profile-form-input" name="fornecedor" maxLength={200} /></label>
+              <label>Número do pedido<input className="profile-form-input" name="numero_pedido" maxLength={80} /></label>
+              <label>Data do pedido<input className="profile-form-input" type="date" name="data_pedido" /></label>
+              <label>Data de recebimento<input className="profile-form-input" type="date" name="data_recebimento" /></label>
+              <label>Número da fatura<input className="profile-form-input" name="numero_fatura" maxLength={100} /></label>
+              <label>Data da fatura<input className="profile-form-input" type="date" name="data_fatura" /></label>
+              <label>Valor de aquisição (R$)<input className="profile-form-input" type="number" name="preco_aquisicao" min="0" max="9999999999.99" step="0.01" /></label>
+            </div>
+          </fieldset>
 
           <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">

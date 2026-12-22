@@ -72,4 +72,12 @@ describe('exportação CSV do catálogo', () => {
     expect(() => validateExemplarImportCsv(`${header}IMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo\r\nIMP-001,,Obra,Autora,,disponivel,Boa,Estante,acervo`)).toThrow('Códigos de exemplar repetidos');
     expect(() => validateExemplarImportCsv(`${header}IMP-002,,Obra,Autora,,emprestado,Boa,Estante,acervo`)).toThrow('exige vínculo de circulação');
   });
+
+  it('valida e importa metadados opcionais de aquisição do exemplar', () => {
+    const headers = 'codigo_exemplar,titulo,autor,isbn,situacao,conservacao,localizacao,origem,fornecedor,numero_pedido,data_pedido,data_recebimento,numero_fatura,data_fatura,preco_aquisicao';
+    const csv = serializeBibliotecaCsv([headers.split(','), ['QA-002', 'Obra QA', 'Equipe', '', 'disponivel', 'Boa', 'Estante', 'compra', 'Distribuidora QA', 'PED-1', '2026-12-01', '2026-12-05', 'NF-1', '2026-12-03', '42,50']]);
+    expect(validateExemplarImportCsv(csv)[0]).toMatchObject({ fornecedor: 'Distribuidora QA', numero_pedido: 'PED-1', data_pedido: '2026-12-01', data_recebimento: '2026-12-05', numero_fatura: 'NF-1', data_fatura: '2026-12-03', preco_aquisicao: 42.5 });
+    const invalid = serializeBibliotecaCsv([headers.split(','), ['QA-003', 'Obra QA', 'Equipe', '', 'disponivel', '', '', 'compra', '', '', '2026-12-05', '2026-12-04', '', '', '1.00']]);
+    expect(() => validateExemplarImportCsv(invalid)).toThrow('recebimento não pode ocorrer antes do pedido');
+  });
 });

@@ -84,7 +84,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
 11. Na lista administrativa da Biblioteca, baixe a bibliografia e os exemplares
     em CSV. Confira que o fixture `QA-BIB-001` aparece uma vez no arquivo de
     exemplares e que o arquivo de bibliografia inclui autores, identificadores,
-    campos personalizados, dados editoriais e local de publicação disponíveis.
+    campos personalizados, dados editoriais, local de publicação, classificação
+    e número de chamada. Confira fornecedor, pedido, datas, fatura e valor em
+    reais no CSV de exemplares; a importação não altera código existente nem
+    gera lançamento no razão.
     Um perfil sem acesso à Biblioteca deve receber HTTP 403.
 12. Em uma associação sintética, registre um empréstimo, altere o estado para
     **Suspenso** e compare o cruzamento de associação antes/depois. Confirme o

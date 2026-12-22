@@ -74,10 +74,13 @@ por obra com autores ordenados e seus papéis, autoridades principais,
 identificadores alternativos, campos personalizados ativos, dados editoriais,
 local de publicação e códigos dos exemplares vinculados.
 **Exportar exemplares CSV** gera uma linha por cópia, com código, obra, estado,
-conservação, localização e origem. A exportação inclui todas as páginas, usa
+conservação, localização, origem e metadados de aquisição (fornecedor, pedido,
+datas, fatura e valor em reais). A exportação inclui todas as páginas, usa
 UTF-8 com BOM, neutraliza fórmulas de planilha e exige acesso à Biblioteca.
 Ela é uma saída de intercâmbio; a importação bibliográfica aceita os dados
-editoriais e o local de publicação. Valores inválidos abortam a transação.
+editoriais e o local de publicação; a importação de exemplares aceita os dados
+de aquisição. Valores inválidos abortam a transação. O valor de aquisição não
+gera movimentação no razão financeiro.
 
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de

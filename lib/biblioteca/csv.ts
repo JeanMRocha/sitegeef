@@ -146,8 +146,30 @@ export function validateExemplarImportCsv(input: string) {
     if (!['disponivel', 'danificado', 'perdido'].includes(situacao)) {
       throw new Error(`Linha ${index + 2}: situação "${situacao}" exige vínculo de circulação e não pode ser importada como exemplar isolado.`);
     }
-    return { codigo, titulo, autor: get('autor'), isbn: get('isbn'), situacao, conservacao: get('conservacao'), localizacao: get('localizacao'), origem: get('origem') || 'acervo', linha: index + 2 };
+    const date = (key: string) => {
+      const value = get(key);
+      if (!value) return null;
+      const parsed = new Date(`${value}T00:00:00Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== value) {
+        throw new Error(`Linha ${index + 2}: ${key} precisa usar uma data válida no formato AAAA-MM-DD.`);
+      }
+      return value;
+    };
+    const rawPrice = get('preco_aquisicao');
+    const normalizedPrice = rawPrice.replace(',', '.');
+    if (rawPrice && !/^\d{1,10}(?:\.\d{1,2})?$/.test(normalizedPrice)) throw new Error(`Linha ${index + 2}: preço de aquisição inválido; use até duas casas decimais.`);
+    const data_pedido = date('data_pedido');
+    const data_recebimento = date('data_recebimento');
+    if (data_pedido && data_recebimento && data_recebimento < data_pedido) throw new Error(`Linha ${index + 2}: recebimento não pode ocorrer antes do pedido.`);
+    return {
+      codigo, titulo, autor: get('autor'), isbn: get('isbn'), situacao, conservacao: get('conservacao'), localizacao: get('localizacao'), origem: get('origem') || 'acervo',
+      fornecedor: get('fornecedor'), numero_pedido: get('numero_pedido'), data_pedido, data_recebimento,
+      numero_fatura: get('numero_fatura'), data_fatura: date('data_fatura'), preco_aquisicao: rawPrice ? Number(normalizedPrice) : null, linha: index + 2,
+    };
   });
+  if (records.some((record) => record.fornecedor.length > 200 || record.numero_pedido.length > 80 || record.numero_fatura.length > 100 || (record.preco_aquisicao !== null && record.preco_aquisicao > 9999999999.99))) {
+    throw new Error('Fornecedor aceita até 200 caracteres, pedido 80, fatura 100 e preço deve ser não negativo com até duas casas decimais.');
+  }
   if (records.length < 1 || records.length > 500) throw new Error('O arquivo deve conter de 1 a 500 exemplares.');
   const seen = new Set<string>();
   for (const record of records) {

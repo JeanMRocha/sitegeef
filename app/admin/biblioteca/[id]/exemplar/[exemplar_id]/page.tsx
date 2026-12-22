@@ -26,6 +26,13 @@ type ExemplarDetalhe = {
   conservacao?: string | null;
   origem?: string | null;
   situacao?: string | null;
+  fornecedor?: string | null;
+  numero_pedido?: string | null;
+  data_pedido?: string | null;
+  data_recebimento?: string | null;
+  numero_fatura?: string | null;
+  data_fatura?: string | null;
+  preco_aquisicao?: number | string | null;
   obra?: {
     titulo?: string | null;
   } | null;
@@ -41,6 +48,13 @@ async function handleUpdate(obraId: string, exemplarId: string, formData: FormDa
       conservacao: (formData.get('conservacao') as string) || undefined,
       origem: (formData.get('origem') as string) || undefined,
       situacao: (formData.get('situacao') as string) || undefined,
+      fornecedor: (formData.get('fornecedor') as string) || '',
+      numero_pedido: (formData.get('numero_pedido') as string) || '',
+      data_pedido: (formData.get('data_pedido') as string) || '',
+      data_recebimento: (formData.get('data_recebimento') as string) || '',
+      numero_fatura: (formData.get('numero_fatura') as string) || '',
+      data_fatura: (formData.get('data_fatura') as string) || '',
+      preco_aquisicao: (formData.get('preco_aquisicao') as string) || '',
     });
     if (!result.success) throw new Error('O exemplar não foi salvo.');
   } catch (error) {
@@ -159,6 +173,19 @@ async function EditExemplarContent({
               ))}
             </select>
           </div>
+
+          <fieldset className="admin-form-group" style={{ border: '1px solid var(--color-border, #d1d5db)', borderRadius: '0.75rem', padding: '1rem' }}>
+            <legend>Dados da aquisição (opcionais)</legend>
+            <div className="grid-auto-300">
+              <label>Fornecedor<input className="profile-form-input" name="fornecedor" maxLength={200} defaultValue={exemplar.fornecedor ?? ''} /></label>
+              <label>Número do pedido<input className="profile-form-input" name="numero_pedido" maxLength={80} defaultValue={exemplar.numero_pedido ?? ''} /></label>
+              <label>Data do pedido<input className="profile-form-input" type="date" name="data_pedido" defaultValue={exemplar.data_pedido ?? ''} /></label>
+              <label>Data de recebimento<input className="profile-form-input" type="date" name="data_recebimento" defaultValue={exemplar.data_recebimento ?? ''} /></label>
+              <label>Número da fatura<input className="profile-form-input" name="numero_fatura" maxLength={100} defaultValue={exemplar.numero_fatura ?? ''} /></label>
+              <label>Data da fatura<input className="profile-form-input" type="date" name="data_fatura" defaultValue={exemplar.data_fatura ?? ''} /></label>
+              <label>Valor de aquisição (R$)<input className="profile-form-input" type="number" name="preco_aquisicao" min="0" max="9999999999.99" step="0.01" defaultValue={exemplar.preco_aquisicao ?? ''} /></label>
+            </div>
+          </fieldset>
 
           <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">

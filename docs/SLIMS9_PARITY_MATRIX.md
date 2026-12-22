@@ -38,9 +38,9 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
-1. Bibliography: integrar aquisição bibliográfica e atributos de exemplar
-   (fornecedor, pedido, datas, invoice, preço, coleção e estado configurável)
-   preservando os fluxos separados de Biblioteca e Livraria.
+1. Bibliography: avaliar cobertura de fluxo de pedido institucional e estados
+   configuráveis de exemplar; os metadados de aquisição agora cobrem fornecedor,
+   pedido, recebimento, fatura e valor sem misturar o razão financeiro.
 2. Membership: tipo já define vigência padrão e a unidade Biblioteca GEEF
    configura se exige associação ativa. Confirmar eventual cobrança antes de
    integrá-la ao Financeiro; mensalidade não está presumida.

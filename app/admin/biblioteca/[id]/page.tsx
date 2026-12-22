@@ -15,6 +15,8 @@ type ObraExemplar = {
   codigo: string;
   localizacao?: string | null;
   origem?: string | null;
+  fornecedor?: string | null;
+  preco_aquisicao?: number | null;
   situacao: 'disponivel' | 'emprestado' | 'reservado' | 'danificado' | 'perdido' | string;
 };
 
@@ -303,6 +305,10 @@ async function EditObraContent({ id }: { id: string }) {
                   <p className="text-xs-muted mt-035">Origem</p>
                   <p className="text-sm-muted">{exemplar.origem || '—'}</p>
                 </div>
+                {(exemplar.fornecedor || exemplar.preco_aquisicao !== null && exemplar.preco_aquisicao !== undefined) && <div>
+                  <p className="text-xs-muted mt-035">Aquisição</p>
+                  <p className="text-sm-muted">{exemplar.fornecedor || 'Fornecedor não informado'}{exemplar.preco_aquisicao !== null && exemplar.preco_aquisicao !== undefined ? ` · R$ ${Number(exemplar.preco_aquisicao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}</p>
+                </div>}
                 <div>
                   <p className="text-xs-muted mt-035">Situação</p>
                   <span className={`inline-status ${

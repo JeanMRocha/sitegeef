@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return Response.json({ total: records.length, novos: records.filter((record) => !existingCodes.has(record.codigo)).length, existentes: existingCodes.size, obras_nao_localizadas: unresolved.map((record) => record.linha) });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Access denied')) return Response.json({ error: 'Acesso negado ao catálogo da Biblioteca.' }, { status: 403 });
-    if (error instanceof Error && (error.message.includes('CSV') || error.message.includes('Linha ') || error.message.includes('Cabeçalho') || error.message.includes('O arquivo') || error.message.includes('Códigos de exemplar') || error.message.includes('situação'))) return Response.json({ error: error.message }, { status: 400 });
+    if (error instanceof Error && (error.message.includes('CSV') || error.message.includes('Linha ') || error.message.includes('Cabeçalho') || error.message.includes('O arquivo') || error.message.includes('Códigos de exemplar') || error.message.includes('situação') || error.message.includes('Fornecedor, pedido'))) return Response.json({ error: error.message }, { status: 400 });
     console.error('[biblioteca/exemplares] Falha na importação:', error);
     return Response.json({ error: 'Não foi possível processar a importação dos exemplares.' }, { status: 500 });
   }
