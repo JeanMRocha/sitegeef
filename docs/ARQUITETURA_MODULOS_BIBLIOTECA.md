@@ -301,6 +301,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     criar obras são controles de operação. O acervo digital permite leitura e
     download segundo as regras de acesso, enquanto upload, publicação,
     alteração de visibilidade e exclusão só aparecem a operadores.
+48. A importação de associados aceita o CSV de Membership do SLiMS e o formato
+    GEEF, com prévia, busca de pessoa ativa por e-mail único, tipo local
+    opcional, idempotência e trilha de auditoria. O fluxo não cria nem atualiza
+    pessoas e não devolve os e-mails consultados na resposta.
 
 ## Próximas etapas de implementação
 
