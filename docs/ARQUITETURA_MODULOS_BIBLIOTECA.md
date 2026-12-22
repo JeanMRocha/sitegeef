@@ -269,6 +269,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     tipo, bloqueio de circulação, mudança de status e exportação para quem não
     tem `pode_biblioteca_operar`. As páginas de nova associação, tipos e
     renovação aplicam o mesmo gate no servidor.
+39. A consulta de pedidos de aquisição permanece disponível sem escrita. Criar
+    e alterar pedidos, registrar/selecionar cotações, receber e cancelar exigem
+    `pode_biblioteca_operar`; aprovar continua dependendo separadamente de
+    `pode_aprovar_aquisicoes_biblioteca`. A página e o teste de RBAC refletem
+    essa separação.
 
 ## Próximas etapas de implementação
 

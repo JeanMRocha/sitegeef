@@ -43,6 +43,10 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
   exige ainda a permissão RBAC `pode_aprovar_aquisicoes_biblioteca`, atribuível
   a papéis personalizados. A interface oculta a aprovação para os demais e a
   RPC repete a checagem no banco.
+- A tela permite consultar pedidos sem permissão de escrita. Formulários de
+  criação, configuração, cotação, seleção, recebimento e cancelamento só são
+  exibidos a quem possui `pode_biblioteca_operar`; a aprovação usa sua permissão
+  dedicada e continua separada da operação comum.
 - A aprovação, recebimentos e cancelamento ficam em eventos append-only.
 - Cotações completas são imutáveis; a seleção fica limitada aos estados
   `rascunho` e `solicitado`, grava auditoria e atualiza fornecedor/preços

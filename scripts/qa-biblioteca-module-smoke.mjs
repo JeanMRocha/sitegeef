@@ -419,6 +419,14 @@ try {
     if (route === "/admin/biblioteca/associados/tipos" && await page.locator('input[name="vigencia_padrao_dias"]').count() < 1) {
       throw new Error("Tipos de associação não exibem o formulário de vigência e política de reservas.");
     }
+    if (route === "/admin/biblioteca/aquisicoes") {
+      const createDraft = await page.getByRole("button", { name: "Criar rascunho", exact: true }).count();
+      const supplierSetup = await page.getByText("Cadastre um fornecedor ativo em Cadastros do catálogo antes de abrir um pedido.", { exact: true }).count();
+      if (await page.getByRole("button", { name: "Salvar regra", exact: true }).count() !== 1
+        || (createDraft !== 1 && supplierSetup !== 1)) {
+        throw new Error("A tela de aquisições não expõe a configuração nem explica a ausência de fornecedor ao operador.");
+      }
+    }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
         || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {
