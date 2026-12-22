@@ -4109,6 +4109,21 @@ a.button.musica-icon-button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.biblioteca-books-pagination {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+
+.biblioteca-books-pagination > span[aria-current="page"] {
+  color: var(--color-text-muted, #526154);
+  font-weight: 600;
+  text-align: center;
+}
+
 .biblioteca-book-card {
   background: rgba(248, 252, 244, 0.86);
   border: 1px solid var(--color-border, #cbdcc2);

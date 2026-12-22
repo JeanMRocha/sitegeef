@@ -29,7 +29,8 @@ export type PublicLibrarySearch = {
   serie?: string;
 };
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[]) {
+  if (workIds && workIds.length === 0) return [];
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
   const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
@@ -46,7 +47,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
         p_serie: filters.serie || null,
       });
     if (searchError) {
-      if (strict) throw new Error('Falha ao buscar o catálogo público para OAI-PMH.');
+      if (strict) throw new Error('Falha ao buscar o catálogo público.');
       return [];
     }
     bookIds = (matches ?? []) as string[];
@@ -64,11 +65,12 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
       .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
       .eq('ativo', true).eq('livro.ativo', true).order('id').limit(1000);
     if (workId) query = query.eq('id', workId);
+    if (workIds) query = query.in('id', workIds);
     if (bookIds) query = query.in('livro_id', bookIds);
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query;
     if (error) {
-      if (strict) throw new Error('Falha ao consultar o catálogo público para OAI-PMH.');
+      if (strict) throw new Error('Falha ao consultar o catálogo público.');
       return [];
     }
     const page = (data ?? []) as unknown as PublicBookRow[];
@@ -76,19 +78,24 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     if (page.length < 1000) break;
     const nextCursor = page[page.length - 1]?.id;
     if (!nextCursor || nextCursor === cursor) {
-      if (strict) throw new Error('Paginação do catálogo público para OAI-PMH não avançou.');
+      if (strict) throw new Error('Paginação do catálogo público não avançou.');
       break;
     }
     cursor = nextCursor;
   }
-  books.sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
+  if (workIds) {
+    const order = new Map(workIds.map((id, index) => [id, index]));
+    books.sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+  } else {
+    books.sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
+  }
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
   const related = async (table: string, selection: string) => {
     const rows: any[] = [];
     for (let index = 0; index < catalogIds.length; index += 10) {
       const { data, error } = await (supabase as any).from(table).select(selection).in('livro_id', catalogIds.slice(index, index + 10));
       if (error) {
-        if (strict) throw new Error('Falha ao carregar metadados do catálogo público para OAI-PMH.');
+        if (strict) throw new Error('Falha ao carregar metadados do catálogo público.');
         continue;
       }
       rows.push(...(data ?? []));
@@ -103,7 +110,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     related('catalogo_livro_assuntos', 'livro_id,principal,assunto:catalogo_assuntos(id,nome,ativo)'),
     (supabase as any).from('biblioteca_situacoes_exemplares').select('codigo,ativo,impede_emprestimo,controlado_circulacao'),
   ]);
-  if (strict && situationResult.error) throw new Error('Falha ao carregar metadados do catálogo público para OAI-PMH.');
+  if (strict && situationResult.error) throw new Error('Falha ao carregar metadados do catálogo público.');
   const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
   if (!identifierResult.error) {
     for (const row of (identifierResult.data ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
@@ -175,6 +182,45 @@ export async function listPublicLibraryBooks(search?: string | PublicLibrarySear
   const filters = typeof search === 'string' ? { busca: search } : search;
   if (!filters || !Object.values(filters).some((value) => value?.trim())) return getCachedPublicLibraryBooks();
   return loadPublicLibraryBooks(filters);
+}
+
+export async function listPublicLibraryBooksPage(
+  search: PublicLibrarySearch = {},
+  requestedPage = 1,
+  pageSize = 24,
+) {
+  const safePageSize = Math.max(1, Math.min(Math.floor(pageSize) || 24, 100));
+  const safeRequestedPage = Math.max(1, Math.min(Math.floor(requestedPage) || 1, 100_000));
+  const filters = Object.fromEntries(
+    Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? '']),
+  ) as Record<keyof PublicLibrarySearch, string>;
+  const supabase = createServiceRoleClient();
+  const fetchPage = async (page: number) => {
+    const { data, error } = await (supabase as any).rpc('biblioteca_buscar_catalogo_publico_paginado', {
+      p_busca: filters.busca || null,
+      p_titulo: filters.titulo || null,
+      p_autor: filters.autor || null,
+      p_editora: filters.editora || null,
+      p_categoria: filters.categoria || null,
+      p_isbn: filters.isbn || null,
+      p_idioma: filters.idioma || null,
+      p_serie: filters.serie || null,
+      p_pagina: page,
+      p_por_pagina: safePageSize,
+    });
+    if (error) throw new Error('Falha ao buscar a página pública do catálogo.');
+    return (data ?? []) as Array<{ obra_id: string | null; total_count: number | string }>;
+  };
+
+  const firstPageRows = await fetchPage(safeRequestedPage);
+  const total = Number(firstPageRows[0]?.total_count ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const page = Math.min(safeRequestedPage, totalPages);
+  const pageRows = page === safeRequestedPage ? firstPageRows : await fetchPage(page);
+  const workIds = pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []);
+  const books = await loadPublicLibraryBooks({}, true, undefined, workIds);
+
+  return { books, page, pageSize: safePageSize, total, totalPages };
 }
 
 export async function getPublicLibraryBook(workId: string) {

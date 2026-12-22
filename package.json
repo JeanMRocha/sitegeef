@@ -60,6 +60,7 @@
     "db:local:test-reservation-concurrency": "node scripts/test-biblioteca-reservation-concurrency.mjs",
     "db:local:test-reminders": "docker cp tests/sql/biblioteca-lembretes-email.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-lembretes-email.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-lembretes-email.sql",
     "db:local:test-association-expiry": "docker cp tests/sql/biblioteca-associacao-expiracao-automatica.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-associacao-expiracao-automatica.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-associacao-expiracao-automatica.sql",
+    "db:local:test-opac-pagination": "docker cp tests/sql/biblioteca-opac-paginacao.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-opac-paginacao.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-opac-paginacao.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-suite": "node scripts/qa-biblioteca-local-suite.mjs",

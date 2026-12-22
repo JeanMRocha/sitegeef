@@ -18,6 +18,7 @@ const steps = [
   "db:local:test-reservation-concurrency",
   "db:local:test-reminders",
   "db:local:test-association-expiry",
+  "db:local:test-opac-pagination",
   "test",
   "type-check",
   "qa:local:library-module",

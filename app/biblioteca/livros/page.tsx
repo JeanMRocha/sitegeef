@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { countAvailableLibraryCopies, listPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
+import { redirect } from "next/navigation";
+import { countAvailableLibraryCopies, listPublicLibraryBooksPage } from "@/lib/biblioteca/public-biblioteca";
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
@@ -22,6 +23,7 @@ type SearchParams = {
   isbn?: SearchValue;
   idioma?: SearchValue;
   serie?: SearchValue;
+  page?: SearchValue;
 };
 
 export default async function BibliotecaLivrosPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -37,9 +39,19 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
     idioma: value(params.idioma),
     serie: value(params.serie),
   };
+  const rawPage = value(params.page);
+  const parsedPage = Number(rawPage);
+  const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const hasSearch = Object.values(filters).some(Boolean);
   const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => key !== 'busca' && Boolean(entry));
-  const publicBooks = await listPublicLibraryBooks(filters);
+  const pageResult = await listPublicLibraryBooksPage(filters, requestedPage);
+  if (rawPage && String(pageResult.page) !== rawPage) {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, entry]) => { if (entry) query.set(key, entry); });
+    if (pageResult.page > 1) query.set('page', String(pageResult.page));
+    redirect(`/biblioteca/livros${query.size ? `?${query.toString()}` : ''}`);
+  }
+  const publicBooks = pageResult.books;
   const catalogIds = [...new Set(publicBooks.map((book) => (book as typeof book & { livro_id?: string }).livro_id).filter((id): id is string => Boolean(id)))];
   const supabase = await createClient();
   const memberDocuments = catalogIds.length
@@ -84,7 +96,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
         <div className="biblioteca-books-section-heading">
           <div>
             <h2 id="biblioteca-books-title">Acervo</h2>
-            <p>{books.length} {books.length === 1 ? "livro encontrado" : "livros encontrados"}</p>
+            <p>{pageResult.total} {pageResult.total === 1 ? "livro encontrado" : "livros encontrados"}</p>
           </div>
           <Link className="button button-secondary" href="/api/biblioteca/rss" type="application/rss+xml">Assinar atualizações (RSS)</Link>
           <form method="get" className="biblioteca-books-search" role="search">
@@ -163,7 +175,25 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             })}
           </div>
         )}
+        {pageResult.totalPages > 1 && (
+          <nav className="biblioteca-books-pagination" aria-label="Paginação do catálogo">
+            {pageResult.page > 1
+              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page - 1)} rel="prev">Página anterior</Link>
+              : <span />}
+            <span aria-current="page">Página {pageResult.page} de {pageResult.totalPages}</span>
+            {pageResult.page < pageResult.totalPages
+              ? <Link className="button button-secondary" href={pageHref(filters, pageResult.page + 1)} rel="next">Próxima página</Link>
+              : <span />}
+          </nav>
+        )}
       </section>
     </main>
   );
+}
+
+function pageHref(filters: Record<string, string>, page: number) {
+  const query = new URLSearchParams();
+  Object.entries(filters).forEach(([key, entry]) => { if (entry) query.set(key, entry); });
+  if (page > 1) query.set('page', String(page));
+  return `/biblioteca/livros?${query.toString()}`;
 }
