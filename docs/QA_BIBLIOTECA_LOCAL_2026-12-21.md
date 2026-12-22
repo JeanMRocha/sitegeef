@@ -376,3 +376,17 @@ Capturas locais, ignoradas pelo Git:
   SVG Code 39, visibilidade no modo de impressão e busca do associado pelo
   código digitado. Sem erros de JavaScript; nenhuma migration remota foi
   aplicada.
+
+## Verificação posterior — cruzamento financeiro da circulação
+
+- A migration `20261221430000` adicionou agregados de multas e recebimentos
+  conciliados no razão ao relatório, CSV e impressão. O período limita geração
+  pela data da multa e recebimentos pela data do movimento; localização e
+  assunto seguem a obra do empréstimo de origem.
+- Reset local aplicou as 83 migrations. `db:local:test-rls` confirmou multa
+  gerada, recebimento único no razão, leitura agregada pelo perfil Biblioteca e
+  bloqueio para Livraria. Os dados do teste SQL foram revertidos.
+- Chromium local autenticado abriu relatório, CSV e impressão com HTTP 200 e
+  sem erros de JavaScript. O fixture atual não tem multa persistida, portanto a
+  renderização mostrou zeros; os valores positivos foram verificados pelo teste
+  SQL transacional. Nenhuma migration remota foi aplicada.

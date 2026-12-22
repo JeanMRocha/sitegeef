@@ -3,7 +3,7 @@ import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, pa
 
 describe('datasets dos relatórios da Biblioteca', () => {
   it('mantém todos os conjuntos para definições antigas sem seleção', () => {
-    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao']);
+    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro']);
   });
 
   it('remove valores inválidos e duplicados da composição', () => {
@@ -13,10 +13,11 @@ describe('datasets dos relatórios da Biblioteca', () => {
   it('interpreta a composição serializada na URL', () => {
     expect(parseBibliotecaReportDatasets('acervo,atrasados')).toEqual(['acervo', 'atrasados']);
     expect(parseBibliotecaReportDatasets('associacao')).toEqual(['associacao']);
+    expect(parseBibliotecaReportDatasets('financeiro')).toEqual(['financeiro']);
   });
 
   it('usa um dataset seguro quando a seleção enviada está vazia ou inválida', () => {
-    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao']);
+    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro']);
     expect(normalizeBibliotecaReportDatasets(['not-allowed'])).toEqual(['acervo']);
   });
 

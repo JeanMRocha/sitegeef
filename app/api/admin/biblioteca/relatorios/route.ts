@@ -1,4 +1,4 @@
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
@@ -27,6 +27,7 @@ export async function GET(request: Request) {
     const aggregatedRows = await getBibliotecaRelatorioAgregado(breakdown, period);
     const trendRows = datasets.includes('tendencias') ? await getBibliotecaRelatorioTendencia(period) : [];
     const associationRows = datasets.includes('associacao') ? await getBibliotecaRelatorioAssociacao(period) : [];
+    const financial = datasets.includes('financeiro') ? await getBibliotecaRelatorioFinanceiro(period) : null;
     const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
       ? await getBibliotecaEmprestimosParaExportacao(period)
       : [];
@@ -59,6 +60,11 @@ export async function GET(request: Request) {
       ...aggregatedRows.map((row) => ['agregacao', `${breakdown}:${row.label}`, row.obras, '', '', '', '', '', '', row.exemplares]),
       ...trendRows.map((row) => ['tendencia', 'emprestimos', row.emprestimos, '', '', row.mes, '', '', '', `devoluções: ${row.devolucoes}`]),
       ...associationRows.map((row) => ['associacao', row.grupo, row.emprestimos, '', '', '', '', '', '', `pessoas: ${row.pessoas}; devolvidos: ${row.devolvidos}; em aberto: ${row.em_aberto}; atrasados: ${row.atrasados}`]),
+      ...(financial ? [
+        ['financeiro', 'multas_geradas', financial.multasGeradas, '', '', '', '', '', '', `valor: ${financial.valorMultasGeradas}`],
+        ['financeiro', 'multas_pendentes', financial.multasPendentes, '', '', '', '', '', '', `valor: ${financial.valorMultasPendentes}`],
+        ['financeiro', 'recebimentos', financial.recebimentos, '', '', '', '', '', '', `valor: ${financial.valorRecebido}`],
+      ] : []),
       ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
         'emprestimo', '', '', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia } from '../actions';
+import { getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } from '../actions';
 import { getCatalogReferences } from '../cadastros/actions';
 import { bibliotecaReportDatasets, bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
@@ -53,6 +53,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
     datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(period) : Promise.resolve([]),
     datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(period) : Promise.resolve([]),
   ]);
+  const financialSummary = datasets.includes('financeiro') ? await getBibliotecaRelatorioFinanceiro(period) : null;
   let formulas = parseBibliotecaReportFormulas(period.formulas);
   const formulaName = period.formulaName?.trim() ?? '';
   const formulaExpression = period.formulaExpression?.trim() ?? '';
@@ -99,6 +100,14 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
       {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
         {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
       </div><p className="text-sm-muted">Estes totais abrangem toda a Biblioteca e não são afetados pelos filtros de localização, assunto ou período.</p></section>}
+      {financialSummary && <section className="area-section"><h2>Financeiro da circulação</h2><div className="module-grid">
+        <Metric label="Multas geradas no período" value={financialSummary.multasGeradas} />
+        <Metric label="Valor das multas geradas" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorMultasGeradas)} />
+        <Metric label="Multas pendentes dessas gerações" value={financialSummary.multasPendentes} />
+        <Metric label="Valor pendente" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorMultasPendentes)} />
+        <Metric label="Recebimentos lançados no período" value={financialSummary.recebimentos} />
+        <Metric label="Valor recebido no período" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorRecebido)} />
+      </div><p className="text-sm-muted">A geração e a pendência seguem a data de criação da multa; recebimentos seguem a data do lançamento no razão. Localização e assunto restringem ambos pelo empréstimo de origem. O valor recebido considera somente lançamentos conciliados com a multa.</p></section>}
       {datasets.includes('atrasados') && <section className="area-section">
         <h2>Empréstimos atrasados</h2>
         <LoansTable loans={overdueLoans} empty="Não há empréstimos atrasados." label="Empréstimos atrasados" />

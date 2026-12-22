@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
   getBibliotecaRelatorioAssociacao: vi.fn(),
+  getBibliotecaRelatorioFinanceiro: vi.fn(),
   getBibliotecaRelatorioTendencia: vi.fn(),
 }));
 
@@ -13,6 +14,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaRelatorio,
   getBibliotecaRelatorioAgregado,
   getBibliotecaRelatorioAssociacao,
+  getBibliotecaRelatorioFinanceiro,
   getBibliotecaRelatorioTendencia,
 }));
 
@@ -25,6 +27,7 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     getBibliotecaRelatorioAgregado.mockResolvedValue([]);
     getBibliotecaRelatorioTendencia.mockResolvedValue([]);
     getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
+    getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 2, valorMultasGeradas: 15, multasPendentes: 1, valorMultasPendentes: 10, recebimentos: 1, valorRecebido: 5 });
   });
 
   it('exporta empréstimos completos com escape de CSV e neutralização de fórmulas', async () => {
@@ -133,6 +136,16 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaRelatorioAssociacao).toHaveBeenCalledWith({ from: '2026-11-01' });
     expect(body).toContain('"associacao","Dentro da vigência cadastrada","4"');
     expect(body).toContain('pessoas: 2; devolvidos: 2; em aberto: 2; atrasados: 1');
+  });
+
+  it('exporta totais financeiros da circulação somente quando o conjunto está selecionado', async () => {
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=financeiro&from=2026-12-01&locationId=11111111-1111-4111-8111-111111111111'));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioFinanceiro).toHaveBeenCalledWith({ from: '2026-12-01', locationId: '11111111-1111-4111-8111-111111111111' });
+    expect(body).toContain('"financeiro","multas_geradas","2"');
+    expect(body).toContain('valor: 15');
+    expect(body).toContain('"financeiro","recebimentos","1"');
   });
 
   it('exporta tendências mensais quando o dataset está selecionado', async () => {

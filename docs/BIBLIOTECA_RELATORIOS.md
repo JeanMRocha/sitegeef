@@ -54,16 +54,33 @@ agregação, datasets, métricas e fórmulas pessoais.
 O construtor permite escolher quais conjuntos entram na visualização, impressão
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
 **Empréstimos atrasados**, **Empréstimos em aberto**, **Tendências mensais de
-circulação** e **Circulação conforme datas de associação**. Este último
-classifica cada retirada pelas datas de vigência cadastradas para a associação
-naquela data e detalha empréstimos, pessoas, devolvidos, abertos e atrasados.
-O histórico atual não guarda os valores anteriores de status; portanto esta
+circulação**, **Circulação conforme datas de associação** e **Financeiro da
+circulação**. O conjunto de associação classifica cada retirada pelas datas de
+vigência cadastradas e detalha empréstimos, pessoas, devolvidos, abertos e
+atrasados. O histórico atual não guarda os valores anteriores de status; essa
 visão não reconstrói suspensões históricas nem substitui a regra de elegibilidade.
-A seleção acompanha os
+O conjunto financeiro agrega geração e pendência pela data de criação da multa e
+recebimentos pela data do movimento no razão. Período, localização e assunto
+seguem os vínculos de origem descritos na seção financeira. A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os seis identificadores previstos, e o CSV inclui apenas as métricas
+somente os sete identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
+
+## Financeiro da circulação
+
+Selecione **Financeiro da circulação** para cruzar multas com lançamentos do
+razão. O resumo informa multas geradas e seu valor pela data de criação,
+quantas dessas multas seguem pendentes e os recebimentos conciliados pela data
+do lançamento financeiro. Localização e assunto filtram os dois lados pelo
+empréstimo que originou a multa. O relatório não expõe nomes nem detalhes de
+pagamento; o CSV e a impressão carregam os mesmos totais.
+
+A leitura usa somente multas e movimentos com origem `biblioteca` e tipo
+`multa_biblioteca`. A função de banco verifica a permissão da Biblioteca e a
+definição salva permite esse conjunto. A classificação contábil continua sob
+responsabilidade do módulo Financeiro, em **Integração financeira da
+Biblioteca**.
 
 Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica
 também pode ser selecionada. A definição salva guarda essa seleção; o CSV e a

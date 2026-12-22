@@ -948,6 +948,40 @@ $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
+do $$
+declare
+  v_report record;
+begin
+  select * into v_report
+  from public.library_report_financial_summary(current_date, current_date, null, null);
+  if v_report.multas_geradas < 1 or v_report.valor_multas_geradas < 5 then
+    raise exception 'relatório financeiro não incluiu a multa gerada no período';
+  end if;
+  if v_report.recebimentos < 1 or v_report.valor_recebido < 5 then
+    raise exception 'relatório financeiro não conciliou o recebimento no razão';
+  end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
+do $$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform * from public.library_report_financial_summary(current_date, current_date, null, null);
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria consultou relatório financeiro da Biblioteca'; end if;
+end;
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select localizacao.id::text as qa_inventory_location_id
 from public.exemplares exemplar
 join public.biblioteca_localizacoes localizacao on localizacao.id = exemplar.localizacao_id

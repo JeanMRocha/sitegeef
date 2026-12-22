@@ -229,6 +229,28 @@ export async function getBibliotecaRelatorioAssociacao(filters: BibliotecaReport
   }));
 }
 
+export async function getBibliotecaRelatorioFinanceiro(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_report_financial_summary', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+    p_location_id: filters.locationId || null,
+    p_subject_id: filters.subjectId || null,
+  });
+  if (error) throw new Error('Não foi possível carregar o resumo financeiro da Biblioteca.');
+  const row = (data ?? [])[0] as Record<string, unknown> | undefined;
+  return {
+    multasGeradas: Number(row?.multas_geradas) || 0,
+    valorMultasGeradas: Number(row?.valor_multas_geradas) || 0,
+    multasPendentes: Number(row?.multas_pendentes) || 0,
+    valorMultasPendentes: Number(row?.valor_multas_pendentes) || 0,
+    recebimentos: Number(row?.recebimentos) || 0,
+    valorRecebido: Number(row?.valor_recebido) || 0,
+  };
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   validateBibliotecaReportFilters(period);

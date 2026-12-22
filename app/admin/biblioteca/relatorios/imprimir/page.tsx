@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
@@ -45,13 +45,14 @@ export default async function BibliotecaRelatorioImprimivelPage({
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
-  const [report, loans, references, aggregatedRows, trendRows, associationRows] = await Promise.all([
+  const [report, loans, references, aggregatedRows, trendRows, associationRows, financialSummary] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
     getBibliotecaRelatorioAgregado(breakdown, filters),
     datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(filters) : Promise.resolve([]),
     datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(filters) : Promise.resolve([]),
+    datasets.includes('financeiro') ? getBibliotecaRelatorioFinanceiro(filters) : Promise.resolve(null),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -85,6 +86,14 @@ export default async function BibliotecaRelatorioImprimivelPage({
     </div></section>}
     {datasets.includes('gerais') && <section className="area-section"><h2>Indicadores gerais atuais</h2><div className="module-grid">
       {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'gerais' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
+    </div></section>}
+    {financialSummary && <section className="area-section"><h2>Financeiro da circulação</h2><div className="module-grid">
+      <Metric label="Multas geradas no período" value={financialSummary.multasGeradas} />
+      <Metric label="Valor das multas geradas" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorMultasGeradas)} />
+      <Metric label="Multas pendentes dessas gerações" value={financialSummary.multasPendentes} />
+      <Metric label="Valor pendente" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorMultasPendentes)} />
+      <Metric label="Recebimentos lançados no período" value={financialSummary.recebimentos} />
+      <Metric label="Valor recebido no período" value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(financialSummary.valorRecebido)} />
     </div></section>}
     {formulaResults.length > 0 && <section className="area-section"><h2>Fórmulas personalizadas</h2><div className="module-grid">{formulaResults.map((formula) => <Metric key={`${formula.nome}:${formula.expressao}`} label={`${formula.nome} · ${formula.expressao}`} value={formula.valor ?? '—'} />)}</div></section>}
     {breakdown && <section className="area-section"><h2>Agregação: {bibliotecaReportBreakdowns.find((item) => item.id === breakdown)?.label}</h2>{aggregatedRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Grupo</th><th>Obras</th><th>Exemplares</th></tr></thead><tbody>{aggregatedRows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.obras}</td><td>{row.exemplares}</td></tr>)}</tbody></table></div> : <p>Nenhum registro corresponde aos filtros selecionados.</p>}</section>}

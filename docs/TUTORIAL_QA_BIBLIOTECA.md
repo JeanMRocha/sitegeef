@@ -75,6 +75,10 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
    CSV e confira que ele inclui todos os empréstimos em aberto; os demais perfis
    devem receber bloqueio ao tentar acessar o endpoint de exportação. O teste
    automatizado cobre paginação com 1.001 empréstimos.
+10. Selecione apenas **Financeiro da circulação** no relatório, compare multas
+    geradas/pendentes com recebimentos do razão e confirme filtros de data,
+    localização e assunto. Abra o CSV e a impressão e confira os mesmos totais.
+    O perfil Livraria não pode consultar essa agregação.
 
 ## Testes automatizados
 
