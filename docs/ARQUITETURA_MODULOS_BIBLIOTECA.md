@@ -288,6 +288,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 43. Manutenção de autoridades compartilhadas, campos personalizados e situações
     de exemplares mostra controles de escrita apenas a operadores. Relações de
     assunto exigem operação também na entrada direta da rota.
+44. Regras gerais/específicas de empréstimo, fechamentos e lembretes podem ser
+    consultados pela equipe, mas as configurações ficam desabilitadas e as
+    ações de gravação desaparecem sem `pode_biblioteca_operar`.
 
 ## Próximas etapas de implementação
 

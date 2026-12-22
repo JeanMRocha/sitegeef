@@ -2,6 +2,10 @@
 
 ## Escopo
 
+As regras, exceções e datas de fechamento podem ser consultadas pelos perfis de
+leitura. Alterações e lembretes exigem `pode_biblioteca_operar`; os controles
+não são apresentados como editáveis para esses perfis.
+
 A Biblioteca GEEF tem uma única configuração institucional. Os valores gerais
 de prazo, renovações e limite simultâneo continuam como fallback. A equipe pode
 criar exceções combinando tipo de associação, tipo de material e coleção.

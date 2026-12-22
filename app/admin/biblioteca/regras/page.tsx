@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { addBibliotecaDataFechada, getBibliotecaConfiguracoes, getBibliotecaDatasFechadas, getBibliotecaRegrasCirculacao, getBibliotecaTiposAssociacao, removeBibliotecaDataFechada, removeBibliotecaRegraCirculacao, saveBibliotecaConfiguracoes, saveBibliotecaRegraCirculacao } from '../actions';
 import { getCatalogReferences } from '../cadastros/actions';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = { title: 'Regras de empréstimo - Biblioteca GEEF' };
 
@@ -30,9 +31,10 @@ async function saveSpecificRule(formData: FormData) {
 }
 
 export default async function BibliotecaRegrasPage() {
-  const [settings, closedDates, rules, associationTypes, references] = await Promise.all([
+  const [settings, closedDates, rules, associationTypes, references, canOperate] = await Promise.all([
     getBibliotecaConfiguracoes(), getBibliotecaDatasFechadas(), getBibliotecaRegrasCirculacao(),
     getBibliotecaTiposAssociacao(), getCatalogReferences(),
+    checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -41,10 +43,12 @@ export default async function BibliotecaRegrasPage() {
         <div>
           <h1 className="admin-page-title">Regras de empréstimo</h1>
           <p className="admin-page-subtitle">Configure os prazos e a elegibilidade da Biblioteca.</p>
+          {!canOperate && <p className="text-sm-muted">Consulta somente. Alterações exigem permissão de operação da Biblioteca.</p>}
         </div>
       </div>
       <section className="admin-card form-panel-centered-sm">
         <form action={saveRules}>
+          <fieldset disabled={!canOperate}>
           <div className="admin-form-group">
             <label htmlFor="prazo_padrao_dias">Prazo padrão (dias)</label>
             <input id="prazo_padrao_dias" name="prazo_padrao_dias" type="number" min="1" max="365" required defaultValue={settings.prazo_padrao_dias} />
@@ -83,15 +87,16 @@ export default async function BibliotecaRegrasPage() {
           </fieldset>
           <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação, sem teto de empréstimos simultâneos e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
           <div className="form-actions-row">
-            <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>
+            {canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>}
             <Link href="/admin/biblioteca" className="admin-btn admin-btn-secondary">Voltar à Biblioteca</Link>
           </div>
+          </fieldset>
         </form>
       </section>
       <section className="area-section">
         <h2>Regras por associação e acervo</h2>
         <p className="text-sm-muted">As regras específicas substituem os padrões gerais. Quando mais de uma corresponder, vale primeiro a combinação com mais critérios; em empate, associação, material e coleção, nesta ordem.</p>
-        <form action={saveSpecificRule} className="admin-card module-grid align-start">
+        {canOperate && <form action={saveSpecificRule} className="admin-card module-grid align-start">
           <label className="profile-form-field"><span>Tipo de associação</span><select name="tipo_associacao_id" defaultValue=""><option value="">Qualquer tipo</option>{associationTypes.map((type: { id: string; nome: string }) => <option key={type.id} value={type.id}>{type.nome}</option>)}</select></label>
           <label className="profile-form-field"><span>Tipo de material</span><select name="tipo_material_id" defaultValue=""><option value="">Qualquer material</option>{references.tipos_materiais.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
           <label className="profile-form-field"><span>Coleção</span><select name="colecao_id" defaultValue=""><option value="">Qualquer coleção</option>{references.colecoes.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
@@ -99,12 +104,12 @@ export default async function BibliotecaRegrasPage() {
           <label className="profile-form-field"><span>Renovações</span><input type="number" name="max_renovacoes" min="0" max="20" defaultValue="1" required /></label>
           <label className="profile-form-field"><span>Empréstimos simultâneos (0 = sem limite)</span><input type="number" name="limite_emprestimos_pessoa" min="0" max="100" defaultValue="0" required /></label>
           <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar regra</button>
-        </form>
+        </form>}
         <div className="table-surface">
           <table className="admin-table"><thead><tr><th>Escopo</th><th>Prazo</th><th>Renovações</th><th>Limite</th><th>Ação</th></tr></thead>
             <tbody>{rules.map((rule: { id: string; tipo_associacao_id: string | null; tipo_associacao_nome: string | null; tipo_material_id: string | null; tipo_material_nome: string | null; colecao_id: string | null; colecao_nome: string | null; prazo_dias: number; max_renovacoes: number; limite_emprestimos_pessoa: number }) => <tr key={rule.id}>
               <td>{[rule.tipo_associacao_nome, rule.tipo_material_nome, rule.colecao_nome].filter(Boolean).join(' · ')}</td><td>{rule.prazo_dias} dias</td><td>{rule.max_renovacoes}</td><td>{rule.limite_emprestimos_pessoa || 'Sem limite'}</td>
-              <td><div className="form-actions-row"><form action={saveSpecificRule} className="admin-form module-grid align-start"><input type="hidden" name="id" value={rule.id} /><input type="hidden" name="tipo_associacao_id" value={rule.tipo_associacao_id ?? ''} /><input type="hidden" name="tipo_material_id" value={rule.tipo_material_id ?? ''} /><input type="hidden" name="colecao_id" value={rule.colecao_id ?? ''} /><label className="profile-form-field"><span>Prazo</span><input type="number" name="prazo_dias" min="1" max="365" defaultValue={rule.prazo_dias} required /></label><label className="profile-form-field"><span>Renovações</span><input type="number" name="max_renovacoes" min="0" max="20" defaultValue={rule.max_renovacoes} required /></label><label className="profile-form-field"><span>Limite</span><input type="number" name="limite_emprestimos_pessoa" min="0" max="100" defaultValue={rule.limite_emprestimos_pessoa} required /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar</button></form><form action={async () => { 'use server'; await removeBibliotecaRegraCirculacao(rule.id); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover</button></form></div></td>
+              <td>{canOperate && <div className="form-actions-row"><form action={saveSpecificRule} className="admin-form module-grid align-start"><input type="hidden" name="id" value={rule.id} /><input type="hidden" name="tipo_associacao_id" value={rule.tipo_associacao_id ?? ''} /><input type="hidden" name="tipo_material_id" value={rule.tipo_material_id ?? ''} /><input type="hidden" name="colecao_id" value={rule.colecao_id ?? ''} /><label className="profile-form-field"><span>Prazo</span><input type="number" name="prazo_dias" min="1" max="365" defaultValue={rule.prazo_dias} required /></label><label className="profile-form-field"><span>Renovações</span><input type="number" name="max_renovacoes" min="0" max="20" defaultValue={rule.max_renovacoes} required /></label><label className="profile-form-field"><span>Limite</span><input type="number" name="limite_emprestimos_pessoa" min="0" max="100" defaultValue={rule.limite_emprestimos_pessoa} required /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar</button></form><form action={async () => { 'use server'; await removeBibliotecaRegraCirculacao(rule.id); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover</button></form></div>}</td>
             </tr>)}</tbody>
           </table>
           {rules.length === 0 && <p className="text-sm-muted">Nenhuma regra específica. Os padrões gerais da Biblioteca serão aplicados.</p>}
@@ -113,11 +118,11 @@ export default async function BibliotecaRegrasPage() {
       <section className="area-section">
         <h2>Calendário de fechamentos</h2>
         <p className="text-sm-muted">Registre datas em que a Biblioteca não recebe devoluções. Se um empréstimo vencer em uma data registrada, o prazo será prorrogado para o próximo dia sem fechamento. Fins de semana não são presumidos.</p>
-        <form action={addClosure} className="admin-form module-grid align-start">
+        {canOperate && <form action={addClosure} className="admin-form module-grid align-start">
           <label className="profile-form-field"><span>Data</span><input type="date" name="data" min={today} required /></label>
           <label className="profile-form-field"><span>Motivo</span><input name="motivo" minLength={3} maxLength={200} required className="profile-form-input" /></label>
           <button type="submit" className="profile-form-btn profile-form-btn-primary">Adicionar fechamento</button>
-        </form>
+        </form>}
         <div className="table-surface">
           <table className="admin-table">
             <thead><tr><th>Data</th><th>Motivo</th><th>Ação</th></tr></thead>
@@ -125,7 +130,7 @@ export default async function BibliotecaRegrasPage() {
               {closedDates.map((closure) => <tr key={closure.data}>
                 <td>{new Date(`${closure.data}T12:00:00`).toLocaleDateString('pt-BR')}</td>
                 <td>{closure.motivo}</td>
-                <td><form action={async () => { 'use server'; await removeBibliotecaDataFechada(closure.data); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover</button></form></td>
+                <td>{canOperate && <form action={async () => { 'use server'; await removeBibliotecaDataFechada(closure.data); }}><button type="submit" className="profile-form-btn profile-form-btn-secondary">Remover</button></form>}</td>
               </tr>)}
             </tbody>
           </table>
