@@ -274,6 +274,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     `pode_biblioteca_operar`; aprovar continua dependendo separadamente de
     `pode_aprovar_aquisicoes_biblioteca`. A página e o teste de RBAC refletem
     essa separação.
+40. Listagens de empréstimos e reservas permanecem consultáveis sem operação;
+    criação, devolução, renovação, confirmação e cancelamento não aparecem para
+    esse perfil. As páginas diretas de novo empréstimo/reserva usam o gate de
+    operação e os endpoints de ação continuam verificando RBAC no servidor.
 
 ## Próximas etapas de implementação
 

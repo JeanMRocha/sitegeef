@@ -34,6 +34,12 @@ Operações de circulação são gravadas em `biblioteca_emprestimo_eventos` e a
 parcelas preservam valor, meio, operador e data. Na área do leitor, a pessoa vê
 o total original, o que já pagou e o saldo pendente.
 
+As listagens de empréstimos podem ser consultadas sem permissão de operação.
+Criar empréstimo, registrar devolução e renovar exigem `pode_biblioteca_operar`;
+os atalhos e formulários são ocultados a perfis somente de consulta, e as ações
+repetem a validação no servidor. Empréstimos encerrados não exibem controles de
+devolução ou renovação.
+
 Para processar devoluções em sequência pelo leitor de código, abra
 `/admin/biblioteca/devolucao-rapida` ou **Devolução rápida** na área de
 Empréstimos. O código precisa identificar exatamente um exemplar com um único

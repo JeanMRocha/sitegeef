@@ -4,6 +4,7 @@ import { getEmprestimoById, getEmprestimoEventos, getEffectiveBibliotecaLoanRule
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Detalhes do Empréstimo - Admin GEEF',
@@ -16,6 +17,7 @@ type EmprestimoDetalhe = {
   data_retirada: string;
   prazo_devolucao: string;
   renovacoes?: number;
+  status: string;
   data_devolucao?: string | null;
   observacao?: string | null;
   pessoas?: {
@@ -68,6 +70,8 @@ async function EmprestimoContent({ id }: { id: string }) {
     getEmprestimoEventos(id),
     getEffectiveBibliotecaLoanRules(emprestimo.pessoa_id, emprestimo.exemplar_id),
   ]);
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const canMutate = canOperate && emprestimo.status === 'em_aberto';
   const today = new Date().toISOString().split('T')[0];
   const vencido = emprestimo.prazo_devolucao < today;
 
@@ -84,7 +88,7 @@ async function EmprestimoContent({ id }: { id: string }) {
           <p className="admin-page-subtitle">{emprestimo.exemplares?.obra?.titulo}</p>
         </div>
         <Link href={`/admin/biblioteca/emprestimos/${id}/comprovante`} className="admin-btn admin-btn-secondary">Comprovante imprimível</Link>
-        <form action={() => handleDevolver(id)}>
+        {canMutate && <form action={() => handleDevolver(id)}>
           <button
             type="submit"
             className="admin-btn admin-btn-primary"
@@ -96,7 +100,7 @@ async function EmprestimoContent({ id }: { id: string }) {
           >
             📥 Registrar Devolução
           </button>
-        </form>
+        </form>}
       </div>
 
       {/* Info Box */}
@@ -134,7 +138,7 @@ async function EmprestimoContent({ id }: { id: string }) {
       </div>
 
       {/* Datas */}
-      <div className="admin-card form-panel-centered-sm">
+      {canMutate ? <div className="admin-card form-panel-centered-sm">
         <h2 className="form-card-title">Datas</h2>
 
         <div className="area-panel-grid grid-auto-220">
@@ -155,7 +159,7 @@ async function EmprestimoContent({ id }: { id: string }) {
             <p className="text-sm-500">{emprestimo.renovacoes ?? 0} de {rules?.max_renovacoes ?? 0}</p>
           </div>
         </div>
-      </div>
+      </div> : <p className="text-sm-muted">{emprestimo.status === 'em_aberto' ? 'Devolução e renovação disponíveis para operadores da Biblioteca.' : 'Este empréstimo está encerrado e não pode ser renovado.'}</p>}
 
       {/* Edit Form */}
       <div className="admin-card form-panel-centered-sm">

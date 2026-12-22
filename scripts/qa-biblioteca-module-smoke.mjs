@@ -27,6 +27,7 @@ const routes = [
   "/admin/biblioteca/emprestimos/novo",
   "/admin/biblioteca/devolucao-rapida",
   "/admin/biblioteca/reservas",
+  "/admin/biblioteca/reservas/nova",
   "/admin/biblioteca/multas",
   "/admin/biblioteca/aquisicoes",
   "/admin/biblioteca/inventarios",
@@ -426,6 +427,14 @@ try {
         || (createDraft !== 1 && supplierSetup !== 1)) {
         throw new Error("A tela de aquisições não expõe a configuração nem explica a ausência de fornecedor ao operador.");
       }
+    }
+    if (route === "/admin/biblioteca/emprestimos"
+      && await page.getByRole("link", { name: "Adicionar empréstimo", exact: true }).count() !== 1) {
+      throw new Error("A listagem de empréstimos não oferece cadastro ao operador da Biblioteca.");
+    }
+    if (route === "/admin/biblioteca/reservas"
+      && await page.getByRole("link", { name: "Adicionar reserva", exact: true }).count() !== 1) {
+      throw new Error("A listagem de reservas não oferece criação ao operador da Biblioteca.");
     }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1

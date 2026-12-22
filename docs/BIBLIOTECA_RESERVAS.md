@@ -26,6 +26,11 @@ Leitores não podem alterar políticas. A Livraria não pode listar, configurar 
 consultar a auditoria das regras de reserva. A política é configurável somente
 por equipe com acesso à Biblioteca.
 
+A equipe com permissão de consulta pode ver a fila e os detalhes das reservas.
+Criar, confirmar e cancelar reserva exige `pode_biblioteca_operar`; os controles
+de escrita não aparecem no perfil de consulta e as ações validam RBAC novamente
+no servidor.
+
 ## QA local
 
 A migration `20261223310000_biblioteca_politica_reservas_por_tipo.sql` está

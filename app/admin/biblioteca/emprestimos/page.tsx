@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getEmprestimos, getHistoricoEmprestimos } from './actions';
 import { Suspense } from 'react';
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Empréstimos - Admin GEEF',
@@ -24,6 +25,7 @@ type EmprestimosSearchParams = {
 async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSearchParams }) {
   const page = parseInt(searchParams.page || '1', 10);
   const view = searchParams.view || 'ativos';
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
 
   let data: { emprestimos?: EmprestimoItem[]; historico?: EmprestimoItem[]; total: number; pageSize: number };
   if (view === 'ativos') {
@@ -38,7 +40,7 @@ async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSear
 
   return (
     <div className="area-page">
-      {view === 'ativos' ? (
+      {view === 'ativos' && canOperate ? (
         <AdminPageTitleAdd title="Empréstimos" href="/admin/biblioteca/emprestimos/novo" label="Adicionar empréstimo" />
       ) : (
         <div className="admin-page-header admin-page-header--title-add">
@@ -56,10 +58,10 @@ async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSear
             <h3 className="module-title">Histórico de devoluções</h3>
             <p>Empréstimos já encerrados.</p>
           </Link>
-          <Link href="/admin/biblioteca/devolucao-rapida" className="module-card">
+          {canOperate && <Link href="/admin/biblioteca/devolucao-rapida" className="module-card">
             <h3 className="module-title">Devolução rápida</h3>
             <p>Registre a devolução lendo o código do exemplar.</p>
-          </Link>
+          </Link>}
         </div>
       </section>
 
@@ -106,7 +108,7 @@ async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSear
                       )}
                       <td>
                         <Link href={`/admin/biblioteca/emprestimos/${emprestimo.id}`} className="profile-form-btn profile-form-btn-secondary">
-                          {view === 'ativos' ? 'Devolver' : 'Ver'}
+                          {view === 'ativos' && canOperate ? 'Devolver' : 'Ver'}
                         </Link>
                       </td>
                     </tr>

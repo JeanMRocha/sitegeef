@@ -5,6 +5,7 @@ import { getReservaById, cancelarReserva, confirmarReserva, getExemplaresdisponi
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Reserva - Admin GEEF',
@@ -59,6 +60,7 @@ async function ReservaContent({ id }: { id: string }) {
     notFound();
   }
   const exemplares = (await getExemplaresdisponiveisParaReserva(reserva.obra_id)) as ExemplarReserva[];
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const situationFor = (exemplar: ExemplarReserva) => Array.isArray(exemplar.situacao_config) ? exemplar.situacao_config[0] : exemplar.situacao_config;
   const exemplaresDisponiveis = exemplares.filter((e) => {
     const status = situationFor(e);
@@ -77,7 +79,7 @@ async function ReservaContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Reserva #{reserva.posicao_fila}</h1>
           <p className="admin-page-subtitle">{reserva.obras?.titulo}</p>
         </div>
-        <form action={() => handleCancel(id)}>
+        {canOperate && <form action={() => handleCancel(id)}>
           <button
             type="submit"
             className="admin-btn admin-btn-secondary admin-btn-danger"
@@ -89,7 +91,7 @@ async function ReservaContent({ id }: { id: string }) {
           >
             ✕ Cancelar Reserva
           </button>
-        </form>
+        </form>}
       </div>
 
       {/* Info Box */}
@@ -117,7 +119,7 @@ async function ReservaContent({ id }: { id: string }) {
       </div>
 
       {/* Confirmação */}
-      {exemplaresDisponiveis.length > 0 && (
+      {canOperate && exemplaresDisponiveis.length > 0 && (
         <div className="admin-card form-panel-centered-sm mb-2">
           <h2 className="form-card-title">Confirmar Reserva</h2>
           <p className="text-sm-muted">

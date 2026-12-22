@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getReservas } from './actions';
 import { Suspense } from 'react';
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Reservas - Admin GEEF',
@@ -21,6 +22,7 @@ type ReservasSearchParams = {
 
 async function ReservasList({ searchParams }: { searchParams: ReservasSearchParams }) {
   const page = parseInt(searchParams.page || '1', 10);
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
 
   const { reservas, total, pageSize } = await getReservas(page);
   const reservaList = reservas as ReservaItem[];
@@ -29,7 +31,7 @@ async function ReservasList({ searchParams }: { searchParams: ReservasSearchPara
   return (
     <div>
       {/* Header */}
-      <AdminPageTitleAdd title="Reservas" href="/admin/biblioteca/reservas/nova" label="Adicionar reserva" />
+      {canOperate ? <AdminPageTitleAdd title="Reservas" href="/admin/biblioteca/reservas/nova" label="Adicionar reserva" /> : <div className="admin-page-header"><h1 className="admin-page-title">Reservas</h1></div>}
 
       {/* Table */}
       <div className="admin-card">
