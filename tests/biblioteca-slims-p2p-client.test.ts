@@ -4,6 +4,7 @@ import {
   isPublicSlimsP2pAddress,
   normalizeSlimsP2pBaseUrl,
   parseSlimsP2pResults,
+  searchSlimsP2p,
 } from "@/lib/biblioteca/slims-p2p-client";
 
 const response = `<?xml version="1.0" encoding="UTF-8"?>
@@ -45,6 +46,11 @@ describe("cliente SLiMS P2P", () => {
     expect(isPublicSlimsP2pAddress("not-an-ip")).toBe(false);
   });
 
+  it("bloqueia destinos privados antes de abrir uma conexão HTTPS", async () => {
+    await expect(searchSlimsP2p("https://127.0.0.1", "consulta local")).rejects.toThrow(/não público/);
+    await expect(searchSlimsP2p("https://169.254.169.254", "metadata")).rejects.toThrow(/não público/);
+  });
+
   it("mapeia MODS SLiMS e limita o resultado às dez primeiras obras", () => {
     const parsed = parseSlimsP2pResults(response);
     expect(parsed).toEqual({
@@ -56,5 +62,11 @@ describe("cliente SLiMS P2P", () => {
       }],
     });
     expect(() => parseSlimsP2pResults(response.replace("<modsCollection", "<!DOCTYPE x><modsCollection"))).toThrow(/XML inválido/);
+    expect(() => parseSlimsP2pResults("x".repeat(1_000_001))).toThrow(/XML inválido/);
+    const oneRecord = response.match(/  <mods ID="1234567890">[\s\S]*?  <\/mods>/)?.[0];
+    expect(oneRecord).toBeTruthy();
+    const twelveRecords = response.replace(oneRecord!, Array.from({ length: 12 }, (_, index) => oneRecord!.replace('ID="1234567890"', `ID="${index + 1}"`)).join("\n"));
+    expect(parseSlimsP2pResults(twelveRecords)).toMatchObject({ total: 12, records: expect.any(Array) });
+    expect(parseSlimsP2pResults(twelveRecords).records).toHaveLength(10);
   });
 });
