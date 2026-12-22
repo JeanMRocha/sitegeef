@@ -152,7 +152,6 @@ begin
     where e.exemplar_id = current_setting('qa.copy2_id')::uuid
       and m.dias_atraso = 1 and m.valor_total = 2
   ) then raise exception 'A carência de dois dias não descontou os dias gratuitos da multa.'; end if;
-  end if;
 end;
 $$;
 update public.emprestimos set status = 'devolvido', data_devolucao = prazo_devolucao + 2
