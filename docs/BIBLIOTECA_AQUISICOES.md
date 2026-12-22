@@ -27,6 +27,10 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
    serem recebidos e então passa a `recebido`.
 6. Pedidos antes do recebimento total podem ser cancelados com motivo. O que já
    foi recebido permanece no acervo e no histórico.
+7. Use **Relatório de aquisições** para filtrar pedidos por data de criação,
+   situação e fornecedor. O resumo mostra quantidades solicitadas/recebidas e
+   soma estimativas somente para pedidos com preço registrado em todos os
+   itens; o resultado pode ser exportado em CSV.
 
 ## Segurança e integridade
 
@@ -51,6 +55,15 @@ O fluxo registra aprovação operacional e cotação concorrente, mas não defin
 limite financeiro, alçada por valor, empenho, pagamento ou integração com o
 Financeiro. Esses controles dependem de decisão institucional; o valor da
 aquisição não é tratado como movimento financeiro.
+
+## Relatório de aquisições
+
+O relatório está disponível na tela de pedidos. Os filtros por data de criação,
+situação e fornecedor são validados no servidor. O CSV neutraliza valores que
+poderiam ser interpretados como fórmulas por planilhas. A estimativa inclui
+preços unitários vezes quantidade e frete da proposta selecionada; pedidos com
+qualquer preço ausente são exibidos sem total e não entram na soma. Nenhum dado
+do relatório cria ou altera lançamentos financeiros.
 
 ## QA local
 

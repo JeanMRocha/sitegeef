@@ -17,7 +17,7 @@ vi.mock('@/lib/admin/cache', () => ({ invalidateAdminBibliotecaCache: vi.fn() })
 vi.mock('@/lib/areas/invalidate-user-area', () => ({ invalidateUserAreaCache: vi.fn() }));
 
 import { createBibliotecaAssociacao, createBibliotecaTipoAssociacao, createExemplar, createObra, deleteExemplar, getBibliotecaAssociacoes, getBibliotecaConfiguracoes, getBibliotecaEmprestimosParaExportacao, getBibliotecaHistoricoAssociacao, getBibliotecaMultas, getBibliotecaRelatorio, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, getBibliotecaTiposAssociacao, renewBibliotecaAssociacao, resolveBibliotecaPessoaPorCarteirinha, saveBibliotecaConfiguracoes, setBibliotecaTipoAssociacaoActive, setBibliotecaTipoAssociacaoVigencia, toggleObraStatus, updateBibliotecaAssociacaoTipo, updateExemplar, updateObra, updateBibliotecaAssociacaoStatus } from '@/app/admin/biblioteca/actions';
-import { registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote } from '@/app/admin/biblioteca/aquisicoes/actions';
+import { getAcquisitionReport, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote } from '@/app/admin/biblioteca/aquisicoes/actions';
 import { createEmprestimo, devolverEmprestimo, getBibliotecaLoanRules, updateEmprestimo } from '@/app/admin/biblioteca/emprestimos/actions';
 import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, generateSerialIssues, getSeriados, receiveSerialIssue, updateSerialSubscription } from '@/app/admin/biblioteca/seriados/actions';
 import { cancelarReserva, confirmarReserva, createReserva } from '@/app/admin/biblioteca/reservas/actions';
@@ -68,6 +68,7 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     ['renovação de associação', () => renewBibliotecaAssociacao('association-id', new FormData())],
     ['consulta dos relatórios da Biblioteca', () => getBibliotecaRelatorio()],
     ['registro de cotação de aquisição', () => registerAcquisitionQuote('order-id', new FormData())],
+    ['relatório de aquisições', () => getAcquisitionReport()],
     ['configuração do mínimo de cotações', () => saveMinimumAcquisitionQuotes(new FormData())],
     ['seleção de cotação de aquisição', () => selectAcquisitionQuote('quote-id')],
     ['consulta da tendência mensal', () => getBibliotecaRelatorioTendencia()],
@@ -120,6 +121,14 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     const formData = new FormData();
     formData.set('minimo_cotacoes_aquisicao', '101');
     await expect(saveMinimumAcquisitionQuotes(formData)).rejects.toThrow('O mínimo de cotações deve ser um número inteiro entre 0 e 100.');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('recusa datas e situações inválidas no relatório antes de consultar o banco', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    await expect(getAcquisitionReport({ from: '2026-02-30' })).rejects.toThrow('Informe datas válidas para o relatório.');
+    await expect(getAcquisitionReport({ status: 'desconhecido' })).rejects.toThrow('Situação de pedido inválida.');
+    await expect(getAcquisitionReport({ from: '2026-12-23', to: '2026-12-22' })).rejects.toThrow('A data inicial deve ser anterior à data final.');
     expect(createClient).not.toHaveBeenCalled();
   });
 

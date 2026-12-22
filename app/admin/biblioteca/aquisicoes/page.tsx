@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { createAcquisitionOrder, addAcquisitionOrderItem, getAcquisitionOrders, receiveAcquisitionOrderItem, registerAcquisitionQuote, saveMinimumAcquisitionQuotes, selectAcquisitionQuote, transitionAcquisitionOrder } from './actions';
 
 export const metadata = { title: 'Pedidos de aquisição - Biblioteca GEEF' };
@@ -11,7 +12,7 @@ export default async function BibliotecaAquisicoesPage() {
   async function createOrder(formData: FormData) { 'use server'; await createAcquisitionOrder(formData); }
   async function saveMinimum(formData: FormData) { 'use server'; await saveMinimumAcquisitionQuotes(formData); }
   return <div className="area-page">
-    <div className="admin-page-header"><div><h1 className="admin-page-title">Pedidos de aquisição</h1><p className="admin-page-subtitle">Agrupe títulos, acompanhe aprovação e receba exemplares no acervo com histórico.</p></div></div>
+    <div className="admin-page-header"><div><h1 className="admin-page-title">Pedidos de aquisição</h1><p className="admin-page-subtitle">Agrupe títulos, acompanhe aprovação e receba exemplares no acervo com histórico.</p></div><Link href="/admin/biblioteca/aquisicoes/relatorio" className="profile-form-btn profile-form-btn-secondary">Relatório de aquisições</Link></div>
     <section className="area-section"><h2>Regra de cotações</h2><p className="text-sm-muted">A aprovação exige o número configurado de propostas completas e válidas, cada uma de um fornecedor diferente. Use 0 para não exigir mínimo.</p><form action={saveMinimum} className="admin-form module-grid align-start"><label className="profile-form-field"><span>Mínimo de fornecedores cotados</span><input type="number" name="minimo_cotacoes_aquisicao" min="0" max="100" step="1" required defaultValue={minimumQuotes} className="profile-form-input" /></label><button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar regra</button></form></section>
     <section className="area-section"><h2>Novo pedido</h2>{suppliers.length ? <form action={createOrder} className="admin-form module-grid align-start">
       <label className="profile-form-field"><span>Fornecedor</span><select name="fornecedor_id" className="profile-form-input" required><option value="">Selecione</option>{suppliers.map((supplier: any) => <option key={supplier.id} value={supplier.id}>{supplier.nome}</option>)}</select></label>
@@ -24,7 +25,7 @@ export default async function BibliotecaAquisicoesPage() {
           const supplier = Array.isArray(order.biblioteca_fornecedores) ? order.biblioteca_fornecedores[0] : order.biblioteca_fornecedores;
           const orderItems = order.biblioteca_itens_pedido_aquisicao ?? [];
           const quotes = order.biblioteca_cotacoes_aquisicao ?? [];
-          return <article key={order.id} className="area-section">
+          return <article key={order.id} id={order.id} className="area-section">
             <div className="section-heading"><div><p className="eyebrow">{order.numero}</p><h3>{supplier?.nome ?? 'Fornecedor removido'}</h3><p className="text-sm-muted">Criado em {new Date(order.criado_em).toLocaleDateString('pt-BR')}</p></div><span className="inline-status">{statusNames[order.status] ?? order.status}</span></div>
             {order.observacao && <p>{order.observacao}</p>}
             <details><summary>Histórico do pedido</summary><ul>{(order.biblioteca_pedido_aquisicao_eventos ?? []).map((event: any, index: number) => <li key={`${event.realizado_em}-${index}`}>{new Date(event.realizado_em).toLocaleString('pt-BR')} · {event.acao}{event.motivo ? ` · ${event.motivo}` : ''}</li>)}</ul></details>

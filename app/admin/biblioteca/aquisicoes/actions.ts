@@ -34,6 +34,51 @@ export async function saveMinimumAcquisitionQuotes(formData: FormData) {
   revalidatePath(route);
 }
 
+const acquisitionStatuses = new Set(['rascunho', 'solicitado', 'aprovado', 'parcial', 'recebido', 'cancelado']);
+
+function reportDate(value: string | undefined, end = false) {
+  if (!value) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new Error('Informe datas válidas para o relatório.');
+  }
+  const date = new Date(`${value}T00:00:00-03:00`);
+  if (end) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString();
+}
+
+export async function getAcquisitionReport(filters: { from?: string; to?: string; status?: string; supplierId?: string } = {}) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const from = reportDate(filters.from);
+  const to = reportDate(filters.to, true);
+  if (filters.from && filters.to && filters.from > filters.to) throw new Error('A data inicial deve ser anterior à data final.');
+  const status = String(filters.status ?? '').trim();
+  const supplierId = String(filters.supplierId ?? '').trim();
+  if (status && !acquisitionStatuses.has(status)) throw new Error('Situação de pedido inválida.');
+  if (supplierId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(supplierId)) {
+    throw new Error('Fornecedor inválido.');
+  }
+  const supabase = await createClient();
+  const suppliersQuery = (supabase as any).from('biblioteca_fornecedores').select('id,nome').order('nome').limit(1000);
+  const suppliersResult = await suppliersQuery;
+  if (suppliersResult.error) throw new Error('Não foi possível carregar os fornecedores do relatório.');
+  const orders: any[] = [];
+  for (let offset = 0; offset < 50000; offset += 1000) {
+    let query = (supabase as any).from('biblioteca_pedidos_aquisicao')
+      .select('id,numero,status,criado_em,fornecedor_id,biblioteca_fornecedores(nome),biblioteca_itens_pedido_aquisicao(quantidade_solicitada,quantidade_recebida,preco_unitario),biblioteca_cotacoes_aquisicao(frete,selecionada)')
+      .order('criado_em', { ascending: false }).range(offset, offset + 999);
+    if (from) query = query.gte('criado_em', from);
+    if (to) query = query.lt('criado_em', to);
+    if (status) query = query.eq('status', status);
+    if (supplierId) query = query.eq('fornecedor_id', supplierId);
+    const { data, error } = await query;
+    if (error) throw new Error('Não foi possível carregar os pedidos do relatório.');
+    orders.push(...(data ?? []));
+    if (!data || data.length < 1000) return { orders, suppliers: suppliersResult.data ?? [] };
+  }
+  throw new Error('O relatório contém mais de 50.000 pedidos. Aplique filtros de data ou fornecedor.');
+}
+
 function requiredText(value: FormDataEntryValue | null, max: number) {
   const text = String(value ?? '').trim();
   if (!text || text.length > max) throw new Error('Preencha os campos obrigatórios com valores válidos.');
