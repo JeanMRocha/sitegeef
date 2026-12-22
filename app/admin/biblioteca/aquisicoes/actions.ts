@@ -9,15 +9,29 @@ const route = '/admin/biblioteca/aquisicoes';
 export async function getAcquisitionOrders() {
   await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
   const supabase = await createClient();
-  const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }] = await Promise.all([
+  const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }, { data: settings, error: settingsError }] = await Promise.all([
     (supabase as any).from('biblioteca_pedidos_aquisicao')
       .select('id,numero,fornecedor_id,status,observacao,criado_em,solicitado_em,aprovado_em,biblioteca_fornecedores(nome),biblioteca_itens_pedido_aquisicao(id,obra_id,quantidade_solicitada,quantidade_recebida,preco_unitario,obras(titulo)),biblioteca_pedido_aquisicao_eventos(acao,motivo,realizado_em),biblioteca_cotacoes_aquisicao(id,fornecedor_id,validade,frete,observacao,selecionada,registrada_em,biblioteca_fornecedores(nome),biblioteca_itens_cotacao_aquisicao(item_pedido_id,preco_unitario))')
       .order('criado_em', { ascending: false }).limit(500),
     (supabase as any).from('biblioteca_fornecedores').select('id,nome').eq('ativo', true).order('nome').limit(1000),
     (supabase as any).from('obras').select('id,titulo,isbn').eq('ativo', true).order('titulo').limit(5000),
+    (supabase as any).from('biblioteca_configuracoes').select('minimo_cotacoes_aquisicao').eq('id', true).single(),
   ]);
-  if (error || suppliersError || worksError) throw new Error('Não foi possível carregar os pedidos de aquisição.');
-  return { orders: orders ?? [], suppliers: suppliers ?? [], works: works ?? [] };
+  if (error || suppliersError || worksError || settingsError) throw new Error('Não foi possível carregar os pedidos de aquisição.');
+  return { orders: orders ?? [], suppliers: suppliers ?? [], works: works ?? [], minimumQuotes: settings.minimo_cotacoes_aquisicao ?? 0 };
+}
+
+export async function saveMinimumAcquisitionQuotes(formData: FormData) {
+  await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+  const rawMinimum = String(formData.get('minimo_cotacoes_aquisicao') ?? '').trim();
+  const minimum = Number(rawMinimum);
+  if (!/^\d{1,3}$/.test(rawMinimum) || minimum > 100) {
+    throw new Error('O mínimo de cotações deve ser um número inteiro entre 0 e 100.');
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_definir_minimo_cotacoes_aquisicao', { p_minimo: minimum });
+  if (error) throw new Error('Não foi possível salvar o mínimo de cotações da Biblioteca.');
+  revalidatePath(route);
 }
 
 function requiredText(value: FormDataEntryValue | null, max: number) {

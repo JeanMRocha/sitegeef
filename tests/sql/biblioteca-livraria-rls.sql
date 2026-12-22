@@ -533,6 +533,16 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
 do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_definir_minimo_cotacoes_aquisicao(0);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'Livraria alterou regra interna de aquisição da Biblioteca'; end if;
+end;
+$$;
+do $$
 begin
   if not public.can_access_library_module('livraria') then
     raise exception 'fixture-livraria não recebeu acesso ao módulo';
@@ -1849,12 +1859,29 @@ do $$
 declare v_denied boolean := false;
 begin
   begin
+    perform public.biblioteca_definir_minimo_cotacoes_aquisicao(101);
+  exception when invalid_parameter_value then v_denied := true;
+  end;
+  if not v_denied then raise exception 'mínimo de cotações acima do limite foi aceito'; end if;
+end;
+$$;
+select public.biblioteca_definir_minimo_cotacoes_aquisicao(3);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
     perform public.biblioteca_pedido_aquisicao_selecionar_cotacao(current_setting('test.qa_first_quote_id')::uuid);
   exception when invalid_parameter_value then v_denied := true;
   end;
   if not v_denied then raise exception 'cotação vencida foi selecionada'; end if;
 end;
 $$;
+reset role;
+update public.biblioteca_cotacoes_aquisicao
+set validade = current_date + 30
+where id = current_setting('test.qa_first_quote_id')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'biblioteca_user_id', true);
 select public.biblioteca_pedido_aquisicao_selecionar_cotacao(:'qa_selected_quote_id'::uuid);
 do $$
 begin
@@ -1880,6 +1907,17 @@ begin
   end if;
 end;
 $$;
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.biblioteca_pedido_aquisicao_transicionar(current_setting('test.qa_acquisition_order_id')::uuid, 'aprovar');
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'pedido foi aprovado abaixo do mínimo de fornecedores cotados'; end if;
+end;
+$$;
+select public.biblioteca_definir_minimo_cotacoes_aquisicao(2);
 select public.biblioteca_pedido_aquisicao_transicionar(:'qa_acquisition_order_id'::uuid, 'aprovar');
 select public.biblioteca_pedido_aquisicao_receber(:'qa_acquisition_item_id'::uuid, 1);
 do $$

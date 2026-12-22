@@ -16,7 +16,11 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
    pedido; as demais ficam preservadas para auditoria. Propostas vencidas não
    podem ser escolhidas.
 4. Envie o pedido para aprovação. O estado passa de `rascunho` para
-   `solicitado`; a ação de aprovação registra operador e data.
+   `solicitado`; a ação de aprovação registra operador e data. A regra em
+   **Pedidos de aquisição → Regra de cotações** pode exigir de 0 a 100
+   fornecedores distintos com proposta completa e válida. O padrão é 0, que
+   não impõe quantidade mínima; se houver propostas registradas, ainda é
+   necessário selecionar uma antes de aprovar.
 5. Após aprovação, registre cada entrega, inclusive em partes. Cada unidade
    recebida gera um exemplar disponível com código único, fornecedor, número do
    pedido, datas e preço unitário. O estado fica `parcial` até todos os itens
@@ -32,8 +36,10 @@ fica no item e no exemplar; ele não cria lançamento no razão Financeiro.
 - A aprovação, recebimentos e cancelamento ficam em eventos append-only.
 - Cotações completas são imutáveis; a seleção fica limitada aos estados
   `rascunho` e `solicitado`, grava auditoria e atualiza fornecedor/preços
-  atomicamente. Se houver cotações, a aprovação exige uma proposta selecionada.
-  Não existe regra automática de quantidade mínima de propostas.
+  atomicamente. A regra de quantidade mínima é validada novamente no banco no
+  momento da aprovação e conta apenas fornecedores distintos, com proposta
+  completa e dentro da validade. O controle administrativo só aceita inteiros
+  entre 0 e 100 e atualiza operador/data da configuração.
 - As funções bloqueiam pedido/item durante transições e recebimentos, impedem
   receber acima do saldo e mantêm o histórico quando um pedido é cancelado.
 - Livraria pode manter seu acesso compartilhado ao catálogo, mas não lê nem
@@ -48,6 +54,7 @@ aquisição não é tratado como movimento financeiro.
 
 ## QA local
 
-`tests/sql/biblioteca-livraria-rls.sql` exercita o perfil Biblioteca criando,
-solicitando, aprovando e recebendo um pedido em duas partes. O mesmo teste
-confirma a negação de leitura à Livraria. Os registros são revertidos no fim.
+`tests/sql/biblioteca-livraria-rls.sql` exercita configuração inválida,
+bloqueio da aprovação abaixo do mínimo, aprovação no limite e negação de
+alteração por Livraria. Também cobre o recebimento em duas partes e negação de
+leitura dos dados internos. Os registros são revertidos no fim.

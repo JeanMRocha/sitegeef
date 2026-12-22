@@ -16,6 +16,7 @@
     { "file": "20261223210000_biblioteca_cotacoes_aquisicao.sql", "state": "prepared_local" },
     { "file": "20261223220000_biblioteca_limite_emprestimos.sql", "state": "prepared_local" },
     { "file": "20261223230000_biblioteca_pagamentos_parciais_multas.sql", "state": "prepared_local" },
+    { "file": "20261223240000_biblioteca_minimo_cotacoes_aquisicao.sql", "state": "prepared_local" },
     { "file": "20261223170000_catalogo_relacoes_assuntos.sql", "state": "prepared_local" },
     { "file": "20261223160000_biblioteca_pedidos_aquisicao.sql", "state": "prepared_local" },
     { "file": "20260510_create_ops_events.sql", "state": "legacy_bundle" },
