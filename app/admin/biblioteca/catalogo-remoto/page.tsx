@@ -137,6 +137,18 @@ export default async function CatalogoRemotoPage({ searchParams }: {
                     <div key={label}><dt className="text-sm-muted">{label}</dt><dd>{value}</dd></div>
                   ))}
                 </dl>
+                {selectedP2p && (record.coverAvailable || record.digitalFiles?.length) ? (
+                  <div className="area-callout" role="note">
+                    {record.coverAvailable ? <p>A fonte informou uma capa disponível.</p> : null}
+                    {record.digitalFiles?.length ? (
+                      <>
+                        <p>{record.digitalFiles.length} arquivo(s) digital(is) informado(s) pela fonte:</p>
+                        <ul>{record.digitalFiles.map((file, index) => <li key={`${index}-${file.title}`}>{file.title}{file.mimeType ? ` · ${file.mimeType}` : ""}</li>)}</ul>
+                      </>
+                    ) : null}
+                    <p>A prévia não baixa nem publica arquivos da fonte. Confira os direitos e use o fluxo de anexos da Biblioteca para adicionar um arquivo autorizado.</p>
+                  </div>
+                ) : null}
               </article>
             )) : <div className="area-empty">A fonte não retornou registros compatíveis.</div>}
           </>

@@ -15,6 +15,8 @@ const response = `<?xml version="1.0" encoding="UTF-8"?>
     <originInfo><place><placeTerm>Recife</placeTerm></place><publisher>Editora GEEF</publisher><dateIssued>2024</dateIssued><edition>2. ed.</edition></originInfo>
     <identifier type="isbn">9780000000000</identifier><physicalDescription><extent>120 páginas</extent></physicalDescription>
     <classification>133.9</classification><classificationItem>K18</classificationItem>
+    <slims:image>capa.jpg</slims:image>
+    <slims:digitals><slims:digital_item id="91" path="docs/arquivo.pdf" mimetype="application/pdf" url="https://catalogo.example.org/arquivo">Texto completo</slims:digital_item></slims:digitals>
   </mods>
 </modsCollection>`;
 
@@ -59,6 +61,8 @@ describe("cliente SLiMS P2P", () => {
         id: "1234567890", title: "Livro de teste", author: "Autora Exemplo", publisher: "Editora GEEF",
         isbn: "9780000000000", edition: "2. ed.", year: "2024", place: "Recife",
         physicalDescription: "120 páginas", classification: "133.9", callNumber: "K18",
+        coverAvailable: true,
+        digitalFiles: [{ title: "Texto completo", mimeType: "application/pdf" }],
       }],
     });
     expect(() => parseSlimsP2pResults(response.replace("<modsCollection", "<!DOCTYPE x><modsCollection"))).toThrow(/XML inválido/);

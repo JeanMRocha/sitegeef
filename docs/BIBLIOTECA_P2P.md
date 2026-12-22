@@ -35,6 +35,10 @@ fonte sem perder o cadastro. A pesquisa fala com o endpoint
 `index.php?resultXML=true&search=Search&page=1` e permite filtrar palavras-chave,
 título, autor ou ISBN. Os resultados são uma prévia; só entram no catálogo do
 GEEF depois da revisão e confirmação no formulário de criação da obra.
+Quando o registro MODS anuncia uma capa ou arquivos digitais, a prévia mostra
+essa disponibilidade e os nomes/tipos dos arquivos. O GEEF não baixa nem
+publica conteúdo da fonte automaticamente. Um operador deve confirmar os
+direitos e anexar arquivos autorizados pelo fluxo privado do acervo digital.
 
 O cadastro aceita HTTPS na porta 443, sem credenciais, query ou fragmento, e
 exige que todos os endereços DNS resolvidos sejam públicos. Cada consulta repete
@@ -61,6 +65,8 @@ permitidas à Biblioteca e nega acesso à Livraria com claims sintéticas.
 `tests/biblioteca-slims-p2p.test.ts` valida MODS XML, o namespace de paginação,
 IDs estáveis, consulta por campo, consulta de detalhe e a ausência de
 identificadores de exemplar e documento digital. `tests/biblioteca-slims-p2p-client.test.ts`
-valida URL, filtros, mapeamento MODS e bloqueio de XML inválido. O contrato foi comparado com
+valida URL, filtros, mapeamento MODS, disponibilidade de capa/arquivos digitais
+e bloqueio de XML inválido. Os metadados de arquivo não incluem a URL remota e
+não iniciam transferências. O contrato foi comparado com
 `admin/modules/bibliography/p2p.php`, `lib/contents/show_detail.inc.php` e
 `lib/SearchEngine/DefaultEngine.php` do SLiMS 9 Bulian.

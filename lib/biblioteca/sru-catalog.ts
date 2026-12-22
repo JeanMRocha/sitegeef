@@ -18,6 +18,8 @@ export type RemoteCatalogRecord = {
   physicalDescription: string;
   classification: string;
   callNumber: string;
+  coverAvailable?: boolean;
+  digitalFiles?: Array<{ title: string; mimeType: string }>;
 };
 
 type XmlObject = Record<string, unknown>;

@@ -19,6 +19,8 @@ export type SlimsP2pRecord = {
   physicalDescription: string;
   classification: string;
   callNumber: string;
+  coverAvailable: boolean;
+  digitalFiles: Array<{ title: string; mimeType: string }>;
 };
 
 type XmlObject = Record<string, unknown>;
@@ -107,7 +109,7 @@ export function parseSlimsP2pResults(xml: string): { total: number; records: Sli
     attributeNamePrefix: "@_",
     removeNSPrefix: true,
     parseTagValue: false,
-    isArray: (name) => ["mods", "name", "namePart", "role", "identifier", "publisher", "dateIssued", "placeTerm", "physicalDescription", "classification", "classificationItem", "note", "topic", "genre"].includes(name),
+    isArray: (name) => ["mods", "name", "namePart", "role", "identifier", "publisher", "dateIssued", "placeTerm", "physicalDescription", "classification", "classificationItem", "note", "topic", "genre", "digital_item"].includes(name),
   }).parse(xml) as XmlObject;
   const collection = object(parsed.modsCollection);
   if (!collection) throw new Error("A fonte P2P não retornou uma coleção MODS reconhecida.");
@@ -127,6 +129,16 @@ export function parseSlimsP2pResults(xml: string): { total: number; records: Sli
     const identifiers = array(record.identifier as XmlObject | XmlObject[] | undefined);
     const isbn = identifiers.find((item) => object(item)?.["@_type"] === "isbn");
     const physical = object(array(record.physicalDescription as XmlObject | XmlObject[] | undefined)[0]);
+    const slims = object(record.slims) ?? record;
+    const digitals = object(slims.digitals);
+    const digitalFiles = array(digitals?.digital_item as XmlObject | XmlObject[] | undefined)
+      .slice(0, 20)
+      .flatMap((item, index) => {
+        const entry = object(item);
+        const title = (text(item) || `Arquivo digital ${index + 1}`).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 180);
+        if (!entry || !title) return [];
+        return [{ title, mimeType: String(entry["@_mimetype"] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 120) }];
+      });
     const classification = firstText(record.classification);
     const title = firstText(titleInfo?.title).slice(0, 240);
     if (!title) return [];
@@ -144,6 +156,8 @@ export function parseSlimsP2pResults(xml: string): { total: number; records: Sli
       physicalDescription: firstText(physical?.extent).slice(0, 240),
       classification: classification.slice(0, 80),
       callNumber: firstText(record.classificationItem).slice(0, 120),
+      coverAvailable: Boolean(text(slims.image)),
+      digitalFiles,
     } satisfies SlimsP2pRecord];
   });
   return { total: Number.isFinite(rawTotal) ? Math.max(0, rawTotal) : records.length, records };
