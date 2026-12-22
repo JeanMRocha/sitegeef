@@ -11,7 +11,11 @@ catálogo usado na área pública.
 São implementados os seis verbos do protocolo: `Identify`,
 `ListMetadataFormats`, `ListSets`, `GetRecord`, `ListIdentifiers` e
 `ListRecords`. Listas retornam até 100 registros por resposta e usam
-`resumptionToken` opaco quando há mais páginas. O filtro `from`/`until` usa
+`resumptionToken` opaco assinado com HMAC-SHA-256 quando há mais páginas. A
+assinatura usa a chave de serviço Supabase disponível somente no servidor e é
+validada em tempo constante. O cursor, o verbo e os filtros são rejeitados se
+forem alterados; rotacionar a chave invalida tokens ainda não consumidos. O
+filtro `from`/`until` usa
 datas inclusivas no formato `YYYY-MM-DD`; `set` aceita
 `biblioteca-publica`.
 
@@ -50,7 +54,8 @@ atualizam esse valor, assim como alterações no registro bibliográfico.
 ## QA e evolução
 
 `tests/biblioteca-oai-pmh.test.ts` cobre verbos, Dublin Core, escape XML,
-intervalo de datas, paginação, retomada e códigos de erro. O teste SQL
+intervalo de datas, paginação, retomada, adulteração de token, rotação da chave
+e códigos de erro. O teste SQL
 `tests/sql/biblioteca-livraria-rls.sql` confirma que alterar um campo público
 avança o datestamp. A migration do datestamp está em
 `20261223250000_biblioteca_oai_pmh_datestamps.sql` e permanece preparada para

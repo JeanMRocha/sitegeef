@@ -74,18 +74,34 @@ describe('provedor OAI-PMH do catálogo público', () => {
   });
 
   it('pagina ListRecords com token opaco e valida retomada', () => {
+    const tokenSecret = 'qa-oai-resumption-secret';
     const records = Array.from({ length: 101 }, (_, index) => {
       const id = String(index + 1).padStart(12, '0');
       return book(`11111111-1111-4111-8111-${id}`, `Livro ${index + 1}`);
     });
-    const first = respondOaiPmh(new URLSearchParams('verb=ListRecords&metadataPrefix=oai_dc'), endpoint, records, email);
+    const first = respondOaiPmh(new URLSearchParams('verb=ListRecords&metadataPrefix=oai_dc'), endpoint, records, email, tokenSecret);
     const token = first.match(/<resumptionToken[^>]*>([^<]+)<\/resumptionToken>/)?.[1];
     expect(first.match(/<record>/g)).toHaveLength(100);
     expect(token).toBeTruthy();
-    const next = respondOaiPmh(new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(token ?? '')}`), endpoint, records, email);
+    const next = respondOaiPmh(new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(token ?? '')}`), endpoint, records, email, tokenSecret);
     expect(next.match(/<record>/g)).toHaveLength(1);
     expect(next).toContain('<resumptionToken cursor="100" completeListSize="101" />');
-    expect(respondOaiPmh(new URLSearchParams('verb=ListRecords&resumptionToken=invalid'), endpoint, records, email)).toContain('code="badResumptionToken"');
+    expect(respondOaiPmh(new URLSearchParams('verb=ListRecords&resumptionToken=invalid'), endpoint, records, email, tokenSecret)).toContain('code="badResumptionToken"');
+    const [payload, signature] = (token ?? '').split('.');
+    const alteredPayload = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')), offset: 101 })).toString('base64url');
+    const alteredToken = `${alteredPayload}.${signature}`;
+    expect(respondOaiPmh(new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(alteredToken)}`), endpoint, records, email, tokenSecret)).toContain('code="badResumptionToken"');
+    expect(respondOaiPmh(new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(token ?? '')}`), endpoint, records, email, 'rotated-secret')).toContain('code="badResumptionToken"');
+  });
+
+  it('não emite cursor paginado sem uma chave de assinatura', () => {
+    const records = Array.from({ length: 101 }, (_, index) => {
+      const id = String(index + 1).padStart(12, '0');
+      return book(`11111111-1111-4111-8111-${id}`, `Livro ${index + 1}`);
+    });
+    expect(() => respondOaiPmh(
+      new URLSearchParams('verb=ListRecords&metadataPrefix=oai_dc'), endpoint, records, email, '',
+    )).toThrow('chave de serviço');
   });
 
   it('retorna os códigos OAI-PMH para argumentos ausentes, repetidos e inválidos', () => {

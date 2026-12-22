@@ -1,5 +1,6 @@
 import type { PublicLibraryBook } from './public-biblioteca';
 import { getPublicBookCoverUrl } from './public-cover';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const namespace = 'http://www.openarchives.org/OAI/2.0/';
 const dcNamespace = 'http://www.openarchives.org/OAI/2.0/oai_dc/';
@@ -77,9 +78,14 @@ function fullRecord(record: RecordView) {
   return `<record>${header(record)}<metadata>${metadata(record.book)}</metadata></record>`;
 }
 
-function decodeToken(value: string): ListToken | null {
+function decodeToken(value: string, secret: string): ListToken | null {
   try {
-    const token = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as ListToken;
+    const [payload, signature, ...extra] = value.split('.');
+    if (!payload || !signature || extra.length) return null;
+    const receivedSignature = Buffer.from(signature, 'base64url');
+    const expectedSignature = createHmac('sha256', secret).update(payload).digest();
+    if (receivedSignature.length !== expectedSignature.length || !timingSafeEqual(receivedSignature, expectedSignature)) return null;
+    const token = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as ListToken;
     if (token.version !== 1 || !Number.isSafeInteger(token.offset) || token.offset < pageSize
       || !['ListRecords', 'ListIdentifiers'].includes(token.verb)
       || (token.from !== null && !dateOnly(token.from)) || (token.until !== null && !dateOnly(token.until))
@@ -90,15 +96,23 @@ function decodeToken(value: string): ListToken | null {
   }
 }
 
-function encodeToken(token: ListToken) {
-  return Buffer.from(JSON.stringify(token)).toString('base64url');
+function encodeToken(token: ListToken, secret: string) {
+  const payload = Buffer.from(JSON.stringify(token)).toString('base64url');
+  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
 }
 
 function setMetadata() {
   return `<set><setSpec>${setSpec}</setSpec><setName>Acervo público da Biblioteca GEEF</setName><setDescription><oai_dc:dc xmlns:oai_dc="${dcNamespace}" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Acervo público da Biblioteca GEEF</dc:title><dc:description>Obras ativas disponíveis no catálogo público da Biblioteca do Grupo Espírita Elias Francis.</dc:description></oai_dc:dc></setDescription></set>`;
 }
 
-export function respondOaiPmh(params: URLSearchParams, requestUrl: string, books: PublicLibraryBook[], adminEmail: string) {
+export function respondOaiPmh(
+  params: URLSearchParams,
+  requestUrl: string,
+  books: PublicLibraryBook[],
+  adminEmail: string,
+  tokenSecret = process.env.GEEF_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+) {
   const names = [...new Set([...params.keys()])];
   const verbValues = params.getAll('verb');
   const verb = verbValues[0] ?? '';
@@ -114,7 +128,7 @@ export function respondOaiPmh(params: URLSearchParams, requestUrl: string, books
   let token: ListToken | null = null;
   if (tokenValue !== null) {
     if (names.some((name) => name !== 'verb' && name !== 'resumptionToken')) errors.push({ code: 'badArgument', message: 'resumptionToken não pode ser combinado com outros argumentos.' });
-    token = decodeToken(tokenValue);
+    token = tokenSecret ? decodeToken(tokenValue, tokenSecret) : null;
     if (!token || token.verb !== verb) errors.push({ code: 'badResumptionToken', message: 'O token de retomada é inválido.' });
   }
 
@@ -168,8 +182,9 @@ export function respondOaiPmh(params: URLSearchParams, requestUrl: string, books
     const page = filtered.slice(offset, offset + pageSize);
     const rows = page.map((record) => verb === 'ListIdentifiers' ? header(record) : fullRecord(record)).join('');
     const next = offset + page.length;
+    if (next < filtered.length && !tokenSecret) throw new Error('A chave de serviço é necessária para assinar tokens OAI-PMH.');
     const resumptionToken = next < filtered.length
-      ? `<resumptionToken cursor="${next}" completeListSize="${filtered.length}">${encodeToken({ version: 1, offset: next, from: validFrom, until: validUntil, set: requestedSet ?? null, verb })}</resumptionToken>`
+      ? `<resumptionToken cursor="${next}" completeListSize="${filtered.length}">${encodeToken({ version: 1, offset: next, from: validFrom, until: validUntil, set: requestedSet ?? null, verb }, tokenSecret)}</resumptionToken>`
       : `<resumptionToken cursor="${offset}" completeListSize="${filtered.length}" />`;
     body = `<${verb}>${rows}${resumptionToken}</${verb}>`;
   }
