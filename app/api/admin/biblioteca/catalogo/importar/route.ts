@@ -1,4 +1,5 @@
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { validateBibliotecaImportCsv } from '@/lib/biblioteca/csv';
 import { revalidatePath } from 'next/cache';
@@ -17,8 +18,8 @@ export async function POST(request: Request) {
     if (!(file instanceof File) || file.size > 2_000_000) return Response.json({ error: 'Selecione um CSV de até 2 MB.' }, { status: 400 });
     const records = validateBibliotecaImportCsv(await file.text());
     if (acao === 'importar') {
-      const supabase = createServiceRoleClient();
-      const { data, error } = await supabase.rpc('library_import_catalog_csv', {
+      const authenticated = await createClient();
+      const { data, error } = await authenticated.rpc('library_import_catalog_csv', {
         p_items: records.map(({ linha: _linha, ...record }) => record),
       });
       if (error) throw new Error(error.message);

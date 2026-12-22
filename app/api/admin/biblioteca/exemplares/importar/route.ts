@@ -1,4 +1,5 @@
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { validateExemplarImportCsv } from '@/lib/biblioteca/csv';
 import { revalidatePath } from 'next/cache';
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
     const records = validateExemplarImportCsv(await file.text());
     const supabase = createServiceRoleClient();
     if (acao === 'importar') {
-      const { data, error } = await supabase.rpc('library_import_exemplars_csv', {
+      const authenticated = await createClient();
+      const { data, error } = await authenticated.rpc('library_import_exemplars_csv', {
         p_items: records.map(({ linha: _linha, ...record }) => record),
       });
       if (error) throw new Error(error.message);
