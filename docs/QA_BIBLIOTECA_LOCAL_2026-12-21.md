@@ -80,6 +80,21 @@ Capturas locais, ignoradas pelo Git:
   primeira concluiu e despachou somente a primeira reserva; a segunda recebeu
   a validação de empréstimo já encerrado e a reserva seguinte ficou aguardando.
 
+## Verificação posterior — navegação administrativa
+
+- Em 22/12/2026, o smoke autenticado `npm run qa:local:library-module`
+  verificou 15 rotas principais com `fixture-biblioteca`: HTTP 200, URL
+  preservada, exatamente um `h1` visível e nenhuma exceção JavaScript.
+- A verificação encontrou `/admin/biblioteca/acervo-digital` sem título
+  principal. O cabeçalho foi adicionado ao gerenciador; a rota passou com
+  `Acervo digital` na nova execução.
+- `npm test` passou com 314 testes em 39 arquivos e `npm run type-check`
+  terminou sem erros.
+- A cópia Docker local mantém taxa diária e teto de multa em zero e ainda não
+  tem mapeamento financeiro da Biblioteca. São valores deliberadamente não
+  definidos no fixture institucional; confirmar com a instituição antes de
+  registrar recebimentos ou pagamentos em ambiente operacional.
+
 ## Verificação posterior — filtros dos relatórios
 
 - Autenticação como fixture `fixture-biblioteca` em servidor local na porta

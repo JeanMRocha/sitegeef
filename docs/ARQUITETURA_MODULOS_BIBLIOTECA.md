@@ -183,9 +183,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 ## Próximas etapas de implementação
 
-1. Confirmar valores de multa, conta de receita e centro de custo da Biblioteca
-   com a instituição e Financeiro; configurar a regra em `/admin/biblioteca/regras`
-   e o mapeamento em `/admin/financeiro/configuracoes/biblioteca`.
+1. Confirmar com a instituição e Financeiro os valores da multa (taxa diária e
+   teto), a conta de receita e o centro de custo dos recebimentos, e a conta de
+   despesa e o centro de custo das aquisições; configurar em
+   `/admin/biblioteca/regras` e `/admin/financeiro/configuracoes/biblioteca`.
 2. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
    mapeamento em `/admin/financeiro/configuracoes/livraria`.
 3. Fazer QA de aceite autenticado dos fluxos financeiros depois que os valores e
