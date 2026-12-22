@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const { createServiceRoleClient } = vi.hoisted(() => ({ createServiceRoleClient: vi.fn() }));
+vi.mock('@/lib/supabase/service-role', () => ({ createServiceRoleClient }));
 vi.mock('next/cache', () => ({ unstable_cache: (callback: () => unknown) => callback }));
 
-import { countAvailableLibraryCopies, type PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
+import { countAvailableLibraryCopies, listPublicLibraryBooksForOaiPmh, type PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
 
 describe('contagem pública de exemplares disponíveis', () => {
   it('usa as regras do status e preserva o fallback dos registros antigos', () => {
@@ -15,5 +17,47 @@ describe('contagem pública de exemplares disponíveis', () => {
       ],
     } as unknown as PublicLibraryBook;
     expect(countAvailableLibraryCopies(book)).toBe(2);
+  });
+
+  it('percorre todas as páginas do catálogo do OAI-PMH acima de 1.000 obras', async () => {
+    const selectedRelations: string[] = [];
+    const filters: Array<[string, unknown]> = [];
+    const rows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `work-${String(index).padStart(4, '0')}`,
+      livro_id: `catalog-${String(index).padStart(4, '0')}`,
+      titulo: `Obra ${String(index).padStart(4, '0')}`,
+      autor: 'Autor QA', editora: null, categoria: null, sinopse: null, capa_url: null, publico: null,
+      livro: { isbn: null, idioma: null, serie: null, edicao: null, ano_publicacao: null, descricao_fisica: null, local_publicacao: null, classificacao: null, numero_chamada: null, atualizado_em: '2026-12-22T00:00:00Z' },
+      exemplares: [],
+    }));
+    const client = {
+      from: (table: string) => {
+        let cursor: string | null = null;
+        const query: any = {
+          select: (selection: string) => { selectedRelations.push(selection); return query; },
+          eq: (field: string, value: unknown) => { filters.push([field, value]); return query; },
+          order: () => query,
+          limit: () => query,
+          gt: (_field: string, value: string) => { cursor = value; return query; },
+          in: () => query,
+          then: (resolve: (result: { data: unknown[]; error: null }) => unknown) => {
+            const page = table === 'obras'
+              ? rows.filter((row) => !cursor || row.id > cursor).slice(0, 1000)
+              : [];
+            return Promise.resolve({ data: page, error: null }).then(resolve);
+          },
+        };
+        return query;
+      },
+    };
+    createServiceRoleClient.mockReturnValue(client);
+
+    const books = await listPublicLibraryBooksForOaiPmh();
+
+    expect(books).toHaveLength(1001);
+    expect(books.at(-1)?.titulo).toBe('Obra 1000');
+    expect(books.at(-1)?.livro[0]?.atualizado_em).toBe('2026-12-22T00:00:00Z');
+    expect(selectedRelations[0]).toContain('catalogo_livros!inner');
+    expect(filters).toContainEqual(['livro.ativo', true]);
   });
 });

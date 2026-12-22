@@ -10,7 +10,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
-  livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; classificacao: string | null; numero_chamada: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
+  livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; classificacao: string | null; numero_chamada: string | null; atualizado_em: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null; situacao_config?: { ativo: boolean; impede_emprestimo: boolean; controlado_circulacao: boolean } | null }>;
   documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
   assuntos: Array<{ id: string; nome: string; principal: boolean }>;
@@ -29,7 +29,7 @@ export type PublicLibrarySearch = {
   serie?: string;
 };
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false) {
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
   const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
@@ -45,35 +45,64 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
         p_idioma: filters.idioma || null,
         p_serie: filters.serie || null,
       });
-    if (searchError) return [];
+    if (searchError) {
+      if (strict) throw new Error('Falha ao buscar o catálogo público para OAI-PMH.');
+      return [];
+    }
     bookIds = (matches ?? []) as string[];
     if (!bookIds.length) return [];
   }
 
-  let query = supabase
-    .from("obras")
-    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada), exemplares(id, situacao)")
-    .eq("ativo", true);
-  if (bookIds) query = query.in("livro_id", bookIds);
-  const { data, error } = await query.order("titulo");
-
-  if (error) return [];
-  const books = (data ?? []) as unknown as Array<Omit<PublicLibraryBook, 'livro' | 'documentos_digitais'> & {
+  type PublicBookRow = Omit<PublicLibraryBook, 'livro' | 'documentos_digitais'> & {
     livro_id: string;
-    livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; classificacao: string | null; numero_chamada: string | null } | null;
-  }>;
+    livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; classificacao: string | null; numero_chamada: string | null; atualizado_em?: string | null; ativo?: boolean } | null;
+  };
+  const books: PublicBookRow[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    let query = supabase.from('obras')
+      .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
+      .eq('ativo', true).eq('livro.ativo', true).order('id').limit(1000);
+    if (bookIds) query = query.in('livro_id', bookIds);
+    if (cursor) query = query.gt('id', cursor);
+    const { data, error } = await query;
+    if (error) {
+      if (strict) throw new Error('Falha ao consultar o catálogo público para OAI-PMH.');
+      return [];
+    }
+    const page = (data ?? []) as unknown as PublicBookRow[];
+    books.push(...page);
+    if (page.length < 1000) break;
+    const nextCursor = page[page.length - 1]?.id;
+    if (!nextCursor || nextCursor === cursor) {
+      if (strict) throw new Error('Paginação do catálogo público para OAI-PMH não avançou.');
+      break;
+    }
+    cursor = nextCursor;
+  }
+  books.sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR'));
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
-  const supplementalResults = catalogIds.length
-    ? await Promise.all([
-      (supabase as any).from('catalogo_identificadores').select('livro_id,tipo,valor').in('livro_id', catalogIds),
-      (supabase as any).from('biblioteca_acervo_digital').select('id,livro_id,titulo,nome_arquivo,visibilidade,publicado,ativo').in('livro_id', catalogIds),
-      (supabase as any).from('catalogo_livro_marcadores').select('livro_id,marcador:catalogo_marcadores(id,nome,url,ativo)').in('livro_id', catalogIds),
-      (supabase as any).from('catalogo_livro_campos_personalizados').select('livro_id,valor,campo:catalogo_campos_personalizados(id,nome,tipo,ativo,exibir_no_opac)').in('livro_id', catalogIds),
-      (supabase as any).from('catalogo_livro_assuntos').select('livro_id,principal,assunto:catalogo_assuntos(id,nome,ativo)').in('livro_id', catalogIds),
-      (supabase as any).from('biblioteca_situacoes_exemplares').select('codigo,ativo,impede_emprestimo,controlado_circulacao'),
-    ])
-    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-  const [identifierResult, documentResult, markerResult, customFieldResult, subjectResult, situationResult] = supplementalResults;
+  const related = async (table: string, selection: string) => {
+    const rows: any[] = [];
+    for (let index = 0; index < catalogIds.length; index += 10) {
+      const { data, error } = await (supabase as any).from(table).select(selection).in('livro_id', catalogIds.slice(index, index + 10));
+      if (error) {
+        if (strict) throw new Error('Falha ao carregar metadados do catálogo público para OAI-PMH.');
+        continue;
+      }
+      rows.push(...(data ?? []));
+    }
+    return { data: rows, error: null };
+  };
+  const [identifierResult, documentResult, markerResult, customFieldResult, subjectResult, situationResult] = await Promise.all([
+    related('catalogo_identificadores', 'livro_id,tipo,valor'),
+    related('biblioteca_acervo_digital', 'id,livro_id,titulo,nome_arquivo,visibilidade,publicado,ativo'),
+    related('catalogo_livro_marcadores', 'livro_id,marcador:catalogo_marcadores(id,nome,url,ativo)'),
+    related('catalogo_livro_campos_personalizados', 'livro_id,valor,campo:catalogo_campos_personalizados(id,nome,tipo,ativo,exibir_no_opac)'),
+    related('catalogo_livro_assuntos', 'livro_id,principal,assunto:catalogo_assuntos(id,nome,ativo)'),
+    (supabase as any).from('biblioteca_situacoes_exemplares').select('codigo,ativo,impede_emprestimo,controlado_circulacao'),
+  ]);
+  if (strict && situationResult.error) throw new Error('Falha ao carregar metadados do catálogo público para OAI-PMH.');
   const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
   if (!identifierResult.error) {
     for (const row of (identifierResult.data ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
@@ -119,7 +148,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
     return {
       ...book,
       exemplares: book.exemplares.map((exemplar) => ({ ...exemplar, situacao_config: situationsByCode.get(exemplar.situacao ?? '') })),
-      livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, edicao: catalog?.edicao ?? null, ano_publicacao: catalog?.ano_publicacao ?? null, descricao_fisica: catalog?.descricao_fisica ?? null, local_publicacao: catalog?.local_publicacao ?? null, classificacao: catalog?.classificacao ?? null, numero_chamada: catalog?.numero_chamada ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
+      livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, edicao: catalog?.edicao ?? null, ano_publicacao: catalog?.ano_publicacao ?? null, descricao_fisica: catalog?.descricao_fisica ?? null, local_publicacao: catalog?.local_publicacao ?? null, classificacao: catalog?.classificacao ?? null, numero_chamada: catalog?.numero_chamada ?? null, atualizado_em: catalog?.atualizado_em ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
       documentos_digitais: documentsByBook.get(book.livro_id) ?? [],
       assuntos: subjectsByBook.get(book.livro_id) ?? [],
       marcadores: markersByBook.get(book.livro_id) ?? [],
@@ -132,11 +161,19 @@ const getCachedPublicLibraryBooks = unstable_cache(() => loadPublicLibraryBooks(
   revalidate: 60,
   tags: ["public-library-books"],
 });
+const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, true), ["public-library-books-oai-pmh"], {
+  revalidate: 60,
+  tags: ["public-library-books"],
+});
 
 export async function listPublicLibraryBooks(search?: string | PublicLibrarySearch) {
   const filters = typeof search === 'string' ? { busca: search } : search;
   if (!filters || !Object.values(filters).some((value) => value?.trim())) return getCachedPublicLibraryBooks();
   return loadPublicLibraryBooks(filters);
+}
+
+export async function listPublicLibraryBooksForOaiPmh() {
+  return getCachedOaiPmhBooks();
 }
 
 export function countAvailableLibraryCopies(book: PublicLibraryBook) {

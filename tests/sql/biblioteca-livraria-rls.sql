@@ -1257,7 +1257,18 @@ select public.library_set_work_markers(:'qa_work_id'::uuid, array[:'qa_marker_id
 insert into public.catalogo_campos_personalizados (nome, tipo, exibir_no_opac)
 values ('QA Campo público', 'texto', true) returning id::text as qa_custom_field_id \gset
 select set_config('test.qa_custom_field_id', :'qa_custom_field_id', true);
+update public.catalogo_livros
+set atualizado_em = '2000-01-01T00:00:00Z'
+where id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid);
 select public.library_set_work_custom_fields(:'qa_work_id'::uuid, jsonb_build_object(:'qa_custom_field_id', 'Acervo catalogado QA'));
+do $$
+begin
+  if (select atualizado_em from public.catalogo_livros
+      where id = (select livro_id from public.obras where id = current_setting('test.qa_work_id')::uuid)) <= '2000-01-01T00:00:00Z'::timestamptz then
+    raise exception 'alteração de campo público não avançou o datestamp do OAI-PMH';
+  end if;
+end;
+$$;
 select public.library_import_catalog_csv(jsonb_build_array(jsonb_build_object(
   'titulo', 'QA Importação com campos personalizados', 'autor', 'Equipe QA GEEF', 'isbn', '9780000000197',
   'edicao', 'Edição CSV QA', 'ano_publicacao', 2004, 'descricao_fisica', '144 páginas; 20 cm', 'local_publicacao', 'Rio de Janeiro QA', 'classificacao', '133.9', 'numero_chamada', 'K18 e.2',
@@ -2070,4 +2081,4 @@ end;
 $$;
 reset role;
 rollback;
-\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pagamentos parciais de multas, pedidos, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
+\echo 'RLS, múltiplos assuntos e hierarquia, cotações de aquisição, limite de empréstimos simultâneos, pagamentos parciais de multas, pedidos, datestamp OAI-PMH, operações atômicas, inventário, situações configuráveis, anexos multiformato, busca avançada OPAC, marcadores, campos personalizados, dados editoriais, classificação/chamada, local de publicação, fornecedor normalizado, importações, seriados, relatórios e carteirinha aprovados; dados de teste revertidos.'
