@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireModuleAccess } from '@/lib/auth/permissions';
+import { requireAdministrator, requireModuleAccess } from '@/lib/auth/permissions';
 import { createClient } from '@/lib/supabase/server';
 
 const route = '/admin/biblioteca/aquisicoes';
@@ -9,16 +9,49 @@ const route = '/admin/biblioteca/aquisicoes';
 export async function getAcquisitionOrders() {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
-  const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }, { data: settings, error: settingsError }] = await Promise.all([
+  const [{ data: orders, error }, { data: suppliers, error: suppliersError }, { data: works, error: worksError }, { data: settings, error: settingsError }, { data: approvalTiers, error: approvalTiersError }] = await Promise.all([
     (supabase as any).from('biblioteca_pedidos_aquisicao')
       .select('id,numero,fornecedor_id,status,observacao,criado_em,solicitado_em,aprovado_em,biblioteca_fornecedores(nome),biblioteca_itens_pedido_aquisicao(id,obra_id,quantidade_solicitada,quantidade_recebida,preco_unitario,obras(titulo)),biblioteca_pedido_aquisicao_eventos(acao,motivo,realizado_em),biblioteca_cotacoes_aquisicao(id,fornecedor_id,validade,frete,observacao,selecionada,registrada_em,biblioteca_fornecedores(nome),biblioteca_itens_cotacao_aquisicao(item_pedido_id,preco_unitario))')
       .order('criado_em', { ascending: false }).limit(500),
     (supabase as any).from('biblioteca_fornecedores').select('id,nome').eq('ativo', true).order('nome').limit(1000),
     (supabase as any).from('obras').select('id,titulo,isbn').eq('ativo', true).order('titulo').limit(5000),
     (supabase as any).from('biblioteca_configuracoes').select('minimo_cotacoes_aquisicao').eq('id', true).single(),
+    (supabase as any).from('biblioteca_aquisicao_alcadas').select('id,nome,limite_maximo,permission_key,ativo').order('limite_maximo'),
   ]);
-  if (error || suppliersError || worksError || settingsError) throw new Error('Não foi possível carregar os pedidos de aquisição.');
-  return { orders: orders ?? [], suppliers: suppliers ?? [], works: works ?? [], minimumQuotes: settings.minimo_cotacoes_aquisicao ?? 0 };
+  if (error || suppliersError || worksError || settingsError || approvalTiersError) throw new Error('Não foi possível carregar os pedidos de aquisição.');
+  return { orders: orders ?? [], suppliers: suppliers ?? [], works: works ?? [], minimumQuotes: settings.minimo_cotacoes_aquisicao ?? 0, approvalTiers: approvalTiers ?? [] };
+}
+
+export async function saveAcquisitionApprovalTier(formData: FormData) {
+  await requireAdministrator();
+  const id = String(formData.get('alcada_id') ?? '').trim();
+  const nome = String(formData.get('nome') ?? '').trim();
+  const rawLimit = String(formData.get('limite_maximo') ?? '').trim();
+  if ((id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+    || nome.length < 2 || nome.length > 120 || !/^\d{1,12}(\.\d{1,2})?$/.test(rawLimit)) {
+    throw new Error('Informe nome e limite de alçada válidos.');
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_aquisicao_alcada_salvar', {
+    p_alcada_id: id || null,
+    p_nome: nome,
+    p_limite_maximo: Number(rawLimit),
+  });
+  if (error) throw new Error('Não foi possível salvar a alçada. Confira se o limite não está repetido.');
+  revalidatePath(route);
+  revalidatePath('/admin/usuarios/papeis');
+}
+
+export async function deactivateAcquisitionApprovalTier(formData: FormData) {
+  await requireAdministrator();
+  const id = String(formData.get('alcada_id') ?? '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Alçada inválida.');
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_aquisicao_alcada_desativar', { p_alcada_id: id });
+  if (error || data !== true) throw new Error('Não foi possível desativar a alçada.');
+  revalidatePath(route);
 }
 
 export async function saveMinimumAcquisitionQuotes(formData: FormData) {

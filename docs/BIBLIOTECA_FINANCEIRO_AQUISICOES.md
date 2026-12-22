@@ -53,8 +53,11 @@ admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
   vinculados ao pedido e são exibidos na tela financeira.
 - A conta de despesa do razão limita o valor de cada movimento ao limite da
   coluna financeira existente (`R$ 99.999.999,99`).
-- A autorização por alçada e o empenho orçamentário ainda dependem de política
-  institucional; o pagamento não inventa essas regras.
+- As faixas de aprovação são configuradas no módulo Biblioteca pela
+  administração de usuários. O Financeiro não concede, altera nem contorna
+  permissões de alçada; o pagamento só liquida um pedido que já foi aprovado.
+- O empenho orçamentário continua pendente de política institucional e não é
+  presumido pelo fluxo de pagamento.
 
 ## QA
 

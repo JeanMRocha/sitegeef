@@ -20,7 +20,12 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
    **Pedidos de aquisição → Regra de cotações** pode exigir de 0 a 100
    fornecedores distintos com proposta completa e válida. O padrão é 0, que
    não impõe quantidade mínima; se houver propostas registradas, ainda é
-   necessário selecionar uma antes de aprovar.
+   necessário selecionar uma antes de aprovar. A administração pode configurar
+   faixas de valor em **Alçadas por valor**; cada faixa cria uma permissão RBAC
+   independente que deve ser atribuída ao papel aprovador. O cálculo inclui os
+   preços de todos os itens e o frete da proposta selecionada. Com faixas
+   ativas, preços ausentes e valores acima do maior limite bloqueiam a
+   aprovação. Sem faixas cadastradas, permanece o fluxo de aprovação atual.
 5. Após aprovação, registre cada entrega, inclusive em partes. Cada unidade
    recebida gera um exemplar disponível com código único, fornecedor, número do
    pedido, datas e preço unitário. O estado fica `parcial` até todos os itens
@@ -48,6 +53,15 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
   exibidos a quem possui `pode_biblioteca_operar`; a aprovação usa sua permissão
   dedicada e continua separada da operação comum.
 - A aprovação, recebimentos e cancelamento ficam em eventos append-only.
+- Faixas por valor só podem ser configuradas pela administração de usuários.
+  Cada alteração mantém snapshot auditável e cria ou atualiza uma permissão
+  RBAC no módulo Biblioteca; a atribuição ao papel é feita em
+  **Usuários → Papéis e permissões**. Faixa desativada não autoriza novos
+  pedidos, mas sua permissão e histórico são preservados.
+- A RPC calcula a menor faixa ativa que cobre o total do pedido e exige também
+  `pode_aprovar_aquisicoes_biblioteca`. O limite não é inferido nem preenchido
+  automaticamente. Se não houver faixas ativas, a autorização geral existente
+  continua valendo.
 - Cotações completas são imutáveis; a seleção fica limitada aos estados
   `rascunho` e `solicitado`, grava auditoria e atualiza fornecedor/preços
   atomicamente. A regra de quantidade mínima é validada novamente no banco no
@@ -61,12 +75,10 @@ lançados à parte pelo perfil Financeiro e conciliados com o pedido.
 
 ## Limite funcional atual
 
-O fluxo registra aprovação operacional e cotação concorrente. O papel com
-permissão de aprovação é configurado pela administração RBAC. O pagamento é
-feito separadamente pelo Financeiro, por parcelas, com conta de despesa, centro
-de custo e movimento vinculado à origem da aquisição. Faixas de alçada por
-valor e empenho orçamentário dependem de política institucional ainda não
-informada.
+O fluxo registra aprovação operacional, cotação concorrente e alçadas
+configuráveis. O pagamento é feito separadamente pelo Financeiro, por parcelas,
+com conta de despesa, centro de custo e movimento vinculado à origem da
+aquisição. O empenho orçamentário ainda depende de política institucional.
 
 ## Relatório de aquisições
 
@@ -84,4 +96,6 @@ no razão como saída vinculada ao pedido.
 bloqueio da aprovação abaixo do mínimo, aprovação no limite e negação de
 alteração por Livraria. Também cobre o recebimento em duas partes, pagamentos
 financeiros por parcelas, idempotência, limite aprovado e separação dos perfis.
-Os registros são revertidos no fim.
+`npm run db:local:test-acquisition-tiers` cobre configuração e auditoria das
+faixas, permissões dinâmicas, cálculo com frete, teto sem cobertura e
+compatibilidade sem política de faixas. Os registros são revertidos no fim.

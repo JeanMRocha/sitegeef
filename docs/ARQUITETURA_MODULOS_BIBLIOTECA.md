@@ -117,9 +117,6 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 - Supabase Auth autentica a pessoa usuária; `usuarios_sistema` mantém o perfil e
   permissões atuais para compatibilidade.
-- A evolução deve permitir múltiplos papéis, permissões nomeadas, escopo por
-  módulo e exceções auditáveis. As flags atuais serão mapeadas para permissões
-  explícitas antes de qualquer remoção.
 - `rbac_roles`, `rbac_permissions`, `rbac_user_roles` e
   `rbac_permission_overrides` armazenam múltiplas atribuições e exceções; a
   função `has_system_permission` combina RBAC e flags legadas. Atribuições e
@@ -138,6 +135,12 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   `/admin/usuarios/papeis`, atribuindo somente permissões do catálogo. Papéis de
   sistema não são editáveis e papel com atribuição não pode ser excluído; as
   mudanças em papéis e atribuições ficam na auditoria RBAC.
+- Cada faixa de aprovação de aquisições cria uma permissão RBAC própria no
+  módulo Biblioteca. A administração de usuários configura nome/limite e atribui
+  a permissão aos papéis; a RPC da Biblioteca seleciona a menor faixa que cobre
+  o total de itens mais frete e exige também a permissão geral de aprovação.
+  Nenhuma faixa é criada por padrão; empenho orçamentário continua fora do
+  escopo até decisão institucional.
 - Acesso é validado na página, em cada Server Action e na política RLS/RPC.
   Clientes `service_role` ficam limitados a leituras cacheadas no servidor;
   mutações usam sessão autenticada e operações transacionais.

@@ -564,3 +564,24 @@ Para validar visibilidade e destaque do OPAC, siga
 O roteiro cobre filtros administrativos, página inicial, acesso direto a obra
 oculta e negativa da Livraria; o teste SQL é `npm run
 db:local:test-opac-visibility`.
+
+## Alçadas de aprovação de aquisições
+
+1. Entre como administrador e abra `/admin/biblioteca/aquisicoes`.
+2. Cadastre uma faixa com nome e limite máximo. O sistema cria uma permissão
+   RBAC própria; em **Usuários → Papéis e permissões**, atribua essa permissão
+   ao papel que aprova pedidos naquela faixa.
+3. Cadastre faixas com limites distintos. A aprovação escolhe o menor limite que
+   cobre a soma dos preços dos itens e o frete da cotação selecionada. Se os
+   preços estiverem incompletos ou o total exceder todas as faixas ativas, a
+   aprovação é recusada no banco.
+4. Desative temporariamente uma faixa para retirar a autorização sem apagar a
+   permissão, atribuições ou histórico. Sem nenhuma faixa ativa, a permissão
+   geral de aprovação continua seguindo o comportamento anterior.
+5. Execute `npm run db:local:test-acquisition-tiers`. O teste cria e desativa
+   faixas em transaction/rollback, confirma negação ao operador da Biblioteca,
+   permissão RBAC por faixa, inclusão do frete no limite, bloqueio acima da
+   maior faixa, trilha de alteração e compatibilidade sem faixas.
+
+O teste usa somente o Supabase Docker local. Os limites reais são política da
+instituição e não são pré-configurados pelo módulo.
