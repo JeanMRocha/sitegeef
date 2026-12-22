@@ -83,8 +83,9 @@ Não copie credenciais do arquivo local para Issues, commits ou documentação.
     O perfil Livraria não pode consultar essa agregação.
 11. Na lista administrativa da Biblioteca, baixe a bibliografia e os exemplares
     em CSV. Confira que o fixture `QA-BIB-001` aparece uma vez no arquivo de
-    exemplares e que o arquivo de bibliografia inclui os autores/identificadores
-    disponíveis. Um perfil sem acesso à Biblioteca deve receber HTTP 403.
+    exemplares e que o arquivo de bibliografia inclui autores, identificadores,
+    campos personalizados, dados editoriais e local de publicação disponíveis.
+    Um perfil sem acesso à Biblioteca deve receber HTTP 403.
 12. Em uma associação sintética, registre um empréstimo, altere o estado para
     **Suspenso** e compare o cruzamento de associação antes/depois. Confirme o
     snapshot antigo/novo na trilha; movimentos anteriores ao marco de auditoria

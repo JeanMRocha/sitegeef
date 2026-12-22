@@ -352,7 +352,7 @@ export async function getObraById(id: string) {
 
   const { data: catalogReferences } = await supabase
     .from('catalogo_livros')
-    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, edicao, ano_publicacao, descricao_fisica, catalogo_livro_autores(autor_id, ordem)')
+    .select('autor_principal_id, editora_id, assunto_principal_id, tipo_material_id, colecao_id, idioma_id, serie_id, local_publicacao_id, edicao, ano_publicacao, descricao_fisica, catalogo_livro_autores(autor_id, ordem)')
     .eq('id', data.livro_id)
     .maybeSingle();
   return { ...data, catalogReferences };
@@ -360,8 +360,8 @@ export async function getObraById(id: string) {
 
 async function resolveCatalogReferenceName(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'biblioteca_localizacoes' | 'catalogo_tipos_materiais' | 'catalogo_colecoes' | 'catalogo_idiomas' | 'catalogo_series',
-  id: string | undefined
+  table: 'catalogo_autores' | 'catalogo_editoras' | 'catalogo_assuntos' | 'catalogo_locais_publicacao' | 'biblioteca_localizacoes' | 'catalogo_tipos_materiais' | 'catalogo_colecoes' | 'catalogo_idiomas' | 'catalogo_series',
+  id: string | null | undefined
 ) {
   if (!id) return null;
   const { data, error } = await supabase.from(table).select('id,nome').eq('id', id).eq('ativo', true).maybeSingle();
@@ -394,6 +394,7 @@ export async function createObra(formData: {
   colecao_id?: string;
   idioma_id?: string;
   serie_id?: string;
+  local_publicacao_id?: string | null;
   edicao?: string;
   ano_publicacao?: number;
   descricao_fisica?: string;
@@ -407,6 +408,7 @@ export async function createObra(formData: {
     : [];
   const editorName = await resolveCatalogReferenceName(supabase, 'catalogo_editoras', formData.editora_id);
   const subjectName = await resolveCatalogReferenceName(supabase, 'catalogo_assuntos', formData.assunto_id);
+  await resolveCatalogReferenceName(supabase, 'catalogo_locais_publicacao', formData.local_publicacao_id);
   const { data, error } = await supabase.rpc('library_create_work', {
     p_titulo: formData.titulo,
     p_autor: authorNames[0] ?? formData.autor ?? null,
@@ -444,6 +446,10 @@ export async function createObra(formData: {
     });
     if (publicationError) return null;
   }
+  if (formData.local_publicacao_id !== undefined) {
+    const { error: placeError } = await supabase.rpc('library_set_work_publication_place', { p_obra_id: data.id, p_place_id: formData.local_publicacao_id || null });
+    if (placeError) return null;
+  }
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
@@ -468,6 +474,7 @@ export async function updateObra(
     colecao_id?: string;
     idioma_id?: string;
     serie_id?: string;
+    local_publicacao_id?: string | null;
     edicao?: string;
     ano_publicacao?: number | null;
     descricao_fisica?: string;
@@ -519,6 +526,10 @@ export async function updateObra(
       p_descricao_fisica: formData.descricao_fisica || null,
     });
     if (publicationError) return { success: false };
+  }
+  if (formData.local_publicacao_id !== undefined) {
+    const { error: placeError } = await supabase.rpc('library_set_work_publication_place', { p_obra_id: id, p_place_id: formData.local_publicacao_id || null });
+    if (placeError) return { success: false };
   }
 
   invalidateAdminBibliotecaCache();

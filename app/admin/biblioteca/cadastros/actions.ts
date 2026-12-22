@@ -9,6 +9,7 @@ const references = {
   autores: 'catalogo_autores',
   editoras: 'catalogo_editoras',
   assuntos: 'catalogo_assuntos',
+  locais_publicacao: 'catalogo_locais_publicacao',
   localizacoes: 'biblioteca_localizacoes',
   tipos_materiais: 'catalogo_tipos_materiais',
   colecoes: 'catalogo_colecoes',
@@ -54,7 +55,7 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
     try { parsed = new URL(url); } catch { throw new Error('Informe uma URL válida para o marcador.'); }
     if (!['http:', 'https:'].includes(parsed.protocol) || url.length > 2048) throw new Error('O marcador aceita somente URLs HTTP ou HTTPS de até 2048 caracteres.');
   }
-  if (nome.length < 2 || nome.length > (kind === 'idiomas' || kind === 'marcadores' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'colecoes' || kind === 'series' ? 160 : 200)) {
+  if (nome.length < 2 || nome.length > (kind === 'idiomas' || kind === 'marcadores' ? 120 : kind === 'assuntos' || kind === 'localizacoes' || kind === 'locais_publicacao' || kind === 'colecoes' || kind === 'series' ? 160 : 200)) {
     throw new Error('O nome informado não atende ao limite deste cadastro.');
   }
   const supabase = await createClient();

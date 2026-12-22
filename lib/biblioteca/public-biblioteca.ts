@@ -10,7 +10,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
-  livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
+  livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null }>;
   documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
   marcadores: Array<{ id: string; nome: string; url: string | null }>;
@@ -51,7 +51,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
 
   let query = supabase
     .from("obras")
-    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica), exemplares(id, situacao)")
+    .select("id, livro_id, titulo, autor, editora, categoria, sinopse, capa_url, publico, livro:catalogo_livros(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao), exemplares(id, situacao)")
     .eq("ativo", true);
   if (bookIds) query = query.in("livro_id", bookIds);
   const { data, error } = await query.order("titulo");
@@ -59,7 +59,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
   if (error) return [];
   const books = (data ?? []) as unknown as Array<Omit<PublicLibraryBook, 'livro' | 'documentos_digitais'> & {
     livro_id: string;
-    livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null } | null;
+    livro: PublicLibraryBook['livro'] | { isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null } | null;
   }>;
   const catalogIds = [...new Set(books.map((book) => book.livro_id).filter(Boolean))];
   const [identifierResult, documentResult, markerResult, customFieldResult] = catalogIds.length
@@ -101,7 +101,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}) {
     const catalog = Array.isArray(book.livro) ? book.livro[0] : book.livro;
     return {
       ...book,
-      livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, edicao: catalog?.edicao ?? null, ano_publicacao: catalog?.ano_publicacao ?? null, descricao_fisica: catalog?.descricao_fisica ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
+      livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, edicao: catalog?.edicao ?? null, ano_publicacao: catalog?.ano_publicacao ?? null, descricao_fisica: catalog?.descricao_fisica ?? null, local_publicacao: catalog?.local_publicacao ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
       documentos_digitais: documentsByBook.get(book.livro_id) ?? [],
       marcadores: markersByBook.get(book.livro_id) ?? [],
       campos_personalizados: customFieldsByBook.get(book.livro_id) ?? [],

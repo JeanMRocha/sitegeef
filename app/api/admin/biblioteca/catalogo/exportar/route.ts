@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     }
 
     const rawWorks = await fetchAll((from, to) => supabase.from('obras')
-      .select('id,livro:catalogo_livros!inner(id,titulo,autor,editora,isbn,categoria,sinopse,publico,tipo_material,colecao,idioma,serie,edicao,ano_publicacao,descricao_fisica)')
+      .select('id,livro:catalogo_livros!inner(id,titulo,autor,editora,isbn,categoria,sinopse,publico,tipo_material,colecao,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao)')
       .order('titulo').range(from, to));
     const uniqueWorks = new Map<string, unknown>();
     for (const raw of rawWorks) {
@@ -101,10 +101,10 @@ export async function GET(request: Request) {
         const field = Array.isArray(entry.campo) ? entry.campo[0] : entry.campo;
         return field?.ativo && field.nome ? [[field.nome, entry.valor]] : [];
       }));
-      return [book.id, book.titulo, authorNames.join(' | ') || book.autor, book.editora, book.isbn, book.categoria, book.sinopse, book.publico, book.tipo_material, book.colecao, book.idioma, book.serie, alternateIds.join(' | '), codes.join(' | '), JSON.stringify(customValues), book.edicao, book.ano_publicacao, book.descricao_fisica];
+      return [book.id, book.titulo, authorNames.join(' | ') || book.autor, book.editora, book.isbn, book.categoria, book.sinopse, book.publico, book.tipo_material, book.colecao, book.idioma, book.serie, alternateIds.join(' | '), codes.join(' | '), JSON.stringify(customValues), book.edicao, book.ano_publicacao, book.descricao_fisica, book.local_publicacao];
     });
     return csvResponse([
-      ['livro_id', 'titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico', 'tipo_material', 'colecao', 'idioma', 'serie', 'identificadores_alternativos', 'codigos_exemplares', 'campos_personalizados', 'edicao', 'ano_publicacao', 'descricao_fisica'],
+      ['livro_id', 'titulo', 'autores', 'editora', 'isbn', 'assunto', 'sinopse', 'publico', 'tipo_material', 'colecao', 'idioma', 'serie', 'identificadores_alternativos', 'codigos_exemplares', 'campos_personalizados', 'edicao', 'ano_publicacao', 'descricao_fisica', 'local_publicacao'],
       ...rows,
     ], 'biblioteca-bibliografia.csv');
   } catch (error) {

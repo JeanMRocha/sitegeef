@@ -38,6 +38,7 @@ type ObraDetalhe = {
     colecao_id?: string | null;
     idioma_id?: string | null;
     serie_id?: string | null;
+    local_publicacao_id?: string | null;
     edicao?: string | null;
     ano_publicacao?: number | null;
     descricao_fisica?: string | null;
@@ -60,6 +61,7 @@ async function handleUpdate(id: string, formData: FormData) {
       colecao_id: (formData.get('colecao_id') as string) || undefined,
       idioma_id: (formData.get('idioma_id') as string) || undefined,
       serie_id: (formData.get('serie_id') as string) || undefined,
+      local_publicacao_id: (formData.get('local_publicacao_id') as string) || null,
       edicao: (formData.get('edicao') as string) || undefined,
       ano_publicacao: formData.get('ano_publicacao') ? Number(formData.get('ano_publicacao')) : null,
       descricao_fisica: (formData.get('descricao_fisica') as string) || undefined,
@@ -193,6 +195,7 @@ async function EditObraContent({ id }: { id: string }) {
             <div className="admin-form-group"><label>Ano de publicação</label><input type="number" name="ano_publicacao" min={1000} max={2200} defaultValue={obra.catalogReferences?.ano_publicacao ?? ''} /></div>
             <div className="admin-form-group"><label>Descrição física</label><input type="text" name="descricao_fisica" maxLength={240} placeholder="Ex.: 240 páginas; 21 cm" defaultValue={obra.catalogReferences?.descricao_fisica ?? ''} /></div>
           </div>
+          <div className="admin-form-group"><label>Local de publicação</label><select name="local_publicacao_id" defaultValue={obra.catalogReferences?.local_publicacao_id ?? ''} className="profile-form-input form-control-full"><option value="">— Não informado —</option>{catalog.locais_publicacao.filter((place) => place.ativo || place.id === obra.catalogReferences?.local_publicacao_id).map((place) => <option key={place.id} value={place.id}>{place.nome}{place.ativo ? '' : ' (inativo)'}</option>)}</select><Link href="/admin/biblioteca/cadastros">Manter locais de publicação</Link></div>
 
           <div className="grid-auto-300 mb-1-5">
             <div className="admin-form-group"><label>Tipo de material</label><select name="tipo_material_id" defaultValue={obra.catalogReferences?.tipo_material_id ?? ''} className="profile-form-input form-control-full"><option value="">— Selecione —</option>{catalog.tipos_materiais.filter((type) => type.ativo || type.id === obra.catalogReferences?.tipo_material_id).map((type) => <option key={type.id} value={type.id}>{type.nome}{type.ativo ? '' : ' (inativo)'}</option>)}</select></div>

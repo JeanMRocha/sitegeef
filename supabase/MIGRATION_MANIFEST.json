@@ -105,6 +105,8 @@
     ,{ "file": "20261223030000_biblioteca_csv_campos_personalizados.sql", "state": "prepared_local" }
     ,{ "file": "20261223040000_catalogo_dados_editoriais.sql", "state": "prepared_local" }
     ,{ "file": "20261223050000_biblioteca_csv_dados_editoriais.sql", "state": "prepared_local" }
+    ,{ "file": "20261223060000_catalogo_locais_publicacao.sql", "state": "prepared_local" }
+    ,{ "file": "20261223070000_biblioteca_csv_local_publicacao.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

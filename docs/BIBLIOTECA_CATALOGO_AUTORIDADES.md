@@ -5,6 +5,9 @@
 - `catalogo_autores`, `catalogo_editoras` e `catalogo_assuntos` guardam valores
   controlados ligados ao registro bibliográfico compartilhado por Biblioteca e
   Livraria.
+- `catalogo_locais_publicacao` mantém lugares de publicação controlados, ligados
+  a `catalogo_livros.local_publicacao_id`; o rótulo sincronizado é usado no
+  OPAC e no intercâmbio CSV.
 - `catalogo_livro_autores` permite vários créditos por livro e registra ordem e
   papel. O campo textual legado `autor` é mantido como autor principal para
   compatibilidade com a busca, relatórios e formulários existentes.
@@ -37,8 +40,8 @@ nega escrita direta à Livraria.
 ## Manutenção administrativa
 
 Em **Administração → Biblioteca → Cadastros do catálogo**, a equipe da
-Biblioteca cria autores, editoras, assuntos/categorias, localizações, tipos de
-material, coleções, idiomas e séries. Itens
+Biblioteca cria autores, editoras, assuntos/categorias, locais de publicação,
+localizações, tipos de material, coleções, idiomas e séries. Itens
 referenciados podem ser desativados e reativados; não há exclusão física. A
 Livraria pode consultar autoridades ao vincular o catálogo compartilhado, mas
 suas ações de cadastro são recusadas pelo controle de acesso da aplicação e
@@ -57,18 +60,20 @@ formulário do exemplar que as utiliza, para evitar remoção acidental do vínc
 Na edição da obra, **Identificadores bibliográficos** permite incluir e remover
 IDs alternativos. A busca pública encontra esses valores e o catálogo público
 os exibe. O ISBN principal permanece no campo já existente.
-Os formulários de obra também selecionam tipo de material, coleção, idioma e
-série. A ficha pública do catálogo mostra idioma e série quando informados, e
-a busca inclui os dois campos. O QA local recria tipos e idiomas básicos depois
-de importar o snapshot sanitizado.
+Os formulários de obra também selecionam tipo de material, coleção, idioma,
+série e local de publicação. A ficha pública do catálogo mostra esses dados
+quando informados. O QA local recria tipos e idiomas básicos depois de importar
+o snapshot sanitizado.
 
 Na lista administrativa do acervo, **Exportar bibliografia CSV** gera uma linha
 por obra com autores ordenados e seus papéis, autoridades principais,
-identificadores alternativos e códigos dos exemplares vinculados.
+identificadores alternativos, campos personalizados ativos, dados editoriais,
+local de publicação e códigos dos exemplares vinculados.
 **Exportar exemplares CSV** gera uma linha por cópia, com código, obra, estado,
 conservação, localização e origem. A exportação inclui todas as páginas, usa
 UTF-8 com BOM, neutraliza fórmulas de planilha e exige acesso à Biblioteca.
-Ela é uma saída de intercâmbio; ainda não importa arquivos CSV externos.
+Ela é uma saída de intercâmbio; a importação bibliográfica aceita os dados
+editoriais e o local de publicação. Valores inválidos abortam a transação.
 
 Não execute remoções em massa para corrigir grafias. A curadoria deverá mesclar
 autoridades duplicadas com auditoria e preservar relacionamentos antes de
