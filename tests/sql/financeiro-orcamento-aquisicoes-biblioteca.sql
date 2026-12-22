@@ -141,6 +141,7 @@ select public.biblioteca_pedido_aquisicao_adicionar_item(current_setting('qa.unb
 select public.biblioteca_pedido_aquisicao_transicionar(current_setting('qa.unbudgeted_order_id')::uuid, 'solicitar');
 select public.biblioteca_pedido_aquisicao_transicionar(current_setting('qa.unbudgeted_order_id')::uuid, 'aprovar');
 do $$
+declare v_history jsonb;
 begin
   if exists (select 1 from public.financeiro_orcamento_compromissos
       where pedido_aquisicao_id = current_setting('qa.unbudgeted_order_id')::uuid) then
@@ -149,6 +150,12 @@ begin
   if (select count(*) from public.financeiro_orcamento_eventos
       where orcamento_id = current_setting('qa.budget_id')::uuid and acao in ('criado', 'desativado')) <> 2 then
     raise exception 'Criação e desativação do orçamento não foram auditadas.';
+  end if;
+  select historico into v_history from public.finance_listar_orcamentos_biblioteca()
+    where id = current_setting('qa.budget_id')::uuid;
+  if jsonb_array_length(v_history->'orcamento') <> 2
+    or jsonb_array_length(v_history->'compromissos') <> 4 then
+    raise exception 'A consulta do histórico financeiro não retornou eventos de orçamento e compromissos.';
   end if;
   if has_table_privilege('authenticated', 'public.financeiro_orcamento_compromissos', 'INSERT')
     or has_table_privilege('authenticated', 'public.financeiro_orcamento_eventos', 'UPDATE')

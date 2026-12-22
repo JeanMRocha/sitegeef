@@ -21,6 +21,24 @@ type AcquisitionBudget = {
   valor_pago: number | string;
   valor_reservado: number | string;
   saldo_disponivel: number | string;
+  historico: {
+    orcamento: { acao: string; realizado_em: string }[];
+    compromissos: {
+      acao: string;
+      valor: number | string;
+      realizado_em: string;
+      pedido_id: string;
+      pedido_numero: string;
+    }[];
+  };
+};
+
+const budgetActionLabels: Record<string, string> = {
+  criado: 'Orçamento criado', alterado: 'Orçamento alterado',
+  reativado: 'Orçamento reativado', desativado: 'Orçamento desativado',
+};
+const commitmentActionLabels: Record<string, string> = {
+  reservado: 'Saldo reservado', pagamento: 'Pagamento conciliado', liberado: 'Saldo liberado',
 };
 
 const currency = (value: number | string) => new Intl.NumberFormat('pt-BR', {
@@ -69,6 +87,24 @@ export default async function BibliotecaAcquisitionBudgetsPage() {
         const used = Number(budget.valor_utilizado);
         const paid = Number(budget.valor_pago);
         const reserved = Number(budget.valor_reservado);
+        const history = [
+          ...(budget.historico?.orcamento ?? []).map((event, index) => ({
+            key: `budget-${index}-${event.realizado_em}`,
+            action: budgetActionLabels[event.acao] ?? event.acao,
+            date: event.realizado_em,
+            value: null as number | string | null,
+            orderId: null as string | null,
+            orderNumber: null as string | null,
+          })),
+          ...(budget.historico?.compromissos ?? []).map((event, index) => ({
+            key: `commitment-${index}-${event.realizado_em}`,
+            action: commitmentActionLabels[event.acao] ?? event.acao,
+            date: event.realizado_em,
+            value: event.valor,
+            orderId: event.pedido_id,
+            orderNumber: event.pedido_numero,
+          })),
+        ].sort((left, right) => right.date.localeCompare(left.date));
         return <section className="area-section" key={budget.id}>
           <div className="admin-card">
             <div className="atendimento-section-header">
@@ -91,6 +127,13 @@ export default async function BibliotecaAcquisitionBudgetsPage() {
               <div className="form-actions-row"><button type="submit" className="admin-btn admin-btn-secondary">Salvar orçamento</button></div>
             </form>
             {budget.ativo && <form action={deactivateBibliotecaAcquisitionBudget} className="form-actions-row"><input type="hidden" name="orcamento_id" value={budget.id} /><button type="submit" className="admin-btn admin-btn-secondary">Desativar orçamento</button></form>}
+            <details className="mt-1">
+              <summary>Histórico e auditoria ({history.length})</summary>
+              {history.length ? <ol className="mt-1">{history.map((event) => <li key={event.key}>
+                <span>{event.action}{event.value === null ? '' : ` · ${currency(event.value)}`} · {new Date(event.date).toLocaleString('pt-BR')}</span>
+                {event.orderId && <span> · <Link href={`/admin/biblioteca/aquisicoes#${event.orderId}`}>Pedido {event.orderNumber}</Link></span>}
+              </li>)}</ol> : <p className="text-sm-muted">Nenhuma alteração ou compromisso registrado.</p>}
+            </details>
           </div>
         </section>;
       })}

@@ -882,6 +882,11 @@ try {
   }
   await revisedBudgetCard.getByRole("button", { name: "Desativar orçamento", exact: true }).click();
   await revisedBudgetCard.getByText("Inativo", { exact: true }).waitFor({ state: "visible", timeout: 15_000 });
+  await revisedBudgetCard.locator("details summary").click();
+  const budgetAuditText = await revisedBudgetCard.locator("details").innerText();
+  for (const auditLabel of ["Orçamento criado", "Orçamento alterado", "Orçamento desativado"]) {
+    if (!budgetAuditText.includes(auditLabel)) throw new Error(`O histórico financeiro não exibiu o evento “${auditLabel}”.`);
+  }
   const budgetFixtureCount = runLocalSql(
     `select count(*) from public.financeiro_orcamentos budget where budget.nome = '${revisedBudgetTitle.replaceAll("'", "''")}' and budget.modulo = 'biblioteca_aquisicoes'`,
     "Não foi possível confirmar o orçamento criado pela tela Financeiro",

@@ -602,10 +602,12 @@ instituição e não são pré-configurados pelo módulo.
 5. O Financeiro pode alterar nome/limite sem deixar o limite abaixo do valor
    usado, ou desativar o orçamento para impedir novos compromissos. Período e
    centro de custo são preservados depois do primeiro compromisso.
-6. Execute `npm run db:local:test-acquisition-budget`. A suíte transacional
+6. Abra **Histórico e auditoria** para conferir criação, alteração,
+   desativação, reservas e parcelas, com atalhos para os pedidos correspondentes.
+7. Execute `npm run db:local:test-acquisition-budget`. A suíte transacional
    valida acesso financeiro, limite, reserva, pagamento parcial, liberação,
    auditoria, períodos sobrepostos e o fluxo sem orçamento configurado.
-7. Execute `npm run db:local:test-acquisition-budget-concurrency`. Duas sessões
+8. Execute `npm run db:local:test-acquisition-budget-concurrency`. Duas sessões
    aprovam simultaneamente pedidos acima do saldo conjunto; apenas a primeira
    reserva é confirmada e a outra aguarda o lock antes de ser recusada.
 
