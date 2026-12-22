@@ -307,6 +307,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     preservada como associação suspensa, sem elegibilidade para circulação. O
     fluxo não cria nem atualiza pessoas e não devolve os e-mails consultados na
     resposta.
+49. A fundação de intercâmbio entre bibliotecas mantém instituições,
+    solicitações e eventos em tabelas próprias. RPCs transacionais validam
+    transições e RBAC, e RLS impede escrita direta. A tela administrativa,
+    integração de custódia física e QA de navegador ainda precisam ser
+    concluídos antes de considerar o fluxo operacional.
 
 ## Próximas etapas de implementação
 

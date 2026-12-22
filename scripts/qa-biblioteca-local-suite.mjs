@@ -11,6 +11,7 @@ const steps = [
   "db:local:test-visitas",
   "db:local:test-associacao-export",
   "db:local:test-associacao-import",
+  "db:local:test-interbibliotecas",
   "db:local:test-reader-renewal",
   "db:local:test-reader-association",
   "db:local:test-p2p-rls",
