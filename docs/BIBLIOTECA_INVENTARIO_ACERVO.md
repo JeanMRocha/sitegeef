@@ -32,6 +32,11 @@ Biblioteca e não altera a contagem.
 
 ## Segurança e dados
 
+A equipe com permissão de consulta pode acessar o histórico, abrir sessões e
+exportar a reconciliação. Criar snapshot, registrar códigos e encerrar uma
+sessão exigem `pode_biblioteca_operar`; os formulários correspondentes são
+ocultados do perfil de consulta e as ações conferem a permissão no servidor.
+
 As tabelas não aceitam escrita direta de usuários autenticados. As operações
 passam por funções transacionais que exigem a permissão efetiva
 `pode_biblioteca`, gravam o usuário que iniciou/conferiu/encerrou e bloqueiam

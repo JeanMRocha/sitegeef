@@ -3,6 +3,7 @@ import { iniciarInventario, listarInventarios } from './actions';
 import { BibliotecaInventoryFilterError, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
 import { getCatalogReferences } from '../cadastros/actions';
 import { getSituacoesExemplares } from '../situacoes/actions';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = { title: 'Inventário do acervo - Biblioteca GEEF' };
 
@@ -17,7 +18,11 @@ function historyHref(filters: BibliotecaInventoryFilters, page: number) {
 
 export default async function InventariosPage({ searchParams }: { searchParams: Promise<BibliotecaInventoryFilters> }) {
   const filters = await searchParams;
-  const [references, situacoes] = await Promise.all([getCatalogReferences(), getSituacoesExemplares()]);
+  const [references, situacoes, canOperate] = await Promise.all([
+    getCatalogReferences(),
+    getSituacoesExemplares(),
+    checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']),
+  ]);
   const situationLabels = Object.fromEntries(situacoes.map((situacao) => [situacao.codigo, situacao.nome]));
   let history = { inventarios: [] as Awaited<ReturnType<typeof listarInventarios>>['inventarios'], total: 0, page: 1, pageSize: 20 };
   let filterError = '';
@@ -36,14 +41,14 @@ export default async function InventariosPage({ searchParams }: { searchParams: 
   }
   return <div className="area-page">
     <div className="admin-page-header"><div><h1 className="admin-page-title">Inventário do acervo</h1><p className="admin-page-subtitle">Confira os exemplares por código; ausências ficam para revisão.</p></div><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link></div>
-    <section className="area-section"><h2>Iniciar inventário</h2><form action={create} className="admin-form">
+    {canOperate && <section className="area-section"><h2>Iniciar inventário</h2><form action={create} className="admin-form">
       <label className="profile-form-field"><span>Nome da sessão</span><input name="titulo" required minLength={2} maxLength={160} className="profile-form-input" placeholder="Ex.: Inventário geral 2026" /></label>
       <div className="module-grid align-start"><label className="profile-form-field"><span>Localização (opcional)</span><select name="localizacao_id" className="profile-form-input"><option value="">Todas</option>{references.localizacoes.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
       <label className="profile-form-field"><span>Assunto / categoria (opcional)</span><select name="assunto_id" className="profile-form-input"><option value="">Todos</option>{references.assuntos.filter((item) => item.ativo).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label></div>
       <label className="profile-form-field"><span>Situação do exemplar (opcional)</span><select name="situacao_exemplar" className="profile-form-input"><option value="">Todas</option>{situacoes.map((situation) => <option key={situation.codigo} value={situation.codigo}>{situation.nome}</option>)}</select></label>
       <label className="profile-form-field"><span>Observação</span><textarea name="observacao" maxLength={2000} className="profile-form-input" /></label>
       <button className="profile-form-btn profile-form-btn-primary" type="submit">Criar snapshot e começar</button>
-    </form></section>
+    </form></section>}
     <section className="area-section"><h2>Histórico</h2><form method="get" className="module-grid align-start">
       <label className="profile-form-field"><span>Estado</span><select name="state" defaultValue={filters.state ?? ''} className="profile-form-input"><option value="">Todos</option><option value="em_andamento">Em andamento</option><option value="concluido">Concluído</option><option value="cancelado">Cancelado</option></select></label>
       <label className="profile-form-field"><span>Iniciado a partir de</span><input type="date" name="from" defaultValue={filters.from} className="profile-form-input" /></label>

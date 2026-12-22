@@ -291,6 +291,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 44. Regras gerais/específicas de empréstimo, fechamentos e lembretes podem ser
     consultados pela equipe, mas as configurações ficam desabilitadas e as
     ações de gravação desaparecem sem `pode_biblioteca_operar`.
+45. O histórico e a reconciliação de inventário podem ser consultados sem
+    escrita. Criar snapshots, ler códigos e encerrar sessões exigem
+    `pode_biblioteca_operar`; o acesso segue validado pelas ações do servidor.
 
 ## Próximas etapas de implementação
 
