@@ -118,6 +118,24 @@ Capturas locais, ignoradas pelo Git:
   globais; o período restringe empréstimos, localização restringe exemplares
   e circulação, e assunto restringe obras, exemplares e circulação.
 
+## Verificação posterior — consulta e operação do catálogo
+
+- Em 22/12/2026, `npm run qa:local:library-module` passou com a conta local
+  `fixture-biblioteca`: 39 grupos de verificação, sem exceções JavaScript.
+- O fluxo autenticado confirmou a presença de **Adicionar fonte** na
+  catalogação remota e **Adicionar anexo** no acervo digital para o perfil
+  operador. As páginas protegidas de importação, o catálogo remoto, o acervo
+  digital e as demais rotas da Biblioteca responderam conforme o smoke.
+- A mesma execução enumerou 46 páginas administrativas, todas redirecionando
+  sessão anônima ao login, e 15 handlers de API retornando HTTP 403 sem sessão.
+- Uma tentativa anterior expirou ao abrir Cadastros. A repetição passou; uma
+  navegação autenticada isolada a Cadastros também retornou HTTP 200 em 4,3 s,
+  com título correto e sem erros de página. O primeiro timeout foi intermitente.
+- Esta prova cobre o papel operador e sessões anônimas. Não demonstra ainda a
+  matriz visual completa de um perfil com somente `pode_biblioteca_consultar`;
+  os testes SQL de RBAC continuam sendo a prova local da separação de
+  permissões no banco.
+
 ## Verificação posterior — tipos de associação
 
 - `npm run db:local:prepare` encontrou 60 migrations e `npm run db:local:reset`
