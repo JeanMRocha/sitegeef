@@ -1683,6 +1683,19 @@ begin
   end if;
 end;
 $$;
+insert into public.biblioteca_periodicidades_seriados (codigo, nome, unidade, quantidade)
+values ('qa_cada_10_dias', 'A cada 10 dias QA', 'dia', 10);
+select set_config('test.qa_frequency_subscription_id', public.biblioteca_seriado_criar_assinatura(
+  :'qa_catalog_book_id'::uuid, current_date, 'qa_cada_10_dias', null, 1::smallint, current_date + 30, 'QA periodicidade configurável'
+)::text, true);
+do $$
+begin
+  if (select count(*) from public.biblioteca_fasciculos_seriados
+      where assinatura_id = current_setting('test.qa_frequency_subscription_id')::uuid) <> 4 then
+    raise exception 'periodicidade customizada não gerou previsões a cada dez dias';
+  end if;
+end;
+$$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'livraria_user_id', true);
@@ -1690,6 +1703,9 @@ do $$
 begin
   if exists (select 1 from public.biblioteca_situacoes_exemplares where codigo = 'qa_digital') then
     raise exception 'Livraria consultou as regras internas de situação de exemplar';
+  end if;
+  if exists (select 1 from public.biblioteca_periodicidades_seriados where codigo = 'qa_cada_10_dias') then
+    raise exception 'Livraria consultou as periodicidades internas da Biblioteca';
   end if;
 end;
 $$;

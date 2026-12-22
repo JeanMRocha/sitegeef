@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { parseSerialReportFilters, type SerialReportFilters } from '@/lib/biblioteca/serial-report-filters';
+import { getSerialFrequencies } from './frequencias/actions';
 
 const route = '/admin/biblioteca/seriados';
 
@@ -11,7 +12,7 @@ export async function getSeriados(filters: SerialReportFilters = {}) {
   await requireModuleAccess('pode_biblioteca');
   const reportFilters = parseSerialReportFilters(filters);
   const supabase = await createClient();
-  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }, { data: supplierCatalog, error: supplierCatalogError }] = await Promise.all([
+  const [{ data: subscriptions, error: subscriptionsError }, { data: issues, error: issuesError }, { data: works, error: worksError }, { data: events, error: eventsError }, { data: report, error: reportError }, { data: suppliers, error: suppliersError }, { data: supplierCatalog, error: supplierCatalogError }, frequencies] = await Promise.all([
     supabase.from('biblioteca_assinaturas_seriados').select('id, livro_id, fornecedor, fornecedor_id, inicio_em, fim_em, periodicidade, intervalo, proximo_fasciculo_em, ativo, catalogo_livros(titulo, isbn)').order('ativo', { ascending: false }).order('proximo_fasciculo_em'),
     supabase.from('biblioteca_fasciculos_seriados').select('id, assinatura_id, previsto_para, volume, numero, situacao, recebido_em, exemplar_id').order('previsto_para', { ascending: false }).limit(500),
     supabase.from('obras').select('livro_id, titulo').eq('ativo', true).order('titulo'),
@@ -19,6 +20,7 @@ export async function getSeriados(filters: SerialReportFilters = {}) {
     supabase.rpc('biblioteca_seriado_relatorio'),
     supabase.rpc('biblioteca_seriado_desempenho_fornecedor', { p_data_inicio: reportFilters.start, p_data_fim: reportFilters.end }),
     supabase.from('biblioteca_fornecedores').select('id,nome,ativo').order('nome').limit(1000),
+    getSerialFrequencies(true),
   ]);
   if (subscriptionsError) throw new Error(subscriptionsError.message);
   if (issuesError) throw new Error(issuesError.message);
@@ -27,7 +29,7 @@ export async function getSeriados(filters: SerialReportFilters = {}) {
   if (reportError) throw new Error(reportError.message);
   if (suppliersError) throw new Error(suppliersError.message);
   if (supplierCatalogError) throw new Error(supplierCatalogError.message);
-  return { subscriptions: subscriptions ?? [], issues: issues ?? [], works: works ?? [], events: events ?? [], report: report ?? [], suppliers: suppliers ?? [], supplierCatalog: supplierCatalog ?? [] };
+  return { subscriptions: subscriptions ?? [], issues: issues ?? [], works: works ?? [], events: events ?? [], report: report ?? [], suppliers: suppliers ?? [], supplierCatalog: supplierCatalog ?? [], frequencies };
 }
 
 async function resolveSupplierName(supabase: Awaited<ReturnType<typeof createClient>>, supplierId: string, allowInactive: boolean) {

@@ -199,3 +199,17 @@ empréstimo continua sendo aplicada quando a retirada for registrada.
 
 O teste de integração automatizado repete o bloqueio de empréstimo, a exclusão
 do snapshot e a negação de leitura pela Livraria em `npm run db:local:test-rls`.
+
+## Periodicidades de periódicos
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/seriados/frequencias`.
+2. Crie `qa_cada_10_dias`, unidade **Dias**, quantidade **10**.
+3. Em `/admin/biblioteca/seriados`, crie uma assinatura com a nova frequência e
+   um fim trinta dias depois do primeiro fascículo.
+4. Confirme quatro previsões: dia inicial, +10, +20 e +30. Gere previsões outra
+   vez e confirme que não há duplicações.
+5. Tente desativar a periodicidade vinculada; a ação deve recusar. Altere seu
+   nome e confirme que os fascículos existentes continuam com as mesmas datas.
+6. Entre como `fixture-livraria@geef.local`: leitura e escrita do cadastro devem
+   ser negadas pelo RLS.

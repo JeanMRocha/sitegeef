@@ -3,16 +3,6 @@ import { cancelSerialIssue, closeSerialSubscription, createSerialSubscription, g
 
 export const metadata = { title: 'Periódicos e fascículos - Biblioteca GEEF' };
 
-const frequencyLabels: Record<string, string> = {
-  semanal: 'Semanal',
-  quinzenal: 'Quinzenal',
-  mensal: 'Mensal',
-  bimestral: 'Bimestral',
-  trimestral: 'Trimestral',
-  semestral: 'Semestral',
-  anual: 'Anual',
-};
-
 type Work = { livro_id: string; titulo: string };
 type CatalogTitle = { titulo: string } | Array<{ titulo: string }> | null;
 type Subscription = {
@@ -56,6 +46,8 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
   const report = result.report as SerialReport[];
   const suppliers = result.suppliers as SupplierPerformance[];
   const supplierCatalog = result.supplierCatalog as SupplierReference[];
+  const frequencies = result.frequencies;
+  const frequencyLabels = Object.fromEntries(frequencies.map((frequency) => [frequency.codigo, frequency.nome])) as Record<string, string>;
 
   return (
     <div className="area-page">
@@ -64,7 +56,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
           <h1 className="admin-page-title">Periódicos e fascículos</h1>
           <p className="admin-page-subtitle">Assinaturas, previsões de fascículos e recebimento com inclusão no acervo.</p>
         </div>
-        <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar ao acervo</Link>
+        <div className="module-grid align-start"><Link href="/admin/biblioteca/seriados/frequencias" className="profile-form-btn profile-form-btn-secondary">Periodicidades</Link><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar ao acervo</Link></div>
       </div>
 
       <section className="area-section">
@@ -82,7 +74,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
             <label className="profile-form-field">
               <span>Periodicidade</span>
               <select className="profile-form-input" name="periodicidade" defaultValue="mensal">
-                {Object.entries(frequencyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {frequencies.filter((frequency) => frequency.ativo).map((frequency) => <option key={frequency.codigo} value={frequency.codigo}>{frequency.nome}</option>)}
               </select>
             </label>
             <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue="1" required /></label>
@@ -141,7 +133,7 @@ export default async function SeriadosPage({ searchParams }: { searchParams: Pro
                       </form><details><summary>Editar dados da assinatura</summary><form action={async (formData: FormData) => { 'use server'; await updateSerialSubscription(subscription.id, formData); }} className="module-grid align-start">
                         <label className="profile-form-field"><span>Fornecedor</span><select className="profile-form-input" name="fornecedor_id" defaultValue={subscription.fornecedor_id ?? ''}><option value="">— Não informado —</option>{supplierCatalog.filter((supplier) => supplier.ativo || supplier.id === subscription.fornecedor_id).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nome}{supplier.ativo ? '' : ' (inativo)'}</option>)}</select></label>
                         <label className="profile-form-field"><span>Fim</span><input className="profile-form-input" type="date" name="fim_em" defaultValue={subscription.fim_em || ''} /></label>
-                        <label className="profile-form-field"><span>Periodicidade</span><select className="profile-form-input" name="periodicidade" defaultValue={subscription.periodicidade}>{Object.entries(frequencyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label className="profile-form-field"><span>Periodicidade</span><select className="profile-form-input" name="periodicidade" defaultValue={subscription.periodicidade}>{frequencies.filter((frequency) => frequency.ativo || frequency.codigo === subscription.periodicidade).map((frequency) => <option key={frequency.codigo} value={frequency.codigo}>{frequency.nome}</option>)}</select></label>
                         <label className="profile-form-field"><span>Intervalo</span><input className="profile-form-input" type="number" name="intervalo" min="1" max="24" defaultValue={subscription.intervalo} required /></label>
                         <input className="profile-form-input" name="motivo" placeholder="Motivo da alteração" minLength={3} maxLength={500} required />
                         <button className="profile-form-btn profile-form-btn-secondary" type="submit">Salvar alteração</button>

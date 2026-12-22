@@ -2,8 +2,10 @@
 
 O Serial Control acompanha assinaturas e fascículos previstos/recebidos na
 única unidade Biblioteca GEEF. A assinatura referencia um registro bibliográfico
-compartilhado. A previsão aceita periodicidade semanal, quinzenal, mensal,
-bimestral, trimestral, semestral ou anual, com intervalo configurável.
+compartilhado. A periodicidade é mantida em um cadastro próprio e pode usar dias,
+semanas, meses ou anos, além do intervalo multiplicador da assinatura. Os sete
+valores comuns (semanal a anual) vêm ativos; a Biblioteca pode adicionar outros
+calendários, por exemplo a cada dez dias.
 
 Criar assinatura gera previsões até 12 meses à frente (limitadas ao fim da
 assinatura). A ação de gerar previsões pode ser repetida sem duplicar datas.
@@ -15,7 +17,8 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
 ## Operação
 
 1. Cadastre o título do periódico como obra do catálogo da Biblioteca.
-2. Em Biblioteca → Periódicos e fascículos, informe início, periodicidade e,
+2. Em **Periódicos e fascículos → Periodicidades**, mantenha os calendários
+   usados pela unidade. Em **Periódicos e fascículos**, informe início, periodicidade e,
    opcionalmente, escolha um fornecedor cadastrado e o fim da assinatura.
 3. Ao chegar um fascículo, informe o código único do exemplar, volume, número e
    localização. O recebimento e a inclusão no acervo são atômicos.
@@ -31,6 +34,12 @@ recebe permissão de leitura/escrita nas tabelas do módulo nem nos RPCs.
 Fornecedores usam `biblioteca_fornecedores`, compartilhado com os metadados de
 aquisição de exemplares. O texto legado continua sincronizado para relatórios e
 exportações existentes. Apenas a Biblioteca mantém o cadastro.
+
+Periodicidades têm código imutável, nome, unidade e quantidade. Nomes podem ser
+alterados; unidade e quantidade ficam protegidas enquanto alguma assinatura
+referencia a periodicidade. Periodicidades em uso não podem ser desativadas.
+Datas mensais e anuais mantêm o ajuste para o último dia do mês, incluindo anos
+bissextos.
 
 ## Limites desta etapa
 
