@@ -60,6 +60,7 @@
     "db:local:test-reservation-concurrency": "node scripts/test-biblioteca-reservation-concurrency.mjs",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
+    "qa:local:library-suite": "node scripts/qa-biblioteca-local-suite.mjs",
     "db:local:stop": "npx supabase stop --workdir .local-geef",
     "apply-rls-sensitive-modules": "node scripts/apply-migration.js supabase/migrations/20260515_rls_sensitive_modules.sql",
     "check-migration": "node scripts/verify-migration.js",

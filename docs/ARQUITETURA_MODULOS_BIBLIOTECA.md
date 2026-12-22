@@ -231,6 +231,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     Open Library e bucket público Supabase. O allowlist rejeita HTTP, origens
     desconhecidas e caminhos locais fora dos assets de marca; a requisição de
     imagem não envia o `Referer` da página.
+31. `npm run qa:local:library-suite` coordena testes de RLS, RBAC, circulação,
+    associação, concorrência, catálogo e navegador. O executor exige o banco e
+    o runtime QA locais, não reseta nem reimporta dados e para no primeiro
+    comando que falhar.
 
 ## Próximas etapas de implementação
 

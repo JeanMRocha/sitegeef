@@ -461,3 +461,18 @@ Capturas locais, ignoradas pelo Git:
 - O teste SQL local verifica grupo vigente, mudança para suspenso refletida na
   retirada, registro dos valores anterior/novo, grupos vazios e bloqueio da
   Livraria. O histórico de antes da ativação não é reconstruído.
+
+## Suíte integrada local — 22/12/2026
+
+- `npm run qa:local:library-suite` agora coordena a validação local em uma
+  sequência reproduzível, sem reset, reimportação de fixtures ou acesso remoto.
+- Nesta rodada, os 11 testes SQL/RLS/concorrência, os 331 testes Vitest, o
+  type-check e os dois fluxos de navegador passaram. O smoke autenticado
+  cobriu 23 rotas, incluindo catálogo, detalhe/JSON-LD, RSS, área administrativa
+  e portal do leitor; o teste de volume conferiu 200 linhas na tela e 205 no
+  CSV em viewport móvel.
+- O comando requer o container PostgreSQL local, as contas sintéticas locais e
+  o servidor QA ativo na porta 3501 (ou em `GEEF_LOCAL_QA_PORT`). Ele interrompe
+  a execução ao primeiro passo com falha.
+- Nenhuma migration foi aplicada ao Supabase remoto. Valores e classificações
+  financeiras institucionais continuam fora do fixture sintético.

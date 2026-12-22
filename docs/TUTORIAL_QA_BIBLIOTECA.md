@@ -35,6 +35,23 @@ As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
 pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
 Não copie credenciais do arquivo local para Issues, commits ou documentação.
 
+## Rodar a suíte local completa
+
+Depois de preparar, iniciar e importar o banco uma vez e manter o servidor QA
+ativo, execute:
+
+```powershell
+npm run qa:local:library-suite
+```
+
+O comando confirma que o container Docker local está ativo, que o arquivo de
+contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
+(padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
+type-check e os dois smokes de navegador, incluindo relatório com 205 registros.
+Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
+passo falhar, a execução para nesse passo e mostra o comando que precisa ser
+corrigido antes da próxima rodada.
+
 ## Fluxos para testar no navegador
 
 1. Entre com `fixture-biblioteca` e acesse `/admin/biblioteca`.
