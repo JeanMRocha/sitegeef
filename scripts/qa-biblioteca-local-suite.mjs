@@ -16,6 +16,7 @@ const steps = [
   "db:local:test-circulation-policy",
   "db:local:test-reservation-policy",
   "db:local:test-reservation-concurrency",
+  "db:local:test-reminders",
   "test",
   "type-check",
   "qa:local:library-module",

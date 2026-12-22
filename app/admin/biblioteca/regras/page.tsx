@@ -13,6 +13,9 @@ async function saveRules(formData: FormData) {
     exige_associacao_ativa: formData.get('exige_associacao_ativa') === 'on',
     multa_atraso_dia: Number(formData.get('multa_atraso_dia')),
     multa_atraso_maxima: Number(formData.get('multa_atraso_maxima')),
+    lembretes_email_ativos: formData.get('lembretes_email_ativos') === 'on',
+    lembrete_emprestimo_dias_antecedencia: Number(formData.get('lembrete_emprestimo_dias_antecedencia')),
+    lembrete_associacao_dias_antecedencia: Number(formData.get('lembrete_associacao_dias_antecedencia')),
   });
 }
 
@@ -66,6 +69,18 @@ export default async function BibliotecaRegrasPage() {
             <label htmlFor="multa_atraso_maxima">Multa máxima por empréstimo (R$; 0 = sem teto)</label>
             <input id="multa_atraso_maxima" name="multa_atraso_maxima" type="number" min="0" step="0.01" required defaultValue={settings.multa_atraso_maxima} />
           </div>
+          <fieldset className="admin-form-group">
+            <legend>Lembretes por e-mail</legend>
+            <label>
+              <input name="lembretes_email_ativos" type="checkbox" defaultChecked={settings.lembretes_email_ativos ?? false} />
+              Ativar lembretes da Biblioteca
+            </label>
+            <p className="text-sm-muted">O envio respeita pessoas com e-mail válido e autorização de notificação. Também exige o dispatcher e o domínio de e-mail configurados.</p>
+            <label htmlFor="lembrete_emprestimo_dias_antecedencia">Avisar sobre devolução até quantos dias antes (0 = no vencimento)</label>
+            <input id="lembrete_emprestimo_dias_antecedencia" name="lembrete_emprestimo_dias_antecedencia" type="number" min="0" max="30" required defaultValue={settings.lembrete_emprestimo_dias_antecedencia ?? 3} />
+            <label htmlFor="lembrete_associacao_dias_antecedencia">Avisar sobre vencimento da associação até quantos dias antes (0 = no vencimento)</label>
+            <input id="lembrete_associacao_dias_antecedencia" name="lembrete_associacao_dias_antecedencia" type="number" min="0" max="90" required defaultValue={settings.lembrete_associacao_dias_antecedencia ?? 7} />
+          </fieldset>
           <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação, sem teto de empréstimos simultâneos e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
           <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>

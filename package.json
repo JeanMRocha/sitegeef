@@ -58,6 +58,7 @@
     "db:local:test-circulation-policy": "docker cp tests/sql/biblioteca-regras-circulacao.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-regras-circulacao.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-regras-circulacao.sql",
     "db:local:test-reservation-policy": "docker cp tests/sql/biblioteca-regras-reservas.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-regras-reservas.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-regras-reservas.sql",
     "db:local:test-reservation-concurrency": "node scripts/test-biblioteca-reservation-concurrency.mjs",
+    "db:local:test-reminders": "docker cp tests/sql/biblioteca-lembretes-email.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-lembretes-email.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-lembretes-email.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-suite": "node scripts/qa-biblioteca-local-suite.mjs",

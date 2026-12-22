@@ -163,6 +163,7 @@ O teste SQL usa transaction/rollback e as contas locais importadas:
 ```powershell
 npm run db:local:test-rls
 npm run db:local:test-reader-renewal
+npm run db:local:test-reminders
 npm test
 npm run type-check
 npm run build
@@ -442,3 +443,28 @@ Para verificar o calendário de fechamentos, execute `npm run
 db:local:test-calendar`. O teste confirma que um prazo que cair em data
 fechada é avançado tanto no cálculo sugerido quanto na criação do empréstimo,
 e que o usuário da Livraria não consegue ler nem alterar o calendário.
+
+## Lembretes por e-mail
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/regras`.
+2. Confira que os lembretes começam desativados. Defina as antecedências para
+   empréstimos e associações, marque **Ativar lembretes da Biblioteca** e salve.
+   O valor zero significa avisar no dia do vencimento.
+3. Execute `npm run db:local:test-reminders`. O teste confirma geração de
+   vencimento próximo, atraso e fim de associação; idempotência; exclusão de
+   pessoas sem autorização; cancelamento depois de renovação/retirada de
+   consentimento; e bloqueio a usuários autenticados sem papel de serviço.
+4. Desative os lembretes e salve. Uma próxima execução do dispatcher cancela os
+   e-mails da Biblioteca que ainda estiverem pendentes.
+
+O teste usa e-mails `qa.geef.local` e executa em transaction/rollback; não
+conecta ao Resend nem envia mensagens. A entrega depende da secret obrigatória,
+do dispatcher agendado e da configuração do provedor no ambiente real.
+
+Validação local em 22/12/2026: `npm run qa:local:library-suite` concluiu os 16
+passos, incluindo 341 testes Vitest, verificação de tipos, smoke autenticado de
+30 rotas e volume de relatórios (200 linhas na lista e 205 no CSV, sem overflow
+horizontal a 390 px). `npx --yes deno check
+supabase/functions/send-pending-notifications/index.ts` também passou. Nenhum
+e-mail real foi enviado e nenhuma migration foi aplicada ao projeto remoto.

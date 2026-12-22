@@ -68,17 +68,26 @@ export async function saveBibliotecaConfiguracoes(input: {
   exige_associacao_ativa: boolean;
   multa_atraso_dia: number;
   multa_atraso_maxima: number;
+  lembretes_email_ativos?: boolean;
+  lembrete_emprestimo_dias_antecedencia?: number;
+  lembrete_associacao_dias_antecedencia?: number;
 }) {
   await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
     || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20
     || !Number.isInteger(input.limite_emprestimos_pessoa ?? 0) || (input.limite_emprestimos_pessoa ?? 0) < 0 || (input.limite_emprestimos_pessoa ?? 0) > 100
     || !Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0
-    || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0) {
+    || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0
+    || (input.lembrete_emprestimo_dias_antecedencia !== undefined
+      && (!Number.isInteger(input.lembrete_emprestimo_dias_antecedencia)
+        || input.lembrete_emprestimo_dias_antecedencia < 0 || input.lembrete_emprestimo_dias_antecedencia > 30))
+    || (input.lembrete_associacao_dias_antecedencia !== undefined
+      && (!Number.isInteger(input.lembrete_associacao_dias_antecedencia)
+        || input.lembrete_associacao_dias_antecedencia < 0 || input.lembrete_associacao_dias_antecedencia > 90))) {
     throw new Error('Uma regra de circulação está fora dos limites permitidos.');
   }
   const supabase = await createClient();
-  const { error } = await supabase.from('biblioteca_configuracoes').update({
+  const update: Record<string, unknown> = {
     prazo_padrao_dias: input.prazo_padrao_dias,
     max_renovacoes: input.max_renovacoes,
     limite_emprestimos_pessoa: input.limite_emprestimos_pessoa ?? 0,
@@ -87,6 +96,12 @@ export async function saveBibliotecaConfiguracoes(input: {
     multa_atraso_maxima: input.multa_atraso_maxima,
     atualizado_por: (await supabase.auth.getUser()).data.user?.id ?? null,
     atualizado_em: new Date().toISOString(),
+  };
+  if (input.lembretes_email_ativos !== undefined) update.lembretes_email_ativos = input.lembretes_email_ativos;
+  if (input.lembrete_emprestimo_dias_antecedencia !== undefined) update.lembrete_emprestimo_dias_antecedencia = input.lembrete_emprestimo_dias_antecedencia;
+  if (input.lembrete_associacao_dias_antecedencia !== undefined) update.lembrete_associacao_dias_antecedencia = input.lembrete_associacao_dias_antecedencia;
+  const { error } = await supabase.from('biblioteca_configuracoes').update({
+    ...update,
   }).eq('id', true);
   if (error) throw new Error('Não foi possível salvar as regras da Biblioteca.');
   revalidatePath('/admin/biblioteca');

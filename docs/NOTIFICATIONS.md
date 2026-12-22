@@ -11,6 +11,10 @@ O repositório contém três peças distintas:
   pendentes com canal `email`, envia por Resend e registra sucesso ou falha.
   `.github/workflows/notifications-dispatch.yml` solicita esse processamento a
   cada cinco minutos.
+- A Biblioteca gera lembretes idempotentes de vencimento próximo, atraso e
+  vencimento de associação pelo RPC `biblioteca_gerar_lembretes_email`, chamado
+  pelo dispatcher. A geração vem desativada por padrão e é configurada em
+  Administração → Biblioteca → Regras de empréstimo.
 - `lib/notificacoes/email-service.ts` envia mensagens transacionais diretamente
   por Resend; hoje é chamado pelo fluxo administrativo de solicitações LGPD.
 
@@ -36,6 +40,21 @@ Para publicar a configuração e a função, use o procedimento autorizado de
 release do projeto. A configuração local não prova que a função remota já foi
 atualizada.
 
+## Lembretes de Biblioteca
+
+Em **Administração → Biblioteca → Regras de empréstimo**, um usuário com
+permissão de operação pode ativar lembretes e definir a antecedência entre 0 e
+30 dias para devoluções e entre 0 e 90 dias para associações. O valor 0 inclui
+somente itens que vencem hoje. Empréstimos vencidos geram um único aviso por
+empréstimo. A execução do workflow pode enfileirar e enviar os avisos nos cinco
+minutos seguintes.
+
+O RPC de geração só pode ser executado com service role. Ele exige autorização
+de notificação, pessoa ativa e endereço de e-mail válido. A fila é idempotente;
+desativar o recurso, retirar a autorização ou renovar o empréstimo cancela
+lembretes que ainda estejam pendentes. O dispatcher reivindica cada envio de
+forma condicional para reduzir duplicações em execuções concorrentes.
+
 ## Segurança dos e-mails
 
 - Título, nome, mensagem e origem são escapados antes de entrarem no HTML.
@@ -47,10 +66,13 @@ atualizada.
   `supabase/functions/_shared/email-format.ts`.
 - O dispatcher usa service role apenas no backend para processar a fila. Não
   exponha essa chave a páginas ou clientes do navegador.
-- Produtores que enviam lembretes de pessoas devem consultar
-  `pessoas.autoriza_notificacao` antes de enfileirar o e-mail. O dispatcher não
-  reavalia essa preferência por registro; notificações operacionais com outra
-  base de comunicação podem ter regras distintas.
+- A geração da Biblioteca verifica `pessoas.autoriza_notificacao` e e-mail
+  válido. O dispatcher revalida o consentimento antes de enviar um e-mail da
+  Biblioteca e cancela mensagens pendentes se a autorização for retirada.
+- A fila usa `processando` como claim compare-and-swap para evitar que dois
+  dispatchers enviem a mesma notificação. Claims abandonados por mais de 15
+  minutos voltam a pendente. Ainda pode haver duplicação se o provedor aceitar
+  uma mensagem e o processo cair antes de gravar o sucesso.
 
 ## Criar uma notificação pendente
 
@@ -65,13 +87,18 @@ implementada.
 
 ```powershell
 npx vitest run tests/email-service.test.ts
+npm run db:local:test-reminders
 npm run type-check
+npx --yes deno check supabase/functions/send-pending-notifications/index.ts
 ```
 
-Os testes cobrem escaping HTML, assunto sem CRLF, CTA interno e bloqueio de URL
-externa perigosa. Eles não enviam e-mail real nem provam a autenticação, o
-agendamento ou a entrega no Resend remoto. O runtime Deno precisa ser validado
-com `deno check` quando estiver instalado no ambiente local.
+O teste SQL usa transaction/rollback e cobre configuração desativada, janela de
+antecedência, empréstimo atrasado, associação, idempotência, consentimento,
+cancelamento após renovação e negação a usuários autenticados. Vitest cobre
+escaping HTML, assunto sem CRLF, CTA interno e bloqueio de URL externa
+perigosa. O runtime Deno da Edge Function também deve passar pelo comando de
+check acima. Esses testes não enviam e-mail real nem provam entrega no Resend
+remoto.
 
 Para testar a função localmente, use Supabase Functions com um arquivo de
 segredos local fora do Git e configure os dois valores necessários. Não use
@@ -80,11 +107,7 @@ segredos de produção no fixture de QA.
 ## Lacunas conhecidas
 
 - Não existe inbox do leitor com lista, leitura ou remoção de notificações.
-- Não existe geração automática de lembretes da Biblioteca para empréstimos ou
-  vencimento de associação.
-- A preferência `autoriza_notificacao` ainda não é revalidada pelo dispatcher;
-  cada produtor de e-mail deve filtrá-la antes de criar a fila.
-- Não há proteção transacional contra dois dispatchers concorrentes que peguem
-  a mesma notificação pendente.
-- O envio remoto, o domínio remetente e a secret de produção não foram
-  verificados nesta etapa.
+- A entrega automática da Biblioteca depende de `lembretes_email_ativos`, do
+  workflow agendado, da secret obrigatória e da configuração do Resend.
+- Não há teste de ponta a ponta com o Resend remoto nem confirmação do domínio
+  remetente nesta etapa.

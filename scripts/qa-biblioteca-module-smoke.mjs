@@ -227,6 +227,11 @@ try {
       if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
       }
+      if (await page.locator('input[name="lembretes_email_ativos"]').count() !== 1
+        || await page.locator('input[name="lembrete_emprestimo_dias_antecedencia"]').count() !== 1
+        || await page.locator('input[name="lembrete_associacao_dias_antecedencia"]').count() !== 1) {
+        throw new Error("Regras da Biblioteca não exibem a configuração de lembretes por e-mail.");
+      }
       if (await page.getByRole("heading", { name: "Regras por associação e acervo" }).count() !== 1
         || await page.locator('select[name="tipo_associacao_id"]').count() !== 1
         || await page.locator('select[name="tipo_material_id"]').count() !== 1

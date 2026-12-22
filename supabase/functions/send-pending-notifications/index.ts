@@ -29,6 +29,7 @@ interface Pessoa {
   id: string;
   nome: string;
   email: string;
+  autoriza_notificacao: boolean | null;
 }
 
 async function sendEmailViaResend(email: string, titulo: string, mensagem: string, tipo: string) {
@@ -90,6 +91,25 @@ function generateHtmlEmail(titulo: string, mensagem: string, tipo: string): stri
 async function processPendingNotifications() {
   console.log('Processing pending notifications...');
 
+  const { data: remindersGenerated, error: reminderError } = await supabase.rpc('biblioteca_gerar_lembretes_email');
+  if (reminderError) {
+    console.error('Error generating library reminders:', reminderError);
+    throw reminderError;
+  }
+  console.log(`Library reminders queued: ${remindersGenerated ?? 0}`);
+
+  const staleClaimBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const { error: recoverError } = await supabase
+    .from('notificacoes')
+    .update({ status: 'pendente', processando_em: null })
+    .eq('canal', 'email')
+    .eq('status', 'processando')
+    .lt('processando_em', staleClaimBefore);
+  if (recoverError) {
+    console.error('Error recovering stale email claims:', recoverError);
+    throw recoverError;
+  }
+
   // Fetch pending notifications with email channel
   const { data: notificacoes, error: fetchError } = await supabase
     .from('notificacoes')
@@ -105,7 +125,7 @@ async function processPendingNotifications() {
 
   if (!notificacoes || notificacoes.length === 0) {
     console.log('No pending notifications to process');
-    return { processed: 0, successful: 0, failed: 0 };
+    return { remindersGenerated: remindersGenerated ?? 0, processed: 0, successful: 0, failed: 0 };
   }
 
   console.log(`Found ${notificacoes.length} pending notifications`);
@@ -115,20 +135,53 @@ async function processPendingNotifications() {
 
   for (const notif of notificacoes as Notificacao[]) {
     try {
+      const { data: claimed, error: claimError } = await supabase
+        .from('notificacoes')
+        .update({ status: 'processando', processando_em: new Date().toISOString() })
+        .eq('id', notif.id)
+        .eq('canal', 'email')
+        .eq('status', 'pendente')
+        .select('id')
+        .maybeSingle();
+      if (claimError) throw claimError;
+      if (!claimed) continue;
+
       // Fetch person details
       const { data: pessoa, error: pessoaError } = await supabase
         .from('pessoas')
-        .select('id, nome, email')
+        .select('id, nome, email, autoriza_notificacao')
         .eq('id', notif.pessoa_id)
         .single();
 
       if (pessoaError || !pessoa) {
-        console.error(`Person not found: ${notif.pessoa_id}`);
+        console.error(`Person not found for notification ${notif.id}`);
+        await supabase
+          .from('notificacoes')
+          .update({ status: 'falhou', processando_em: null })
+          .eq('id', notif.id)
+          .eq('status', 'processando');
         failed++;
         continue;
       }
 
       const pessoaData = pessoa as Pessoa;
+      if (notif.modulo_origem === 'biblioteca' && pessoaData.autoriza_notificacao !== true) {
+        await supabase
+          .from('notificacoes')
+          .update({ status: 'cancelado', processando_em: null })
+          .eq('id', notif.id)
+          .eq('status', 'processando');
+        continue;
+      }
+      if (!pessoaData.email?.trim()) {
+        await supabase
+          .from('notificacoes')
+          .update({ status: 'falhou', processando_em: null })
+          .eq('id', notif.id)
+          .eq('status', 'processando');
+        failed++;
+        continue;
+      }
 
       // Send email via Resend
       const result = await sendEmailViaResend(
@@ -144,6 +197,7 @@ async function processPendingNotifications() {
         .update({
           status: 'enviado',
           enviado_em: new Date().toISOString(),
+          processando_em: null,
         })
         .eq('id', notif.id);
 
@@ -151,27 +205,32 @@ async function processPendingNotifications() {
         console.error(`Error updating notification ${notif.id}:`, updateError);
         failed++;
       } else {
-        console.log(`Notification sent: ${notif.id} → ${pessoaData.email}`);
+        console.log(`Notification sent: ${notif.id}`);
         successful++;
       }
     } catch (error) {
       console.error(`Error processing notification ${notif.id}:`, error);
 
       // Update status to "falhou"
-      await supabase
+      const { error: failureUpdateError } = await supabase
         .from('notificacoes')
         .update({
           status: 'falhou',
           enviado_em: new Date().toISOString(),
+          processando_em: null,
         })
         .eq('id', notif.id)
-        .catch(err => console.error('Error updating failed status:', err));
+        .eq('status', 'processando');
+      if (failureUpdateError) {
+        console.error(`Error updating failed status for notification ${notif.id}:`, failureUpdateError);
+      }
 
       failed++;
     }
   }
 
   const result = {
+    remindersGenerated: remindersGenerated ?? 0,
     processed: notificacoes.length,
     successful,
     failed,
