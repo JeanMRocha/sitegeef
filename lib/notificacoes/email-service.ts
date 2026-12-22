@@ -3,6 +3,7 @@
  *
  * Sends transactional emails via Resend API for notification delivery
  */
+import { escapeHtml, getSafeInternalLink, sanitizeEmailSubject } from '@/supabase/functions/_shared/email-format';
 
 interface EmailNotification {
   pessoaId: string;
@@ -35,7 +36,7 @@ export async function sendEmailNotification(notif: EmailNotification) {
       body: JSON.stringify({
         from: 'notificacoes@geef.org',
         to: notif.email,
-        subject: `[${notif.tipo.toUpperCase()}] ${notif.titulo.replace(/[\r\n\u0000-\u001f\u007f]+/g, ' ').trim()}`,
+        subject: `[${notif.tipo.toUpperCase()}] ${sanitizeEmailSubject(notif.titulo)}`,
         html: emailTemplate,
         replyTo: 'contato@geef.org',
         tags: [
@@ -155,23 +156,6 @@ function generateEmailTemplate(notif: EmailNotification): string {
 </body>
 </html>
   `.trim();
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]!);
-}
-
-function getSafeInternalLink(value?: string): string | null {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value)) {
-    return null;
-  }
-  return value;
 }
 
 /**

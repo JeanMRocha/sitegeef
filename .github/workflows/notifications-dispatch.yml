@@ -17,10 +17,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          headers=(-H "Content-Type: application/json")
-          if [ -n "${NOTIFICATION_FUNCTION_SECRET:-}" ]; then
-            headers+=(-H "Authorization: Bearer ${NOTIFICATION_FUNCTION_SECRET}")
+          if [ -z "${NOTIFICATION_FUNCTION_SECRET:-}" ]; then
+            echo "NOTIFICATION_FUNCTION_SECRET must be configured; refusing to call the notification dispatcher."
+            exit 1
           fi
+          headers=(-H "Content-Type: application/json" -H "Authorization: Bearer ${NOTIFICATION_FUNCTION_SECRET}")
 
           response_file="$(mktemp)"
           http_code="$(curl \

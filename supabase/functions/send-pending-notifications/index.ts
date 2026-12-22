@@ -2,6 +2,7 @@
 // Triggered on schedule to send pending email notifications
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { escapeHtml, sanitizeEmailSubject } from '../_shared/email-format.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
 const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -44,7 +45,7 @@ async function sendEmailViaResend(email: string, titulo: string, mensagem: strin
     body: JSON.stringify({
       from: 'notificacoes@geef.org',
       to: email,
-      subject: `[${tipo.toUpperCase()}] ${titulo}`,
+      subject: `[${sanitizeEmailSubject(tipo.toUpperCase())}] ${sanitizeEmailSubject(titulo)}`,
       html: generateHtmlEmail(titulo, mensagem, tipo),
       replyTo: 'contato@geef.org',
     }),
@@ -66,14 +67,16 @@ function generateHtmlEmail(titulo: string, mensagem: string, tipo: string): stri
     info: '#6366f1',
   };
 
-  const color = colorMap[tipo] || '#3b82f6';
+  const color = Object.hasOwn(colorMap, tipo) ? colorMap[tipo] : colorMap.sistema;
+  const safeTitle = escapeHtml(titulo);
+  const safeMessage = escapeHtml(mensagem).replace(/\n/g, '<br>');
 
   return `
 <html>
   <body style="font-family: Arial, sans-serif; background: #f5f5f5;">
     <div style="max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px;">
-      <h2 style="color: ${color}; margin-top: 0;">${titulo}</h2>
-      <p>${mensagem.replace(/\n/g, '<br>')}</p>
+      <h2 style="color: ${color}; margin-top: 0;">${safeTitle}</h2>
+      <p>${safeMessage}</p>
       <p style="color: #666; font-size: 12px; border-top: 1px solid #eee; padding-top: 20px; margin-top: 30px;">
         © 2026 GEEF - Grupo de Estudos Espíritas de Franquia<br>
         <a href="https://geef.org" style="color: #3b82f6; text-decoration: none;">geef.org</a>
@@ -184,7 +187,11 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization');
   const expectedToken = Deno.env.get('NOTIFICATION_FUNCTION_SECRET');
 
-  if (expectedToken && authHeader !== `Bearer ${expectedToken}`) {
+  if (!expectedToken) {
+    return new Response('Notification dispatch is not configured.', { status: 503 });
+  }
+
+  if (authHeader !== `Bearer ${expectedToken}`) {
     return new Response('Unauthorized', { status: 401 });
   }
 

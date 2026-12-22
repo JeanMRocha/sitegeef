@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sendEmailNotification } from '@/lib/notificacoes/email-service';
+import { escapeHtml, getSafeInternalLink, sanitizeEmailSubject } from '@/supabase/functions/_shared/email-format';
 
 const originalApiKey = process.env.RESEND_API_KEY;
 const originalFetch = globalThis.fetch;
@@ -65,5 +66,15 @@ describe('sendEmailNotification', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.html).toContain('href="/leitor?aba=livros&amp;item=1"');
+  });
+});
+
+describe('email format safety', () => {
+  it('escapes HTML, removes subject control characters and accepts only internal links', () => {
+    expect(escapeHtml(`<a href="x">'&</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&lt;/a&gt;');
+    expect(sanitizeEmailSubject('Aviso\r\nBcc: pessoa@example.test')).toBe('Aviso Bcc: pessoa@example.test');
+    expect(getSafeInternalLink('/leitor?aba=livros&item=1')).toBe('/leitor?aba=livros&item=1');
+    expect(getSafeInternalLink('//externo.example')).toBeNull();
+    expect(getSafeInternalLink('javascript:alert(1)')).toBeNull();
   });
 });
