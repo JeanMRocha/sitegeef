@@ -277,6 +277,20 @@ overflow em 390 px. `npm run type-check` e `npm test` passaram, com **829
 testes em 82 arquivos**. A primeira tentativa clicou antes da hidratação da
 rota; o QA agora espera `networkidle` antes de interagir.
 
+Circulação, multas e lembretes agora têm formulários e salvamentos separados.
+Cada Server Action atualiza apenas os campos da aba enviada, evitando substituir
+valores de outra aba com dados desatualizados. Testes focados cobrem o escopo
+do update e a rejeição de payload vazio.
+
+Na revalidação deste ajuste, `npm test` passou com **859 testes em 86 arquivos**
+e `npm run type-check` passou. O Playwright em build standalone atualizado,
+porta 3521, percorreu as cinco abas da Biblioteca e as duas abas financeiras,
+confirmou RBAC, destinos e viewport de 390 px. A suíte agregada iniciada sem
+`GEEF_LOCAL_QA_PORT` parou na etapa 44/47 porque encontrou uma instância antiga
+na porta 3501; com `GEEF_LOCAL_QA_PORT=3521`, a etapa de abas passou. A execução
+agregada completa ainda requer apontar todas as etapas browser para esse mesmo
+runtime atualizado.
+
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 
 O teste `tests/admin-library-actions-security.test.ts` comprova os dois lados

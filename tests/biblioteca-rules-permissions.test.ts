@@ -56,7 +56,7 @@ describe('permissões das regras da Biblioteca', () => {
     const tree = elements(await BibliotecaRegrasPage());
     const buttons = tree.filter(({ type }) => type === 'button');
 
-    expect(tree.filter(({ type }) => type === 'form')).toHaveLength(1);
+    expect(tree.filter(({ type }) => type === 'form')).toHaveLength(3);
     expect(buttons).toHaveLength(0);
     expect(tree.some(({ props }) => props.children === 'Consulta somente. Alterações exigem permissão de operação da Biblioteca.')).toBe(true);
     const tabs = tree.find(({ type }) => type === BibliotecaConfigTabs);
@@ -76,8 +76,10 @@ describe('permissões das regras da Biblioteca', () => {
     const tree = elements(await BibliotecaRegrasPage());
     const buttons = tree.filter(({ type }) => type === 'button').map(({ props }) => props.children);
 
-    expect(tree.filter(({ type }) => type === 'form')).toHaveLength(3);
-    expect(buttons).toContain('Salvar regras');
+    expect(tree.filter(({ type }) => type === 'form')).toHaveLength(5);
+    expect(buttons).toContain('Salvar circulação');
+    expect(buttons).toContain('Salvar multas');
+    expect(buttons).toContain('Salvar lembretes');
     expect(buttons).toContain('Adicionar regra');
     expect(buttons).toContain('Adicionar fechamento');
   });

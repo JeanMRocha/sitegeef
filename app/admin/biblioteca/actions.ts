@@ -101,23 +101,30 @@ export async function getBibliotecaConfiguracoes() {
 }
 
 export async function saveBibliotecaConfiguracoes(input: {
-  prazo_padrao_dias: number;
-  max_renovacoes: number;
+  prazo_padrao_dias?: number;
+  max_renovacoes?: number;
   limite_emprestimos_pessoa?: number;
-  exige_associacao_ativa: boolean;
-  multa_atraso_dia: number;
-  multa_atraso_maxima: number;
+  exige_associacao_ativa?: boolean;
+  multa_atraso_dia?: number;
+  multa_atraso_maxima?: number;
   multa_carencia_dias?: number;
   lembretes_email_ativos?: boolean;
   lembrete_emprestimo_dias_antecedencia?: number;
   lembrete_associacao_dias_antecedencia?: number;
 }) {
   await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
-  if (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365
-    || !Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20
-    || !Number.isInteger(input.limite_emprestimos_pessoa ?? 0) || (input.limite_emprestimos_pessoa ?? 0) < 0 || (input.limite_emprestimos_pessoa ?? 0) > 100
-    || !Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0
-    || !Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0
+  const configurableFields = new Set([
+    'prazo_padrao_dias', 'max_renovacoes', 'limite_emprestimos_pessoa', 'exige_associacao_ativa',
+    'multa_atraso_dia', 'multa_atraso_maxima', 'multa_carencia_dias', 'lembretes_email_ativos',
+    'lembrete_emprestimo_dias_antecedencia', 'lembrete_associacao_dias_antecedencia',
+  ]);
+  if (Object.keys(input).length === 0 || Object.keys(input).some((key) => !configurableFields.has(key))
+    || (input.prazo_padrao_dias !== undefined && (!Number.isInteger(input.prazo_padrao_dias) || input.prazo_padrao_dias < 1 || input.prazo_padrao_dias > 365))
+    || (input.max_renovacoes !== undefined && (!Number.isInteger(input.max_renovacoes) || input.max_renovacoes < 0 || input.max_renovacoes > 20))
+    || (input.limite_emprestimos_pessoa !== undefined && (!Number.isInteger(input.limite_emprestimos_pessoa) || input.limite_emprestimos_pessoa < 0 || input.limite_emprestimos_pessoa > 100))
+    || (input.exige_associacao_ativa !== undefined && typeof input.exige_associacao_ativa !== 'boolean')
+    || (input.multa_atraso_dia !== undefined && (!Number.isFinite(input.multa_atraso_dia) || input.multa_atraso_dia < 0))
+    || (input.multa_atraso_maxima !== undefined && (!Number.isFinite(input.multa_atraso_maxima) || input.multa_atraso_maxima < 0))
     || (input.multa_carencia_dias !== undefined
       && (!Number.isInteger(input.multa_carencia_dias) || input.multa_carencia_dias < 0 || input.multa_carencia_dias > 365))
     || (input.lembrete_emprestimo_dias_antecedencia !== undefined
@@ -125,20 +132,21 @@ export async function saveBibliotecaConfiguracoes(input: {
         || input.lembrete_emprestimo_dias_antecedencia < 0 || input.lembrete_emprestimo_dias_antecedencia > 30))
     || (input.lembrete_associacao_dias_antecedencia !== undefined
       && (!Number.isInteger(input.lembrete_associacao_dias_antecedencia)
-        || input.lembrete_associacao_dias_antecedencia < 0 || input.lembrete_associacao_dias_antecedencia > 90))) {
+        || input.lembrete_associacao_dias_antecedencia < 0 || input.lembrete_associacao_dias_antecedencia > 90))
+    || !Object.entries(input).some(([key, value]) => configurableFields.has(key) && value !== undefined)) {
     throw new Error('Uma regra de circulação está fora dos limites permitidos.');
   }
   const supabase = await createClient();
   const update: Record<string, unknown> = {
-    prazo_padrao_dias: input.prazo_padrao_dias,
-    max_renovacoes: input.max_renovacoes,
-    limite_emprestimos_pessoa: input.limite_emprestimos_pessoa ?? 0,
-    exige_associacao_ativa: input.exige_associacao_ativa,
-    multa_atraso_dia: input.multa_atraso_dia,
-    multa_atraso_maxima: input.multa_atraso_maxima,
     atualizado_por: (await supabase.auth.getUser()).data.user?.id ?? null,
     atualizado_em: new Date().toISOString(),
   };
+  if (input.prazo_padrao_dias !== undefined) update.prazo_padrao_dias = input.prazo_padrao_dias;
+  if (input.max_renovacoes !== undefined) update.max_renovacoes = input.max_renovacoes;
+  if (input.limite_emprestimos_pessoa !== undefined) update.limite_emprestimos_pessoa = input.limite_emprestimos_pessoa;
+  if (input.exige_associacao_ativa !== undefined) update.exige_associacao_ativa = input.exige_associacao_ativa;
+  if (input.multa_atraso_dia !== undefined) update.multa_atraso_dia = input.multa_atraso_dia;
+  if (input.multa_atraso_maxima !== undefined) update.multa_atraso_maxima = input.multa_atraso_maxima;
   if (input.lembretes_email_ativos !== undefined) update.lembretes_email_ativos = input.lembretes_email_ativos;
   if (input.multa_carencia_dias !== undefined) update.multa_carencia_dias = input.multa_carencia_dias;
   if (input.lembrete_emprestimo_dias_antecedencia !== undefined) update.lembrete_emprestimo_dias_antecedencia = input.lembrete_emprestimo_dias_antecedencia;

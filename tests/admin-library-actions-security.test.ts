@@ -157,6 +157,33 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it('salva somente os campos da aba enviada e preserva as demais configurações', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn(() => ({ eq }));
+    createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'qa-admin' } } }) },
+      from: vi.fn(() => ({ update })),
+    });
+
+    await saveBibliotecaConfiguracoes({ multa_atraso_dia: 1.5, multa_atraso_maxima: 15, multa_carencia_dias: 2 });
+
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      multa_atraso_dia: 1.5,
+      multa_atraso_maxima: 15,
+      multa_carencia_dias: 2,
+    }));
+    expect(update.mock.calls[0][0]).not.toHaveProperty('prazo_padrao_dias');
+    expect(update.mock.calls[0][0]).not.toHaveProperty('max_renovacoes');
+    expect(update.mock.calls[0][0]).not.toHaveProperty('lembretes_email_ativos');
+  });
+
+  it('recusa um salvamento de configuração vazio antes de acessar o banco', async () => {
+    requireModuleAccess.mockResolvedValue(undefined);
+    await expect(saveBibliotecaConfiguracoes({})).rejects.toThrow('fora dos limites permitidos');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it('exige permissão específica para aprovar e permissão de operação para solicitar', async () => {
     requireModuleAccess.mockRejectedValueOnce(new Error('Access denied: pode_aprovar_aquisicoes_biblioteca required'));
     await expect(transitionAcquisitionOrder('order-id', 'aprovar')).rejects.toThrow('pode_aprovar_aquisicoes_biblioteca');

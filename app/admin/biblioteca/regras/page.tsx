@@ -6,19 +6,36 @@ import { BibliotecaConfigTabs } from './biblioteca-config-tabs';
 
 export const metadata = { title: 'Regras de empréstimo - Biblioteca GEEF' };
 
-async function saveRules(formData: FormData) {
+function numberField(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return value === null || value === '' ? Number.NaN : Number(value);
+}
+
+async function saveCirculation(formData: FormData) {
   'use server';
   await saveBibliotecaConfiguracoes({
-    prazo_padrao_dias: Number(formData.get('prazo_padrao_dias')),
-    max_renovacoes: Number(formData.get('max_renovacoes')),
-    limite_emprestimos_pessoa: Number(formData.get('limite_emprestimos_pessoa')),
+    prazo_padrao_dias: numberField(formData, 'prazo_padrao_dias'),
+    max_renovacoes: numberField(formData, 'max_renovacoes'),
+    limite_emprestimos_pessoa: numberField(formData, 'limite_emprestimos_pessoa'),
     exige_associacao_ativa: formData.get('exige_associacao_ativa') === 'on',
-    multa_atraso_dia: Number(formData.get('multa_atraso_dia')),
-    multa_atraso_maxima: Number(formData.get('multa_atraso_maxima')),
-    multa_carencia_dias: Number(formData.get('multa_carencia_dias')),
+  });
+}
+
+async function saveFines(formData: FormData) {
+  'use server';
+  await saveBibliotecaConfiguracoes({
+    multa_atraso_dia: numberField(formData, 'multa_atraso_dia'),
+    multa_atraso_maxima: numberField(formData, 'multa_atraso_maxima'),
+    multa_carencia_dias: numberField(formData, 'multa_carencia_dias'),
+  });
+}
+
+async function saveReminders(formData: FormData) {
+  'use server';
+  await saveBibliotecaConfiguracoes({
     lembretes_email_ativos: formData.get('lembretes_email_ativos') === 'on',
-    lembrete_emprestimo_dias_antecedencia: Number(formData.get('lembrete_emprestimo_dias_antecedencia')),
-    lembrete_associacao_dias_antecedencia: Number(formData.get('lembrete_associacao_dias_antecedencia')),
+    lembrete_emprestimo_dias_antecedencia: numberField(formData, 'lembrete_emprestimo_dias_antecedencia'),
+    lembrete_associacao_dias_antecedencia: numberField(formData, 'lembrete_associacao_dias_antecedencia'),
   });
 }
 
@@ -59,10 +76,9 @@ export default async function BibliotecaRegrasPage() {
         <Link className="profile-form-btn profile-form-btn-secondary" href="/admin/biblioteca/associados/tipos">Tipos de associação</Link>
         <Link className="profile-form-btn profile-form-btn-secondary" href="/admin/financeiro/configuracoes/biblioteca">Financeiro</Link>
       </nav>
-      <section className="admin-card form-panel-centered-sm">
-        <form action={saveRules}>
+      <section id="circulacao" role="tabpanel" aria-labelledby="biblioteca-tab-circulacao" tabIndex={0} className="admin-card form-panel-centered-sm biblioteca-config-panel">
+        <form action={saveCirculation}>
           <fieldset disabled={!canOperate}>
-          <section id="circulacao" role="tabpanel" aria-labelledby="biblioteca-tab-circulacao" tabIndex={0} className="area-section biblioteca-config-panel">
           <h2>Circulação</h2>
           <div className="admin-form-group">
             <label htmlFor="prazo_padrao_dias">Prazo padrão (dias)</label>
@@ -80,8 +96,17 @@ export default async function BibliotecaRegrasPage() {
             <input name="exige_associacao_ativa" type="checkbox" defaultChecked={settings.exige_associacao_ativa} />
             Exigir associação ativa à Biblioteca para novos empréstimos e renovações
           </label>
-          </section>
-          <section id="multas" role="tabpanel" aria-labelledby="biblioteca-tab-multas" tabIndex={0} className="area-section biblioteca-config-panel" hidden>
+          <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação, sem teto de empréstimos simultâneos e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
+          <div className="form-actions-row">
+            {canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar circulação</button>}
+            <Link href="/admin/biblioteca" className="admin-btn admin-btn-secondary">Voltar à Biblioteca</Link>
+          </div>
+          </fieldset>
+        </form>
+      </section>
+      <section id="multas" role="tabpanel" aria-labelledby="biblioteca-tab-multas" tabIndex={0} className="admin-card form-panel-centered-sm biblioteca-config-panel" hidden>
+        <form action={saveFines}>
+          <fieldset disabled={!canOperate}>
           <h2>Multas</h2>
           <div className="admin-form-group">
             <label htmlFor="multa_atraso_dia">Multa por dia de atraso (R$)</label>
@@ -96,8 +121,13 @@ export default async function BibliotecaRegrasPage() {
             <input id="multa_carencia_dias" name="multa_carencia_dias" type="number" min="0" max="365" required defaultValue={settings.multa_carencia_dias ?? 0} />
             <p className="text-sm-muted">O empréstimo continua atrasado desde o vencimento. A tolerância altera somente os dias cobrados na multa.</p>
           </div>
-          </section>
-          <section id="lembretes" role="tabpanel" aria-labelledby="biblioteca-tab-lembretes" tabIndex={0} className="area-section biblioteca-config-panel" hidden>
+          <div className="form-actions-row">{canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar multas</button>}</div>
+          </fieldset>
+        </form>
+      </section>
+      <section id="lembretes" role="tabpanel" aria-labelledby="biblioteca-tab-lembretes" tabIndex={0} className="admin-card form-panel-centered-sm biblioteca-config-panel" hidden>
+        <form action={saveReminders}>
+          <fieldset disabled={!canOperate}>
           <fieldset className="admin-form-group">
             <legend>Lembretes por e-mail</legend>
             <label>
@@ -110,12 +140,7 @@ export default async function BibliotecaRegrasPage() {
             <label htmlFor="lembrete_associacao_dias_antecedencia">Avisar sobre vencimento da associação até quantos dias antes (0 = no vencimento)</label>
             <input id="lembrete_associacao_dias_antecedencia" name="lembrete_associacao_dias_antecedencia" type="number" min="0" max="90" required defaultValue={settings.lembrete_associacao_dias_antecedencia ?? 7} />
           </fieldset>
-          </section>
-          <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação, sem teto de empréstimos simultâneos e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
-          <div className="form-actions-row">
-            {canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>}
-            <Link href="/admin/biblioteca" className="admin-btn admin-btn-secondary">Voltar à Biblioteca</Link>
-          </div>
+          <div className="form-actions-row">{canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar lembretes</button>}</div>
           </fieldset>
         </form>
       </section>
