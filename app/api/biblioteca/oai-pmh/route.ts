@@ -4,6 +4,18 @@ import { respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 
 export const dynamic = 'force-dynamic';
 const MAX_POST_BODY_BYTES = 8_192;
+const MAX_REQUEST_URL_BYTES = 8_192;
+
+function requestUrlTooLarge(request: Request) {
+  return new TextEncoder().encode(request.url).byteLength > MAX_REQUEST_URL_BYTES;
+}
+
+function requestUrlTooLargeResponse() {
+  return new Response('A URL da requisição OAI-PMH excedeu o limite de tamanho.', {
+    status: 414,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+  });
+}
 
 function xmlResponse(xml: string) {
   return new Response(xml, {
@@ -67,6 +79,7 @@ async function readPostParams(request: Request): Promise<URLSearchParams | Respo
 }
 
 export async function GET(request: Request) {
+  if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
   try {
     const books = await listPublicLibraryBooksForOaiPmh();
     return xmlResponse(respondOaiPmh(new URL(request.url).searchParams, request.url, books, site.email));
@@ -79,6 +92,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
   const parsed = await readPostParams(request);
   if (parsed instanceof Response) return parsed;
   try {

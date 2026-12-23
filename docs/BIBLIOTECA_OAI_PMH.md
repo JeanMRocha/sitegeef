@@ -48,6 +48,9 @@ atualizam esse valor, assim como alterações no registro bibliográfico.
 - A listagem usa cache de até 60 segundos. Um harvest incremental repetido no
   mesmo dia pode reencontrar registros cujo datestamp diário coincide com o
   limite inclusivo; clientes devem deduplicar pelo identificador OAI.
+- O endpoint rejeita URLs maiores que 8 KiB antes de consultar o catálogo e
+  limita corpos POST a 8 KiB, aceitando apenas
+  `application/x-www-form-urlencoded`.
 - Z39.50/SRU e cópia de catalogação remota permanecem fora desta etapa, pois
   dependem de serviços de bibliotecas externas e configuração de origem.
 
