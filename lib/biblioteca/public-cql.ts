@@ -124,17 +124,23 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
 
   function parseTerm(): PublicCatalogCqlAst {
     const fieldToken = consume();
-    if (!fieldToken || fieldToken.type !== "word") {
+    if (!fieldToken || (fieldToken.type !== "word" && fieldToken.type !== "phrase")) {
       throw new PublicCatalogCqlError("Cada termo deve começar com um campo, como title ou dc.creator.");
     }
-    const field = fields[fieldToken.value.toLowerCase()];
-    if (!field) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
-    if (peek()?.type !== "equals") throw new PublicCatalogCqlError("Use o operador = entre o campo e o valor.");
-    consume();
-    const valueToken = consume();
-    if (!valueToken || (valueToken.type !== "word" && valueToken.type !== "phrase")) {
-      throw new PublicCatalogCqlError("Informe um valor após o operador =.");
+
+    let field: PublicCatalogCqlField = "anywhere";
+    let valueToken: Token = fieldToken;
+    if (fieldToken.type === "word" && peek()?.type === "equals") {
+      const selectedField = fields[fieldToken.value.toLowerCase()];
+      if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
+      field = selectedField;
+      consume();
+      valueToken = consume() as Token;
+      if (!valueToken || (valueToken.type !== "word" && valueToken.type !== "phrase")) {
+        throw new PublicCatalogCqlError("Informe um valor após o operador =.");
+      }
     }
+
     const value = valueToken.value.trim();
     if (!value) throw new PublicCatalogCqlError("O valor de busca não pode ficar vazio.");
     if (value.length > 120) throw new PublicCatalogCqlError("Cada valor CQL aceita até 120 caracteres.");
@@ -148,35 +154,26 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
     consume();
     depth += 1;
     if (depth > 5) throw new PublicCatalogCqlError("A consulta CQL aceita até cinco níveis de parênteses.");
-    const expression = parseOr();
+    const expression = parseBoolean();
     if (peek()?.type !== "close") throw new PublicCatalogCqlError("Há um parêntese sem fechamento.");
     consume();
     depth -= 1;
     return expression;
   }
 
-  function parseAnd(): PublicCatalogCqlAst {
+  function parseBoolean(): PublicCatalogCqlAst {
     let expression = parsePrimary();
-    while (peek()?.type === "operator" && (peek() as Extract<Token, { type: "operator" }>).value !== "or") {
+    while (peek()?.type === "operator") {
       const operator = (consume() as Extract<Token, { type: "operator" }>).value;
       const right = parsePrimary();
-      expression = operator === "not"
-        ? { type: "and", left: expression, right: { type: "not", expression: right } }
-        : { type: "and", left: expression, right };
+      if (operator === "and") expression = { type: "and", left: expression, right };
+      else if (operator === "or") expression = { type: "or", left: expression, right };
+      else expression = { type: "and", left: expression, right: { type: "not", expression: right } };
     }
     return expression;
   }
 
-  function parseOr(): PublicCatalogCqlAst {
-    let expression = parseAnd();
-    while (peek()?.type === "operator" && (peek() as Extract<Token, { type: "operator" }>).value === "or") {
-      consume();
-      expression = { type: "or", left: expression, right: parseAnd() };
-    }
-    return expression;
-  }
-
-  const expression = parseOr();
+  const expression = parseBoolean();
   if (cursor !== tokens.length) {
     if (peek()?.type === "close") throw new PublicCatalogCqlError("Há um parêntese sem abertura.");
     throw new PublicCatalogCqlError("A consulta contém um operador ou termo fora de posição.");

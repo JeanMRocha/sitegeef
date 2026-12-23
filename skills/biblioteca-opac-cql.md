@@ -17,8 +17,11 @@ testes de segurança da busca.
 - Limites atuais: 500 caracteres na expressão, oito termos, profundidade cinco
   para parênteses, 120 caracteres por valor e escapes somente para aspas e
   barra invertida em frases.
-- Operadores: `AND`, `OR`, `NOT` binário; `AND` precede `OR` e parênteses
-  agrupam expressões.
+- CQL aceita termos sem índice nem relação; eles usam `cql.serverChoice` e
+  `=`. Os booleanos `AND`, `OR` e `NOT` binário têm precedência igual e são
+  avaliados da esquerda para a direita; parênteses alteram a ordem.
+- O dialeto GEEF aceita explicitamente a relação `=`. Proximidade, modificadores
+  de relação, atribuições de context set e `sortBy` não fazem parte da gramática.
 - A migration `20261224490000_biblioteca_opac_busca_cql.sql` valida novamente
   AST, nós, campos, limites e profundidade. A RPC paginada só concede execução
   a `service_role`, chamado pelo servidor da aplicação.
@@ -32,3 +35,5 @@ testes de segurança da busca.
 O campo CQL substitui os filtros convencionais quando preenchido. Não ampliar a
 allowlist nem conceder a RPC CQL a `anon`/`authenticated` sem rever limites,
 consulta SQL e testes de privilégio.
+
+Referência de sintaxe: [OASIS CQL 1.2, seções 3.2, 3.3 e 3.7](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html).

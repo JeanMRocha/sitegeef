@@ -4,14 +4,22 @@ O formulário público `/biblioteca/livros` aceita consulta CQL limitada a
 `anywhere`, `title`, `author`, `publisher`, `subject`, `isbn`, `language` e
 `series`. Aliases Dublin Core são aceitos para title, creator, publisher,
 subject, language e series; `bath.isbn` e `cql.serverchoice` também são
-reconhecidos. Cada termo usa `=`, frases com espaços ficam entre aspas e a
-expressão aceita `AND`, `OR`, `NOT` binário e parênteses. `AND` tem precedência
-sobre `OR`.
+reconhecidos. Campos explícitos usam `=`, frases com espaços ficam entre aspas
+e a expressão aceita `AND`, `OR`, `NOT` binário e parênteses. Como na sintaxe
+CQL, os operadores booleanos são avaliados da esquerda para a direita; use
+parênteses para mudar a ordem. Um termo sem índice nem relação, como
+`"doutrina espírita"`, usa `cql.serverChoice` com a relação `=` e pesquisa o
+catálogo geral.
 
 Quando o campo CQL está preenchido, ele substitui os filtros convencionais. A
 entrada tem limite de 500 caracteres, oito termos, profundidade de cinco pares
 de parênteses e 120 caracteres por valor. Campos e operadores não suportados
 mostram mensagem de validação na própria página.
+
+A gramática ainda aceita somente a relação `=` e não implementa operadores de
+proximidade, modificadores de relação, definição de prefixos de context set ou
+`sortBy`. Esses recursos seguem fora do dialeto bibliográfico publicado pelo
+GEEF.
 
 A aplicação converte a consulta em uma AST tipada. A RPC do PostgreSQL valida
 os nós, campos, valores, profundidade e tamanho do JSON; só `service_role` pode
@@ -27,6 +35,15 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
+`npx vitest run tests/public-catalog-cql.test.ts` — 15 testes aprovados,
+incluindo `cql.serverChoice`, associação implícita de termos e avaliação
+booleana da esquerda para a direita. `npm test` — 77 arquivos e 751 testes
+aprovados; `npm run type-check` — aprovado.
+
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
 OR, NOT, assunto, ocultação pública e ACL. A migration foi aplicada ao
 PostgreSQL Docker local; não houve acesso nem alteração ao Supabase remoto.
+
+O CQL 1.2 define a busca sem índice nem relação como `cql.serverChoice = termo`
+e operadores booleanos de mesma precedência, avaliados da esquerda para a
+direita ([especificação OASIS, seções 3.2, 3.3 e 3.7](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).

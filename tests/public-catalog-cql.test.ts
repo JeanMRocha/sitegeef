@@ -6,19 +6,29 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql('dc.title = "O livro"')).toEqual({ type: 'term', field: 'title', value: 'O livro' });
     expect(parsePublicCatalogCql('bath.isbn=9780000000001')).toEqual({ type: 'term', field: 'isbn', value: '9780000000001' });
     expect(parsePublicCatalogCql('anywhere = espiritismo')).toEqual({ type: 'term', field: 'anywhere', value: 'espiritismo' });
+    expect(parsePublicCatalogCql('espiritismo')).toEqual({ type: 'term', field: 'anywhere', value: 'espiritismo' });
+    expect(parsePublicCatalogCql('"doutrina espírita"')).toEqual({ type: 'term', field: 'anywhere', value: 'doutrina espírita' });
   });
 
-  it('aplica AND antes de OR e permite agrupamento', () => {
+  it('avalia AND, OR e NOT da esquerda para a direita e permite agrupamento', () => {
     expect(parsePublicCatalogCql('title = kardec OR author = kardec AND subject = doutrina')).toEqual({
-      type: 'or',
-      left: { type: 'term', field: 'title', value: 'kardec' },
-      right: {
-        type: 'and',
-        left: { type: 'term', field: 'author', value: 'kardec' },
-        right: { type: 'term', field: 'subject', value: 'doutrina' },
+      type: 'and',
+      left: {
+        type: 'or',
+        left: { type: 'term', field: 'title', value: 'kardec' },
+        right: { type: 'term', field: 'author', value: 'kardec' },
       },
+      right: { type: 'term', field: 'subject', value: 'doutrina' },
     });
-    expect(parsePublicCatalogCql('(title = kardec OR author = kardec) AND subject = doutrina').type).toBe('and');
+    expect(parsePublicCatalogCql('(title = kardec OR author = kardec) AND subject = doutrina')).toEqual({
+      type: 'and',
+      left: {
+        type: 'or',
+        left: { type: 'term', field: 'title', value: 'kardec' },
+        right: { type: 'term', field: 'author', value: 'kardec' },
+      },
+      right: { type: 'term', field: 'subject', value: 'doutrina' },
+    });
   });
 
   it('trata NOT binário como exclusão à direita', () => {
