@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { redirect } from 'next/navigation';
+import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -66,4 +68,13 @@ export async function registrarVisitaBiblioteca(formData: FormData) {
 
   revalidatePath('/admin/biblioteca/visitas');
   return { success: true, message: quantity < 0 ? 'Correção registrada no histórico.' : 'Visitas registradas.' };
+}
+
+export async function submitBibliotecaVisita(formData: FormData) {
+  const result = await registrarVisitaBiblioteca(formData);
+  const periodUrl = `/admin/biblioteca/visitas?de=${encodeURIComponent(String(formData.get('de') ?? ''))}&ate=${encodeURIComponent(String(formData.get('ate') ?? ''))}`;
+  redirect(buildFlashNoticeUrl(periodUrl, {
+    variant: result.success ? 'success' : 'error',
+    message: result.message,
+  }));
 }

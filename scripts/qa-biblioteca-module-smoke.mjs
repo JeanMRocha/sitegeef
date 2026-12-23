@@ -214,7 +214,7 @@ function removeReservationCheckoutFixture(fixture) {
 
 function createVisitorFixture(runId) {
   const output = runLocalSql(
-    "select current_date::text || '|' || (select id::text from auth.users where email = 'fixture-biblioteca@geef.local') || '|' || coalesce((select id::text from public.biblioteca_visitas where data_visita = current_date and tipo = 'visitante' order by registrado_em desc limit 1), '') || '|' || clock_timestamp()::text",
+    "select (current_date - 1)::text || '|' || (select id::text from auth.users where email = 'fixture-biblioteca@geef.local') || '|' || coalesce((select id::text from public.biblioteca_visitas where data_visita = current_date - 1 and tipo = 'visitante' order by registrado_em desc limit 1), '') || '|' || clock_timestamp()::text",
     "Não foi possível preparar a data e a conta de operação para QA do contador",
   ).trim();
   const [date, operatorId, previousId, startedAt] = output.split('|');
@@ -803,7 +803,7 @@ try {
   await page.locator('select[name="tipo"]').selectOption("visitante");
   await page.locator('input[name="quantidade"]').fill("1");
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
-  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/visitas" && url.searchParams.get("notice") === "success", { timeout: 15_000 });
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/visitas" && url.searchParams.get("notice") === "success", { timeout: 15_000, waitUntil: "domcontentloaded" });
   captureVisitorEntry(visitorFixture, 1);
   const increasedVisitors = Number(runLocalSql(
     `select coalesce(sum(quantidade), 0)::text from public.biblioteca_visitas where data_visita = '${visitorFixture.date}'::date and tipo = 'visitante'`,

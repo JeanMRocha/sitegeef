@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
 import { checkModuleAccess } from '@/lib/auth/permissions';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
 
 export const metadata = {
   title: 'Detalhes do Empréstimo - Admin GEEF',
@@ -32,8 +33,12 @@ type EmprestimoDetalhe = {
   } | null;
 };
 
-async function handleUpdate(id: string, formData: FormData) {
+async function handleUpdate(formData: FormData) {
   'use server';
+  const id = String(formData.get('emprestimo_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    redirect('/admin/biblioteca/emprestimos');
+  }
   let result: { success: boolean };
   try {
     result = await updateEmprestimo(id, {
@@ -48,17 +53,19 @@ async function handleUpdate(id: string, formData: FormData) {
   redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'success', message: 'Empréstimo renovado.' }));
 }
 
-async function handleDevolver(id: string) {
+async function handleDevolver(formData: FormData) {
   'use server';
-
+  const id = String(formData.get('emprestimo_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    redirect('/admin/biblioteca/emprestimos');
+  }
   try {
     await devolverEmprestimo(id);
-    redirect(buildFlashNoticeUrl('/admin/biblioteca/emprestimos', { variant: 'success', message: 'Devolução registrada.' }));
   } catch (error) {
     console.error('Erro ao devolver exemplar:', error);
     redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'error', message: 'Não foi possível registrar a devolução.' }));
-    return;
   }
+  redirect(buildFlashNoticeUrl('/admin/biblioteca/emprestimos', { variant: 'success', message: 'Devolução registrada.' }));
 }
 
 async function EmprestimoContent({ id }: { id: string }) {
@@ -88,18 +95,11 @@ async function EmprestimoContent({ id }: { id: string }) {
           <p className="admin-page-subtitle">{emprestimo.exemplares?.obra?.titulo}</p>
         </div>
         <Link href={`/admin/biblioteca/emprestimos/${id}/comprovante`} className="admin-btn admin-btn-secondary">Comprovante imprimível</Link>
-        {canMutate && <form action={() => handleDevolver(id)}>
-          <button
-            type="submit"
-            className="admin-btn admin-btn-primary"
-            onClick={(e) => {
-              if (!confirm('Confirmar devolução do exemplar?')) {
-                e.preventDefault();
-              }
-            }}
-          >
+        {canMutate && <form action={handleDevolver}>
+          <input type="hidden" name="emprestimo_id" value={id} />
+          <ConfirmSubmitButton className="admin-btn admin-btn-primary" message="Confirmar devolução do exemplar?">
             📥 Registrar Devolução
-          </button>
+          </ConfirmSubmitButton>
         </form>}
       </div>
 
@@ -166,7 +166,8 @@ async function EmprestimoContent({ id }: { id: string }) {
         <h2 className="form-card-title">Renovar Empréstimo</h2>
         <p className="text-sm-muted">Cada envio consome uma renovação. O novo prazo precisa ser posterior ao atual; se cair em fechamento cadastrado, será ajustado para o próximo dia aberto.</p>
 
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate}>
+          <input type="hidden" name="emprestimo_id" value={id} />
           <LgpdFormNotice text="Usamos estes dados para controlar a devolução e o histórico do empréstimo." />
           <div className="admin-form-group">
             <label>Novo Prazo de Devolução</label>

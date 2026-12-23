@@ -1,15 +1,16 @@
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { checkModuleAccess, getBibliotecaResumoVisitas } = vi.hoisted(() => ({
+const { checkModuleAccess, getBibliotecaResumoVisitas, submitBibliotecaVisita } = vi.hoisted(() => ({
   checkModuleAccess: vi.fn(),
   getBibliotecaResumoVisitas: vi.fn(),
+  submitBibliotecaVisita: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/permissions', () => ({ checkModuleAccess }));
 vi.mock('@/app/admin/biblioteca/visitas/actions', () => ({
   getBibliotecaResumoVisitas,
-  registrarVisitaBiblioteca: vi.fn(),
+  submitBibliotecaVisita,
 }));
 
 import BibliotecaVisitasPage from '@/app/admin/biblioteca/visitas/page';

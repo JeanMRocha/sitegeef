@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
-import { getBibliotecaResumoVisitas, registrarVisitaBiblioteca } from './actions';
+import { getBibliotecaResumoVisitas, submitBibliotecaVisita } from './actions';
 import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = { title: 'Visitas à Biblioteca GEEF' };
@@ -44,16 +42,6 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
     total: result.total + Number(row.total),
   }), { associados: 0, visitantes: 0, total: 0 });
 
-  async function submit(formData: FormData) {
-    'use server';
-    const result = await registrarVisitaBiblioteca(formData);
-    const periodUrl = `/admin/biblioteca/visitas?de=${encodeURIComponent(String(formData.get('de') ?? ''))}&ate=${encodeURIComponent(String(formData.get('ate') ?? ''))}`;
-    redirect(buildFlashNoticeUrl(periodUrl, {
-      variant: result.success ? 'success' : 'error',
-      message: result.message,
-    }));
-  }
-
   return <div className="area-page">
     <div className="admin-page-header">
       <div><h1 className="admin-page-title">Visitas à Biblioteca</h1><p className="admin-page-subtitle">Contagem agregada de associados e visitantes, sem guardar dados pessoais de quem compareceu.</p></div>
@@ -63,7 +51,7 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
     {canOperate && <section className="area-section" aria-labelledby="biblioteca-registrar-visita-title">
       <h2 id="biblioteca-registrar-visita-title">Registrar contagem</h2>
       <div className="table-surface">
-        <form action={submit} className="admin-form module-grid align-start">
+        <form action={submitBibliotecaVisita} className="admin-form module-grid align-start">
           <input type="hidden" name="de" value={from} />
           <input type="hidden" name="ate" value={to} />
           <label className="profile-form-field"><span>Data</span><input className="profile-form-input" type="date" name="data_visita" defaultValue={today} max={today} required /></label>
