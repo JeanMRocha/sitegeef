@@ -17,7 +17,9 @@ relacionadas.
   ser confirmados ou substituídos pelo administrador.
 - A migration map local inclui as migrations CQL 264 e 265.
 - Commit mais recente: `dbe3934 docs(biblioteca): esclarecer valores iniciais de circulacao`.
-- Branch na pausa: `main`, limpa, 46 commits à frente de `origin/main`.
+- Commit deste handoff: `2b2c0b4 docs(biblioteca): criar handoff de retomada`.
+- Branch no checkpoint: `main`, sem alterações pendentes, 1 commit à frente de
+  `origin/main`.
 
 ## Banco local e evidências
 
