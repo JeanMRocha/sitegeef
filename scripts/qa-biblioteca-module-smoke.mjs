@@ -649,7 +649,7 @@ try {
       await page.locator('input[type="file"][name="arquivo"]').setInputFiles({
         name: "codigos-inventario-qa.txt",
         mimeType: "text/plain",
-        buffer: Buffer.from(`${code}\n${code}\n`, "utf8"),
+        buffer: Buffer.from(`codigo\n${code}\n${code}\n`, "utf8"),
       });
       await page.getByRole("button", { name: "Importar códigos", exact: true }).click();
       await page.getByRole("status").filter({ hasText: "0 exemplares localizados, 1 código extra e 1 repetição ignorada" }).waitFor({ state: "visible", timeout: 15_000 });

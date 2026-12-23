@@ -15,9 +15,11 @@
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
    sessão. A leitura repetida de um código é idempotente.
    Também podem importar um TXT/CSV UTF-8 com um código por linha (até 5000
-   linhas e 2 MB). Duplicatas dentro do arquivo são ignoradas e mostradas no
-   resumo; códigos do snapshot ficam como localizados e códigos desconhecidos
-   como extras, sem alterar a situação do exemplar.
+   códigos e 2 MB); CSV pode começar com cabeçalho opcional `codigo`. Aspas
+   precisam estar balanceadas e delimitadores não são aceitos no código.
+   Duplicatas dentro do arquivo são ignoradas e mostradas no resumo; códigos
+   do snapshot ficam como localizados e códigos desconhecidos como extras, sem
+   alterar a situação do exemplar.
 4. Códigos do snapshot ficam como localizados. Códigos que não estavam no
    snapshot aparecem como extras para conciliação.
 5. Ao encerrar, exemplares ainda pendentes ficam como **não localizados**.

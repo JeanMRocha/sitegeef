@@ -91,8 +91,9 @@ não valida Supabase remoto, homelab ou produção.
 A migration `20261225020000_biblioteca_inventario_importar_lista_codigos.sql`
 adiciona RPC autenticada para listas TXT/CSV no inventário. Em 23/12, o teste
 SQL local confirmou leitura de conhecidos, extras únicos e negação para
-Livraria; o smoke browser validou upload, resumo e remoção da fixture. A suíte
-Vitest passou com 79 arquivos e 798 testes, e o type-check passou.
+Livraria; o smoke browser validou upload de CSV com cabeçalho, resumo e remoção
+da fixture. Após validação do cabeçalho e aspas, a suíte Vitest passou com 80
+arquivos e 803 testes, e o type-check passou.
 
 O banco Docker existente possui divergência no histórico CLI: `migration up`
 parou ao tentar recriar `biblioteca_limite_urls_assinadas`. A nova migration

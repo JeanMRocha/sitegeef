@@ -6,7 +6,10 @@
 
 ## Resultado
 
-- TXT/CSV UTF-8, um código por linha, até 2 MB e 5000 códigos.
+- TXT/CSV UTF-8, um código por linha, cabeçalho opcional `codigo`, até 2 MB e
+  5000 códigos.
+- Aspas CSV precisam estar balanceadas; delimitadores e aspas internas no
+  valor do código são recusados.
 - Validação no servidor de tamanho, quantidade, código e delimitadores.
 - RPC autentica a permissão efetiva `pode_biblioteca`, bloqueia a sessão do
   inventário e delega cada código à operação transacional existente.
@@ -17,14 +20,14 @@
 
 ## Verificações executadas
 
-- `npm test`: 79 arquivos e 798 testes aprovados.
+- `npm test`: 80 arquivos e 803 testes aprovados.
 - `npm run type-check`: aprovado.
 - `npm run db:local:test-rls`: aprovado; confirma localização, extras, dedupe e
   negação para perfil Livraria.
 - Build standalone local: compilação e 57 páginas estáticas aprovadas.
 - `npm run qa:local:library-module`: 52 grupos aprovados, incluindo upload
-  autenticado e confirmação da linha extra no banco; a fixture foi removida no
-  encerramento.
+  autenticado de CSV com cabeçalho, confirmação da linha extra no banco e
+  remoção da fixture no encerramento.
 
 ## Limite do banco local
 
