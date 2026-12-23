@@ -46,4 +46,24 @@ describe("importação em lote de registros MARC", () => {
       numero_chamada: base.callNumber,
     });
   });
+
+  it("mantém papéis de autores adicionais e escolhe o primeiro assunto como categoria principal", () => {
+    const record = {
+      ...base,
+      authors: [
+        { name: "Autoria QA", role: "autor" as const },
+        { name: "Tradutora QA", role: "tradutor" as const },
+        { name: "Editora QA", role: "editor" as const },
+      ],
+      subjects: ["Literatura espírita", "Brasil"],
+    };
+    expect(toCatalogImportItems([record])[0]).toMatchObject({
+      categoria: "Literatura espírita",
+      autores: [
+        { nome: "Autoria QA", papel: "autor", ordem: 1 },
+        { nome: "Tradutora QA", papel: "tradutor", ordem: 2 },
+        { nome: "Editora QA", papel: "editor", ordem: 3 },
+      ],
+    });
+  });
 });

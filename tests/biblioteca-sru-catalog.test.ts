@@ -102,6 +102,20 @@ describe("catálogo remoto SRU/MARCXML", () => {
     expect(parsed.records).toHaveLength(24);
   });
 
+  it("preserva créditos autorais adicionais e assuntos MARC na prévia", () => {
+    const xml = `<collection xmlns="http://www.loc.gov/MARC21/slim">${marcRecord("multi-author")
+      .replace("</record>", `<datafield tag="700"><subfield code="a">Mary Translator</subfield><subfield code="e">translator</subfield></datafield><datafield tag="650"><subfield code="a">Literatura espírita</subfield></datafield><datafield tag="651"><subfield code="a">Brasil</subfield></datafield></record>`)}</collection>`;
+    const parsed = parseMarcXmlFile(xml);
+    expect(parsed.records[0]).toMatchObject({
+      author: "Dante Alighieri, 1265-1321.",
+      authors: [
+        { name: "Dante Alighieri, 1265-1321.", role: "autor" },
+        { name: "Mary Translator", role: "tradutor" },
+      ],
+      subjects: ["Literatura espírita", "Brasil"],
+    });
+  });
+
   it("faz requisição com timeout e sem seguir redirecionamentos", async () => {
     const fetcher = vi.fn<typeof fetch>(async () => new Response(responseXml(), {
       status: 200,

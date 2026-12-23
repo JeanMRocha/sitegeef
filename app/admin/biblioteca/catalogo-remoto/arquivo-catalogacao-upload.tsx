@@ -17,6 +17,7 @@ function newWorkHref(record: RemoteCatalogRecord) {
   const params = new URLSearchParams({ origem: "marcxml", titulo: record.title });
   const values: Record<string, string> = {
     autor: record.author,
+    categoria: record.subjects?.[0] ?? "",
     editora: record.publisher,
     isbn: record.isbn,
     edicao: record.edition,
@@ -113,12 +114,12 @@ export function ArquivoCatalogacaoUpload({ canOperate }: { canOperate: boolean }
                 <div className="admin-page-header">
                   <div>
                     <h3 className="admin-page-title" style={{ fontSize: "1.1rem" }}>{record.title}</h3>
-                    <p className="admin-page-subtitle">{record.author || "Autor não informado"} · {record.exists ? "Já existe no catálogo" : "Nova obra"}</p>
+                    <p className="admin-page-subtitle">{record.authors?.map((author) => author.name).join("; ") || record.author || "Autor não informado"} · {record.exists ? "Já existe no catálogo" : "Nova obra"}</p>
                   </div>
                   {canOperate && !record.exists ? <a className="profile-form-btn profile-form-btn-secondary" href={newWorkHref(record)}>Revisar individualmente</a> : null}
                 </div>
                 <dl className="module-grid">
-                  {[ ["Editora", record.publisher], ["Ano", record.year], ["Edição", record.edition], ["ISBN", record.isbn], ["Local", record.place], ["Descrição física", record.physicalDescription], ["Classificação", record.classification], ["Número de chamada", record.callNumber], ["Controle de origem", record.id] ]
+                  {[ ["Editora", record.publisher], ["Ano", record.year], ["Edição", record.edition], ["ISBN", record.isbn], ["Assuntos MARC", record.subjects?.join("; ") ?? ""], ["Local", record.place], ["Descrição física", record.physicalDescription], ["Classificação", record.classification], ["Número de chamada", record.callNumber], ["Controle de origem", record.id] ]
                     .filter(([, value]) => value)
                     .map(([label, value]) => <div key={label}><dt className="text-sm-muted">{label}</dt><dd>{value}</dd></div>)}
                 </dl>

@@ -21,6 +21,7 @@ const runId = randomUUID();
 const fixture = {
   title: `Obra MARC importada QA ${runId}`,
   author: `Autor MARC QA ${runId}`,
+  translator: `Tradutora MARC QA ${runId}`,
   isbn: `978${runId.replaceAll("-", "").slice(0, 10).replace(/[a-f]/g, (character) => String(Number.parseInt(character, 16) % 10))}`,
 };
 const safeTitle = escapeSql(fixture.title);
@@ -52,7 +53,9 @@ try {
     <controlfield tag="001">${runId}</controlfield>
     <datafield tag="020"><subfield code="a">${fixture.isbn}</subfield></datafield>
     <datafield tag="100"><subfield code="a">${fixture.author}</subfield></datafield>
+    <datafield tag="700"><subfield code="a">${fixture.translator}</subfield><subfield code="e">translator</subfield></datafield>
     <datafield tag="245"><subfield code="a">${fixture.title}</subfield></datafield>
+    <datafield tag="650"><subfield code="a">Literatura espírita</subfield></datafield>
     <datafield tag="260"><subfield code="b">Editora MARC QA</subfield><subfield code="c">2026</subfield></datafield>
     <datafield tag="300"><subfield code="a">180 páginas</subfield></datafield>
     <datafield tag="050"><subfield code="a">QA100</subfield></datafield>
@@ -68,10 +71,10 @@ try {
   await page.getByRole("status").filter({ hasText: "Importação concluída: 1 obra(s) criada(s) e 0 registro(s)" }).waitFor({ state: "visible", timeout: 15_000 });
   persisted = true;
 
-  const rows = runLocalSql(`select count(*) || '|' || count(*) filter (where catalogo.isbn = '${fixture.isbn}') || '|' || count(*) filter (where authority.nome = '${safeAuthor}') from public.obras obra join public.catalogo_livros catalogo on catalogo.id = obra.livro_id left join public.catalogo_livro_autores link on link.livro_id = catalogo.id left join public.catalogo_autores authority on authority.id = link.autor_id where obra.titulo = '${safeTitle}' and obra.autor = '${safeAuthor}'`, "Não foi possível verificar o registro MARC gravado localmente");
-  if (rows !== "1|1|1") throw new Error("A RPC não preservou obra, ISBN e autoridade autoral no banco local.");
+  const rows = runLocalSql(`select count(distinct obra.id) || '|' || count(distinct catalogo.id) filter (where catalogo.isbn = '${fixture.isbn}') || '|' || count(distinct authority.id) || '|' || count(distinct authority.id) filter (where link.papel = 'tradutor' and authority.nome = '${escapeSql(fixture.translator)}') || '|' || count(distinct catalogo.id) filter (where catalogo.categoria = 'Literatura espírita') from public.obras obra join public.catalogo_livros catalogo on catalogo.id = obra.livro_id left join public.catalogo_livro_autores link on link.livro_id = catalogo.id left join public.catalogo_autores authority on authority.id = link.autor_id where obra.titulo = '${safeTitle}' and obra.autor = '${safeAuthor}'`, "Não foi possível verificar o registro MARC gravado localmente");
+  if (rows !== "1|1|2|1|1") throw new Error("A RPC não preservou obra, ISBN, autores com papel e assunto principal no banco local.");
   if (pageErrors.length) throw new Error(`Exceções no navegador durante a importação MARC: ${pageErrors.join("; ")}`);
-  console.log("QA MARC autenticado aprovado: prévia, deduplicação, permissão anônima, confirmação, RPC transacional e metadados verificados.");
+  console.log("QA MARC autenticado aprovado: prévia, RBAC, confirmação, RPC transacional, dois autores e assunto principal verificados.");
 } finally {
   await browser.close();
   if (persisted) {

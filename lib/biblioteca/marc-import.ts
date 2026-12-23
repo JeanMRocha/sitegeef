@@ -26,20 +26,25 @@ export function validateMarcImportRecords(records: RemoteCatalogRecord[]) {
 }
 
 export function toCatalogImportItems(records: RemoteCatalogRecord[]) {
-  return records.map((record) => ({
-    titulo: record.title,
-    autor: record.author,
-    autores: record.author ? [{ nome: record.author, papel: "autor", ordem: 1 }] : [],
-    editora: record.publisher,
-    isbn: record.isbn,
-    categoria: "",
-    sinopse: "",
-    publico: "Geral",
-    edicao: record.edition,
-    ano_publicacao: record.year ? Number(record.year) : null,
-    descricao_fisica: record.physicalDescription,
-    local_publicacao: record.place,
-    classificacao: record.classification,
-    numero_chamada: record.callNumber,
-  }));
+  return records.map((record) => {
+    const authors = record.authors?.length
+      ? record.authors
+      : record.author ? [{ name: record.author, role: "autor" as const }] : [];
+    return {
+      titulo: record.title,
+      autor: record.author || authors.find((author) => author.role === "autor")?.name || authors[0]?.name || "",
+      autores: authors.map((author, index) => ({ nome: author.name, papel: author.role, ordem: index + 1 })),
+      editora: record.publisher,
+      isbn: record.isbn,
+      categoria: record.subjects?.[0] ?? "",
+      sinopse: "",
+      publico: "Geral",
+      edicao: record.edition,
+      ano_publicacao: record.year ? Number(record.year) : null,
+      descricao_fisica: record.physicalDescription,
+      local_publicacao: record.place,
+      classificacao: record.classification,
+      numero_chamada: record.callNumber,
+    };
+  });
 }

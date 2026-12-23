@@ -10,7 +10,8 @@ O operador sintético `fixture-biblioteca` enviou um MARCXML gerado para esta
 execução. A prévia classificou uma obra nova, preservou os campos no caminho de
 revisão individual e pediu confirmação antes de importar. A RPC autenticada
 criou a obra e seus metadados; uma consulta somente leitura ao banco confirmou
-uma obra, o ISBN enviado e a autoridade autoral. A fixture foi removida ao fim.
+uma obra, o ISBN enviado e as autoridades autorais. A fixture foi removida ao
+fim. A importação também associa autores adicionais com o papel MARC traduzido.
 
 Uma chamada anônima sem corpo ao endpoint MARC retornou HTTP 403. A gravação
 usa a mesma RPC transacional de importação CSV, que verifica permissão no banco
@@ -28,12 +29,12 @@ $env:GEEF_LOCAL_QA_PORT = '3501'
 npm run qa:local:library-marc-import
 ```
 
-Resultado observado: `QA MARC autenticado aprovado: prévia, deduplicação,
-permissão anônima, confirmação, RPC transacional e metadados verificados.`
+Resultado observado: `QA MARC autenticado aprovado: prévia, RBAC, confirmação,
+RPC transacional, dois autores e assunto principal verificados.`
 
 ## Verificações automatizadas
 
-- `npx vitest run tests/biblioteca-catalog-import-route.test.ts tests/biblioteca-marc-import.test.ts tests/biblioteca-sru-catalog.test.ts` — 19 testes aprovados.
+- `npx vitest run tests/biblioteca-catalog-import-route.test.ts tests/biblioteca-marc-import.test.ts tests/biblioteca-sru-catalog.test.ts` — 21 testes aprovados.
 - `npm run type-check` — aprovado.
 - `npm run qa:local:library-consult-only` — aprovado; perfil de consulta viu a
   prévia e recebeu HTTP 403 na importação MARC.

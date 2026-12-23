@@ -18,6 +18,8 @@ export type RemoteCatalogRecord = {
   physicalDescription: string;
   classification: string;
   callNumber: string;
+  authors?: Array<{ name: string; role: "autor" | "organizador" | "tradutor" | "ilustrador" | "editor" }>;
+  subjects?: string[];
   coverAvailable?: boolean;
   digitalFiles?: Array<{ title: string; mimeType: string }>;
 };
@@ -62,6 +64,47 @@ function controlField(record: XmlObject, tag: string) {
   return textOf(control);
 }
 
+function allAuthorEntries(record: XmlObject) {
+  const tags = new Set(["100", "110", "111", "700", "710", "711"]);
+  const fields = asArray(record.datafield as XmlObject[] | XmlObject | undefined).filter((field) => tags.has(String(field["@_tag"])));
+  const roleFor = (value: string): "autor" | "organizador" | "tradutor" | "ilustrador" | "editor" => {
+    const role = value.toLowerCase().replace(/[^a-z]/g, "");
+    if (["org", "organizer", "organiser", "organizador", "organizadora"].includes(role)) return "organizador";
+    if (["trl", "translator", "translate", "tradutor", "tradutora"].includes(role)) return "tradutor";
+    if (["ill", "illustrator", "ilustrador", "ilustradora"].includes(role)) return "ilustrador";
+    if (["edt", "editor", "edtr", "editora"].includes(role)) return "editor";
+    return "autor";
+  };
+  const authors = fields.map((field) => {
+    const subfields = asArray(field.subfield as XmlObject[] | XmlObject | undefined);
+    const value = (code: string) => subfields.filter((item) => item["@_code"] === code).map(textOf).find(Boolean) ?? "";
+    const name = [value("a"), value("d")].filter(Boolean).join(" ").slice(0, 200);
+    const role = field["@_tag"] === "100" || field["@_tag"] === "110" || field["@_tag"] === "111"
+      ? "autor" as const
+      : roleFor(value("e") || value("4"));
+    return name ? { name, role } : null;
+  }).filter((author): author is { name: string; role: "autor" | "organizador" | "tradutor" | "ilustrador" | "editor" } => Boolean(author)).slice(0, 20);
+  const seen = new Set<string>();
+  return authors.filter((author) => {
+    const key = `${author.name.toLowerCase()}|${author.role}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function allSubjectEntries(record: XmlObject) {
+  const tags = new Set(["600", "610", "611", "630", "648", "650", "651", "653"]);
+  const values = asArray(record.datafield as XmlObject[] | XmlObject | undefined)
+    .filter((field) => tags.has(String(field["@_tag"])))
+    .flatMap((field) => asArray(field.subfield as XmlObject[] | XmlObject | undefined))
+    .filter((subfield) => subfield["@_code"] === "a")
+    .map(textOf)
+    .map((value) => value.replace(/[\\/;:,]+$/, "").slice(0, 160))
+    .filter(Boolean);
+  return values.filter((value, index) => values.findIndex((candidate) => candidate.toLowerCase() === value.toLowerCase()) === index).slice(0, 50);
+}
+
 function safeYear(value: string) {
   const match = value.match(/(?:1[0-9]{3}|20[0-9]{2}|2100)/);
   return match?.[0] ?? "";
@@ -80,10 +123,8 @@ function mapMarcRecord(raw: unknown): RemoteCatalogRecord | null {
 
   const controlNumber = controlField(record, "001").slice(0, 80);
   const isbn = firstField(record, [["020", "a"]]).replace(/[\s\[\]]+/g, "").slice(0, 32);
-  const author = [firstField(record, [["100", "a"], ["110", "a"], ["111", "a"]]), firstField(record, [["100", "d"]])]
-    .filter(Boolean)
-    .join(" ")
-    .slice(0, 200);
+  const authors = allAuthorEntries(record);
+  const author = authors.find((entry) => entry.role === "autor")?.name ?? authors[0]?.name ?? "";
   const publisher = firstField(record, [["264", "b"], ["260", "b"]]).replace(/[\s/;:,]+$/, "").slice(0, 200);
   const publication = firstField(record, [["264", "c"], ["260", "c"]]);
   const place = firstField(record, [["264", "a"], ["260", "a"]]).replace(/[\s/;:,]+$/, "").slice(0, 160);
@@ -108,6 +149,8 @@ function mapMarcRecord(raw: unknown): RemoteCatalogRecord | null {
     physicalDescription,
     classification: firstField(record, [["082", "a"]]).slice(0, 80),
     callNumber,
+    authors,
+    subjects: allSubjectEntries(record),
   };
 }
 

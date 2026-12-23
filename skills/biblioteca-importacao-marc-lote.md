@@ -20,6 +20,11 @@ Reutilizar o parser MARCXML/ISO 2709 da catalogação remota para importar até
 6. A gravação usa o cliente autenticado e a RPC `library_import_catalog_csv`,
    que revalida permissão, deduplicação e metadados dentro de uma transação.
 
+O parser conserva até vinte créditos por registro e mapeia os papéis MARC mais
+comuns para as autoridades locais. Até cinquenta assuntos são mantidos na
+prévia; como o contrato atual da RPC recebe uma categoria singular, o primeiro
+assunto vai para `categoria` no lote.
+
 ## Contrato e proteção
 
 - O perfil de consulta pode visualizar a prévia, mas não recebe o controle de

@@ -48,7 +48,9 @@ Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3
 |---|---|
 | `001` | Identificação da fonte exibida para conferência |
 | `020$a` | ISBN |
-| `100$a` e `100$d` (ou `110$a`/`111$a`) | Autor |
+| `100$a`/`100$d`, `110$a`, `111$a` | Autor principal |
+| `700$a`/`700$d`, `710$a`, `711$a` e `$e`/`$4` | Autores adicionais e papéis (autor, organizador, tradutor, ilustrador ou editor) |
+| `600$a`, `610$a`, `611$a`, `630$a`, `648$a`, `650$a`, `651$a`, `653$a` | Assuntos MARC na prévia; o primeiro assunto vira a categoria principal no lote |
 | `245$a` e `245$b` | Título |
 | `250$a` | Edição |
 | `260$a`/`264$a` | Local de publicação |
