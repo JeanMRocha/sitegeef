@@ -1,8 +1,8 @@
 # QA — Busca booleana CQL do OPAC
 
 O formulário público `/biblioteca/livros` aceita consulta CQL limitada a
-`anywhere`, `title`, `author`, `publisher`, `subject`, `isbn`, `language` e
-`series`. Aliases Dublin Core são aceitos para title, creator, publisher,
+`anywhere`, `title`, `author`, `publisher`, `subject`, `isbn`, `language`,
+`series`, `edition`, `publication_year` e `classification`. Aliases Dublin Core são aceitos para title, creator, publisher,
 subject, language e series; `bath.isbn`, `cql.serverchoice` e o subset
 Bibliographic documentado adiante também são reconhecidos. Campos explícitos
 usam `=`, frases com espaços ficam entre aspas
@@ -28,7 +28,8 @@ A gramática aceita as relações `=`, `==`, `=/string`, `any`, `all`, `adj` e
 e respeitando o limite global de oito termos. `exact` compara o valor completo do campo, sem diferenciar maiúsculas e
 minúsculas e ignorando espaços externos; `%` e `_` são tratados como caracteres
 literais. `==` e `=/string` usam a comparação integral de `exact`; a relação
-exata cobre os oito índices, incluindo assuntos e identificadores catalográficos.
+exata cobre todos os índices disponíveis, incluindo assuntos, identificadores
+catalográficos, edição, ano de publicação e classificação.
 Autores incluem autoridades de múltiplos autores; o índice `isbn` ignora ISSN e outros identificadores.
 
 `all/windowSize=N` e `cql.all/windowSize=N` aplicam um limite de proximidade a
@@ -51,8 +52,10 @@ unidades ficam fora do dialeto GEEF. Outros modificadores de relação e context
 sets arbitrários e modificadores adicionais de relação seguem fora; a atribuição
 de prefixos reconhece identificadores Dublin Core, Bath e Bibliographic
 allowlisted. O subset Bib mapeia índices de título, nome e assunto aos campos
-locais title, series, author e subject. Índices sem campo equivalente, como
-`bib.dateIssued`, continuam rejeitados. `sortBy` aceita de
+locais title, series, author e subject; `bib.edition`, `bib.dateIssued` e
+`bib.classification` mapeiam para edição, ano de publicação e classificação.
+Os três campos editoriais são pesquisáveis por igualdade parcial e comparação
+`exact`; o ano é comparado como texto de quatro dígitos. `sortBy` aceita de
 uma a três chaves distintas entre `title`/`dc.title`,
 `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
 `language`/`dc.language` e `series`/`dc.series`. Cada chave aceita
@@ -153,10 +156,22 @@ O parser reconhece a URI oficial `info:srw/cql-context-set/1/bib-v1`. Para
 manter a busca limitada ao catálogo local, índices Bib de títulos alternativos,
 uniformes e traduzidos mapeiam para título; nomes pessoais, corporativos e de
 conferência mapeiam para autor; assuntos específicos mapeiam para assunto; e
-`titleSeries` mapeia para série. Índices sem equivalente local, como
-`bib.dateIssued`, retornam erro de campo não suportado. Os nomes seguem o
+`titleSeries` mapeia para série; `edition`, `dateIssued` e `classification`
+usam os respectivos campos editoriais já mantidos pelo catálogo. Os nomes seguem o
 [perfil bibliográfico CQL da Library of Congress](https://www.loc.gov/standards/sru/profiles/cql-bibliographic-profile.html).
 
 `npx vitest run tests/public-catalog-cql.test.ts` cobre URI, prefixos, aliases
-mapeados e recusa de campo fora da allowlist. A AST usa somente os campos
-canônicos aceitos pela RPC; nenhuma migration foi necessária.
+mapeados e recusa de campo fora da allowlist. A migration
+`20261225090000_biblioteca_opac_cql_campos_editoriais.sql` amplia a RPC para
+edição, ano e classificação, preservando filtros de visibilidade e autorização.
+Os testes SQL usam registros sintéticos em transação revertida para verificar
+busca parcial por ano, correspondência exata de classificação, operadores
+adj/`allWindow`/prox e os privilégios existentes. Vitest cobre os aliases Bib
+dos três campos; a migration foi aplicada somente ao Docker local.
+
+Na validação de 23/12, a suíte local integrada concluiu **47/47 comandos**,
+com **860 testes em 86 arquivos**, type-check, smoke autenticado de 57 grupos,
+smoke das cinco abas gerais e duas financeiras, consulta-only e relatório em
+volume. A migration editorial foi aplicada ao container isolado
+`supabase_db_geef-biblioteca-local`; nenhuma alteração foi feita no Supabase
+remoto.

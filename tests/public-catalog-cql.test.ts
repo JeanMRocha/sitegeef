@@ -43,7 +43,15 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql(`>="${bibUri}" subjectOccupation = filosofia`)).toEqual({
       type: 'term', field: 'subject', value: 'filosofia',
     });
-    expect(() => parsePublicCatalogCql(`>bib="${bibUri}" bib.dateIssued = 1984`)).toThrow('Campo CQL não suportado');
+    expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.dateIssued = 1984`)).toEqual({
+      type: 'term', field: 'publication_year', value: '1984',
+    });
+    expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.edition = "2a edicao"`)).toEqual({
+      type: 'term', field: 'edition', value: '2a edicao',
+    });
+    expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.classification = 133.9`)).toEqual({
+      type: 'term', field: 'classification', value: '133.9',
+    });
   });
 
   it('avalia AND, OR e NOT da esquerda para a direita e permite agrupamento', () => {

@@ -43,10 +43,11 @@ testes de segurança da busca.
   `info:srw/cql-context-set/1/bib-v1`. Prefixo `cql` é reservado, prefixos
   repetidos e namespaces desconhecidos são rejeitados; atribuição sem nome
   configura o context set padrão para índices explícitos. Prefixos customizados
-  resolvem índices e chaves de `sortBy` para a allowlist canônica, sem ampliar
-  os campos consultáveis. O subset Bib mapeia títulos, nomes e assuntos para
-  title, series, author e subject; índices sem campo local equivalente são
-  rejeitados.
+  resolvem índices e chaves de `sortBy` para uma allowlist canônica. O subset
+  Bib mapeia títulos, nomes e assuntos para title, series, author e subject;
+  `bib.edition`, `bib.dateIssued` e
+  `bib.classification` consultam os campos editoriais correspondentes do
+  catálogo. Índices não implementados localmente são rejeitados.
 - `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
   `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
   `language`/`dc.language` e `series`/`dc.series`; cada chave pode usar
@@ -59,11 +60,14 @@ testes de segurança da busca.
   `20261224493000_biblioteca_opac_cql_prox_word.sql` e
   `20261224494000_biblioteca_opac_cql_all_window.sql` e
   `20261224495000_biblioteca_opac_cql_adj.sql` e
-  `20261225070000_biblioteca_opac_cql_sort_language_series.sql` validam AST, nós, campos,
+  `20261225070000_biblioteca_opac_cql_sort_language_series.sql` e
+  `20261225090000_biblioteca_opac_cql_campos_editoriais.sql` validam AST, nós, campos,
   relações, sort keys, proximidade, limites e profundidade. A RPC paginada só
   concede execução a `service_role`, chamada pelo servidor da aplicação.
-- Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para termos e sempre
-  limitar a paginação a obras ativas e `opac_visivel = true`.
+- Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para índices que ela
+  cobre; edição, ano e classificação usam comparações SQL explícitas sobre a
+  allowlist fixa. Sempre limitar a busca e a paginação a obras ativas e
+  `opac_visivel = true`.
 - Cobrir sintaxe/limites em Vitest e operadores, visibilidade e ACL em
   `tests/sql/biblioteca-opac-cql.sql`; aplicar e testar apenas no Docker local.
 

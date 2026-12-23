@@ -1,7 +1,7 @@
 {
   "name": "biblioteca-opac-cql",
   "title": "Busca booleana CQL do OPAC GEEF",
-  "summary": "Dialeto CQL do OPAC GEEF com relações, proximidade, sortBy e aliases locais de context sets Dublin Core e Bath, normalizados para índices seguros.",
+  "summary": "Dialeto CQL do OPAC GEEF com relações, proximidade, sortBy e índices locais Dublin Core, Bath e Bib, incluindo campos editoriais seguros.",
   "tags": [
     "biblioteca",
     "opac",
@@ -13,6 +13,6 @@
   "language": "pt-BR",
   "source_skill_path": "skills/biblioteca-opac-cql.md",
   "created_at": "2026-12-23T02:15:00-03:00",
-  "updated_at": "2026-12-23T13:35:00-03:00",
-  "version": 13
+  "updated_at": "2026-12-23T16:25:00-03:00",
+  "version": 14
 }

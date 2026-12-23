@@ -13,7 +13,8 @@ insert into public.obras (livro_id, titulo, autor, ativo)
 select id, titulo, autor, true from livros;
 
 update public.catalogo_livros
-set idioma = 'GEEFQA CQL E2E 4917Z Idioma Z', serie = 'GEEFQA CQL E2E 4917Z Série Z'
+set idioma = 'GEEFQA CQL E2E 4917Z Idioma Z', serie = 'GEEFQA CQL E2E 4917Z Série Z',
+  edicao = '2a edicao QA', ano_publicacao = 1984, classificacao = '133.9 QA'
 where titulo = 'GEEFQA CQL E2E 4917Z Obra Um';
 update public.catalogo_livros
 set idioma = 'GEEFQA CQL E2E 4917Z Idioma A', serie = 'GEEFQA CQL E2E 4917Z Série A'
@@ -44,6 +45,9 @@ declare
   v_exact_alt_author integer;
   v_exact_issn_as_isbn integer;
   v_exact_prefix integer;
+  v_editorial integer;
+  v_editorial_exact integer;
+  v_edition integer;
   v_hidden integer;
   v_unavailable integer;
   v_total bigint;
@@ -101,6 +105,15 @@ begin
   select count(*) into v_exact_prefix from public.library_public_catalog_cql_ids(
     '{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra","relation":"exact"}'::jsonb
   );
+  select count(*) into v_editorial from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"publication_year","value":"1984"}'::jsonb
+  );
+  select count(*) into v_editorial_exact from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"classification","value":"133.9 QA","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_edition from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"edition","value":"2a edicao"}'::jsonb
+  );
   select count(*) into v_prox_ordered from public.library_public_catalog_cql_ids(
     '{"type":"prox","left":{"type":"term","field":"title","value":"GEEFQA"},"right":{"type":"term","field":"title","value":"CQL"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
   );
@@ -151,7 +164,7 @@ begin
     '[{"field":"language","direction":"desc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
-  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_hidden <> 0 or v_total <> 0
+  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_editorial <> 1 or v_editorial_exact <> 1 or v_edition <> 1 or v_hidden <> 0 or v_total <> 0
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
     raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
   end if;
