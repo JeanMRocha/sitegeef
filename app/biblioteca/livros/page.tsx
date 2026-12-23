@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { countAvailableLibraryCopies, listPublicLibraryBooksPage, type PublicLibrarySort } from "@/lib/biblioteca/public-biblioteca";
+import { parsePublicCatalogCql, PublicCatalogCqlError } from "@/lib/biblioteca/public-cql";
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 
 type SearchValue = string | string[] | undefined;
 type SearchParams = {
+  cql?: SearchValue;
   busca?: SearchValue;
   titulo?: SearchValue;
   autor?: SearchValue;
@@ -31,7 +33,9 @@ type SearchParams = {
 export default async function BibliotecaLivrosPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const value = (entry: SearchValue) => (Array.isArray(entry) ? entry[0] : entry ?? '').trim().slice(0, 120);
+  const cql = (Array.isArray(params.cql) ? params.cql[0] : params.cql ?? '').trim().slice(0, 500);
   const filters = {
+    cql,
     busca: value(params.busca),
     titulo: value(params.titulo),
     autor: value(params.autor),
@@ -49,8 +53,15 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   const parsedPage = Number(rawPage);
   const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const hasSearch = Object.values(filters).some(Boolean) || availabilityOnly;
-  const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => key !== 'busca' && Boolean(entry));
-  const pageResult = await listPublicLibraryBooksPage(filters, requestedPage, 24, sort, availabilityOnly);
+  const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => !['busca', 'cql'].includes(key) && Boolean(entry));
+  let cqlError = '';
+  if (cql) {
+    try { parsePublicCatalogCql(cql); }
+    catch (error) { cqlError = error instanceof PublicCatalogCqlError ? error.message : 'Consulta CQL inválida.'; }
+  }
+  const pageResult = cqlError
+    ? { books: [], page: 1, pageSize: 24, total: 0, totalPages: 1 }
+    : await listPublicLibraryBooksPage(filters, requestedPage, 24, sort, availabilityOnly);
   if ((rawPage && String(pageResult.page) !== rawPage)
     || (requestedSort && requestedSort !== sort)
     || (requestedAvailability && requestedAvailability !== 'disponiveis')) {
@@ -124,9 +135,11 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
               <option value="todos">Todos os livros</option>
               <option value="disponiveis">Somente com exemplar disponível</option>
             </select>
-            <details className="biblioteca-books-search-advanced" open={hasAdvancedSearch || undefined}>
+            <details className="biblioteca-books-search-advanced" open={Boolean(cql) || hasAdvancedSearch || undefined}>
               <summary>Busca avançada</summary>
               <div className="biblioteca-books-search-fields">
+                <label className="biblioteca-books-cql-field">Consulta CQL<input name="cql" maxLength={500} defaultValue={cql} placeholder={'title = "Kardec" AND subject = espiritismo'} aria-describedby="biblioteca-books-cql-help" /></label>
+                <p id="biblioteca-books-cql-help" className="text-sm-muted">Use title, author, publisher, subject, isbn, language, series ou anywhere com =, AND, OR, NOT e parênteses. Ex.: title = "Kardec" AND subject = espiritismo. Quando preenchida, esta consulta substitui os demais campos de busca.</p>
                 <label>Título<input name="titulo" maxLength={120} defaultValue={filters.titulo} /></label>
                 <label>Autor<input name="autor" maxLength={120} defaultValue={filters.autor} /></label>
                 <label>Editora<input name="editora" maxLength={120} defaultValue={filters.editora} /></label>
@@ -143,7 +156,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
           </form>
         </div>
 
-        {books.length === 0 ? (
+        {cqlError ? <p className="form-error" role="alert">{cqlError}</p> : books.length === 0 ? (
           <div className="biblioteca-books-empty">
             <h2>{hasSearch ? "Nenhum livro encontrado" : "Nenhum livro cadastrado"}</h2>
             <p>{hasSearch ? "Tente ajustar os termos ou remover algum filtro." : "O catálogo será exibido assim que houver obras cadastradas no acervo."}</p>

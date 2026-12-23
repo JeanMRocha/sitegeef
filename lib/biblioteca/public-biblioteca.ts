@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { parsePublicCatalogCql } from "@/lib/biblioteca/public-cql";
 
 export type PublicLibraryBook = {
   id: string;
@@ -19,6 +20,7 @@ export type PublicLibraryBook = {
 };
 
 export type PublicLibrarySearch = {
+  cql?: string;
   busca?: string;
   titulo?: string;
   autor?: string;
@@ -248,24 +250,33 @@ export async function listPublicLibraryBooksPage(
 ) {
   const safePageSize = Math.max(1, Math.min(Math.floor(pageSize) || 24, 100));
   const safeRequestedPage = Math.max(1, Math.min(Math.floor(requestedPage) || 1, 100_000));
+  const cql = search.cql?.trim().slice(0, 500) ?? '';
   const filters = Object.fromEntries(
-    Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? '']),
-  ) as Record<keyof PublicLibrarySearch, string>;
+    Object.entries(search).filter(([key]) => key !== 'cql').map(([key, value]) => [key, value?.trim().slice(0, 120) ?? '']),
+  ) as Record<string, string>;
+  const cqlAst = cql ? parsePublicCatalogCql(cql) : null;
   const supabase = createServiceRoleClient();
   const fetchPage = async (page: number) => {
-    const { data, error } = await (supabase as any).rpc('library_public_catalog_page', {
-      p_busca: filters.busca || null,
-      p_titulo: filters.titulo || null,
-      p_autor: filters.autor || null,
-      p_editora: filters.editora || null,
-      p_categoria: filters.categoria || null,
-      p_isbn: filters.isbn || null,
-      p_idioma: filters.idioma || null,
-      p_serie: filters.serie || null,
-      p_pagina: page,
-      p_por_pagina: safePageSize,
-      p_somente_disponiveis: availabilityOnly,
-    });
+    const { data, error } = cqlAst
+      ? await (supabase as any).rpc('library_public_catalog_cql_page', {
+        p_ast: cqlAst,
+        p_pagina: page,
+        p_por_pagina: safePageSize,
+        p_somente_disponiveis: availabilityOnly,
+      })
+      : await (supabase as any).rpc('library_public_catalog_page', {
+        p_busca: filters.busca || null,
+        p_titulo: filters.titulo || null,
+        p_autor: filters.autor || null,
+        p_editora: filters.editora || null,
+        p_categoria: filters.categoria || null,
+        p_isbn: filters.isbn || null,
+        p_idioma: filters.idioma || null,
+        p_serie: filters.serie || null,
+        p_pagina: page,
+        p_por_pagina: safePageSize,
+        p_somente_disponiveis: availabilityOnly,
+      });
     if (error) throw new Error('Falha ao buscar a página pública do catálogo.');
     return (data ?? []) as Array<{ obra_id: string | null; total_count: number | string }>;
   };

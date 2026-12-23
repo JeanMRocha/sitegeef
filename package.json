@@ -84,6 +84,7 @@
     "db:local:test-opac-pagination": "docker cp tests/sql/biblioteca-opac-paginacao.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-opac-paginacao.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-opac-paginacao.sql",
     "db:local:test-opac-availability": "docker cp tests/sql/biblioteca-opac-disponibilidade.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-opac-disponibilidade.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-opac-disponibilidade.sql",
     "db:local:test-opac-visibility": "docker cp tests/sql/biblioteca-opac-visibilidade-destaque.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-opac-visibilidade-destaque.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-opac-visibilidade-destaque.sql",
+    "db:local:test-opac-cql": "docker cp tests/sql/biblioteca-opac-cql.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-opac-cql.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-opac-cql.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-consult-only": "node scripts/qa-biblioteca-consulta-only.mjs",

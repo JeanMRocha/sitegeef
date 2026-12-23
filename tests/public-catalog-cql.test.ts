@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { parsePublicCatalogCql, PublicCatalogCqlError } from '@/lib/biblioteca/public-cql';
+
+describe('consulta CQL do catálogo público', () => {
+  it('aceita índices bibliográficos e aliases conhecidos', () => {
+    expect(parsePublicCatalogCql('dc.title = "O livro"')).toEqual({ type: 'term', field: 'title', value: 'O livro' });
+    expect(parsePublicCatalogCql('bath.isbn=9780000000001')).toEqual({ type: 'term', field: 'isbn', value: '9780000000001' });
+    expect(parsePublicCatalogCql('anywhere = espiritismo')).toEqual({ type: 'term', field: 'anywhere', value: 'espiritismo' });
+  });
+
+  it('aplica AND antes de OR e permite agrupamento', () => {
+    expect(parsePublicCatalogCql('title = kardec OR author = kardec AND subject = doutrina')).toEqual({
+      type: 'or',
+      left: { type: 'term', field: 'title', value: 'kardec' },
+      right: {
+        type: 'and',
+        left: { type: 'term', field: 'author', value: 'kardec' },
+        right: { type: 'term', field: 'subject', value: 'doutrina' },
+      },
+    });
+    expect(parsePublicCatalogCql('(title = kardec OR author = kardec) AND subject = doutrina').type).toBe('and');
+  });
+
+  it('trata NOT binário como exclusão à direita', () => {
+    expect(parsePublicCatalogCql('subject = romance NOT subject = infantil')).toEqual({
+      type: 'and',
+      left: { type: 'term', field: 'subject', value: 'romance' },
+      right: { type: 'not', expression: { type: 'term', field: 'subject', value: 'infantil' } },
+    });
+  });
+
+  it('preserva aspas escapadas e valores com pontuação', () => {
+    expect(parsePublicCatalogCql(String.raw`title = "A \"grande\" obra: edição 2"`)).toMatchObject({ value: 'A "grande" obra: edição 2' });
+  });
+
+  it.each([
+    '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
+    '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
+    'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
+    Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),
+  ])('rejeita consulta inválida ou acima do limite: %s', (query) => {
+    expect(() => parsePublicCatalogCql(query)).toThrow(PublicCatalogCqlError);
+  });
+});
