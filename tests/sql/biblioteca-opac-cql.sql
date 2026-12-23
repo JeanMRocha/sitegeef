@@ -14,7 +14,8 @@ select id, titulo, autor, true from livros;
 
 update public.catalogo_livros
 set idioma = 'GEEFQA CQL E2E 4917Z Idioma Z', serie = 'GEEFQA CQL E2E 4917Z Série Z',
-  edicao = '2a edicao QA', ano_publicacao = 1984, classificacao = '133.9 QA'
+  edicao = '2a edicao QA', ano_publicacao = 1984, classificacao = '133.9 QA',
+  local_publicacao = 'GEEFQA CQL E2E 4917Z Londres', tipo_material = 'GEEFQA tipo material'
 where titulo = 'GEEFQA CQL E2E 4917Z Obra Um';
 update public.catalogo_livros
 set idioma = 'GEEFQA CQL E2E 4917Z Idioma A', serie = 'GEEFQA CQL E2E 4917Z Série A'
@@ -48,6 +49,8 @@ declare
   v_editorial integer;
   v_editorial_exact integer;
   v_edition integer;
+  v_origin_place integer;
+  v_resource_type integer;
   v_hidden integer;
   v_unavailable integer;
   v_total bigint;
@@ -114,6 +117,12 @@ begin
   select count(*) into v_edition from public.library_public_catalog_cql_ids(
     '{"type":"term","field":"edition","value":"2a edicao"}'::jsonb
   );
+  select count(*) into v_origin_place from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"publication_place","value":"GEEFQA CQL E2E 4917Z Londres","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_resource_type from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"resource_type","value":"GEEFQA tipo"}'::jsonb
+  );
   select count(*) into v_prox_ordered from public.library_public_catalog_cql_ids(
     '{"type":"prox","left":{"type":"term","field":"title","value":"GEEFQA"},"right":{"type":"term","field":"title","value":"CQL"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
   );
@@ -164,9 +173,9 @@ begin
     '[{"field":"language","direction":"desc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
-  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_editorial <> 1 or v_editorial_exact <> 1 or v_edition <> 1 or v_hidden <> 0 or v_total <> 0
+  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_editorial <> 1 or v_editorial_exact <> 1 or v_edition <> 1 or v_origin_place <> 1 or v_resource_type <> 1 or v_hidden <> 0 or v_total <> 0
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
-    raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
+    raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, ano %, classificação %, edição %, local %, tipo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_editorial, v_editorial_exact, v_edition, v_origin_place, v_resource_type, v_hidden, v_total, v_unavailable, v_unavailable_total;
   end if;
   if v_sorted_first is distinct from (select id from public.obras where titulo = 'GEEFQA CQL E2E 4917Z Obra Um') then
     raise exception 'A segunda chave sortBy não foi aplicada antes da paginação.';

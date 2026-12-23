@@ -52,6 +52,13 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.classification = 133.9`)).toEqual({
       type: 'term', field: 'classification', value: '133.9',
     });
+    expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.originPlace = London`)).toEqual({
+      type: 'term', field: 'publication_place', value: 'London',
+    });
+    expect(parsePublicCatalogCql('dc.type = livro')).toEqual({
+      type: 'term', field: 'resource_type', value: 'livro',
+    });
+    expect(() => parsePublicCatalogCql(`>bib="${bibUri}" bib.genre = romance`)).toThrow('Campo CQL não suportado');
   });
 
   it('avalia AND, OR e NOT da esquerda para a direita e permite agrupamento', () => {

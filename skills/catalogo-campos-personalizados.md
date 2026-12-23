@@ -30,8 +30,11 @@ configuráveis que pertencem ao registro de uma obra.
 
 As definições são mantidas em `/admin/biblioteca/campos`; os valores por obra,
 em `/admin/biblioteca/[id]/campos`. O OPAC mostra apenas campos públicos e a
-busca geral consulta somente esses valores. Importação e exportação CSV devem
-ser ampliadas antes de declarar intercâmbio completo de campos personalizados.
+busca geral consulta somente esses valores. O CSV bibliográfico administrativo
+exporta os campos ativos, inclusive internos, na coluna JSON
+`campos_personalizados`; a importação valida chaves contra campos ativos da
+Biblioteca e só aplica valores a obras novas, sem sobrescrever registros já
+existentes.
 
 Validar parsing por tipo com Vitest, RLS por perfil, RPC em banco Docker,
 renderização no OPAC, busca pública e ausência de valores internos. Manter a

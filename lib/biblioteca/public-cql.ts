@@ -9,7 +9,9 @@ export type PublicCatalogCqlField =
   | "series"
   | "edition"
   | "publication_year"
-  | "classification";
+  | "classification"
+  | "publication_place"
+  | "resource_type";
 
 export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
@@ -42,6 +44,8 @@ const fields: Record<string, PublicCatalogCqlField> = {
   "dc.creator": "author",
   publisher: "publisher",
   "dc.publisher": "publisher",
+  type: "resource_type",
+  "dc.type": "resource_type",
   subject: "subject",
   "dc.subject": "subject",
   isbn: "isbn",
@@ -68,6 +72,7 @@ const fields: Record<string, PublicCatalogCqlField> = {
   "bib.edition": "edition",
   "bib.dateissued": "publication_year",
   "bib.classification": "classification",
+  "bib.originplace": "publication_place",
 };
 
 const contextSetUris = new Map<string, CqlContext>([

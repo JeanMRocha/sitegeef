@@ -45,9 +45,9 @@ testes de segurança da busca.
   configura o context set padrão para índices explícitos. Prefixos customizados
   resolvem índices e chaves de `sortBy` para uma allowlist canônica. O subset
   Bib mapeia títulos, nomes e assuntos para title, series, author e subject;
-  `bib.edition`, `bib.dateIssued` e
-  `bib.classification` consultam os campos editoriais correspondentes do
-  catálogo. Índices não implementados localmente são rejeitados.
+  `bib.edition`, `bib.dateIssued`, `bib.classification` e `bib.originPlace`
+  consultam campos do catálogo; `dc.type` consulta o tipo de recurso. `bib.genre`
+  e índices sem campo local equivalente são rejeitados.
 - `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
   `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
   `language`/`dc.language` e `series`/`dc.series`; cada chave pode usar
@@ -61,12 +61,13 @@ testes de segurança da busca.
   `20261224494000_biblioteca_opac_cql_all_window.sql` e
   `20261224495000_biblioteca_opac_cql_adj.sql` e
   `20261225070000_biblioteca_opac_cql_sort_language_series.sql` e
-  `20261225090000_biblioteca_opac_cql_campos_editoriais.sql` validam AST, nós, campos,
+  `20261225090000_biblioteca_opac_cql_campos_editoriais.sql` e
+  `20261225100000_biblioteca_opac_cql_tipo_local.sql` validam AST, nós, campos,
   relações, sort keys, proximidade, limites e profundidade. A RPC paginada só
   concede execução a `service_role`, chamada pelo servidor da aplicação.
 - Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para índices que ela
-  cobre; edição, ano e classificação usam comparações SQL explícitas sobre a
-  allowlist fixa. Sempre limitar a busca e a paginação a obras ativas e
+  cobre; edição, ano, classificação, local de publicação e tipo de recurso usam
+  comparações SQL explícitas sobre a allowlist fixa. Sempre limitar a busca e a paginação a obras ativas e
   `opac_visivel = true`.
 - Cobrir sintaxe/limites em Vitest e operadores, visibilidade e ACL em
   `tests/sql/biblioteca-opac-cql.sql`; aplicar e testar apenas no Docker local.

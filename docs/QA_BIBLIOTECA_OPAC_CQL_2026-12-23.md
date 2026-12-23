@@ -2,7 +2,8 @@
 
 O formulário público `/biblioteca/livros` aceita consulta CQL limitada a
 `anywhere`, `title`, `author`, `publisher`, `subject`, `isbn`, `language`,
-`series`, `edition`, `publication_year` e `classification`. Aliases Dublin Core são aceitos para title, creator, publisher,
+`series`, `edition`, `publication_year`, `classification`, `publication_place`
+e `resource_type`. Aliases Dublin Core são aceitos para title, creator, publisher,
 subject, language e series; `bath.isbn`, `cql.serverchoice` e o subset
 Bibliographic documentado adiante também são reconhecidos. Campos explícitos
 usam `=`, frases com espaços ficam entre aspas
@@ -52,10 +53,11 @@ unidades ficam fora do dialeto GEEF. Outros modificadores de relação e context
 sets arbitrários e modificadores adicionais de relação seguem fora; a atribuição
 de prefixos reconhece identificadores Dublin Core, Bath e Bibliographic
 allowlisted. O subset Bib mapeia índices de título, nome e assunto aos campos
-locais title, series, author e subject; `bib.edition`, `bib.dateIssued` e
-`bib.classification` mapeiam para edição, ano de publicação e classificação.
-Os três campos editoriais são pesquisáveis por igualdade parcial e comparação
-`exact`; o ano é comparado como texto de quatro dígitos. `sortBy` aceita de
+locais title, series, author e subject; `bib.edition`, `bib.dateIssued`,
+`bib.classification` e `bib.originPlace` mapeiam para edição, ano, classificação
+e local de publicação. `dc.type` mapeia para tipo de recurso. Esses campos são
+pesquisáveis por igualdade parcial e comparação `exact`; o ano é comparado
+como texto de quatro dígitos. `sortBy` aceita de
 uma a três chaves distintas entre `title`/`dc.title`,
 `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
 `language`/`dc.language` e `series`/`dc.series`. Cada chave aceita
@@ -157,17 +159,21 @@ manter a busca limitada ao catálogo local, índices Bib de títulos alternativo
 uniformes e traduzidos mapeiam para título; nomes pessoais, corporativos e de
 conferência mapeiam para autor; assuntos específicos mapeiam para assunto; e
 `titleSeries` mapeia para série; `edition`, `dateIssued` e `classification`
-usam os respectivos campos editoriais já mantidos pelo catálogo. Os nomes seguem o
+usam os respectivos campos editoriais do catálogo; `originPlace` consulta local
+de publicação. `dc.type` consulta tipo de recurso. `genre` continua fora da
+allowlist porque o catálogo não mantém um campo de gênero bibliográfico distinto.
+Os nomes seguem o
 [perfil bibliográfico CQL da Library of Congress](https://www.loc.gov/standards/sru/profiles/cql-bibliographic-profile.html).
 
 `npx vitest run tests/public-catalog-cql.test.ts` cobre URI, prefixos, aliases
-mapeados e recusa de campo fora da allowlist. A migration
-`20261225090000_biblioteca_opac_cql_campos_editoriais.sql` amplia a RPC para
-edição, ano e classificação, preservando filtros de visibilidade e autorização.
+mapeados e recusa de campo fora da allowlist. As migrations
+`20261225090000_biblioteca_opac_cql_campos_editoriais.sql` e
+`20261225100000_biblioteca_opac_cql_tipo_local.sql` ampliam a RPC para os
+campos locais allowlisted, preservando filtros de visibilidade e autorização.
 Os testes SQL usam registros sintéticos em transação revertida para verificar
-busca parcial por ano, correspondência exata de classificação, operadores
-adj/`allWindow`/prox e os privilégios existentes. Vitest cobre os aliases Bib
-dos três campos; a migration foi aplicada somente ao Docker local.
+buscas parciais e exatas, operadores adj/`allWindow`/prox e os privilégios
+existentes. Vitest cobre aliases Bib/DC mapeados e recusa de gênero não
+modelado; as migrations foram aplicadas somente ao Docker local.
 
 Na validação de 23/12, a suíte local integrada concluiu **47/47 comandos**,
 com **860 testes em 86 arquivos**, type-check, smoke autenticado de 57 grupos,
@@ -175,3 +181,15 @@ smoke das cinco abas gerais e duas financeiras, consulta-only e relatório em
 volume. A migration editorial foi aplicada ao container isolado
 `supabase_db_geef-biblioteca-local`; nenhuma alteração foi feita no Supabase
 remoto.
+
+Uma extensão adicional mapeia `bib.originPlace` a local de publicação e
+`dc.type`/`type` ao tipo de recurso. A migration
+`20261225100000_biblioteca_opac_cql_tipo_local.sql` amplia a RPC; `bib.genre`
+permanece rejeitada porque o catálogo GEEF não tem campo de gênero independente.
+Os mesmos índices são
+suportados por `=`, `exact`, `adj`, `all/windowSize` e `prox` nos valores locais;
+nenhum nome de coluna vem da consulta do usuário.
+`npm run db:local:test-opac-cql` passou no PostgreSQL Docker; os testes
+direcionados do parser/ordenação passaram com **70 casos**, e
+`npm run type-check` passou. O runtime QA atualizado também carregou a ajuda
+pública do CQL; a migration não foi aplicada ao Supabase remoto.
