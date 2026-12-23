@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { listPublicLibraryBooksForOaiPmh } = vi.hoisted(() => ({ listPublicLibraryBooksForOaiPmh: vi.fn() }));
-vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ listPublicLibraryBooksForOaiPmh }));
+const { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh } = vi.hoisted(() => ({
+  getPublicLibraryOaiIdentifyMetadata: vi.fn(),
+  listPublicLibraryBooksForOaiPmh: vi.fn(),
+}));
+vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh }));
 
 import { GET, POST } from '@/app/api/biblioteca/oai-pmh/route';
 
@@ -9,6 +12,9 @@ describe('rota OAI-PMH pública', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://geef.org.br');
+    getPublicLibraryOaiIdentifyMetadata.mockResolvedValue({
+      earliestDatestamp: '2026-12-23', sampleWorkId: '11111111-1111-4111-8111-111111111111',
+    });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -20,6 +26,10 @@ describe('rota OAI-PMH pública', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/xml');
     expect(xml).toContain('<repositoryName>Biblioteca GEEF</repositoryName>');
+    expect(xml).toContain('<earliestDatestamp>2026-12-23</earliestDatestamp>');
+    expect(xml).toContain('oai:geef.org.br:biblioteca:11111111-1111-4111-8111-111111111111');
+    expect(getPublicLibraryOaiIdentifyMetadata).toHaveBeenCalledOnce();
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
   });
 
   it('usa a origem institucional mesmo quando o cabeçalho Host vem de fora', async () => {
@@ -30,6 +40,16 @@ describe('rota OAI-PMH pública', () => {
     expect(response.status).toBe(200);
     expect(xml).toContain('<baseURL>https://geef.org.br/api/biblioteca/oai-pmh</baseURL>');
     expect(xml).not.toContain('attacker.example');
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+  });
+
+  it('recusa argumentos inválidos sem consultar metadados do repositório', async () => {
+    const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=Identify&unexpected=value'));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('code="badArgument"');
+    expect(getPublicLibraryOaiIdentifyMetadata).not.toHaveBeenCalled();
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
   });
 
   it('não atende em produção quando falta a origem HTTPS configurada', async () => {
@@ -39,6 +59,7 @@ describe('rota OAI-PMH pública', () => {
 
     expect(response.status).toBe(503);
     expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+    expect(getPublicLibraryOaiIdentifyMetadata).not.toHaveBeenCalled();
   });
 
   it('aceita requisição POST codificada como formulário', async () => {

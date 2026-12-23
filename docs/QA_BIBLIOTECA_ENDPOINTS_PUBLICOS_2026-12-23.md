@@ -29,7 +29,18 @@
 
 ## Limites conhecidos
 
-- O `Identify` ainda prepara o conjunto limitado de até 10.000 obras para calcular o primeiro datestamp disponível.
 - A auditoria de saídas e scraping ainda precisa cobrir outros módulos e rotas além da Biblioteca.
 - A migration e a RPC do limitador foram adicionadas ao checkout; ativação no
   Supabase de produção permanece pendente e não foi executada.
+
+## Identify OAI-PMH sem carregar o catálogo inteiro
+
+`Identify` agora consulta somente a obra pública mais antiga, com UUID e
+`atualizado_em`, e cacheia o resultado por até 60 segundos. O teste de rota
+confirma que não chama a carga completa do catálogo; testes do repository
+confirmam filtros de visibilidade, uma linha de saída, ordenação pelo datestamp
+e falha fechada quando o banco responde erro. Os testes OAI direcionados
+passaram com **26 casos**, incluindo a recusa de argumentos inválidos antes da
+consulta de metadados. O endpoint local retornou HTTP 200, `earliestDatestamp`
+e identificador de exemplo contra o Supabase Docker. A suíte geral e o
+type-check passaram com **842 testes em 83 arquivos**.

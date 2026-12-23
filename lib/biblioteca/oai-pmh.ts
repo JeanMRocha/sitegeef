@@ -119,6 +119,7 @@ export function respondOaiPmh(
   books: PublicLibraryBook[],
   adminEmail: string,
   tokenSecret = process.env.GEEF_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+  identifyMetadata?: { earliestDatestamp: string; sampleWorkId: string | null },
 ) {
   const names = [...new Set([...params.keys()])];
   const verbValues = params.getAll('verb');
@@ -168,8 +169,9 @@ export function respondOaiPmh(
   const records: RecordView[] = books.map((book) => ({ book, identifier: repositoryIdentifier(requestUrl, book.id), datestamp: recordDate(book) }));
   let body = '';
   if (verb === 'Identify') {
-    const earliest = records.map((record) => record.datestamp).sort()[0] ?? '2000-01-01';
-    body = `<Identify><repositoryName>Biblioteca GEEF</repositoryName><baseURL>${escapeXml(baseUrl)}</baseURL><protocolVersion>2.0</protocolVersion><adminEmail>${escapeXml(adminEmail)}</adminEmail><earliestDatestamp>${earliest}</earliestDatestamp><deletedRecord>no</deletedRecord><granularity>YYYY-MM-DD</granularity><description><oai-identifier xmlns="http://www.openarchives.org/OAI/2.0/oai-identifier" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai-identifier http://www.openarchives.org/OAI/2.0/oai-identifier.xsd"><scheme>oai</scheme><repositoryIdentifier>${escapeXml(new URL(baseUrl).hostname)}</repositoryIdentifier><delimiter>:</delimiter><sampleIdentifier>${escapeXml(repositoryIdentifier(requestUrl, records[0]?.book.id ?? '00000000-0000-4000-8000-000000000000'))}</sampleIdentifier></oai-identifier></description></Identify>`;
+    const earliest = identifyMetadata?.earliestDatestamp ?? records.map((record) => record.datestamp).sort()[0] ?? '2000-01-01';
+    const sampleWorkId = identifyMetadata?.sampleWorkId ?? records[0]?.book.id ?? '00000000-0000-4000-8000-000000000000';
+    body = `<Identify><repositoryName>Biblioteca GEEF</repositoryName><baseURL>${escapeXml(baseUrl)}</baseURL><protocolVersion>2.0</protocolVersion><adminEmail>${escapeXml(adminEmail)}</adminEmail><earliestDatestamp>${escapeXml(earliest)}</earliestDatestamp><deletedRecord>no</deletedRecord><granularity>YYYY-MM-DD</granularity><description><oai-identifier xmlns="http://www.openarchives.org/OAI/2.0/oai-identifier" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai-identifier http://www.openarchives.org/OAI/2.0/oai-identifier.xsd"><scheme>oai</scheme><repositoryIdentifier>${escapeXml(new URL(baseUrl).hostname)}</repositoryIdentifier><delimiter>:</delimiter><sampleIdentifier>${escapeXml(repositoryIdentifier(requestUrl, sampleWorkId))}</sampleIdentifier></oai-identifier></description></Identify>`;
   } else if (verb === 'ListMetadataFormats') {
     if (identifier && !records.some((record) => record.identifier === identifier)) return wrap('', `<error code="idDoesNotExist">O identificador não existe neste repositório.</error>`);
     body = `<ListMetadataFormats><metadataFormat><metadataPrefix>oai_dc</metadataPrefix><schema>${dcSchema}</schema><metadataNamespace>${dcNamespace}</metadataNamespace></metadataFormat></ListMetadataFormats>`;

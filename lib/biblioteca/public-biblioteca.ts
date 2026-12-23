@@ -220,6 +220,29 @@ const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, tru
   revalidate: 60,
   tags: ["public-library-books"],
 });
+async function loadPublicLibraryOaiIdentifyMetadata() {
+  const supabase = createServiceRoleClient();
+  const { data, error } = await (supabase as any).from('obras')
+    .select('id,livro:catalogo_livros!inner(atualizado_em,ativo,opac_visivel)')
+    .eq('ativo', true)
+    .eq('livro.ativo', true)
+    .eq('livro.opac_visivel', true)
+    .order('atualizado_em', { referencedTable: 'livro', ascending: true, nullsFirst: true })
+    .order('id', { ascending: true })
+    .limit(1);
+  if (error) throw new Error('Falha ao carregar a identificação do repositório OAI-PMH.');
+  const row = data?.[0] as { id?: string; livro?: { atualizado_em?: string | null } | Array<{ atualizado_em?: string | null }> } | undefined;
+  const catalog = Array.isArray(row?.livro) ? row.livro[0] : row?.livro;
+  const updatedAt = catalog?.atualizado_em ? new Date(catalog.atualizado_em) : null;
+  const earliestDatestamp = updatedAt && !Number.isNaN(updatedAt.getTime())
+    ? updatedAt.toISOString().slice(0, 10)
+    : '2000-01-01';
+  return { earliestDatestamp, sampleWorkId: row?.id ?? null };
+}
+const getCachedOaiPmhIdentifyMetadata = unstable_cache(loadPublicLibraryOaiIdentifyMetadata, ['public-library-oai-identify'], {
+  revalidate: 60,
+  tags: ['public-library-books'],
+});
 const getCachedRssBooks = unstable_cache(async () => {
   const supabase = createServiceRoleClient();
   const { data, error } = await (supabase as any).from('obras')
@@ -310,6 +333,10 @@ export async function getPublicLibraryBookBySlimsP2pId(numericId: string) {
 export async function listPublicLibraryBooksForOaiPmh(workId?: string) {
   if (workId) return loadPublicLibraryBooks({}, true, workId, undefined, true, 1);
   return getCachedOaiPmhBooks();
+}
+
+export async function getPublicLibraryOaiIdentifyMetadata() {
+  return getCachedOaiPmhIdentifyMetadata();
 }
 
 export async function listPublicLibraryBooksForRss() {

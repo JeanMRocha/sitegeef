@@ -1,6 +1,6 @@
 import { site } from '@/lib/site-data';
 import { getPublicSiteOrigin } from '@/lib/security';
-import { listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
+import { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
 import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +38,7 @@ function requestNeedsCatalog(params: URLSearchParams) {
 async function loadBooksForRequest(params: URLSearchParams, requestUrl: string) {
   if (!requestNeedsCatalog(params)) return [];
   const verb = params.get('verb');
+  if (verb === 'Identify') return [];
   if (verb === 'GetRecord' || (verb === 'ListMetadataFormats' && params.has('identifier'))) {
     const workId = getOaiPmhWorkId(params.get('identifier'), requestUrl);
     return workId ? listPublicLibraryBooksForOaiPmh(workId) : [];
@@ -129,7 +130,10 @@ export async function GET(request: Request) {
     getPublicSiteOrigin();
     const params = new URL(request.url).searchParams;
     const books = await loadBooksForRequest(params, request.url);
-    return xmlResponse(respondOaiPmh(params, request.url, books, site.email));
+    const identifyMetadata = params.get('verb') === 'Identify' && requestNeedsCatalog(params)
+      ? await getPublicLibraryOaiIdentifyMetadata()
+      : undefined;
+    return xmlResponse(respondOaiPmh(params, request.url, books, site.email, undefined, identifyMetadata));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
       status: 503,
@@ -152,7 +156,10 @@ export async function POST(request: Request) {
   if (parsed instanceof Response) return parsed;
   try {
     const books = await loadBooksForRequest(parsed, request.url);
-    return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email));
+    const identifyMetadata = parsed.get('verb') === 'Identify' && requestNeedsCatalog(parsed)
+      ? await getPublicLibraryOaiIdentifyMetadata()
+      : undefined;
+    return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email, undefined, identifyMetadata));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
       status: 503,

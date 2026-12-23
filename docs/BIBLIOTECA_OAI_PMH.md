@@ -34,6 +34,9 @@ O identificador OAI usa o hostname de `NEXT_PUBLIC_SITE_URL` e o UUID da obra
 datestamp vem de `catalogo_livros.atualizado_em` e tem granularidade diária.
 Alterações de assuntos, identificadores, marcadores e campos personalizados
 atualizam esse valor, assim como alterações no registro bibliográfico.
+`Identify` consulta e mantém em cache por até 60 segundos somente o UUID e o
+datestamp mais antigo entre as obras públicas; não carrega os metadados ou
+exemplares do catálogo para calcular a identificação do repositório.
 
 ## Privacidade e limites
 
@@ -63,3 +66,6 @@ e códigos de erro. O teste SQL
 avança o datestamp. A migration do datestamp está em
 `20261223250000_biblioteca_oai_pmh_datestamps.sql` e permanece preparada para
 aplicação local; nenhuma alteração remota é feita aqui.
+`tests/biblioteca-oai-identify-query.test.ts` confirma que `Identify` seleciona
+somente uma linha, aplica os filtros de publicação e falha fechado se a consulta
+agregada mínima não puder ser executada.
