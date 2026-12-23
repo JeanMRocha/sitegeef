@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePublicCatalogCql, PublicCatalogCqlError } from '@/lib/biblioteca/public-cql';
+import { parsePublicCatalogCql, parsePublicCatalogCqlQuery, PublicCatalogCqlError } from '@/lib/biblioteca/public-cql';
 
 describe('consulta CQL do catálogo público', () => {
   it('aceita índices bibliográficos e aliases conhecidos', () => {
@@ -52,6 +52,17 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('interpreta sortBy para o índice de título e direções allowlisted', () => {
+    expect(parsePublicCatalogCqlQuery('title = kardec sortBy title')).toEqual({
+      ast: { type: 'term', field: 'title', value: 'kardec' },
+      sort: 'titulo_asc',
+    });
+    expect(parsePublicCatalogCqlQuery('kardec sortBy dc.title/sort.descending')).toEqual({
+      ast: { type: 'term', field: 'anywhere', value: 'kardec' },
+      sort: 'titulo_desc',
+    });
+  });
+
   it('preserva aspas escapadas e valores com pontuação', () => {
     expect(parsePublicCatalogCql(String.raw`title = "A \"grande\" obra: edição 2"`)).toMatchObject({ value: 'A "grande" obra: edição 2' });
   });
@@ -60,6 +71,8 @@ describe('consulta CQL do catálogo público', () => {
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
     'title exact kardec', 'title any "a b c d e f g h i"',
+    'title = kardec sortBy author', 'title = kardec sortBy title/sort.random',
+    'sortBy',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
     Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),
   ])('rejeita consulta inválida ou acima do limite: %s', (query) => {

@@ -20,7 +20,10 @@ A gramática aceita as relações `=`, `any` e `all`, incluindo os nomes
 `cql.any` e `cql.all`. `any` combina as palavras com OR; `all` combina com AND,
 sempre no mesmo índice e respeitando o limite global de oito termos. A relação
 `exact`, operadores de proximidade, modificadores de relação, definição de
-prefixos de context set e `sortBy` seguem fora do dialeto publicado pelo GEEF.
+prefixos de context set seguem fora do dialeto publicado pelo GEEF. `sortBy`
+aceita somente `title`/`dc.title`, em ordem ascendente (padrão) ou
+`sort.descending`; outros índices e ordenação por múltiplos campos não são
+suportados.
 
 A aplicação converte a consulta em uma AST tipada. A RPC do PostgreSQL valida
 os nós, campos, valores, profundidade e tamanho do JSON; só `service_role` pode
@@ -36,9 +39,9 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
-`npx vitest run tests/public-catalog-cql.test.ts` — 18 testes aprovados,
-incluindo `cql.serverChoice`, associação implícita, relações `any`/`all` e
-avaliação booleana da esquerda para a direita. `npm test` — 77 arquivos e 754 testes
+`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 26 testes aprovados,
+incluindo `cql.serverChoice`, associação implícita, relações `any`/`all`,
+`sortBy` e paginação global descendente. `npm test` — 78 arquivos e 759 testes
 aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,

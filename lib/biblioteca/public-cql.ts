@@ -12,6 +12,8 @@ export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
   | { type: "not"; expression: PublicCatalogCqlAst };
+export type PublicCatalogCqlSort = "titulo_asc" | "titulo_desc";
+export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCatalogCqlSort | null };
 
 type Token =
   | { type: "word" | "phrase"; value: string }
@@ -110,7 +112,7 @@ function tokenize(query: string): Token[] {
   return tokens;
 }
 
-export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
+export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery {
   const query = input.trim();
   if (!query) throw new PublicCatalogCqlError("Informe uma consulta CQL.");
   if (query.length > 500) throw new PublicCatalogCqlError("A consulta CQL aceita até 500 caracteres.");
@@ -127,6 +129,9 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
     const fieldToken = consume();
     if (!fieldToken || (fieldToken.type !== "word" && fieldToken.type !== "phrase")) {
       throw new PublicCatalogCqlError("Cada termo deve começar com um campo, como title ou dc.creator.");
+    }
+    if (fieldToken.type === "word" && fieldToken.value.toLowerCase() === "sortby") {
+      throw new PublicCatalogCqlError("sortBy precisa vir depois de uma cláusula de busca.");
     }
 
     let field: PublicCatalogCqlField = "anywhere";
@@ -185,9 +190,26 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
   }
 
   const expression = parseBoolean();
+  let sort: PublicCatalogCqlSort | null = null;
+  const sortByToken = peek();
+  if (sortByToken?.type === "word" && sortByToken.value.toLowerCase() === "sortby") {
+    consume();
+    const indexToken = consume();
+    if (!indexToken || indexToken.type !== "word") throw new PublicCatalogCqlError("Informe um índice bibliográfico após sortBy.");
+    const [index, modifier, ...extraModifiers] = indexToken.value.split("/");
+    if (!new Set(["title", "dc.title"]).has(index.toLowerCase())) throw new PublicCatalogCqlError(`Índice CQL não suportado para ordenação: ${index}.`);
+    if (extraModifiers.length || (modifier && !["sort.ascending", "sort.descending"].includes(modifier.toLowerCase()))) {
+      throw new PublicCatalogCqlError("A ordenação CQL aceita somente sort.ascending ou sort.descending.");
+    }
+    sort = modifier?.toLowerCase() === "sort.descending" ? "titulo_desc" : "titulo_asc";
+  }
   if (cursor !== tokens.length) {
     if (peek()?.type === "close") throw new PublicCatalogCqlError("Há um parêntese sem abertura.");
     throw new PublicCatalogCqlError("A consulta contém um operador ou termo fora de posição.");
   }
-  return expression;
+  return { ast: expression, sort };
+}
+
+export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
+  return parsePublicCatalogCqlQuery(input).ast;
 }

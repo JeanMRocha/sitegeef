@@ -22,8 +22,12 @@ testes de segurança da busca.
   avaliados da esquerda para a direita; parênteses alteram a ordem.
 - Relações suportadas: `=`, `any`/`cql.any` e `all`/`cql.all`; `any` expande
   palavras com OR e `all` com AND no índice escolhido. Relação `exact`,
-  proximidade, modificadores, atribuições de context set e `sortBy` não fazem
-  parte da gramática.
+  proximidade, modificadores e atribuições de context set não fazem parte da
+  gramática.
+- `sortBy` aceita `title`/`dc.title`, ascendente por padrão ou com
+  `/sort.ascending`, e descendente com `/sort.descending`. A ordenação é
+  aplicada antes da paginação global; outros índices e múltiplos campos ainda
+  não são aceitos.
 - A migration `20261224490000_biblioteca_opac_busca_cql.sql` valida novamente
   AST, nós, campos, limites e profundidade. A RPC paginada só concede execução
   a `service_role`, chamado pelo servidor da aplicação.

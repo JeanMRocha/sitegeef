@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { countAvailableLibraryCopies, listPublicLibraryBooksPage, type PublicLibrarySort } from "@/lib/biblioteca/public-biblioteca";
-import { parsePublicCatalogCql, PublicCatalogCqlError } from "@/lib/biblioteca/public-cql";
+import { parsePublicCatalogCqlQuery, PublicCatalogCqlError } from "@/lib/biblioteca/public-cql";
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
@@ -46,7 +46,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
     serie: value(params.serie),
   };
   const requestedSort = value(params.ordem);
-  const sort: PublicLibrarySort = requestedSort === 'titulo_desc' ? 'titulo_desc' : 'titulo_asc';
+  const requestedOrder: PublicLibrarySort = requestedSort === 'titulo_desc' ? 'titulo_desc' : 'titulo_asc';
   const requestedAvailability = value(params.disponibilidade);
   const availabilityOnly = requestedAvailability === 'disponiveis';
   const rawPage = value(params.page);
@@ -55,10 +55,12 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   const hasSearch = Object.values(filters).some(Boolean) || availabilityOnly;
   const hasAdvancedSearch = Object.entries(filters).some(([key, entry]) => !['busca', 'cql'].includes(key) && Boolean(entry));
   let cqlError = '';
+  let cqlSort: PublicLibrarySort | null = null;
   if (cql) {
-    try { parsePublicCatalogCql(cql); }
+    try { cqlSort = parsePublicCatalogCqlQuery(cql).sort; }
     catch (error) { cqlError = error instanceof PublicCatalogCqlError ? error.message : 'Consulta CQL inválida.'; }
   }
+  const sort = cqlSort ?? requestedOrder;
   const pageResult = cqlError
     ? { books: [], page: 1, pageSize: 24, total: 0, totalPages: 1 }
     : await listPublicLibraryBooksPage(filters, requestedPage, 24, sort, availabilityOnly);

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { parsePublicCatalogCql } from "@/lib/biblioteca/public-cql";
+import { parsePublicCatalogCqlQuery } from "@/lib/biblioteca/public-cql";
 
 export type PublicLibraryBook = {
   id: string;
@@ -254,12 +254,13 @@ export async function listPublicLibraryBooksPage(
   const filters = Object.fromEntries(
     Object.entries(search).filter(([key]) => key !== 'cql').map(([key, value]) => [key, value?.trim().slice(0, 120) ?? '']),
   ) as Record<string, string>;
-  const cqlAst = cql ? parsePublicCatalogCql(cql) : null;
+  const cqlQuery = cql ? parsePublicCatalogCqlQuery(cql) : null;
+  const effectiveSort = cqlQuery?.sort ?? sort;
   const supabase = createServiceRoleClient();
   const fetchPage = async (page: number) => {
-    const { data, error } = cqlAst
+    const { data, error } = cqlQuery
       ? await (supabase as any).rpc('library_public_catalog_cql_page', {
-        p_ast: cqlAst,
+        p_ast: cqlQuery.ast,
         p_pagina: page,
         p_por_pagina: safePageSize,
         p_somente_disponiveis: availabilityOnly,
@@ -285,11 +286,11 @@ export async function listPublicLibraryBooksPage(
   const total = Number(firstPageRows[0]?.total_count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const page = Math.min(safeRequestedPage, totalPages);
-  const sourcePage = getPublicLibrarySourcePage(page, totalPages, sort);
+  const sourcePage = getPublicLibrarySourcePage(page, totalPages, effectiveSort);
   const pageRows = sourcePage === safeRequestedPage ? firstPageRows : await fetchPage(sourcePage);
   const workIds = orderPublicLibraryWorkIds(
     pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []),
-    sort,
+    effectiveSort,
   );
   const books = await loadPublicLibraryBooks({}, true, undefined, workIds);
 
