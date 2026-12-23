@@ -39,6 +39,10 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
   custo sintéticos e restauram as configurações anteriores. O Financeiro ainda
   precisa definir os códigos oficiais de receita, despesa e centro de custo
   antes do aceite contábil de multas, aquisições e vendas.
+- **Tarefeiros e eventos/ações:** a tela do razão não anuncia esses filtros como
+  integrações disponíveis. O checkout ainda não possui subledgers nem produtores
+  financeiros transacionais para esses domínios; a arquitetura prevê origem
+  tipada, mas não prova um fluxo implementado.
 - **Segurança do Patrimônio:** RLS está desativado e há grants amplos no banco
   local; as actions não repetem autorização. A correção aguarda revisão LGPD
   identificada e está fora da afirmação de paridade segura do módulo Biblioteca.

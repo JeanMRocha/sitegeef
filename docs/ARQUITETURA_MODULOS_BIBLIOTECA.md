@@ -87,10 +87,13 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 - `movimentos_livraria` registra operação de estoque/venda e ainda não é o
   razão financeiro. `biblioteca_multas` registra cobranças do subledger da
   Biblioteca.
-- Integrações registram origem tipada (`biblioteca`, `livraria`,
-  `eventos`, `tarefeiros` ou `institucional`) e referência idempotente ao evento
-  de origem. Cada módulo conserva seu subledger e suas regras de aprovação;
-  conciliação e relatórios consolidados leem o razão geral.
+- As origens financeiras com produtores implementados são `biblioteca` e
+  `livraria`; cada registro integrado recebe referência idempotente ao evento
+  de origem. Tarefeiros e eventos/ações ainda não têm produtor financeiro,
+  subledger nem RPC transacional neste checkout, então não aparecem como filtros
+  disponíveis do razão. Seus rótulos continuam reconhecíveis caso haja histórico
+  importado. Antes de habilitar cada origem, o respectivo módulo precisa definir
+  seu subledger, aprovação, mapeamento contábil e gravação atômica no razão.
 - Não lançar uma venda ou pagamento duas vezes. A integração precisa de uma
   chave única de origem e de uma transação que grave o subledger e o lançamento
   financeiro.
@@ -417,3 +420,4 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 
 56. A tela de regras da Biblioteca organiza parâmetros de circulação, multas, lembretes, regras específicas e fechamentos em abas de navegação. Tipos de associação e parametrização financeira abrem suas telas próprias, com controles de acesso independentes. O operador autorizado decide os valores; nenhuma conta ou política institucional é presumida. O teste de permissões valida abas e links para as telas específicas.
 57. A suíte integrada inclui `qa:local:library-config-tabs`, que autentica a fixture da Biblioteca, abre cada uma das cinco seções por sua aba, verifica os destinos de tipos de associação e Financeiro e mede overflow no viewport móvel. A verificação usa apenas o runtime e banco Docker locais, sem submeter alterações de configuração.
+58. O razão oferece filtros apenas para módulos com produtores implementados: Biblioteca e Livraria. Eventos, tarefeiros e institucional permanecem reconhecíveis em rótulos de registros existentes, mas não são anunciados como integrações disponíveis. Cada origem futura requer subledger e fluxo transacional próprios.

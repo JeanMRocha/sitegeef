@@ -1,9 +1,6 @@
 export const financeOriginModules = [
   { value: "biblioteca", label: "Biblioteca" },
   { value: "livraria", label: "Livraria" },
-  { value: "eventos", label: "Eventos" },
-  { value: "tarefeiros", label: "Tarefeiros" },
-  { value: "institucional", label: "Institucional" },
 ] as const;
 
 export type FinanceOriginModule = (typeof financeOriginModules)[number]["value"];
@@ -15,9 +12,13 @@ export const financeOriginFilters: { value: FinanceOriginFilter; label: string }
   ...financeOriginModules,
 ];
 
-const moduleLabels: Record<FinanceOriginModule, string> = Object.fromEntries(
-  financeOriginModules.map(({ value, label }) => [value, label]),
-) as Record<FinanceOriginModule, string>;
+const moduleLabels: Record<string, string> = {
+  biblioteca: "Biblioteca",
+  livraria: "Livraria",
+  eventos: "Eventos",
+  tarefeiros: "Tarefeiros",
+  institucional: "Institucional",
+};
 
 const typeLabels: Record<string, string> = {
   movimento_livraria: "Venda da Livraria",
@@ -39,6 +40,6 @@ export function getFinanceMovementOriginLabel(
 ): string {
   if (!originId) return "Financeiro manual";
   if (type && typeLabels[type]) return typeLabels[type];
-  if (module && Object.hasOwn(moduleLabels, module)) return moduleLabels[module as FinanceOriginModule];
+  if (module && Object.hasOwn(moduleLabels, module)) return moduleLabels[module];
   return "Origem integrada";
 }

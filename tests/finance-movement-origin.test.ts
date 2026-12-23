@@ -12,11 +12,12 @@ describe("origem dos lançamentos financeiros", () => {
       "manual",
       "biblioteca",
       "livraria",
-      "eventos",
-      "tarefeiros",
-      "institucional",
     ]);
     expect(isFinanceOriginFilter("biblioteca")).toBe(true);
+    expect(isFinanceOriginFilter("livraria")).toBe(true);
+    expect(isFinanceOriginFilter("eventos")).toBe(false);
+    expect(isFinanceOriginFilter("tarefeiros")).toBe(false);
+    expect(isFinanceOriginFilter("institucional")).toBe(false);
     expect(isFinanceOriginFilter("manual")).toBe(true);
     expect(isFinanceOriginFilter("outro")).toBe(false);
   });
@@ -28,6 +29,8 @@ describe("origem dos lançamentos financeiros", () => {
       .toBe("Pagamento de multa da Biblioteca");
     expect(getFinanceMovementOriginLabel("tarefeiros", "repasse", "repasse-id"))
       .toBe("Tarefeiros");
+    expect(getFinanceMovementOriginLabel("eventos", "despesa_evento", "event-expense-id"))
+      .toBe("Eventos");
     expect(getFinanceMovementOriginLabel(null, null, null)).toBe("Financeiro manual");
     expect(getFinanceMovementOriginLabel("toString", "unknown", "source-id"))
       .toBe("Origem integrada");
