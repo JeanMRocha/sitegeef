@@ -7,7 +7,7 @@
 
 - `npx vitest run tests/biblioteca-public-copy-count.test.ts tests/biblioteca-public-metadata.test.ts tests/biblioteca-public-sort.test.ts tests/biblioteca-slims-p2p-client.test.ts tests/biblioteca-slims-p2p.test.ts tests/biblioteca-oai-pmh.test.ts tests/biblioteca-oai-pmh-route.test.ts tests/biblioteca-rss-route.test.ts` — 8 arquivos aprovados, 44 testes aprovados.
 - O RSS limita a lista a 50 itens; os campos são cortados e assuntos são limitados a 20 por obra.
-- O OAI-PMH interrompe a carga acima de 10.000 obras, não consulta o catálogo para `ListSets` e respostas inválidas sem necessidade de dados, e recusa XML acima de 5 MB.
+- O OAI-PMH pagina `ListRecords`/`ListIdentifiers` no PostgreSQL, evita carga catalográfica em `Identify` e `ListSets`, rejeita argumentos inválidos antes de consultar dados e recusa XML acima de 5 MB.
 - `GetRecord` consulta diretamente o UUID validado do identificador OAI; host de repositório diferente não aciona consulta de dados.
 - `tests/biblioteca-digital-access-route.test.ts` confirma autorização por tipo/vigência e bloqueio da 21ª emissão de URL assinada no mesmo minuto, com HTTP 429, `Retry-After` e `no-store`.
 - `npx tsc --noEmit` — aprovado.
@@ -35,12 +35,42 @@
 
 ## Identify OAI-PMH sem carregar o catálogo inteiro
 
-`Identify` agora consulta somente a obra pública mais antiga, com UUID e
+`Identify` agora consulta somente a obra ativa mais antiga do harvest, com UUID e
 `atualizado_em`, e cacheia o resultado por até 60 segundos. O teste de rota
 confirma que não chama a carga completa do catálogo; testes do repository
-confirmam filtros de visibilidade, uma linha de saída, ordenação pelo datestamp
+confirmam filtro de atividade, uma linha de saída, ordenação pelo datestamp
 e falha fechada quando o banco responde erro. Os testes OAI direcionados
-passaram com **26 casos**, incluindo a recusa de argumentos inválidos antes da
+passaram com **29 casos**, incluindo a recusa de argumentos inválidos antes da
 consulta de metadados. O endpoint local retornou HTTP 200, `earliestDatestamp`
 e identificador de exemplo contra o Supabase Docker. A suíte geral e o
-type-check passaram com **842 testes em 83 arquivos**.
+type-check passaram com **845 testes em 83 arquivos** na validação mais recente.
+
+## Paginação OAI-PMH no PostgreSQL
+
+`ListRecords` e `ListIdentifiers` agora pedem ao PostgreSQL uma página de até
+100 UUIDs e a contagem total, com filtros inclusivos de `from`/`until` e obras
+ativas, inclusive as ocultas da navegação OPAC. A aplicação carrega metadados
+apenas para esses UUIDs; o token assinado preserva a posição e os filtros da
+coleta. Token inválido ou
+alteração concorrente que deixe a página incompleta falha sem iniciar um loop
+de retomada.
+
+- `npm run db:local:test-oai-pagination` — aprovado no PostgreSQL Docker local;
+  confirmou paginação, total, datas, inclusão de obra ativa oculta no OPAC e
+  execução somente por `service_role`.
+- `npx vitest run tests/biblioteca-oai-pmh.test.ts tests/biblioteca-oai-pmh-route.test.ts`
+  — 26 testes aprovados, incluindo retomada, filtros e recusa de token inválido
+  antes da consulta.
+- `npm run type-check` — aprovado.
+- `npm test` — aprovado com 845 testes em 83 arquivos.
+- Chamada `ListIdentifiers` contra o runtime local e Supabase Docker — HTTP 200,
+  31 cabeçalhos e total 31; sem cursor porque o catálogo local tem menos de 100
+  obras elegíveis nessa consulta.
+- A migration `20261225080000_biblioteca_oai_paginacao.sql` foi aplicada apenas
+  ao PostgreSQL Docker local para validação. Nenhuma migration remota foi
+  executada.
+- `npm run qa:local:library-suite` — **47/47 comandos aprovados** no runtime de
+  produção local (porta 3521), com PostgreSQL Docker; incluiu SQL/RLS,
+  concorrência, 845 testes em 83 arquivos, type-check, RBAC, abas, smoke
+  autenticado do módulo (56 grupos), consulta-only e relatórios em volume. A
+  suíte não resetou/importou o banco nem acessou Supabase remoto.

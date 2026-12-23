@@ -586,6 +586,9 @@ try {
     }
     if (new URL(page.url()).pathname !== route) throw new Error(`${route}: redirecionou para ${page.url()}.`);
     if (headingCount !== 1 || !title) throw new Error(`${route}: esperado um h1 visível, encontrados ${headingCount}.`);
+    if (["/admin/biblioteca/catalogo-remoto", "/admin/biblioteca/regras", "/admin/biblioteca/acervo-digital"].includes(route)) {
+      await page.waitForLoadState("load", { timeout: 15_000 });
+    }
     if (route === "/admin/biblioteca") {
       for (const label of [
         "Adicionar obra",
@@ -653,7 +656,7 @@ try {
       }
     }
     if (route === "/admin/biblioteca/regras") {
-      const settingsTabs = page.getByRole("navigation", { name: "Configurações da Biblioteca", exact: true });
+      const settingsTabs = page.getByRole("tablist", { name: "Configurações da Biblioteca", exact: true });
       const expectedSettingsTabs = [
         ["Circulação", "circulacao"],
         ["Multas", "multas"],
@@ -663,20 +666,25 @@ try {
       ];
       if (await settingsTabs.count() !== 1) throw new Error("A tela de regras não exibe a navegação das configurações da Biblioteca.");
       for (const [label, sectionId] of expectedSettingsTabs) {
-        const tab = settingsTabs.getByRole("link", { name: label, exact: true });
-        if (await tab.count() !== 1 || await tab.getAttribute("href") !== `#${sectionId}`) {
+        const tab = settingsTabs.getByRole("tab", { name: label, exact: true });
+        if (await tab.count() !== 1 || await tab.getAttribute("aria-controls") !== sectionId) {
           throw new Error(`A aba de configuração ${label} não aponta para sua seção específica.`);
         }
         await tab.click();
-        if (new URL(page.url()).hash !== `#${sectionId}` || !(await page.locator(`#${sectionId}`).isVisible())) {
+        await page.waitForFunction(([tabId, panelId]) => (
+          document.getElementById(tabId)?.getAttribute("aria-selected") === "true"
+          && document.getElementById(panelId)?.hidden === false
+        ), [`biblioteca-tab-${sectionId}`, sectionId], { timeout: 3_000 });
+        if (await tab.getAttribute("aria-selected") !== "true" || !(await page.locator(`#${sectionId}`).isVisible())) {
           throw new Error(`A aba de configuração ${label} não abriu sua seção.`);
         }
       }
+      const otherSettings = page.getByRole("navigation", { name: "Outras configurações da Biblioteca", exact: true });
       for (const [label, href] of [
         ["Tipos de associação", "/admin/biblioteca/associados/tipos"],
         ["Financeiro", "/admin/financeiro/configuracoes/biblioteca"],
       ]) {
-        const tab = settingsTabs.getByRole("link", { name: label, exact: true });
+        const tab = otherSettings.getByRole("link", { name: label, exact: true });
         if (await tab.count() !== 1 || await tab.getAttribute("href") !== href) {
           throw new Error(`A aba ${label} não aponta para sua tela específica.`);
         }
@@ -689,6 +697,9 @@ try {
         || await page.locator('input[name="lembrete_associacao_dias_antecedencia"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem a configuração de lembretes por e-mail.");
       }
+      const specificRulesTab = settingsTabs.getByRole("tab", { name: "Regras por associação e acervo", exact: true });
+      await specificRulesTab.click();
+      await page.waitForFunction(() => document.getElementById("regras-especificas")?.hidden === false, { timeout: 3_000 });
       if (await page.getByRole("heading", { name: "Regras por associação e acervo" }).count() !== 1
         || await page.locator('select[name="tipo_associacao_id"]').count() !== 1
         || await page.locator('select[name="tipo_material_id"]').count() !== 1
@@ -739,7 +750,12 @@ try {
         buffer: Buffer.from(`codigo\n${code}\n${code}\n`, "utf8"),
       });
       await page.getByRole("button", { name: "Importar códigos", exact: true }).click();
-      await page.getByRole("status").filter({ hasText: "0 exemplares localizados, 1 código extra e 1 repetição ignorada" }).waitFor({ state: "visible", timeout: 15_000 });
+      try {
+        await page.getByRole("status").filter({ hasText: "0 exemplares localizados, 1 código extra e 1 repetição ignorada" }).waitFor({ state: "visible", timeout: 15_000 });
+      } catch {
+        const state = await page.locator("main").innerText().catch(() => "conteúdo principal indisponível");
+        throw new Error(`A importação da lista de inventário não exibiu os totais esperados em ${page.url()}. Estado visível: ${state.slice(0, 1_500)}`);
+      }
       const importedCount = runLocalSql(`select count(*) from public.biblioteca_inventario_itens where inventario_id = '${inventoryId}' and codigo = '${code}' and resultado = 'extra'`, "Não foi possível confirmar a importação da lista de inventário").trim();
       if (importedCount !== "1") throw new Error("A importação do inventário não preservou exatamente um código extra.");
       results.push({ route: "/admin/biblioteca/inventarios → importar lista", title: "Importação de códigos extras e duplicatas verificadas" });
@@ -776,7 +792,12 @@ try {
       });
       await page.getByRole("button", { name: "Validar prévia", exact: true }).click();
       const reviewLink = page.getByRole("link", { name: "Revisar individualmente", exact: true });
-      await reviewLink.waitFor({ state: "visible", timeout: 10_000 });
+      try {
+        await reviewLink.waitFor({ state: "visible", timeout: 10_000 });
+      } catch {
+        const state = await page.locator("main").innerText().catch(() => "conteúdo principal indisponível");
+        throw new Error(`A prévia MARC não exibiu o link de revisão individual. Estado visível: ${state.slice(0, 2_000)}`);
+      }
       const reviewUrl = new URL(await reviewLink.getAttribute("href") ?? "", baseUrl);
       if (reviewUrl.pathname !== "/admin/biblioteca/nova-obra"
         || reviewUrl.searchParams.get("origem") !== "marcxml"
@@ -1119,7 +1140,7 @@ try {
   if (savedMappingCount !== "1") throw new Error("A tela Financeiro não salvou a conta e o centro de custo sintéticos.");
   results.push({ route: "/admin/financeiro/configuracoes/livraria", title: "Mapeamento financeiro da Livraria" });
   const libraryFinanceConfigResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/biblioteca`, {
-    waitUntil: "domcontentloaded",
+    waitUntil: "load",
     timeout: 30_000,
   });
   if (libraryFinanceConfigResponse?.status() !== 200
@@ -1134,6 +1155,10 @@ try {
   await financePage.locator('select[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);
   await financePage.locator("form").nth(0).getByRole("button", { name: "Salvar integração", exact: true }).click();
   await financePage.waitForURL("**/admin/financeiro/configuracoes/biblioteca?salvo=1", { timeout: 15_000 });
+  await financePage.waitForLoadState("load", { timeout: 15_000 });
+  const acquisitionConfigTab = financePage.getByRole("tab", { name: "Aquisições", exact: true });
+  await acquisitionConfigTab.click();
+  await financePage.waitForFunction(() => document.getElementById("aquisicoes")?.hidden === false, { timeout: 3_000 });
   await financePage.locator('select[name="conta_despesa_aquisicao_id"]').selectOption(financeMappingFixture.expenseAccountId);
   await financePage.locator('select[name="centro_custo_aquisicao_id"]').selectOption(financeMappingFixture.centerId);
   await financePage.locator("form").nth(1).getByRole("button", { name: "Salvar classificação de aquisições", exact: true }).click();

@@ -732,6 +732,10 @@
     {
       "source_file": "20261225070000_biblioteca_opac_cql_sort_language_series.sql",
       "local_version": "20261220000262"
+    },
+    {
+      "source_file": "20261225080000_biblioteca_oai_paginacao.sql",
+      "local_version": "20261220000263"
     }
   ]
 }

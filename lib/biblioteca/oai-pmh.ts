@@ -20,6 +20,7 @@ const allowedArguments: Record<string, Set<string>> = {
 
 type RecordView = { book: PublicLibraryBook; identifier: string; datestamp: string };
 type ListToken = { version: 1; offset: number; from: string | null; until: string | null; set: string | null; verb: 'ListRecords' | 'ListIdentifiers' };
+export type OaiPmhPageRequest = Pick<ListToken, 'offset' | 'from' | 'until' | 'set' | 'verb'>;
 
 function escapeXml(value: unknown) {
   return String(value ?? '')
@@ -103,6 +104,24 @@ function decodeToken(value: string, secret: string): ListToken | null {
   }
 }
 
+export function getOaiPmhPageRequest(params: URLSearchParams, secret = process.env.GEEF_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''): OaiPmhPageRequest | null {
+  const verb = params.get('verb');
+  if (verb !== 'ListRecords' && verb !== 'ListIdentifiers') return null;
+  const tokenValue = params.get('resumptionToken');
+  if (tokenValue !== null) {
+    const token = secret ? decodeToken(tokenValue, secret) : null;
+    return token?.verb === verb ? token : null;
+  }
+  const rawFrom = params.get('from');
+  const rawUntil = params.get('until');
+  const from = rawFrom ? dateOnly(rawFrom) : null;
+  const until = rawUntil ? dateOnly(rawUntil) : null;
+  const set = params.get('set');
+  if ((rawFrom !== null && !from) || (rawUntil !== null && !until)
+    || (from && until && from > until) || (set !== null && set !== setSpec)) return null;
+  return { offset: 0, from, until, set, verb };
+}
+
 function encodeToken(token: ListToken, secret: string) {
   const payload = Buffer.from(JSON.stringify(token)).toString('base64url');
   const signature = createHmac('sha256', secret).update(payload).digest('base64url');
@@ -120,6 +139,7 @@ export function respondOaiPmh(
   adminEmail: string,
   tokenSecret = process.env.GEEF_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   identifyMetadata?: { earliestDatestamp: string; sampleWorkId: string | null },
+  pageInfo?: { total: number; offset: number },
 ) {
   const names = [...new Set([...params.keys()])];
   const verbValues = params.getAll('verb');
@@ -182,19 +202,23 @@ export function respondOaiPmh(
     if (!record) return wrap('', `<error code="idDoesNotExist">O identificador não existe neste repositório.</error>`);
     body = `<GetRecord>${fullRecord(record)}</GetRecord>`;
   } else if (verb === 'ListRecords' || verb === 'ListIdentifiers') {
-    const filtered = records.filter((record) => (!validFrom || record.datestamp >= validFrom)
+    const filtered = pageInfo ? records : records.filter((record) => (!validFrom || record.datestamp >= validFrom)
       && (!validUntil || record.datestamp <= validUntil) && (!requestedSet || requestedSet === setSpec))
-      .sort((a, b) => a.identifier.localeCompare(b.identifier));
-    if (!filtered.length) return wrap('', `<error code="noRecordsMatch">Nenhum registro corresponde aos argumentos informados.</error>`);
-    const offset = token?.offset ?? 0;
-    if (offset >= filtered.length) return wrap('', `<error code="badResumptionToken">O token de retomada não aponta para resultados disponíveis.</error>`);
-    const page = filtered.slice(offset, offset + pageSize);
+      .sort((a, b) => a.identifier < b.identifier ? -1 : a.identifier > b.identifier ? 1 : 0);
+    const total = pageInfo?.total ?? filtered.length;
+    if (!total) return wrap('', `<error code="noRecordsMatch">Nenhum registro corresponde aos argumentos informados.</error>`);
+    const offset = pageInfo?.offset ?? token?.offset ?? 0;
+    if (offset >= total) return wrap('', `<error code="badResumptionToken">O token de retomada não aponta para resultados disponíveis.</error>`);
+    const page = pageInfo ? filtered : filtered.slice(offset, offset + pageSize);
+    if (pageInfo && page.length !== Math.min(pageSize, total - offset)) {
+      return wrap('', `<error code="badResumptionToken">O conjunto mudou durante a coleta. Reinicie a listagem.</error>`);
+    }
     const rows = page.map((record) => verb === 'ListIdentifiers' ? header(record) : fullRecord(record)).join('');
     const next = offset + page.length;
-    if (next < filtered.length && !tokenSecret) throw new Error('A chave de serviço é necessária para assinar tokens OAI-PMH.');
-    const resumptionToken = next < filtered.length
-      ? `<resumptionToken cursor="${next}" completeListSize="${filtered.length}">${encodeToken({ version: 1, offset: next, from: validFrom, until: validUntil, set: requestedSet ?? null, verb }, tokenSecret)}</resumptionToken>`
-      : `<resumptionToken cursor="${offset}" completeListSize="${filtered.length}" />`;
+    if (next < total && !tokenSecret) throw new Error('A chave de serviço é necessária para assinar tokens OAI-PMH.');
+    const resumptionToken = next < total
+      ? `<resumptionToken cursor="${next}" completeListSize="${total}">${encodeToken({ version: 1, offset: next, from: validFrom, until: validUntil, set: requestedSet ?? null, verb }, tokenSecret)}</resumptionToken>`
+      : `<resumptionToken cursor="${offset}" completeListSize="${total}" />`;
     body = `<${verb}>${rows}${resumptionToken}</${verb}>`;
   }
   return wrap(body);

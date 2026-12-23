@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { parsePublicCatalogCqlQuery } from "@/lib/biblioteca/public-cql";
+import type { OaiPmhPageRequest } from "@/lib/biblioteca/oai-pmh";
 
 export type PublicLibraryBook = {
   id: string;
@@ -223,10 +224,9 @@ const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, tru
 async function loadPublicLibraryOaiIdentifyMetadata() {
   const supabase = createServiceRoleClient();
   const { data, error } = await (supabase as any).from('obras')
-    .select('id,livro:catalogo_livros!inner(atualizado_em,ativo,opac_visivel)')
+    .select('id,livro:catalogo_livros!inner(atualizado_em,ativo)')
     .eq('ativo', true)
     .eq('livro.ativo', true)
-    .eq('livro.opac_visivel', true)
     .order('atualizado_em', { referencedTable: 'livro', ascending: true, nullsFirst: true })
     .order('id', { ascending: true })
     .limit(1);
@@ -333,6 +333,22 @@ export async function getPublicLibraryBookBySlimsP2pId(numericId: string) {
 export async function listPublicLibraryBooksForOaiPmh(workId?: string) {
   if (workId) return loadPublicLibraryBooks({}, true, workId, undefined, true, 1);
   return getCachedOaiPmhBooks();
+}
+
+export async function listPublicLibraryOaiPmhPage(pageRequest: OaiPmhPageRequest) {
+  const supabase = createServiceRoleClient();
+  const { data, error } = await (supabase as any).rpc('library_oai_pmh_page', {
+    p_from: pageRequest.from,
+    p_until: pageRequest.until,
+    p_offset: pageRequest.offset,
+    p_limit: 100,
+  });
+  if (error) throw new Error('Falha ao consultar a página OAI-PMH do catálogo.');
+  const rows = (data ?? []) as Array<{ obra_id: string | null; total_count: number | string }>;
+  const total = Number(rows[0]?.total_count ?? 0);
+  const workIds = rows.flatMap((row) => row.obra_id ? [row.obra_id] : []);
+  const books = workIds.length ? await loadPublicLibraryBooks({}, true, undefined, workIds, true, 100) : [];
+  return { books, total, offset: pageRequest.offset };
 }
 
 export async function getPublicLibraryOaiIdentifyMetadata() {

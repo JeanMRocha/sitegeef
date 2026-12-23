@@ -20,7 +20,7 @@ function query(result: { data: unknown[] | null; error: unknown | null }, calls:
 describe('identificação OAI-PMH eficiente', () => {
   beforeEach(() => createServiceRoleClient.mockReset());
 
-  it('consulta somente a obra pública mais antiga e retorna seu datestamp e UUID', async () => {
+  it('consulta somente a obra ativa mais antiga do harvest e retorna seu datestamp e UUID', async () => {
     const calls: unknown[] = [];
     createServiceRoleClient.mockReturnValue({
       from: (table: string) => {
@@ -39,12 +39,11 @@ describe('identificação OAI-PMH eficiente', () => {
     expect(calls).toContainEqual(['limit', 1]);
     expect(calls).toContainEqual(['eq', 'ativo', true]);
     expect(calls).toContainEqual(['eq', 'livro.ativo', true]);
-    expect(calls).toContainEqual(['eq', 'livro.opac_visivel', true]);
     expect(calls).toContainEqual(['order', 'atualizado_em', {
       referencedTable: 'livro', ascending: true, nullsFirst: true,
     }]);
     const selectCall = calls.find((call) => Array.isArray(call) && call[0] === 'select') as unknown[] | undefined;
-    expect(selectCall?.[1]).toBe('id,livro:catalogo_livros!inner(atualizado_em,ativo,opac_visivel)');
+    expect(selectCall?.[1]).toBe('id,livro:catalogo_livros!inner(atualizado_em,ativo)');
   });
 
   it('usa a data inicial e o UUID de reserva quando não há obras públicas', async () => {

@@ -1,7 +1,7 @@
 import { site } from '@/lib/site-data';
 import { getPublicSiteOrigin } from '@/lib/security';
-import { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
-import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
+import { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh, listPublicLibraryOaiPmhPage } from '@/lib/biblioteca/public-biblioteca';
+import { getOaiPmhPageRequest, getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 
 export const dynamic = 'force-dynamic';
 const MAX_POST_BODY_BYTES = 8_192;
@@ -31,6 +31,7 @@ function requestNeedsCatalog(params: URLSearchParams) {
     if (!params.has('resumptionToken') && !params.has('metadataPrefix')) return false;
     if (params.has('metadataPrefix') && params.get('metadataPrefix') !== 'oai_dc') return false;
   }
+  if (['ListRecords', 'ListIdentifiers'].includes(verb) && !getOaiPmhPageRequest(params)) return false;
   if (verb === 'GetRecord' && !params.has('identifier')) return false;
   return true;
 }
@@ -129,11 +130,13 @@ export async function GET(request: Request) {
   try {
     getPublicSiteOrigin();
     const params = new URL(request.url).searchParams;
-    const books = await loadBooksForRequest(params, request.url);
+    const pageRequest = requestNeedsCatalog(params) ? getOaiPmhPageRequest(params) : null;
+    const listPage = pageRequest ? await listPublicLibraryOaiPmhPage(pageRequest) : null;
+    const books = listPage ? listPage.books : await loadBooksForRequest(params, request.url);
     const identifyMetadata = params.get('verb') === 'Identify' && requestNeedsCatalog(params)
       ? await getPublicLibraryOaiIdentifyMetadata()
       : undefined;
-    return xmlResponse(respondOaiPmh(params, request.url, books, site.email, undefined, identifyMetadata));
+    return xmlResponse(respondOaiPmh(params, request.url, books, site.email, undefined, identifyMetadata, listPage ?? undefined));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
       status: 503,
@@ -155,11 +158,13 @@ export async function POST(request: Request) {
   const parsed = await readPostParams(request);
   if (parsed instanceof Response) return parsed;
   try {
-    const books = await loadBooksForRequest(parsed, request.url);
+    const pageRequest = requestNeedsCatalog(parsed) ? getOaiPmhPageRequest(parsed) : null;
+    const listPage = pageRequest ? await listPublicLibraryOaiPmhPage(pageRequest) : null;
+    const books = listPage ? listPage.books : await loadBooksForRequest(parsed, request.url);
     const identifyMetadata = parsed.get('verb') === 'Identify' && requestNeedsCatalog(parsed)
       ? await getPublicLibraryOaiIdentifyMetadata()
       : undefined;
-    return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email, undefined, identifyMetadata));
+    return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email, undefined, identifyMetadata, listPage ?? undefined));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
       status: 503,

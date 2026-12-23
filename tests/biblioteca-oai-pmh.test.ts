@@ -109,6 +109,29 @@ describe('provedor OAI-PMH do catálogo público', () => {
     expect(respondOaiPmh(new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(token ?? '')}`), endpoint, records, email, 'rotated-secret')).toContain('code="badResumptionToken"');
   });
 
+  it('renderiza uma página carregada pelo banco com o total global do conjunto', () => {
+    const tokenSecret = 'qa-oai-database-page-secret';
+    const firstId = '11111111-1111-4111-8111-000000000001';
+    const page = Array.from({ length: 100 }, (_, index) => {
+      const suffix = String(index + 1).padStart(12, '0');
+      return book(`11111111-1111-4111-8111-${suffix}`, `Página ${index + 1}`);
+    });
+    const first = respondOaiPmh(
+      new URLSearchParams('verb=ListRecords&metadataPrefix=oai_dc&from=2026-12-23'),
+      endpoint, page, email, tokenSecret, undefined, { total: 205, offset: 0 },
+    );
+    expect(first.match(/<record>/g)).toHaveLength(100);
+    expect(first).toContain('completeListSize="205"');
+    expect(first).toContain(firstId);
+    const token = first.match(/<resumptionToken[^>]*>([^<]+)<\/resumptionToken>/)?.[1];
+    expect(token).toBeTruthy();
+    const next = respondOaiPmh(
+      new URLSearchParams(`verb=ListRecords&resumptionToken=${encodeURIComponent(token ?? '')}`),
+      endpoint, page, email, tokenSecret, undefined, { total: 205, offset: 100 },
+    );
+    expect(next).toContain('completeListSize="205"');
+  });
+
   it('não emite cursor paginado sem uma chave de assinatura', () => {
     const records = Array.from({ length: 101 }, (_, index) => {
       const id = String(index + 1).padStart(12, '0');

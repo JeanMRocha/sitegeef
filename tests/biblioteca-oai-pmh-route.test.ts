@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh } = vi.hoisted(() => ({
+const { getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh, listPublicLibraryOaiPmhPage } = vi.hoisted(() => ({
   getPublicLibraryOaiIdentifyMetadata: vi.fn(),
   listPublicLibraryBooksForOaiPmh: vi.fn(),
+  listPublicLibraryOaiPmhPage: vi.fn(),
 }));
-vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh }));
+vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ getPublicLibraryOaiIdentifyMetadata, listPublicLibraryBooksForOaiPmh, listPublicLibraryOaiPmhPage }));
 
 import { GET, POST } from '@/app/api/biblioteca/oai-pmh/route';
 
 describe('rota OAI-PMH pública', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    listPublicLibraryOaiPmhPage.mockResolvedValue({ books: [], total: 0, offset: 0 });
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://geef.org.br');
     getPublicLibraryOaiIdentifyMetadata.mockResolvedValue({
       earliestDatestamp: '2026-12-23', sampleWorkId: '11111111-1111-4111-8111-111111111111',
@@ -50,6 +52,23 @@ describe('rota OAI-PMH pública', () => {
     expect(await response.text()).toContain('code="badArgument"');
     expect(getPublicLibraryOaiIdentifyMetadata).not.toHaveBeenCalled();
     expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+  });
+
+  it('carrega ListRecords pela página do banco com filtros e cursor validados', async () => {
+    const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc&from=2026-12-20&until=2026-12-23'));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('code="noRecordsMatch"');
+    expect(listPublicLibraryOaiPmhPage).toHaveBeenCalledWith({
+      offset: 0, from: '2026-12-20', until: '2026-12-23', set: null, verb: 'ListRecords',
+    });
+  });
+
+  it('não consulta o banco para token inválido', async () => {
+    const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&resumptionToken=invalid'));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('code="badResumptionToken"');
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+    expect(listPublicLibraryOaiPmhPage).not.toHaveBeenCalled();
   });
 
   it('não atende em produção quando falta a origem HTTPS configurada', async () => {
@@ -116,19 +135,19 @@ describe('rota OAI-PMH pública', () => {
   });
 
   it('retorna 503 sem transformar falha de catálogo em lista vazia', async () => {
-    listPublicLibraryBooksForOaiPmh.mockRejectedValue(new Error('database unavailable'));
+    listPublicLibraryOaiPmhPage.mockRejectedValue(new Error('database unavailable'));
     const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc'));
 
     expect(response.status).toBe(503);
   });
 
   it('recusa uma resposta OAI-PMH maior que 5 MB', async () => {
-    listPublicLibraryBooksForOaiPmh.mockResolvedValue([{
+    listPublicLibraryOaiPmhPage.mockResolvedValue({ books: [{
       id: '11111111-1111-4111-8111-111111111111', titulo: 'Obra QA', autor: null, editora: null,
       categoria: null, sinopse: 'x'.repeat(5_000_001), capa_url: null, publico: null,
       livro: [{ isbn: null, idioma: null, serie: null, edicao: null, ano_publicacao: null, descricao_fisica: null, local_publicacao: null, classificacao: null, numero_chamada: null }],
       exemplares: [], documentos_digitais: [], assuntos: [], marcadores: [], campos_personalizados: [],
-    }]);
+    }], total: 1, offset: 0 });
     const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc'));
 
     expect(response.status).toBe(413);

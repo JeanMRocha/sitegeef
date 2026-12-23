@@ -40,6 +40,7 @@ const steps = [
   "db:local:test-opac-availability",
   "db:local:test-opac-visibility",
   "db:local:test-opac-cql",
+  "db:local:test-oai-pagination",
   "db:local:test-marc-subjects",
   "db:local:test-report-inventory",
   "db:local:test-report-serials",
