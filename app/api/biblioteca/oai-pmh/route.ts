@@ -1,6 +1,6 @@
 import { site } from '@/lib/site-data';
 import { listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
-import { respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
+import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 
 export const dynamic = 'force-dynamic';
 const MAX_POST_BODY_BYTES = 8_192;
@@ -32,6 +32,16 @@ function requestNeedsCatalog(params: URLSearchParams) {
   }
   if (verb === 'GetRecord' && !params.has('identifier')) return false;
   return true;
+}
+
+async function loadBooksForRequest(params: URLSearchParams, requestUrl: string) {
+  if (!requestNeedsCatalog(params)) return [];
+  const verb = params.get('verb');
+  if (verb === 'GetRecord' || (verb === 'ListMetadataFormats' && params.has('identifier'))) {
+    const workId = getOaiPmhWorkId(params.get('identifier'), requestUrl);
+    return workId ? listPublicLibraryBooksForOaiPmh(workId) : [];
+  }
+  return listPublicLibraryBooksForOaiPmh();
 }
 
 function requestUrlTooLarge(request: Request) {
@@ -116,7 +126,7 @@ export async function GET(request: Request) {
   if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
   try {
     const params = new URL(request.url).searchParams;
-    const books = requestNeedsCatalog(params) ? await listPublicLibraryBooksForOaiPmh() : [];
+    const books = await loadBooksForRequest(params, request.url);
     return xmlResponse(respondOaiPmh(params, request.url, books, site.email));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
@@ -131,7 +141,7 @@ export async function POST(request: Request) {
   const parsed = await readPostParams(request);
   if (parsed instanceof Response) return parsed;
   try {
-    const books = requestNeedsCatalog(parsed) ? await listPublicLibraryBooksForOaiPmh() : [];
+    const books = await loadBooksForRequest(parsed, request.url);
     return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {

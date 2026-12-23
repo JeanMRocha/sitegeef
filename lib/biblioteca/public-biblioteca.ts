@@ -43,6 +43,7 @@ export function orderPublicLibraryWorkIds(workIds: string[], sort: PublicLibrary
 
 async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false, maxRecords = MAX_PUBLIC_LIBRARY_RECORDS) {
   if (workIds && workIds.length === 0) return [];
+  if (workIds && workIds.length > maxRecords) throw new Error(`O catálogo público excedeu o limite operacional de ${maxRecords.toLocaleString('pt-BR')} obras.`);
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
   const filters = Object.fromEntries(Object.entries(search).map(([key, value]) => [key, value?.trim().slice(0, 120) ?? ''])) as Record<keyof PublicLibrarySearch, string>;
@@ -73,7 +74,9 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
   const books: PublicBookRow[] = [];
   let cursor: string | null = null;
   for (;;) {
-    const pageLimit = Math.min(1000, maxRecords - books.length + 1);
+    const pageLimit = workId || workIds
+      ? Math.min(1000, maxRecords, workIds?.length ?? 1)
+      : Math.min(1000, maxRecords - books.length + 1);
     let query = supabase.from('obras')
       .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
       .eq('ativo', true).eq('livro.ativo', true).order('id').limit(pageLimit);
@@ -92,7 +95,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
       throw new Error(`O catálogo público excedeu o limite operacional de ${maxRecords.toLocaleString('pt-BR')} obras.`);
     }
     books.push(...page);
-    if (page.length < pageLimit) break;
+    if (workId || workIds || page.length < pageLimit) break;
     const nextCursor = page[page.length - 1]?.id;
     if (!nextCursor || nextCursor === cursor) {
       if (strict) throw new Error('Paginação do catálogo público não avançou.');
@@ -293,7 +296,8 @@ export async function getPublicLibraryBookBySlimsP2pId(numericId: string) {
   return getCachedPublicLibraryBookBySlimsP2pId(numericId);
 }
 
-export async function listPublicLibraryBooksForOaiPmh() {
+export async function listPublicLibraryBooksForOaiPmh(workId?: string) {
+  if (workId) return loadPublicLibraryBooks({}, true, workId, undefined, true, 1);
   return getCachedOaiPmhBooks();
 }
 

@@ -92,4 +92,43 @@ describe('contagem pública de exemplares disponíveis', () => {
 
     await expect(listPublicLibraryBooksForOaiPmh()).rejects.toThrow('10.000 obras');
   });
+
+  it('consulta uma obra OAI-PMH por UUID sem percorrer o catálogo', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const filters: Array<[string, unknown]> = [];
+    const limits: number[] = [];
+    let obraQueries = 0;
+    const work = {
+      id, livro_id: 'catalog-1', titulo: 'Obra direta', autor: 'Autora QA', editora: null,
+      categoria: null, sinopse: null, capa_url: null, publico: null,
+      livro: { isbn: null, idioma: null, serie: null, edicao: null, ano_publicacao: null, descricao_fisica: null, local_publicacao: null, classificacao: null, numero_chamada: null, atualizado_em: null },
+      exemplares: [],
+    };
+    const client = {
+      from: (table: string) => {
+        if (table === 'obras') obraQueries += 1;
+        const query: any = {
+          select: () => query,
+          eq: (field: string, value: unknown) => { filters.push([field, value]); return query; },
+          order: () => query,
+          limit: (value: number) => { limits.push(value); return query; },
+          in: () => query,
+          gt: () => query,
+          then: (resolve: (result: { data: unknown[]; error: null }) => unknown) => Promise.resolve({
+            data: table === 'obras' ? [work] : [], error: null,
+          }).then(resolve),
+        };
+        return query;
+      },
+    };
+    createServiceRoleClient.mockReturnValue(client);
+
+    const books = await listPublicLibraryBooksForOaiPmh(id);
+
+    expect(books).toHaveLength(1);
+    expect(books[0]?.id).toBe(id);
+    expect(filters).toContainEqual(['id', id]);
+    expect(limits).toContain(1);
+    expect(obraQueries).toBe(1);
+  });
 });

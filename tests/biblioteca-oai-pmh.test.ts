@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
+import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 import type { PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
 
 function book(id: string, title = 'Livro <GEEF> & QA', updated = '2026-12-22T10:00:00Z') {
@@ -27,6 +27,13 @@ const email = 'contatogeef@gmail.com';
 afterEach(() => vi.unstubAllEnvs());
 
 describe('provedor OAI-PMH do catálogo público', () => {
+  it('extrai o UUID de registro somente para o host do repositório', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    expect(getOaiPmhWorkId(`oai:geef.org.br:biblioteca:${id}`, endpoint)).toBe(id);
+    expect(getOaiPmhWorkId(`oai:outro.example:biblioteca:${id}`, endpoint)).toBeNull();
+    expect(getOaiPmhWorkId('oai:geef.org.br:biblioteca:nao-uuid', endpoint)).toBeNull();
+  });
+
   it('identifica o repositório com protocolo, granularidade e contato', () => {
     const xml = respondOaiPmh(new URLSearchParams('verb=Identify'), endpoint, [book('11111111-1111-4111-8111-111111111111')], email);
     expect(xml).toContain('<protocolVersion>2.0</protocolVersion>');

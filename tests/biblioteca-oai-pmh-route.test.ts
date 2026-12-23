@@ -90,4 +90,23 @@ describe('rota OAI-PMH pública', () => {
     expect(response.status).toBe(413);
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
+
+  it('carrega somente o UUID pedido por GetRecord', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    listPublicLibraryBooksForOaiPmh.mockResolvedValue([]);
+    const response = await GET(new Request(`https://geef.org.br/api/biblioteca/oai-pmh?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai%3Ageef.org.br%3Abiblioteca%3A${id}`));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('code="idDoesNotExist"');
+    expect(listPublicLibraryBooksForOaiPmh).toHaveBeenCalledWith(id);
+  });
+
+  it('não consulta o catálogo por um identificador de outro host', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const response = await GET(new Request(`https://geef.org.br/api/biblioteca/oai-pmh?verb=GetRecord&metadataPrefix=oai_dc&identifier=oai%3Aattacker.example%3Abiblioteca%3A${id}`));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('code="idDoesNotExist"');
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+  });
 });

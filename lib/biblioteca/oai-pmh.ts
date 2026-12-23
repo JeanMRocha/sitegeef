@@ -51,6 +51,14 @@ function repositoryIdentifier(requestUrl: string, id: string) {
   return `oai:${hostname}:biblioteca:${id}`;
 }
 
+export function getOaiPmhWorkId(identifier: string | null, requestUrl: string) {
+  if (!identifier) return null;
+  const prefix = `oai:${new URL(repositoryBaseUrl(requestUrl)).hostname.toLowerCase()}:biblioteca:`;
+  if (!identifier.toLowerCase().startsWith(prefix)) return null;
+  const workId = identifier.slice(prefix.length);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId) ? workId : null;
+}
+
 function metadata(book: PublicLibraryBook) {
   const catalog = book.livro[0];
   const entries: Array<[string, unknown]> = [
