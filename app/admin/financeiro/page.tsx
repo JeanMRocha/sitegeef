@@ -39,6 +39,7 @@ async function FinanceiroContent() {
           </p>
         </div>
         <div className="module-grid align-start">
+          <Link href="/admin/financeiro/conciliacao" className="admin-btn admin-btn-primary">Conta Stone &amp; Conciliação</Link>
           <Link href="/admin/financeiro/configuracoes/livraria" className="admin-btn admin-btn-secondary">Integração Livraria</Link>
           <Link href="/admin/financeiro/configuracoes/biblioteca" className="admin-btn admin-btn-secondary">Integração Biblioteca</Link>
           <Link href="/admin/financeiro/multas-biblioteca" className="admin-btn admin-btn-secondary">Multas Biblioteca</Link>

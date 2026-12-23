@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { applySearchFilter, calculateRange } from '@/lib/admin/query-helpers';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { getBankingProvider } from '@/lib/financeiro/banking/provider-factory';
+import { reaisToCents } from '@/lib/financeiro/banking/reconciliation';
 
 export async function getProdutos(page = 1, search?: string) {
   await requireModuleAccess('pode_livraria', ['livraria']);
@@ -217,7 +219,9 @@ export async function getVendasPendentes() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('movimentos_livraria')
-    .select('id, quantidade, valor_total, criado_em, pessoas(nome), produtos_livraria(titulo)')
+    .select(
+      'id, quantidade, valor_total, criado_em, pessoas(nome), produtos_livraria(titulo), cobrancas_pix:livraria_cobrancas_pix(id, txid, copia_e_cola, status, expira_em)',
+    )
     .eq('tipo', 'venda')
     .eq('status_pagamento', 'pendente')
     .order('criado_em', { ascending: true });
@@ -240,4 +244,114 @@ export async function receberVendaPendente(movimentoId: string, formaPagamento: 
   revalidatePath('/admin/livraria/vendas-pendentes');
   revalidatePath('/admin/financeiro');
   return { success: true };
+}
+
+export async function gerarPixVendaPendente(movimentoId: string) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
+  if (!movimentoId) {
+    return { success: false, message: 'Venda inválida.' };
+  }
+
+  const provider = getBankingProvider();
+  if (!provider.isConfigured()) {
+    return {
+      success: false,
+      message: 'Provedor Stone OpenBank não está configurado no ambiente.',
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: sale, error: saleError } = await supabase
+    .from('movimentos_livraria')
+    .select('id, tipo, status_pagamento, valor_total, produtos_livraria(titulo)')
+    .eq('id', movimentoId)
+    .single();
+
+  if (saleError || !sale || sale.tipo !== 'venda' || sale.status_pagamento !== 'pendente') {
+    return { success: false, message: 'Venda pendente não encontrada.' };
+  }
+
+  const totalReais = Number(sale.valor_total ?? 0);
+  if (!Number.isFinite(totalReais) || totalReais <= 0) {
+    return { success: false, message: 'A venda precisa ter valor total positivo para gerar Pix.' };
+  }
+
+  const product = Array.isArray(sale.produtos_livraria) ? sale.produtos_livraria[0] : sale.produtos_livraria;
+  try {
+    const charge = await provider.createPixCharge({
+      movementId: sale.id,
+      amountCents: reaisToCents(totalReais),
+      description: `Venda Livraria GEEF: ${product?.titulo ?? 'Livro'}`,
+    });
+
+    const { error } = await supabase.rpc('store_create_pix_charge', {
+      p_movimento_livraria_id: sale.id,
+      p_txid: charge.txid,
+      p_copia_e_cola: charge.copyPasteCode,
+      p_expira_em: charge.expiresAt,
+      p_provedor: charge.provider,
+    });
+
+    if (error) {
+      return { success: false, message: error.message || 'Não foi possível registrar a cobrança Pix.' };
+    }
+
+    revalidatePath('/admin/livraria/vendas-pendentes');
+    return {
+      success: true,
+      message: `Cobrança Pix Stone gerada (txid: ${charge.txid}).`,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Falha ao gerar cobrança Pix Stone.';
+    return { success: false, message };
+  }
+}
+
+export async function confirmarPixVendaSandbox(txid: string) {
+  await requireModuleAccess('pode_livraria', ['livraria']);
+  const provider = getBankingProvider();
+  if (provider.getMode() !== 'mock') {
+    return {
+      success: false,
+      message: 'A confirmação simulada só é permitida em modo sandbox/mock.',
+    };
+  }
+  if (!txid.trim()) {
+    return { success: false, message: 'txid Pix inválido.' };
+  }
+
+  const supabase = await createClient();
+  const { data: charge, error: chargeError } = await supabase
+    .from('livraria_cobrancas_pix')
+    .select('txid, valor')
+    .eq('txid', txid.trim())
+    .single();
+
+  if (chargeError || !charge) {
+    return { success: false, message: 'Cobrança Pix não encontrada.' };
+  }
+
+  const { data, error } = await supabase.rpc('store_confirm_pix_payment', {
+    p_txid: charge.txid,
+    p_end_to_end_id: `E16501555SANDBOX${charge.txid.slice(-12)}`,
+    p_valor_pago: Number(charge.valor),
+    p_transacao_externa_id: `MOCK-PIX-${charge.txid}`,
+  });
+
+  if (error || data !== true) {
+    return {
+      success: false,
+      message: error?.message || 'Não foi possível confirmar o Pix sandbox.',
+    };
+  }
+
+  invalidateUserAreaCache();
+  revalidatePath('/admin/livraria');
+  revalidatePath('/admin/livraria/vendas-pendentes');
+  revalidatePath('/admin/financeiro');
+  revalidatePath('/admin/financeiro/conciliacao');
+  return {
+    success: true,
+    message: 'Pagamento Pix sandbox confirmado, baixado na Livraria e enviado ao razão financeiro.',
+  };
 }
