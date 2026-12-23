@@ -52,16 +52,39 @@ async function BibliotecaList({ searchParams }: { searchParams: BibliotecaSearch
         <Link href="/admin/biblioteca/aquisicoes" className="profile-form-btn profile-form-btn-secondary">Pedidos de aquisição</Link>
         <Link href="/admin/biblioteca/interbibliotecas" className="profile-form-btn profile-form-btn-secondary">Intercâmbio entre bibliotecas</Link>
         {canOperate && <>
-          <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia" className="profile-form-btn profile-form-btn-secondary">Exportar bibliografia CSV</Link>
           <Link href="/admin/biblioteca/importar-catalogo" className="profile-form-btn profile-form-btn-secondary">Importar bibliografia CSV</Link>
           <Link href="/admin/biblioteca/importar-exemplares" className="profile-form-btn profile-form-btn-secondary">Importar exemplares CSV</Link>
-          <Link href="/api/admin/biblioteca/catalogo/exportar?tipo=exemplares" className="profile-form-btn profile-form-btn-secondary">Exportar exemplares CSV</Link>
         </>}
         <Link href="/admin/biblioteca/cadastros" className="profile-form-btn profile-form-btn-secondary">Cadastros do catálogo</Link>
         <Link href="/admin/biblioteca/sistema" className="profile-form-btn profile-form-btn-secondary">Sistema da Biblioteca</Link>
         <Link href="/admin/biblioteca/etiquetas" className="profile-form-btn profile-form-btn-secondary">Etiquetas</Link>
         <Link href="/admin/biblioteca/acervo-digital" className="profile-form-btn profile-form-btn-secondary">Acervo digital</Link>
       </div>
+
+      {canOperate && <section className="area-section" aria-labelledby="biblioteca-exportar-csv-title">
+        <div className="table-surface">
+          <h2 id="biblioteca-exportar-csv-title">Exportar catálogo em CSV</h2>
+          <p>Exporte bibliografia ou exemplares em lotes. O início usa posição zero e cada arquivo pode conter até 100.000 registros e 25 MB.</p>
+          <form method="get" action="/api/admin/biblioteca/catalogo/exportar" className="module-grid align-start">
+            <label className="profile-form-field">
+              <span>Conteúdo</span>
+              <select name="tipo" defaultValue="bibliografia">
+                <option value="bibliografia">Bibliografia</option>
+                <option value="exemplares">Exemplares</option>
+              </select>
+            </label>
+            <label className="profile-form-field">
+              <span>Primeiro registro (posição zero)</span>
+              <input type="number" name="inicio" min="0" max="1000000" step="1" defaultValue="0" />
+            </label>
+            <label className="profile-form-field">
+              <span>Quantidade por arquivo</span>
+              <input type="number" name="limite" min="1" max="100000" step="1" defaultValue="10000" />
+            </label>
+            <button type="submit" className="profile-form-btn profile-form-btn-primary">Baixar CSV</button>
+          </form>
+        </div>
+      </section>}
 
       <section className="area-section">
         <div className="table-surface library-filter-surface">

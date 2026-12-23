@@ -4,28 +4,28 @@ import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
 
 const PAGE_SIZE = 1000;
 const MAX_EXPORT_RECORDS = 100_000;
+const MAX_EXPORT_OFFSET = 1_000_000;
 const MAX_OUTPUT_BYTES = 25_000_000;
 
 class ExportLimitError extends Error {}
 
-async function fetchAll(queryFactory: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) {
+async function fetchPageWindow(queryFactory: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>, offset: number, limit: number) {
   const rows: unknown[] = [];
-  for (let start = 0; ; start += PAGE_SIZE) {
-    const { data, error } = await queryFactory(start, start + PAGE_SIZE - 1);
+  for (let fetched = 0; fetched < limit; fetched += PAGE_SIZE) {
+    const pageSize = Math.min(PAGE_SIZE, limit - fetched);
+    const { data, error } = await queryFactory(offset + fetched, offset + fetched + pageSize - 1);
     if (error) throw new Error(error.message);
     const batch = data ?? [];
-    if (rows.length + batch.length > MAX_EXPORT_RECORDS) {
-      throw new ExportLimitError('A exportação ultrapassou o limite de 100.000 registros; refine o catálogo antes de exportar.');
-    }
     rows.push(...batch);
-    if (!data || data.length < PAGE_SIZE) return rows;
+    if (!data || data.length < pageSize) break;
   }
+  return rows;
 }
 
 function csvResponse(rows: unknown[][], filename: string) {
   const output = serializeBibliotecaCsv(rows);
   if (Buffer.byteLength(output, 'utf8') > MAX_OUTPUT_BYTES) {
-    throw new ExportLimitError('A exportação ultrapassou o limite de 25 MB; divida o catálogo antes de exportar.');
+    throw new ExportLimitError('A exportação ultrapassou o limite de 25 MB; reduza a quantidade de registros por arquivo.');
   }
   return new Response(output, {
     headers: {
@@ -39,17 +39,28 @@ function csvResponse(rows: unknown[][], filename: string) {
 
 export async function GET(request: Request) {
   try {
-    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
-    const type = new URL(request.url).searchParams.get('tipo') ?? 'bibliografia';
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+    const params = new URL(request.url).searchParams;
+    const type = params.get('tipo') ?? 'bibliografia';
     if (type !== 'bibliografia' && type !== 'exemplares') {
       return Response.json({ error: 'Tipo de exportação inválido.' }, { status: 400 });
+    }
+    const offsetText = params.get('inicio') ?? '0';
+    const limitText = params.get('limite') ?? '10000';
+    if (!/^\d+$/.test(offsetText) || !/^\d+$/.test(limitText)) {
+      return Response.json({ error: 'Informe início e quantidade como números inteiros.' }, { status: 400 });
+    }
+    const offset = Number(offsetText);
+    const limit = Number(limitText);
+    if (!Number.isSafeInteger(offset) || offset > MAX_EXPORT_OFFSET || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_EXPORT_RECORDS) {
+      return Response.json({ error: 'O início deve estar entre 0 e 1.000.000 e a quantidade entre 1 e 100.000 registros.' }, { status: 400 });
     }
     const supabase = createServiceRoleClient();
 
     if (type === 'exemplares') {
-      const exemplares = await fetchAll((from, to) => supabase.from('exemplares')
+      const exemplares = await fetchPageWindow((from, to) => supabase.from('exemplares')
         .select('codigo,conservacao,localizacao,origem,situacao,fornecedor,numero_pedido,data_pedido,data_recebimento,numero_fatura,data_fatura,preco_aquisicao,obra:obras!inner(id,titulo,autor,isbn,livro:catalogo_livros!inner(titulo,editora,categoria))')
-        .order('codigo').range(from, to));
+        .order('codigo').range(from, to), offset, limit);
       const rows = exemplares.map((raw) => {
         const item = raw as any;
         const obra = Array.isArray(item.obra) ? item.obra[0] : item.obra;
@@ -62,9 +73,9 @@ export async function GET(request: Request) {
       ], 'biblioteca-exemplares.csv');
     }
 
-    const rawWorks = await fetchAll((from, to) => supabase.from('obras')
+    const rawWorks = await fetchPageWindow((from, to) => supabase.from('obras')
       .select('id,capa_url,livro:catalogo_livros!inner(id,titulo,autor,editora,isbn,categoria,sinopse,publico,tipo_material,colecao,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada)')
-      .order('titulo').range(from, to));
+      .order('titulo').range(from, to), offset, limit);
     const uniqueWorks = new Map<string, unknown>();
     for (const raw of rawWorks) {
       const row = raw as any;
@@ -122,7 +133,7 @@ export async function GET(request: Request) {
     ], 'biblioteca-bibliografia.csv');
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Access denied')) {
-      return Response.json({ error: 'Acesso negado ao catálogo da Biblioteca.' }, { status: 403 });
+      return Response.json({ error: 'Acesso negado à exportação do catálogo da Biblioteca.' }, { status: 403 });
     }
     if (error instanceof ExportLimitError) {
       return Response.json({ error: error.message }, { status: 413 });

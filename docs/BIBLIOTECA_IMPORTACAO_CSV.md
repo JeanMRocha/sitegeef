@@ -16,7 +16,7 @@ A prévia e a gravação exigem a permissão RBAC `pode_biblioteca_operar`; o pe
 
 A prévia é informativa e pode ficar desatualizada se outro operador editar o catálogo antes da gravação; a verificação transacional continua sendo a decisão final.
 
-As exportações administrativas de bibliografia e exemplares aceitam até 100.000 registros por arquivo e limitam a resposta a 25 MB. Acima de qualquer limite, a rota interrompe a geração e retorna HTTP 413. A interface ainda exporta o catálogo integral e não oferece filtros ou lotes para dividir um arquivo que exceda esses limites.
+As exportações administrativas de bibliografia e exemplares aceitam intervalos por posição: `inicio` começa em zero e `limite` define a quantidade, de 1 a 100.000 registros. A tela administrativa oferece esses campos e inicia com lotes de 10.000. Cada resposta fica limitada a 25 MB; se um lote exceder o tamanho, reduza a quantidade e tente novamente. A posição inicial aceita até 1.000.000.
 
 ## Importação de exemplares
 

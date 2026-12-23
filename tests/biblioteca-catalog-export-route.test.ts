@@ -25,37 +25,42 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
   });
 
   it('bloqueia quem não tem acesso à Biblioteca', async () => {
-    requireModuleAccess.mockRejectedValue(new Error('Access denied: pode_biblioteca required'));
+    requireModuleAccess.mockRejectedValue(new Error('Access denied: pode_biblioteca_operar required'));
     const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia'));
     expect(response.status).toBe(403);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_operar', ['bibliotecario']);
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it('interrompe a exportação bibliográfica ao ultrapassar 100 mil registros', async () => {
-    const page = Array.from({ length: 1000 }, (_, index) => ({
-      id: `work-${index}`,
-      livro: [{ id: `book-${index}`, titulo: `Obra ${index}` }],
-    }));
-    const offsets: number[] = [];
+  it('exporta somente a janela solicitada e valida os limites antes de consultar o banco', async () => {
+    const ranges: Array<[number, number]> = [];
+    const work = { id: 'work-1', capa_url: null, livro: [{ id: 'book-1', titulo: 'Obra QA' }] };
     const from = vi.fn(() => {
       const query = {
         select: () => query,
         order: () => query,
-        range: async (start: number) => {
-          offsets.push(start);
-          return { data: start < 100_000 ? page : [page[0]], error: null };
+        range: async (start: number, end: number) => {
+          ranges.push([start, end]);
+          return { data: [work], error: null };
         },
+        in: async () => ({ data: [], error: null }),
       };
       return query;
     });
     createServiceRoleClient.mockReturnValue({ from });
 
-    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia'));
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia&inicio=2500&limite=50'));
 
-    expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({ error: 'A exportação ultrapassou o limite de 100.000 registros; refine o catálogo antes de exportar.' });
-    expect(offsets).toHaveLength(101);
-    expect(offsets.at(-1)).toBe(100_000);
+    expect(response.status).toBe(200);
+    expect(ranges).toEqual([[2500, 2549]]);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_operar', ['bibliotecario']);
+
+    for (const params of ['inicio=-1&limite=1', 'inicio=0&limite=100001', 'inicio=1000001&limite=1', 'inicio=0&limite=abc']) {
+      createServiceRoleClient.mockClear();
+      const invalid = await GET(new Request(`http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia&${params}`));
+      expect(invalid.status).toBe(400);
+      expect(createServiceRoleClient).not.toHaveBeenCalled();
+    }
   });
 
   it('interrompe a exportação CSV que ultrapassa 25 MB', async () => {
@@ -67,10 +72,10 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     const from = vi.fn(() => ({ select: () => ({ order: () => ({ range: async () => ({ data: [exemplar], error: null }) }) }) }));
     createServiceRoleClient.mockReturnValue({ from });
 
-    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=exemplares'));
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=exemplares&limite=1'));
 
     expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({ error: 'A exportação ultrapassou o limite de 25 MB; divida o catálogo antes de exportar.' });
+    expect(await response.json()).toEqual({ error: 'A exportação ultrapassou o limite de 25 MB; reduza a quantidade de registros por arquivo.' });
   });
 
   it('exporta valores personalizados públicos e internos na coluna de intercâmbio', async () => {
