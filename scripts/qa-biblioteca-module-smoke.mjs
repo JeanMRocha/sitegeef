@@ -1138,10 +1138,12 @@ try {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
+  const invalidPeriodAlertCount = await financePage.getByRole("alert").filter({ hasText: "O período informado não é válido." }).count();
+  const invalidPeriodExportLinkCount = await financePage.getByRole("link", { name: "Exportar CSV", exact: true }).count();
   if (invalidFinanceAcquisitionPage?.status() !== 200
-    || await financePage.getByRole("alert").count() !== 1
-    || await financePage.getByRole("link", { name: "Exportar CSV", exact: true }).count() !== 0) {
-    throw new Error("A tela de relatório não tratou o período inválido com mensagem e bloqueio da exportação.");
+    || invalidPeriodAlertCount !== 1
+    || invalidPeriodExportLinkCount !== 0) {
+    throw new Error(`A tela de relatório não tratou o período inválido (HTTP ${invalidFinanceAcquisitionPage?.status() ?? "sem resposta"}, alertas ${invalidPeriodAlertCount}, links CSV ${invalidPeriodExportLinkCount}, URL ${financePage.url()}).`);
   }
   const anonymousFinanceAcquisitionReport = await fetch(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
   if (anonymousFinanceAcquisitionReport.status !== 403) throw new Error("A sessão anônima acessou o relatório financeiro de aquisições.");

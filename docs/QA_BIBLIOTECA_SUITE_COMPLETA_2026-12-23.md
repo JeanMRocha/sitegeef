@@ -198,3 +198,10 @@ pedidos cancelados. A suíte completa foi executada no standalone local da porta
 3507 com **45/45 comandos**, **823 testes em 82 arquivos**, type-check, RBAC,
 smoke autenticado da Biblioteca com **56 grupos**, consulta-only e relatório de
 volume. Não houve gravação no Supabase remoto.
+
+
+## Revalidação das abas de configuração (23/12)
+
+A tela /admin/biblioteca/regras e os links às configurações específicas foram incluídos no smoke autenticado de 56 grupos. O primeiro smoke sobre servidor QA antigo foi interrompido por HTTP 404; com build standalone isolado e atualizado na porta 3507, o fluxo foi validado. O teste de período inválido agora localiza o alerta pelo texto da mensagem para não contar alertas globais da aplicação; confirmou resposta 200, mensagem apresentada e exportação CSV oculta.
+
+A suíte agregada no mesmo standalone concluiu 45/45 comandos, 823 testes em 82 arquivos, type-check, RBAC, consulta-only e relatório de volume. Os testes usam o Supabase PostgreSQL em Docker local; nenhum reset/import foi executado nesta rodada e nenhum ambiente remoto foi acessado.
