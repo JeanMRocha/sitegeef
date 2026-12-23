@@ -50,7 +50,10 @@ export default async function BibliotecaLivroPage({ params }: Props) {
             <h1>{book.titulo}</h1>
             {book.autor && <p className="content-summary">{book.autor}</p>}
           </div>
-          <Link href="/biblioteca/livros" className="button button-secondary">Voltar ao catálogo</Link>
+          <div className="module-grid align-start">
+            <Link href={`/api/biblioteca/mods/${book.id}`} className="button button-secondary" download={`biblioteca-${book.id}.mods.xml`}>Ficha MODS XML</Link>
+            <Link href="/biblioteca/livros" className="button button-secondary">Voltar ao catálogo</Link>
+          </div>
         </div>
       </section>
 

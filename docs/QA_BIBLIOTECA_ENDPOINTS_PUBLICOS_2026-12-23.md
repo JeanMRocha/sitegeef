@@ -43,7 +43,7 @@ e falha fechada quando o banco responde erro. Os testes OAI direcionados
 passaram com **29 casos**, incluindo a recusa de argumentos inválidos antes da
 consulta de metadados. O endpoint local retornou HTTP 200, `earliestDatestamp`
 e identificador de exemplo contra o Supabase Docker. A suíte geral e o
-type-check passaram com **845 testes em 83 arquivos** na validação mais recente.
+type-check passaram com **852 testes em 85 arquivos** na validação mais recente.
 
 ## Paginação OAI-PMH no PostgreSQL
 
@@ -62,7 +62,7 @@ de retomada.
   — 26 testes aprovados, incluindo retomada, filtros e recusa de token inválido
   antes da consulta.
 - `npm run type-check` — aprovado.
-- `npm test` — aprovado com 845 testes em 83 arquivos.
+- `npm test` — aprovado com 852 testes em 85 arquivos.
 - Chamada `ListIdentifiers` contra o runtime local e Supabase Docker — HTTP 200,
   31 cabeçalhos e total 31; sem cursor porque o catálogo local tem menos de 100
   obras elegíveis nessa consulta.
@@ -71,6 +71,22 @@ de retomada.
   executada.
 - `npm run qa:local:library-suite` — **47/47 comandos aprovados** no runtime de
   produção local (porta 3521), com PostgreSQL Docker; incluiu SQL/RLS,
-  concorrência, 845 testes em 83 arquivos, type-check, RBAC, abas, smoke
-  autenticado do módulo (56 grupos), consulta-only e relatórios em volume. A
+  concorrência, 852 testes em 85 arquivos, type-check, RBAC, abas, smoke
+  autenticado do módulo (57 grupos), consulta-only e relatórios em volume. A
   suíte não resetou/importou o banco nem acessou Supabase remoto.
+
+## Ficha bibliográfica MODS XML
+
+O detalhe público oferece `/api/biblioteca/mods/<id>` e um link para baixar a
+ficha em MODS 3.8. O crosswalk publica somente metadados bibliográficos de obras
+ativas e visíveis no OPAC; IDs inválidas, obras ocultas e registros inexistentes
+retornam 404. A resposta limita campos, assuntos, identificadores e tamanho, e
+não inclui exemplares nem anexos digitais.
+
+- `npx vitest run tests/biblioteca-mods-xml.test.ts tests/biblioteca-mods-route.test.ts`
+  — 7 testes aprovados de XML, crosswalk, escape, minimização, limites, erros e
+  cabeçalhos.
+- `npm run qa:local:library-suite` — 47/47 comandos aprovados; o smoke da
+  Biblioteca percorreu 57 grupos e confirmou MODS para obra visível e 404 para
+  obra oculta.
+- Nenhuma migration ou alteração remota foi necessária.

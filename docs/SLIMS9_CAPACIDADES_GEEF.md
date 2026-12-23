@@ -17,7 +17,7 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 
 | Capacidade SLiMS | Implementação adaptada no GEEF | Estado e evidência |
 |---|---|---|
-| Bibliografia e exemplares | Catálogo mestre compartilhado com a Livraria; obra bibliográfica separada de exemplar físico; autoridades, identificadores, MARC, CSV, capa, etiqueta, P2P e catalogação SRU. | Implementado no módulo Biblioteca. Ver `BIBLIOTECA_DADOS_EDITORIAIS.md`, `BIBLIOTECA_CATALOGO_AUTORIDADES.md`, `BIBLIOTECA_IMPORTACAO_CSV.md`, `BIBLIOTECA_P2P.md` e os smokes da suíte local. |
+| Bibliografia e exemplares | Catálogo mestre compartilhado com a Livraria; obra bibliográfica separada de exemplar físico; autoridades, identificadores, MARC, CSV, ficha MODS XML individual pública, capa, etiqueta, P2P e catalogação SRU. | Implementado no módulo Biblioteca. Ver `BIBLIOTECA_DADOS_EDITORIAIS.md`, `BIBLIOTECA_CATALOGO_AUTORIDADES.md`, `BIBLIOTECA_IMPORTACAO_CSV.md`, `BIBLIOTECA_MODS_XML.md`, `BIBLIOTECA_P2P.md` e os smokes da suíte local. |
 | OPAC e descoberta | Pesquisa simples/aproximada e avançada, filtros, paginação, disponibilidade, ordenação, detalhe, RSS, OAI-PMH e destaque na home. | Implementado. Ver `BIBLIOTECA_SISTEMA.md`, `BIBLIOTECA_OAI_PMH.md` e documentação `QA_BIBLIOTECA_OPAC_*`. |
 | Circulação | Empréstimos, devolução e comprovante, renovação, reservas FIFO/rodízio, bloqueios, calendário explícito, regras por tipo de associação/material/coleção, multas e parcelas. | Implementado com regra única da Biblioteca GEEF, configurável. Ver `BIBLIOTECA_CIRCULACAO.md`, `BIBLIOTECA_REGRAS_CIRCULACAO.md`, `BIBLIOTECA_RESERVAS.md` e QA SQL concorrente. |
 | Membership | Associação de leitor como registro próprio ligado a `pessoas`, tipos locais, vigência, suspensão, renovação, histórico, carteirinha e importação de CSV SLiMS/GEEF. | Implementado com identidade centralizada no GEEF. O módulo não duplica cadastro pessoal nem cria preferência temática ou campo livre de lembrete de SLiMS; uma necessidade concreta deve passar por classificação e revisão LGPD antes de coletar novos dados. Ver `BIBLIOTECA_ASSOCIACOES.md`. |
@@ -53,7 +53,7 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 ## Validação local mais recente
 
 Em 23/12/2026, `npm run qa:local:library-suite` concluiu **47/47 comandos**,
-**845 testes em 83 arquivos**, type-check, smoke autenticado de 56 grupos,
+**852 testes em 85 arquivos**, type-check, smoke autenticado de 57 grupos,
 consulta-only e relatórios de volume. O teste específico percorreu as cinco
 abas de configuração e verificou os destinos próprios em viewport móvel. Os
 smokes exercitam gravação financeira sintética, integração da Livraria ao razão,

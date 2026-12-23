@@ -391,6 +391,16 @@ try {
   if (detailSchema["@type"] !== "Book" || detailSchema.name !== "Acervo sintético de QA") {
     throw new Error("A página pública do livro não publicou Schema.org Book válido.");
   }
+  const modsHref = await publicPage.getByRole("link", { name: "Ficha MODS XML" }).getAttribute("href");
+  const modsResponse = modsHref ? await publicPage.request.get(new URL(modsHref, baseUrl).toString()) : null;
+  const modsBody = await modsResponse?.text();
+  if (modsResponse?.status() !== 200
+    || !modsResponse.headers()["content-type"]?.includes("application/mods+xml")
+    || !modsBody?.includes("<mods ")
+    || !modsBody.includes("Acervo sintético de QA")) {
+    throw new Error("A ficha MODS XML pública não retornou os metadados da obra visível.");
+  }
+  results.push({ route: modsHref ?? "/api/biblioteca/mods/[id]", title: "Ficha bibliográfica pública MODS XML" });
   const detailCover = publicPage.getByRole("img", { name: "Capa de Acervo sintético de QA" });
   await detailCover.scrollIntoViewIfNeeded();
   await detailCover.evaluate((image) => image.decode());
@@ -453,6 +463,8 @@ try {
   }
   const hiddenDetailResponse = await publicPage.goto(`${baseUrl}/biblioteca/livros/${opacVisibilityFixture.hiddenId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (hiddenDetailResponse?.status() !== 404) throw new Error("O detalhe direto da obra oculta não retornou 404.");
+  const hiddenModsResponse = await publicPage.request.get(`${baseUrl}/api/biblioteca/mods/${opacVisibilityFixture.hiddenId}`);
+  if (hiddenModsResponse.status() !== 404) throw new Error("A ficha MODS direta da obra oculta não retornou 404.");
   const hiddenRssBody = await (await fetch(`${baseUrl}/api/biblioteca/rss`)).text();
   if (hiddenRssBody.includes(`${opacVisibilityFixture.prefix} oculta`)) {
     throw new Error("O feed público RSS incluiu uma obra oculta no OPAC.");

@@ -196,6 +196,11 @@ const getCachedPublicLibraryBook = unstable_cache((workId: string) => loadPublic
   revalidate: 60,
   tags: ["public-library-books"],
 });
+const getCachedPublicLibraryModsRecord = unstable_cache(
+  (workId: string) => loadPublicLibraryBooks({}, true, workId, undefined, false, 1),
+  ["public-library-mods-record"],
+  { revalidate: 60, tags: ["public-library-books"] },
+);
 async function loadPublicLibraryBookBySlimsP2pId(numericId: string) {
   if (!/^\d{1,16}$/.test(numericId)) return null;
   const supabase = createServiceRoleClient();
@@ -322,6 +327,12 @@ export async function listPublicLibraryBooksPage(
 export async function getPublicLibraryBook(workId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) return null;
   const books = await getCachedPublicLibraryBook(workId);
+  return books[0] ?? null;
+}
+
+export async function getPublicLibraryModsRecord(workId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) return null;
+  const books = await getCachedPublicLibraryModsRecord(workId);
   return books[0] ?? null;
 }
 
