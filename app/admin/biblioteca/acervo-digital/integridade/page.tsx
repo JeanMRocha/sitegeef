@@ -6,7 +6,7 @@ import { checkModuleAccess } from '@/lib/auth/permissions';
 export const metadata = { title: 'Integridade dos arquivos - Biblioteca GEEF' };
 
 type Issue = {
-  tipo: 'referencia_sem_objeto' | 'objeto_sem_referencia';
+  tipo: 'referencia_sem_objeto' | 'objeto_sem_referencia' | 'metadados_divergentes';
   documento_id: string | null;
   storage_path: string;
   titulo: string | null;
@@ -18,6 +18,7 @@ type Issue = {
   publicado: boolean | null;
   visibilidade: string | null;
   criado_em: string | null;
+  campos_divergentes: string[];
 };
 
 type AuditResult = {
@@ -61,6 +62,7 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
         <div className="admin-card"><p className="text-xs-muted">Divergências encontradas</p><strong>{result.total}</strong></div>
         <div className="admin-card"><p className="text-xs-muted">Referências sem objeto</p><strong>{result.por_tipo?.referencia_sem_objeto ?? 0}</strong></div>
         <div className="admin-card"><p className="text-xs-muted">Objetos sem referência</p><strong>{result.por_tipo?.objeto_sem_referencia ?? 0}</strong></div>
+        <div className="admin-card"><p className="text-xs-muted">Metadados divergentes</p><strong>{result.por_tipo?.metadados_divergentes ?? 0}</strong></div>
       </section>
 
       <section className="area-section" aria-labelledby="storage-integrity-rows">
@@ -69,10 +71,16 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
           {result.itens.length ? <div className="overflow-x-auto"><table className="admin-table">
             <thead><tr><th>Tipo</th><th>Documento</th><th>Caminho no bucket</th><th>Estado do cadastro</th><th>Data do objeto ou cadastro</th></tr></thead>
             <tbody>{result.itens.map((issue) => <tr key={`${issue.tipo}:${issue.storage_path}`}>
-              <td>{issue.tipo === 'referencia_sem_objeto' ? 'Registro aponta para objeto ausente' : 'Objeto sem registro no catálogo'}</td>
+              <td>{issue.tipo === 'referencia_sem_objeto'
+                ? 'Registro aponta para objeto ausente'
+                : issue.tipo === 'objeto_sem_referencia' ? 'Objeto sem registro no catálogo' : 'Metadados diferentes do objeto'}</td>
               <td>{issue.titulo ?? issue.nome_arquivo ?? 'Sem cadastro associado'}</td>
               <td><code>{issue.storage_path}</code></td>
-              <td>{issue.documento_id ? `${issue.ativo ? 'Ativo' : 'Inativo'} · ${issue.publicado ? 'Publicado' : 'Não publicado'}` : 'Sem referência no banco'}</td>
+              <td>{issue.documento_id
+                ? issue.tipo === 'metadados_divergentes'
+                  ? `Diferem: ${issue.campos_divergentes?.join(', ')} · cadastro ${issue.tamanho_bytes ?? '—'} B · objeto ${issue.tamanho_objeto_bytes ?? '—'} B`
+                  : `${issue.ativo ? 'Ativo' : 'Inativo'} · ${issue.publicado ? 'Publicado' : 'Não publicado'}`
+                : 'Sem referência no banco'}</td>
               <td>{issue.criado_em ? new Date(issue.criado_em).toLocaleString('pt-BR') : '—'}</td>
             </tr>)}</tbody>
           </table></div> : <p>Nenhuma divergência encontrada no bucket da Biblioteca.</p>}

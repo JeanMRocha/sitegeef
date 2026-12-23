@@ -626,8 +626,9 @@ try {
       throw new Error("O envio de anexos digitais não foi exibido ao operador da Biblioteca.");
     }
     if (route === "/admin/biblioteca/acervo-digital/integridade"
-      && !(await page.locator("main").innerText()).includes("Objetos sem referência")) {
-      throw new Error("A auditoria de integridade do Storage não mostrou o resumo de objetos órfãos.");
+      && (!(await page.locator("main").innerText()).includes("Objetos sem referência")
+        || !(await page.locator("main").innerText()).includes("Metadados divergentes"))) {
+      throw new Error("A auditoria do Storage não mostrou órfãos e divergências de metadados.");
     }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
