@@ -12,6 +12,7 @@ export type PublicLibraryBook = {
   sinopse: string | null;
   capa_url: string | null;
   publico: string | null;
+  autores?: Array<{ nome: string; papel: string; ordem: number }>;
   livro: Array<{ isbn: string | null; idioma: string | null; serie: string | null; edicao: string | null; ano_publicacao: number | null; descricao_fisica: string | null; local_publicacao: string | null; classificacao: string | null; numero_chamada: string | null; atualizado_em: string | null; identificadores?: Array<{ tipo: string; valor: string }> }>;
   exemplares: Array<{ id: string; situacao: string | null; situacao_config?: { ativo: boolean; impede_emprestimo: boolean; controlado_circulacao: boolean } | null }>;
   documentos_digitais: Array<{ id: string; titulo: string; nome_arquivo: string }>;
@@ -44,7 +45,7 @@ export function orderPublicLibraryWorkIds(workIds: string[], sort: PublicLibrary
   return sort === 'titulo_desc' ? [...workIds].reverse() : workIds;
 }
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false, maxRecords = MAX_PUBLIC_LIBRARY_RECORDS) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false, maxRecords = MAX_PUBLIC_LIBRARY_RECORDS, includeAuthors = false) {
   if (workIds && workIds.length === 0) return [];
   if (workIds && workIds.length > maxRecords) throw new Error(`O catálogo público excedeu o limite operacional de ${maxRecords.toLocaleString('pt-BR')} obras.`);
   const supabase = createServiceRoleClient();
@@ -125,7 +126,10 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     }
     return { data: rows, error: null };
   };
-  const [identifierResult, documentResult, markerResult, customFieldResult, subjectResult, situationResult] = await Promise.all([
+  const [authorResult, identifierResult, documentResult, markerResult, customFieldResult, subjectResult, situationResult] = await Promise.all([
+    includeAuthors
+      ? related('catalogo_livro_autores', 'livro_id,ordem,papel,autor:catalogo_autores(nome,ativo)')
+      : Promise.resolve({ data: [], error: null }),
     related('catalogo_identificadores', 'livro_id,tipo,valor'),
     related('biblioteca_acervo_digital', 'id,livro_id,titulo,nome_arquivo,visibilidade,publicado,ativo'),
     related('catalogo_livro_marcadores', 'livro_id,marcador:catalogo_marcadores(id,nome,url,ativo)'),
@@ -134,6 +138,14 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     (supabase as any).from('biblioteca_situacoes_exemplares').select('codigo,ativo,impede_emprestimo,controlado_circulacao'),
   ]);
   if (strict && situationResult.error) throw new Error('Falha ao carregar metadados do catálogo público.');
+  const authorsByBook = new Map<string, Array<{ nome: string; papel: string; ordem: number }>>();
+  if (!authorResult.error) {
+    for (const row of (authorResult.data ?? []) as Array<{ livro_id: string; ordem: number; papel: string; autor: { nome: string; ativo: boolean } | null }>) {
+      if (!row.autor?.ativo) continue;
+      authorsByBook.set(row.livro_id, [...(authorsByBook.get(row.livro_id) ?? []), { nome: row.autor.nome, papel: row.papel, ordem: row.ordem }]);
+    }
+    for (const authors of authorsByBook.values()) authors.sort((a, b) => a.ordem - b.ordem);
+  }
   const identifiersByBook = new Map<string, Array<{ tipo: string; valor: string }>>();
   if (!identifierResult.error) {
     for (const row of (identifierResult.data ?? []) as Array<{ livro_id: string; tipo: string; valor: string }>) {
@@ -178,6 +190,7 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
     const catalog = Array.isArray(book.livro) ? book.livro[0] : book.livro;
     return {
       ...book,
+      autores: includeAuthors ? (authorsByBook.get(book.livro_id) ?? []).slice(0, 50) : undefined,
       exemplares: book.exemplares.map((exemplar) => ({ ...exemplar, situacao_config: situationsByCode.get(exemplar.situacao ?? '') })),
       livro: [{ isbn: catalog?.isbn ?? null, idioma: catalog?.idioma ?? null, serie: catalog?.serie ?? null, edicao: catalog?.edicao ?? null, ano_publicacao: catalog?.ano_publicacao ?? null, descricao_fisica: catalog?.descricao_fisica ?? null, local_publicacao: catalog?.local_publicacao ?? null, classificacao: catalog?.classificacao ?? null, numero_chamada: catalog?.numero_chamada ?? null, atualizado_em: catalog?.atualizado_em ?? null, identificadores: identifiersByBook.get(book.livro_id) ?? [] }],
       documentos_digitais: documentsByBook.get(book.livro_id) ?? [],
@@ -197,7 +210,7 @@ const getCachedPublicLibraryBook = unstable_cache((workId: string) => loadPublic
   tags: ["public-library-books"],
 });
 const getCachedPublicLibraryModsRecord = unstable_cache(
-  (workId: string) => loadPublicLibraryBooks({}, true, workId, undefined, false, 1),
+  (workId: string) => loadPublicLibraryBooks({}, true, workId, undefined, false, 1, true),
   ["public-library-mods-record"],
   { revalidate: 60, tags: ["public-library-books"] },
 );

@@ -7,12 +7,14 @@ MODS 3.8 (`http://www.loc.gov/mods/v3`).
 
 ## Metadados exportados
 
-O crosswalk inclui título, autor principal, tipo de recurso, ISBN e
+O crosswalk inclui título, autores normalizados e seus papéis (autor,
+organizador, tradutor, ilustrador e editor), tipo de recurso, ISBN e
 identificadores bibliográficos, editora, local e data de publicação, edição,
 descrição física, idioma, sinopse, assuntos, classificação, localização e data
 da última alteração catalográfica. Campos vazios são omitidos. Textos são
 limitados, caracteres XML inválidos são removidos e conteúdo é escapado antes
-da serialização.
+da serialização. Se não houver relação normalizada ativa, usa o autor principal
+mantido no catálogo legado.
 
 ## Publicação e limites
 

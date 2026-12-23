@@ -26,7 +26,10 @@ try {
   const response = await page.goto(`${baseUrl}/admin/biblioteca/regras`, { waitUntil: "networkidle", timeout: 30_000 });
   if (response?.status() !== 200) throw new Error(`Regras da Biblioteca responderam HTTP ${response?.status() ?? "sem resposta"}.`);
   const navigation = page.getByRole("tablist", { name: "Configurações da Biblioteca", exact: true });
-  if (await navigation.count() !== 1) throw new Error("A tela não apresenta a navegação das configurações da Biblioteca.");
+  if (await navigation.count() !== 1) {
+    const body = (await page.locator("body").innerText()).slice(0, 1200);
+    throw new Error(`A tela não apresenta a navegação das configurações da Biblioteca. URL=${page.url()}; tablists=${await page.locator('[role="tablist"]').count()}; conteúdo=${body}`);
+  }
 
   const sections = [
     ["Circulação", "circulacao"],

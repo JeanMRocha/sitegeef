@@ -36,12 +36,25 @@ function validDate(value: string | null | undefined) {
   return `<recordChangeDate encoding="w3cdtf">${value}</recordChangeDate>`;
 }
 
+function modsRole(papel: string) {
+  switch (papel) {
+    case 'organizador': return 'organizer';
+    case 'tradutor': return 'translator';
+    case 'ilustrador': return 'illustrator';
+    case 'editor': return 'editor';
+    default: return 'author';
+  }
+}
+
 export function serializeModsRecord(book: PublicLibraryBook) {
   const catalog = book.livro[0];
   const title = element('title', book.titulo);
-  const name = book.autor
-    ? `<name type="personal"><namePart>${xmlText(book.autor)}</namePart><role><roleTerm type="text" authority="marcrelator">author</roleTerm></role></name>`
-    : '';
+  const authors = book.autores?.length
+    ? book.autores.slice(0, 50)
+    : book.autor ? [{ nome: book.autor, papel: 'autor', ordem: 1 }] : [];
+  const names = authors.map((author) =>
+    `<name type="personal"><namePart>${xmlText(author.nome)}</namePart><role><roleTerm type="text" authority="marcrelator">${modsRole(author.papel)}</roleTerm></role></name>`,
+  ).join('');
   const identifiers = [
     ...(catalog?.isbn ? [{ tipo: 'isbn', valor: catalog.isbn }] : []),
     ...(catalog?.identificadores ?? []),
@@ -75,7 +88,7 @@ export function serializeModsRecord(book: PublicLibraryBook) {
     `<mods xmlns="${MODS_NS}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ` +
     `xsi:schemaLocation="${MODS_NS} http://www.loc.gov/standards/mods/v3/mods-3-8.xsd" ` +
     `version="3.8" ID="work-${xmlText(book.id)}">` +
-    `<titleInfo>${title}</titleInfo>${name}<typeOfResource>text</typeOfResource>` +
+    `<titleInfo>${title}</titleInfo>${names}<typeOfResource>text</typeOfResource>` +
     `${origin ? `<originInfo>${origin}</originInfo>` : ''}` +
     `${physicalDescription ? `<physicalDescription>${physicalDescription}</physicalDescription>` : ''}` +
     `${language}${book.sinopse ? element('abstract', book.sinopse) : ''}` +

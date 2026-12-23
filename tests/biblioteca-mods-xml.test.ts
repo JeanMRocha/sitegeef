@@ -12,6 +12,13 @@ const book = {
   sinopse: 'Descrição pública.',
   capa_url: null,
   publico: 'adultos',
+  autores: [
+    { nome: 'Autora GEEF', papel: 'autor', ordem: 1 },
+    { nome: 'Tradutora GEEF', papel: 'tradutor', ordem: 2 },
+    { nome: 'Editora GEEF', papel: 'editor', ordem: 3 },
+    { nome: 'Organizador GEEF', papel: 'organizador', ordem: 4 },
+    { nome: 'Ilustradora GEEF', papel: 'ilustrador', ordem: 5 },
+  ],
   livro: [{
     isbn: '9780000000000', idioma: 'Português', serie: 'Série GEEF', edicao: '2ª edição',
     ano_publicacao: 2026, descricao_fisica: '120 páginas', local_publicacao: 'Recife',
@@ -39,7 +46,13 @@ describe('exportação MODS pública da Biblioteca', () => {
     expect(record['@_version']).toBe('3.8');
     expect(record['@_xsi:schemaLocation']).toContain('mods-3-8.xsd');
     expect(record.titleInfo.title).toBe(book.titulo);
-    expect(record.name.namePart).toBe(book.autor);
+    expect(record.name).toEqual([
+      { '@_type': 'personal', namePart: 'Autora GEEF', role: { roleTerm: { '@_type': 'text', '@_authority': 'marcrelator', '#text': 'author' } } },
+      { '@_type': 'personal', namePart: 'Tradutora GEEF', role: { roleTerm: { '@_type': 'text', '@_authority': 'marcrelator', '#text': 'translator' } } },
+      { '@_type': 'personal', namePart: 'Editora GEEF', role: { roleTerm: { '@_type': 'text', '@_authority': 'marcrelator', '#text': 'editor' } } },
+      { '@_type': 'personal', namePart: 'Organizador GEEF', role: { roleTerm: { '@_type': 'text', '@_authority': 'marcrelator', '#text': 'organizer' } } },
+      { '@_type': 'personal', namePart: 'Ilustradora GEEF', role: { roleTerm: { '@_type': 'text', '@_authority': 'marcrelator', '#text': 'illustrator' } } },
+    ]);
     expect(record.identifier).toEqual([
       { '@_type': 'isbn', '#text': '9780000000000' },
       { '@_type': 'local', '#text': 'GEEF: 12 & 13' },
@@ -66,14 +79,17 @@ describe('exportação MODS pública da Biblioteca', () => {
     const oversized = {
       ...book,
       titulo: 'x'.repeat(20_000),
+      autores: Array.from({ length: 80 }, (_, index) => ({ nome: `Nome-${index}`.repeat(300), papel: 'autor', ordem: index + 1 })),
       assuntos: Array.from({ length: 40 }, (_, index) => ({ id: `subject-${index}`, nome: `s${index}`.repeat(300), principal: index === 0 })),
     } satisfies PublicLibraryBook;
     const xml = serializeModsRecord(oversized);
     const record = parseMods(xml);
     const subjects = Array.isArray(record.subject) ? record.subject : [record.subject];
+    const names = Array.isArray(record.name) ? record.name : [record.name];
 
     expect(record.titleInfo.title).toHaveLength(2_000);
     expect(subjects).toHaveLength(20);
+    expect(names).toHaveLength(50);
     expect(new TextEncoder().encode(xml).byteLength).toBeLessThan(128_000);
   });
 });
