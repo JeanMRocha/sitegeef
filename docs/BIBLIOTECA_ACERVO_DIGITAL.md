@@ -7,6 +7,11 @@ arquivos, publicar, mudar visibilidade ou excluir anexos exige
 `pode_biblioteca_operar`; o painel oculta esses controles para o perfil de
 consulta e as APIs validam a permissão no servidor.
 
+O bucket privado não permite leitura direta a perfis de consulta. Upload,
+consulta direta de objetos e exclusão pelo Storage exigem operação da Biblioteca.
+Downloads para público ou associados passam pela rota de autorização, que checa
+publicação, vínculo por tipo e vigência antes de emitir um link assinado curto.
+
 A paridade de acesso por tipo segue o comportamento documentado pelo SLiMS em [Add New Bibliography — File Attachments](https://slims.web.id/docs/user-guide/Modules/Bibliography/Add%20New%20Bibliography/): anexo público pode ser limitado a tipos de membros autenticados. No GEEF, o alcance usa exclusivamente os tipos e as vigências da associação própria da Biblioteca.
 
 O acervo digital guarda vários anexos por obra no bucket privado `biblioteca-digital`. O limite é 50 MB por arquivo. São aceitos PDF, RTF, TXT, ODT, ODP, ODS, DOC, XLS, PPT, AVI, MPEG, MP4, MKV, WMV, JPG/JPEG, PNG, GIF, OGG, MP3, WMA e CSV. A API confere extensão, MIME e assinatura do formato; o banco registra tamanho, SHA-256, nome de arquivo, operador e estado de publicação.
@@ -39,8 +44,12 @@ tamanho e ao MIME gravados no catálogo.
 uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
 ao terminar.
 
+`npm run db:local:test-library-rbac` comprova que perfil de consulta não lê nem
+grava objetos diretamente no bucket e que o perfil de operação conserva as
+operações diretas usadas pelo fluxo administrativo de upload.
+
 Se o objeto for removido e a exclusão do registro falhar, ele fica desativado e pode ser excluído novamente. Uma indisponibilidade do Storage também desativa o documento antes de solicitar nova tentativa.
 
 ## Migration e QA
 
-As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo, autorização no RLS e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam a auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME, protegida por permissão de operação. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. Execute o replay Docker e a suíte SQL RLS antes de alterar o manifesto para outro estado.
+As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. Execute o replay Docker e a suíte SQL RLS antes de alterar o manifesto para outro estado.
