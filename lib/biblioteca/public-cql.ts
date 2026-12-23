@@ -95,9 +95,7 @@ function tokenize(query: string): Token[] {
         }
         if (current === "\\") {
           const next = query[index + 1];
-          if (next !== '"' && next !== "\\") {
-            throw new PublicCatalogCqlError("Use barra invertida somente para escapar aspas ou outra barra dentro de uma frase.");
-          }
+          if (next === undefined) throw new PublicCatalogCqlError("A barra invertida final precisa escapar um caractere dentro da frase.");
           value += next;
           index += 2;
           continue;

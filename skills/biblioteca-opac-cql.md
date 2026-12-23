@@ -15,8 +15,8 @@ testes de segurança da busca.
 - Parser em `lib/biblioteca/public-cql.ts`; AST discriminada e allowlist de
   índices bibliográficos, sem interpolar SQL.
 - Limites atuais: 500 caracteres na expressão, oito termos, profundidade cinco
-  para parênteses, 120 caracteres por valor e escapes somente para aspas e
-  barra invertida em frases.
+  para parênteses e 120 caracteres por valor. Dentro de frases, a barra
+  invertida escapa o caractere seguinte; uma barra final é inválida.
 - CQL aceita termos sem índice nem relação; eles usam `cql.serverChoice` e
   `=`. Os booleanos `AND`, `OR` e `NOT` binário têm precedência igual e são
   avaliados da esquerda para a direita; parênteses alteram a ordem.

@@ -127,6 +127,16 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql(String.raw`title = "A \"grande\" obra: edição 2"`)).toMatchObject({ value: 'A "grande" obra: edição 2' });
   });
 
+  it('remove a barra de escape antes de qualquer caractere dentro de frase CQL', () => {
+    expect(parsePublicCatalogCql(String.raw`title = "A \q \"obra\" \\ x"`)).toEqual({
+      type: 'term', field: 'title', value: 'A q "obra" \\ x',
+    });
+  });
+
+  it('rejeita barra invertida sem caractere seguinte dentro de frase', () => {
+    expect(() => parsePublicCatalogCql('title = "obra' + '\\')).toThrow('A barra invertida final precisa escapar um caractere');
+  });
+
   it.each([
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',

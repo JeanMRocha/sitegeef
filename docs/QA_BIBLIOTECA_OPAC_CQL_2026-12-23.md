@@ -16,6 +16,11 @@ entrada tem limite de 500 caracteres, oito termos, profundidade de cinco pares
 de parênteses e 120 caracteres por valor. Campos e operadores não suportados
 mostram mensagem de validação na própria página.
 
+Dentro de frases, a barra invertida escapa o caractere seguinte, inclusive
+aspas, outra barra ou pontuação. Uma barra sem caractere seguinte é rejeitada.
+Essa regra segue a definição de `quoted-string` na
+[gramática CQL da OASIS](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html).
+
 A gramática aceita as relações `=`, `==`, `=/string`, `any`, `all`, `adj` e
 `exact`, incluindo os nomes `cql.any`, `cql.all`, `cql.adj` e `cql.exact`.
 `any` combina as palavras com OR; `all` combina com AND, sempre no mesmo índice
@@ -95,3 +100,13 @@ O apêndice B.2 define `adj` como correspondência dos termos adjacentes na orde
 da consulta ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).
 O CQL usa `==` para comparação de string integral; no GEEF, isso reutiliza a
 relação `exact` ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).
+
+## Escape de caracteres em frases (23/12)
+
+O parser agora remove a barra invertida antes de qualquer caractere dentro de
+frase entre aspas, preservando o caractere literal seguinte. Aspas, barras e
+pontuação escapadas têm cobertura unitária; uma barra invertida no fim da
+consulta é rejeitada. `npx vitest run tests/public-catalog-cql.test.ts` passou
+com **50 testes**, `npm run db:local:test-opac-cql` passou no PostgreSQL Docker
+local e `npm run type-check` passou. Nenhuma migration foi necessária e o
+Supabase remoto não foi acessado.
