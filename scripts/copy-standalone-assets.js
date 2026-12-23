@@ -11,7 +11,12 @@ function copyRecursive(source, target) {
   return true;
 }
 
-const buildDirectory = process.env.GEEF_LOCAL_QA === "1" ? ".next-local-qa" : ".next";
+const buildDirectory = process.env.GEEF_LOCAL_QA === "1"
+  ? process.env.GEEF_LOCAL_QA_BUILD_DIR || ".next-local-qa"
+  : ".next";
+if (process.env.GEEF_LOCAL_QA === "1" && !/^\.next-local-qa(?:-[a-zA-Z0-9_-]+)?$/.test(buildDirectory)) {
+  throw new Error("GEEF_LOCAL_QA_BUILD_DIR precisa apontar para uma pasta .next-local-qa isolada.");
+}
 const standaloneRoot = path.join(process.cwd(), buildDirectory, "standalone");
 const staticSource = path.join(process.cwd(), buildDirectory, "static");
 const staticTarget = path.join(standaloneRoot, buildDirectory, "static");

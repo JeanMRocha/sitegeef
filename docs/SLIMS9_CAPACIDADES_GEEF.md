@@ -38,9 +38,9 @@ fica separado até haver decisão institucional e revisão dos dados financeiros
 
 ## Validação global mais recente
 
-Em 23/12/2026, o banco Docker local recebeu reset pelas 178 migrations e
+Em 23/12/2026, o banco Docker local recebeu reset pelas 179 migrations e
 restauração do snapshot sintético. `npm run qa:local:library-suite` terminou
-41/41 comandos, com 803 testes Vitest, type-check, smoke browser autenticado,
+42/42 comandos, com 807 testes Vitest, type-check, smoke browser autenticado,
 RBAC consulta-only e relatórios de volume. O registro completo está em
 `QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`. Essa evidência é local; não prova
 implantação nem comportamento do Supabase remoto.

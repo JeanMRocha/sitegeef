@@ -359,6 +359,7 @@ let budgetFixtureTitle;
 let catalogImportFixture;
 let marcImportFixture;
 let inventoryImportFixture;
+let inventoryReportFixture;
 let opacPaginationFixture;
 let opacVisibilityFixture;
 let quickReturnFixture;
@@ -473,6 +474,8 @@ try {
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
+  inventoryReportFixture = { id: randomUUID() };
+  runLocalSql(`insert into public.biblioteca_inventarios (id, titulo, estado, iniciado_por, total_snapshot, iniciado_em) select '${inventoryReportFixture.id}'::uuid, 'QA resumo de inventário', 'concluido', id, 2, current_date from auth.users where email = '${email}'; insert into public.biblioteca_inventario_itens (inventario_id, codigo, resultado) values ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-LOC', 'localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-MISS', 'nao_localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-EXTRA', 'extra');`, "Não foi possível criar o inventário sintético do relatório");
   const reportPageResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=acervo&metrics=obrasAtivas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const pdfLink = page.getByRole("link", { name: "Baixar PDF", exact: true });
   const pdfHref = await pdfLink.getAttribute("href");
@@ -492,7 +495,11 @@ try {
   }
   const inventoryCsvResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios?datasets=inventario&metrics=`);
   const inventoryCsv = await inventoryCsvResponse.text();
-  if (inventoryCsvResponse.status() !== 200 || !inventoryCsv.includes("tipo,indicador,valor") || !inventoryCsv.includes("inventario")) {
+  const normalizedInventoryCsv = inventoryCsv.replace(/^\uFEFF/, "");
+  if (inventoryCsvResponse.status() !== 200
+    || !normalizedInventoryCsv.includes('"tipo","indicador","valor"')
+    || !normalizedInventoryCsv.includes('"inventario","concluido","1"')
+    || !normalizedInventoryCsv.includes("esperados: 2; localizados: 1; não localizados: 1; extras: 1; pendentes: 0")) {
     throw new Error(`A exportação CSV do inventário falhou (${inventoryCsvResponse.status()}).`);
   }
   const inventoryPdfResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios/pdf?datasets=inventario&metrics=`);
@@ -1285,6 +1292,7 @@ try {
     () => catalogImportFixture && removeCatalogImportFixture(catalogImportFixture),
     () => marcImportFixture && removeMarcImportFixture(marcImportFixture),
     () => inventoryImportFixture && runLocalSql(`begin; delete from public.biblioteca_inventario_itens where inventario_id = '${inventoryImportFixture.id}'; delete from public.biblioteca_inventarios where id = '${inventoryImportFixture.id}'; commit;`, "Não foi possível remover a sessão sintética de inventário"),
+    () => inventoryReportFixture && runLocalSql(`begin; delete from public.biblioteca_inventario_itens where inventario_id = '${inventoryReportFixture.id}'; delete from public.biblioteca_inventarios where id = '${inventoryReportFixture.id}'; commit;`, "Não foi possível remover o inventário sintético do relatório"),
     () => opacPaginationFixture && removeOpacPaginationFixture(opacPaginationFixture),
     () => opacVisibilityFixture && removeOpacVisibilityFixture(opacVisibilityFixture),
     () => quickReturnFixture && removeQuickReturnFixture(quickReturnFixture),

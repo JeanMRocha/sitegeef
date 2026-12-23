@@ -125,3 +125,22 @@ sessão anterior mostra HTML sem estilos, mas esse estado não foi reproduzido n
 runtime atual. Se aparecer novamente no navegador, recarregar ignorando o cache
 (Ctrl+Shift+R) e conferir no DevTools se a requisição `/_next/static/css/app/layout.css`
 retorna 200. Esta verificação cobre somente o runtime local.
+
+## Build isolado por porta e suíte completa (23/12)
+
+Para executar o standalone QA sem concorrer com o build da porta 3501, o
+launcher usa `.next-local-qa-<porta>` por padrão em portas diferentes de 3501.
+`GEEF_LOCAL_QA_BUILD_DIR` permite selecionar uma pasta de prefixo validado; o
+Next, o copiador de assets e o servidor standalone usam o mesmo caminho.
+
+A execução em `http://127.0.0.1:3503` concluiu
+`npm run qa:local:library-suite` com **42/42 comandos aprovados**. Incluiu 179
+migrations no banco local, 807 testes em 80 arquivos, type-check, smoke
+autenticado com 53 grupos, 51 páginas administrativas redirecionando para
+login e 21 APIs anônimas negadas com 403. Também passaram o perfil
+consulta-only e relatórios com 205 registros, exportação CSV, filtro de atraso
+e verificação móvel em 390px. O smoke criou e removeu a sessão sintética de
+inventário para verificar os totais CSV/PDF.
+
+Essa evidência cobre Docker e runtimes locais. Não prova implantação remota,
+homelab ou produção.

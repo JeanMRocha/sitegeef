@@ -51,9 +51,13 @@ if (isProd) {
 }
 
 const supabaseImageHost = getSupabaseImageHost();
+const localQaBuildDirectory = process.env.GEEF_LOCAL_QA_BUILD_DIR?.trim() || ".next-local-qa";
+if (process.env.GEEF_LOCAL_QA === "1" && !/^\.next-local-qa(?:-[a-zA-Z0-9_-]+)?$/.test(localQaBuildDirectory)) {
+  throw new Error("GEEF_LOCAL_QA_BUILD_DIR precisa apontar para uma pasta .next-local-qa isolada.");
+}
 const distDir =
   process.env.GEEF_LOCAL_QA === "1"
-    ? ".next-local-qa"
+    ? localQaBuildDirectory
     : process.env.NODE_ENV === "development"
       ? ".next-dev"
       : ".next";

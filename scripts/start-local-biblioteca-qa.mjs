@@ -41,10 +41,16 @@ const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--por
 if (!/^\d{2,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
   throw new Error('Porta local inválida.');
 }
+const buildDirectory = process.env.GEEF_LOCAL_QA_BUILD_DIR?.trim()
+  || (port === '3501' ? '.next-local-qa' : `.next-local-qa-${port}`);
+if (!/^\.next-local-qa(?:-[a-zA-Z0-9_-]+)?$/.test(buildDirectory)) {
+  throw new Error('GEEF_LOCAL_QA_BUILD_DIR precisa apontar para uma pasta .next-local-qa isolada.');
+}
 
 const localEnv = {
   ...process.env,
   GEEF_LOCAL_QA: '1',
+  GEEF_LOCAL_QA_BUILD_DIR: buildDirectory,
   NEXT_PUBLIC_SUPABASE_URL: apiUrl.origin,
   GEEF_SUPABASE_URL: apiUrl.origin,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: values.ANON_KEY,
@@ -97,9 +103,9 @@ if (production) {
 }
 
 const mode = production ? 'produção local' : 'desenvolvimento';
-console.log(`Iniciando QA da Biblioteca (${mode}) em http://127.0.0.1:${port} com Supabase local.`);
+console.log(`Iniciando QA da Biblioteca (${mode}) em http://127.0.0.1:${port} com Supabase local; build em ${buildDirectory}.`);
 const server = production
-  ? spawn(process.execPath, [path.join(root, '.next-local-qa', 'standalone', 'server.js')], {
+  ? spawn(process.execPath, [path.join(root, buildDirectory, 'standalone', 'server.js')], {
     cwd: root,
     env: { ...localEnv, PORT: port, HOSTNAME: '127.0.0.1' },
     stdio: 'inherit',
