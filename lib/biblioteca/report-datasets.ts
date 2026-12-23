@@ -7,6 +7,7 @@ export const bibliotecaReportDatasets = [
   { id: 'associacao', label: 'Circulação por situação de associação' },
   { id: 'financeiro', label: 'Financeiro da circulação' },
   { id: 'inventario', label: 'Inventário do acervo' },
+  { id: 'seriados', label: 'Assinaturas e fascículos' },
 ] as const;
 
 export type BibliotecaReportDataset = (typeof bibliotecaReportDatasets)[number]['id'];

@@ -1,4 +1,4 @@
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
 import { getCatalogReferences } from '@/app/admin/biblioteca/cadastros/actions';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     const metrics = parseBibliotecaReportMetrics(search.get('metrics'));
     const formulas = parseBibliotecaReportFormulas(search.get('formulas'));
     const breakdown = parseBibliotecaReportBreakdown(search.get('breakdown'));
-    const [report, references, aggregatedRows, trendRows, associationRows, financial, inventoryRows, loans] = await Promise.all([
+    const [report, references, aggregatedRows, trendRows, associationRows, financial, inventoryRows, serialRows, loans] = await Promise.all([
       getBibliotecaRelatorio(period),
       getCatalogReferences(),
       breakdown ? getBibliotecaRelatorioAgregado(breakdown, period) : Promise.resolve([]),
@@ -33,6 +33,7 @@ export async function GET(request: Request) {
       datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(period) : Promise.resolve([]),
       datasets.includes('financeiro') ? getBibliotecaRelatorioFinanceiro(period) : Promise.resolve(null),
       datasets.includes('inventario') ? getBibliotecaRelatorioInventario(period) : Promise.resolve([]),
+      datasets.includes('seriados') ? getBibliotecaRelatorioSeriados(period) : Promise.resolve([]),
       datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
         ? getBibliotecaEmprestimosParaExportacao(period)
         : Promise.resolve([]),
@@ -82,6 +83,11 @@ export async function GET(request: Request) {
       title: 'Inventário do acervo',
       columns: ['Estado', 'Sessões', 'Esperados', 'Localizados', 'Não localizados', 'Extras', 'Pendentes'],
       rows: inventoryRows.map((row) => [row.estado, row.sessoes, row.exemplares_esperados, row.localizados, row.nao_localizados, row.extras, row.pendentes]),
+    });
+    if (datasets.includes('seriados')) sections.push({
+      title: 'Assinaturas e fascículos',
+      columns: ['Fornecedor', 'Assinaturas', 'Esperados', 'Recebidos', 'Pendentes', 'Atrasados', 'Recebimento (%)', 'Atraso médio', 'Atraso mediano'],
+      rows: serialRows.map((row) => [row.fornecedor, row.assinaturas, row.fasciculos_esperados, row.recebidos, row.pendentes, row.atrasados, row.taxa_recebimento, row.atraso_medio_dias ?? '—', row.atraso_mediano_dias ?? '—']),
     });
     const today = new Date().toISOString().slice(0, 10);
     const loanColumns = ['Obra', 'Exemplar', 'Leitor', 'Retirada', 'Prazo'];

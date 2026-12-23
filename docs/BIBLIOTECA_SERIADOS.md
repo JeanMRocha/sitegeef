@@ -58,6 +58,12 @@ antigos sem um corte silencioso de resultados. Os filtros de situação (previst
 atrasados, recebidos ou cancelados) e assinatura são executados no PostgreSQL,
 antes da paginação, e permanecem ao navegar pelo histórico. O filtro de atraso
 usa a mesma fronteira de data do relatório: previsão anterior ao dia corrente.
+O conjunto **Assinaturas e fascículos** em Relatórios da Biblioteca consolida
+previsões e recebimentos por fornecedor, com totais pendentes/atrasados, taxa
+de recebimento e atraso médio/mediano. O período usa a data prevista. A visão
+fica disponível na tela, CSV, PDF, impressão e definições salvas; não inclui
+custos nem dados pessoais.
+
 Relatórios ficam disponíveis para consulta. Criar/editar assinaturas, gerar
 previsões, receber/cancelar fascículos e manter periodicidades exigem
 `pode_biblioteca_operar`; as ações repetem a validação no servidor. Não há

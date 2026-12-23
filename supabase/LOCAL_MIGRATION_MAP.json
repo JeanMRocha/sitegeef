@@ -716,6 +716,10 @@
     {
       "source_file": "20261225030000_biblioteca_relatorio_inventario.sql",
       "local_version": "20261220000258"
+    },
+    {
+      "source_file": "20261225040000_biblioteca_relatorios_seriados.sql",
+      "local_version": "20261220000259"
     }
   ]
 }

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getBibliotecaRelatorioAssociacao: vi.fn(),
   getBibliotecaRelatorioFinanceiro: vi.fn(),
   getBibliotecaRelatorioInventario: vi.fn(),
+  getBibliotecaRelatorioSeriados: vi.fn(),
   getBibliotecaRelatorioTendencia: vi.fn(),
   getCatalogReferences: vi.fn(),
 }));
@@ -18,6 +19,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaRelatorioAssociacao: mocks.getBibliotecaRelatorioAssociacao,
   getBibliotecaRelatorioFinanceiro: mocks.getBibliotecaRelatorioFinanceiro,
   getBibliotecaRelatorioInventario: mocks.getBibliotecaRelatorioInventario,
+  getBibliotecaRelatorioSeriados: mocks.getBibliotecaRelatorioSeriados,
   getBibliotecaRelatorioTendencia: mocks.getBibliotecaRelatorioTendencia,
 }));
 vi.mock('@/app/admin/biblioteca/cadastros/actions', () => ({ getCatalogReferences: mocks.getCatalogReferences }));
@@ -33,6 +35,7 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     mocks.getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
     mocks.getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 0, valorMultasGeradas: 0, multasPendentes: 0, valorMultasPendentes: 0, recebimentos: 0, valorRecebido: 0 });
     mocks.getBibliotecaRelatorioInventario.mockResolvedValue([]);
+    mocks.getBibliotecaRelatorioSeriados.mockResolvedValue([]);
     mocks.getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
     mocks.getCatalogReferences.mockResolvedValue({ localizacoes: [], assuntos: [] });
   });
@@ -60,6 +63,18 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     expect(response.status).toBe(200);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
     expect(mocks.getBibliotecaRelatorioInventario).toHaveBeenCalledWith({ from: undefined, to: undefined, locationId: undefined, subjectId: undefined });
+  });
+
+  it('inclui o resumo de assinaturas e fascículos no PDF selecionado', async () => {
+    mocks.getBibliotecaRelatorioSeriados.mockResolvedValueOnce([{
+      fornecedor: 'Fornecedor QA', assinaturas: 1, fasciculos_esperados: 5, recebidos: 4,
+      pendentes: 1, atrasados: 1, taxa_recebimento: 80, atraso_medio_dias: 3, atraso_mediano_dias: 3,
+    }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios/pdf?datasets=seriados&metrics='));
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(response.status).toBe(200);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    expect(mocks.getBibliotecaRelatorioSeriados).toHaveBeenCalledWith({ from: undefined, to: undefined, locationId: undefined, subjectId: undefined });
   });
 
   it('respeita a permissão da ação e responde 403', async () => {

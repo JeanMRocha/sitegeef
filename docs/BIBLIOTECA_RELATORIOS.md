@@ -71,7 +71,7 @@ O construtor permite escolher quais conjuntos entram na visualização, impress�
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
 **Empréstimos atrasados**, **Empréstimos em aberto**, **Tendências mensais de
 circulação**, **Circulação conforme estado da associação**, **Financeiro da
-circulação** e **Inventário do acervo**. O conjunto de associação usa o último estado e as datas de
+circulação**, **Inventário do acervo** e **Assinaturas e fascículos**. O conjunto de associação usa o último estado e as datas de
 vigência auditadas até a retirada, e detalha empréstimos, pessoas, devolvidos,
 abertos e atrasados. Movimentos anteriores ao marco de ativação da captura de
 estados aparecem como histórico indisponível; o relatório não substitui a regra
@@ -81,8 +81,17 @@ recebimentos pela data do movimento no razão. Período, localização e assunto
 seguem os vínculos de origem descritos na seção financeira. A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os oito identificadores previstos, e o CSV inclui apenas as métricas
+somente os nove identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
+
+## Assinaturas e fascículos
+
+O conjunto **Assinaturas e fascículos** consolida por fornecedor assinaturas,
+fascículos previstos ou recebidos, pendentes, atrasados, taxa de recebimento e
+atraso médio/mediano. O período usa a data prevista. A tabela acompanha tela,
+CSV, PDF, impressão e definições salvas. Não inclui custo, mensalidade ou dado
+pessoal. A consulta reaproveita a RPC protegida do Serial Control e exige
+permissão de consulta da Biblioteca.
 
 ## Financeiro da circulação
 

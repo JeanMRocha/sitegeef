@@ -144,3 +144,18 @@ inventário para verificar os totais CSV/PDF.
 
 Essa evidência cobre Docker e runtimes locais. Não prova implantação remota,
 homelab ou produção.
+
+## Reporting de seriados e revalidação final (23/12)
+
+O dataset **Assinaturas e fascículos** foi adicionado a tela, CSV, PDF,
+impressão e filtros de definições salvas. A nova migration local aceita o
+identificador `seriados` no constraint de filtros e foi aplicada como a 180ª
+migration do banco Docker. O relatório reutiliza a RPC já protegida do Serial
+Control e mantém apenas métricas operacionais por fornecedor; não exporta
+custos ou dados pessoais.
+
+A suíte foi reexecutada no standalone local da porta 3505: **43/43 comandos**,
+**812 testes em 80 arquivos**, type-check, smoke com **54 grupos**, 51 páginas
+administrativas protegidas e 21 APIs anônimas negadas com HTTP 403. Passaram
+também RBAC consulta-only e relatórios de volume com 205 registros. A tela de
+seriados e suas exportações CSV/PDF foram verificadas por sessão autenticada.

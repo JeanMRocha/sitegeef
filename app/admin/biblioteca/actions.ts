@@ -421,6 +421,28 @@ export async function getBibliotecaRelatorioInventario(filters: BibliotecaReport
   }));
 }
 
+export async function getBibliotecaRelatorioSeriados(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_seriado_desempenho_fornecedor', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+  });
+  if (error) throw new Error('Não foi possível carregar o resumo de periódicos da Biblioteca.');
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    fornecedor: String(row.fornecedor ?? 'Sem fornecedor'),
+    assinaturas: Number(row.assinaturas) || 0,
+    fasciculos_esperados: Number(row.fasciculos_esperados) || 0,
+    recebidos: Number(row.recebidos) || 0,
+    pendentes: Number(row.pendentes) || 0,
+    atrasados: Number(row.atrasados) || 0,
+    taxa_recebimento: Number(row.taxa_recebimento) || 0,
+    atraso_medio_dias: row.atraso_medio_dias == null ? null : Number(row.atraso_medio_dias),
+    atraso_mediano_dias: row.atraso_mediano_dias == null ? null : Number(row.atraso_mediano_dias),
+  }));
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(period);
