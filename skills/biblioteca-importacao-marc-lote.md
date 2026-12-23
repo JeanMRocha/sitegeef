@@ -17,13 +17,15 @@ Reutilizar o parser MARCXML/ISO 2709 da catalogação remota para importar até
    uma obra ligada ao catálogo. A interface mostra vinte registros por página.
 5. O operador precisa navegar todas as páginas, marcar a confirmação e ter
    `pode_biblioteca_operar` para gravar.
-6. A gravação usa o cliente autenticado e a RPC `library_import_catalog_csv`,
-   que revalida permissão, deduplicação e metadados dentro de uma transação.
+6. A gravação usa o cliente autenticado e a RPC `library_import_catalog_marc`,
+   que revalida permissão e deduplicação dentro de uma transação.
 
 O parser conserva até vinte créditos por registro e mapeia os papéis MARC mais
 comuns para as autoridades locais. Até cinquenta assuntos são mantidos na
-prévia; como o contrato atual da RPC recebe uma categoria singular, o primeiro
-assunto vai para `categoria` no lote.
+prévia e vinculados como autoridades ativas pela RPC `library_import_catalog_marc`;
+o primeiro assunto é principal e alimenta a categoria legada. A RPC reaproveita
+`library_import_catalog_csv` por registro e só vincula assuntos se essa chamada
+criar a obra, preservando obras existentes mesmo sob concorrência.
 
 ## Contrato e proteção
 
@@ -41,5 +43,6 @@ assunto vai para `categoria` no lote.
 
 Use `npm run qa:local:library-marc-import` com `dev:local:qa` ligado ao Supabase
 local. O smoke cria e remove uma fixture sintética, verifica 403 anônimo, prévia,
-confirmação e valores persistidos. Testes unitários cobrem parser, chave de
-deduplicação, mapeamento para RPC e controle de acesso.
+confirmação e valores persistidos. `npm run db:local:test-marc-subjects` verifica
+transação, vínculos de assuntos, principal único, duplicatas, RBAC na RPC e
+preservação de obras existentes.

@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261225000000_biblioteca_importar_marc_assuntos.sql", "state": "prepared_local" },
     { "file": "20261224410000_biblioteca_indice_slims_p2p.sql", "state": "prepared_local" },
     { "file": "20261224400000_biblioteca_limitar_contador_visitas.sql", "state": "prepared_local" },
     { "file": "20261224390000_biblioteca_visitas_idempotencia.sql", "state": "prepared_local" },

@@ -1,11 +1,11 @@
 {
   "name": "biblioteca-importacao-marc-lote",
   "title": "Importação MARC em lote da Biblioteca GEEF",
-  "summary": "Prévia, deduplicação, RBAC e gravação transacional de arquivos MARC com até 500 registros.",
+  "summary": "Prévia, deduplicação, RBAC e gravação transacional de arquivos MARC com até 500 registros e 50 assuntos por obra.",
   "tags": ["biblioteca", "marc", "importacao", "rbac", "supabase", "qa"],
   "language": "pt-BR",
   "source_skill_path": "skills/biblioteca-importacao-marc-lote.md",
   "created_at": "2026-12-23T04:00:00-03:00",
-  "updated_at": "2026-12-23T04:01:00-03:00",
+  "updated_at": "2026-12-23T04:20:00-03:00",
   "version": 1
 }

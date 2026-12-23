@@ -58,7 +58,7 @@ describe("rota de importação de arquivo bibliográfico MARC", () => {
     vi.clearAllMocks();
     requireModuleAccess.mockResolvedValue(undefined);
     createServiceRoleClient.mockReturnValue(emptyCatalog());
-    createClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: { created: 1, skipped: 0 }, error: null }) });
+    createClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: { created: 1, skipped_existing: 0, subjects_linked: 2 }, error: null }) });
   });
 
   it("nega prévia sem permissão de consulta", async () => {
@@ -117,12 +117,12 @@ describe("rota de importação de arquivo bibliográfico MARC", () => {
   });
 
   it("grava pela RPC autenticada e invalida o catálogo após sucesso", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: { created: 1, skipped: 0 }, error: null });
+    const rpc = vi.fn().mockResolvedValue({ data: { created: 1, skipped_existing: 0, subjects_linked: 2 }, error: null });
     createClient.mockResolvedValue({ rpc });
     const response = await POST(upload(new File([xml], "catalog.xml"), "importar", true));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ result: { created: 1, skipped: 0 } });
-    expect(rpc).toHaveBeenCalledWith("library_import_catalog_csv", { p_items: [expect.objectContaining({ titulo: "Obra MARCXML QA", autor: "Autoria QA", ano_publicacao: null })] });
+    expect(await response.json()).toMatchObject({ result: { created: 1, skipped: 0, subjectsLinked: 2 } });
+    expect(rpc).toHaveBeenCalledWith("library_import_catalog_marc", { p_items: [expect.objectContaining({ titulo: "Obra MARCXML QA", autor: "Autoria QA", ano_publicacao: null, assuntos: [] })] });
     expect(revalidatePath).toHaveBeenCalledWith("/admin/biblioteca");
   });
 

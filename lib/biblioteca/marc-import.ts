@@ -34,6 +34,7 @@ export function toCatalogImportItems(records: RemoteCatalogRecord[]) {
       titulo: record.title,
       autor: record.author || authors.find((author) => author.role === "autor")?.name || authors[0]?.name || "",
       autores: authors.map((author, index) => ({ nome: author.name, papel: author.role, ordem: index + 1 })),
+      assuntos: record.subjects ?? [],
       editora: record.publisher,
       isbn: record.isbn,
       categoria: record.subjects?.[0] ?? "",

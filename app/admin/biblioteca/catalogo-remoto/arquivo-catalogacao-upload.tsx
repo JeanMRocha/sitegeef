@@ -11,7 +11,7 @@ type CatalogImportPreview = {
   records: Array<RemoteCatalogRecord & { exists: boolean }>;
 };
 
-type CatalogImportResult = { created?: number; skipped?: number };
+type CatalogImportResult = { created?: number; skipped?: number; subjectsLinked?: number };
 
 function newWorkHref(record: RemoteCatalogRecord) {
   const params = new URLSearchParams({ origem: "marcxml", titulo: record.title });
@@ -102,7 +102,7 @@ export function ArquivoCatalogacaoUpload({ canOperate }: { canOperate: boolean }
         </form>
         {error ? <p className="area-callout" role="alert">{error}</p> : null}
         {result ? (
-          <p className="area-callout" role="status">Importação concluída: {result.created ?? 0} obra(s) criada(s) e {result.skipped ?? 0} registro(s) já existente(s) ignorado(s).</p>
+          <p className="area-callout" role="status">Importação concluída: {result.created ?? 0} obra(s) criada(s), {result.skipped ?? 0} registro(s) já existente(s) ignorado(s) e {result.subjectsLinked ?? 0} assunto(s) vinculado(s).</p>
         ) : null}
         {preview ? (
           <div className="mt-1-5" aria-live="polite">

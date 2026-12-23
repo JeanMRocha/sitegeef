@@ -22,10 +22,13 @@ Também é possível enviar um arquivo MARCXML ou MARC21 ISO 2709 (`.mrc`), com 
 é armazenado. A prévia mostra vinte registros por página, conta obras novas e
 existentes e rejeita identificadores repetidos dentro do próprio arquivo. O
 operador precisa percorrer todas as páginas e confirmar a criação antes da
-gravação. O perfil de consulta pode abrir a prévia; somente `pode_biblioteca_operar`
-pode confirmar a importação. A gravação usa a RPC transacional autenticada
-compartilhada com o CSV, ignora obras existentes sem substituir seus metadados e
-revalida duplicatas no banco. O parser verifica o líder, tamanho em bytes,
+gravação. O perfil de consulta pode abrir a prévia; somente quem tem
+`pode_biblioteca_operar` pode confirmar a importação. A RPC MARC transacional reaproveita a importação
+catalográfica autenticada, cria ou reutiliza autoridades ativas e liga todos os
+assuntos a `catalogo_livro_assuntos`; o primeiro permanece como principal. Obras
+existentes são ignoradas sem alterar metadados ou assuntos. Cada registro é
+revalidado no banco, inclusive sob concorrência. O parser verifica o líder,
+tamanho em bytes,
 diretório, terminadores e limites de cada campo antes de converter o registro.
 MARC-8 e UTF-8 são identificados pela posição 9 do líder; os campos MARC-8 são
 convertidos para Unicode normalizado.
@@ -50,7 +53,7 @@ Referências: [servidor SRU da Library of Congress](https://loc.gov/standards/z3
 | `020$a` | ISBN |
 | `100$a`/`100$d`, `110$a`, `111$a` | Autor principal |
 | `700$a`/`700$d`, `710$a`, `711$a` e `$e`/`$4` | Autores adicionais e papéis (autor, organizador, tradutor, ilustrador ou editor) |
-| `600$a`, `610$a`, `611$a`, `630$a`, `648$a`, `650$a`, `651$a`, `653$a` | Assuntos MARC na prévia; o primeiro assunto vira a categoria principal no lote |
+| `600$a`, `610$a`, `611$a`, `630$a`, `648$a`, `650$a`, `651$a`, `653$a` | Assuntos ligados como autoridades; o primeiro termo é principal |
 | `245$a` e `245$b` | Título |
 | `250$a` | Edição |
 | `260$a`/`264$a` | Local de publicação |
@@ -102,6 +105,10 @@ líder/diretório ISO 2709, campos UTF-8 e conversão MARC-8.
 o limite de tamanho, a prévia, duplicatas no arquivo, confirmação explícita e
 gravação pela RPC autenticada. `tests/biblioteca-marc-import.test.ts` cobre a
 identidade de catálogo e a conversão dos metadados MARC para o contrato da RPC.
+`npm run db:local:test-marc-subjects` cobre a RPC no PostgreSQL local, incluindo
+dois assuntos com um principal, rejeição atômica de termos duplicados,
+preservação dos assuntos de uma obra existente e bloqueio de chamada sem
+permissão de operação.
 `tests/biblioteca-marcxml-export.test.ts` e
 `tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML e ISO
 2709, escape de conteúdo, comprimentos em bytes, round-trip dos dados principais

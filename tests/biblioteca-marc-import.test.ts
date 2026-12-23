@@ -33,6 +33,7 @@ describe("importação em lote de registros MARC", () => {
       titulo: base.title,
       autor: base.author,
       autores: [{ nome: base.author, papel: "autor", ordem: 1 }],
+      assuntos: [],
       editora: base.publisher,
       isbn: base.isbn,
       categoria: "",
@@ -59,6 +60,7 @@ describe("importação em lote de registros MARC", () => {
     };
     expect(toCatalogImportItems([record])[0]).toMatchObject({
       categoria: "Literatura espírita",
+      assuntos: ["Literatura espírita", "Brasil"],
       autores: [
         { nome: "Autoria QA", papel: "autor", ordem: 1 },
         { nome: "Tradutora QA", papel: "tradutor", ordem: 2 },

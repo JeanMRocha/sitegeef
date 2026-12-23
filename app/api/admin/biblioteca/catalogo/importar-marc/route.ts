@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
     if (action === "importar") {
       const authenticated = await createClient();
-      const { data, error } = await authenticated.rpc("library_import_catalog_csv", {
+      const { data, error } = await authenticated.rpc("library_import_catalog_marc", {
         p_items: toCatalogImportItems(parsed.records),
       });
       if (error) {
@@ -77,7 +77,11 @@ export async function POST(request: Request) {
         throw new Error(error.message);
       }
       if (data?.created) revalidatePath("/admin/biblioteca");
-      return Response.json({ format: parsed.format, result: data }, { headers: { "Cache-Control": "private, no-store" } });
+      return Response.json({ format: parsed.format, result: {
+        created: data?.created ?? 0,
+        skipped: data?.skipped_existing ?? data?.skipped ?? 0,
+        subjectsLinked: data?.subjects_linked ?? 0,
+      } }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     const existingKeys = await existingCatalogKeys(parsed.records);
