@@ -330,8 +330,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     do arquivo. A RPC aplica a permissão de operação e não altera a situação do
     exemplar. QA browser, SQL, Vitest e type-check estão em
     `docs/QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`; a cadeia
-    integral de 178 migrations também passou em projeto Docker temporário
-    isolado. O ledger antigo do banco QA principal permanece divergente.
+    integral de 178 migrations foi aplicada também no banco Docker QA principal
+    por reset local. O snapshot sanitizado foi restaurado e a suíte integrada
+    passou em 41/41 comandos; a evidência atual está em
+    `docs/QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`.
 
 ## Próximas etapas de implementação
 
@@ -347,6 +349,22 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
 4. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
    operacional, revisar usuários e acessos, e só então retirar o fallback das
    flags legadas.
+
+## Gates institucionais ainda pendentes
+
+- **Parametrização financeira:** o sistema já permite configurar taxa diária,
+  teto, contas e centros de custo. Os valores e mapeamentos oficiais precisam
+  ser definidos pela instituição e pelo Financeiro antes do aceite dos fluxos
+  de multa, aquisição e venda; nenhum valor contábil padrão foi presumido.
+- **Revisão LGPD de Patrimônio:** a auditoria local encontrou RLS desativado e
+  grants amplos em `bens_patrimoniais`, além de actions sem autorização própria.
+  A correção envolve responsável, valores e documentos de doação e segue
+  bloqueada até identificação explícita de revisor LGPD, como exige
+  `skills/lgpd-governanca.md`. O achado e seu alcance local estão registrados
+  em `docs/QA_RBAC_PATRIMONIO_2026-12-23.md`.
+- **Implantação remota:** a validação e as alterações continuam limitadas ao
+  Docker local. Qualquer migration no projeto Supabase remoto requer etapa de
+  implantação autorizada e verificação isolada do MCP `supabase-geef`.
 
 ## Gates de entrega
 
