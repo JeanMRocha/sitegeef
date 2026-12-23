@@ -91,9 +91,16 @@ codex mcp login supabase-geef
 ## Verificação desta sessão Codex (23/12/2026)
 
 `codex mcp list` e `codex mcp get supabase-geef` confirmaram a entrada habilitada,
-autenticação OAuth e URL vinculada ao projeto GEEF `nycgpokqlmrfzegjlrwa`.
+OAuth configurado e URL vinculada ao projeto GEEF `nycgpokqlmrfzegjlrwa`.
 Esses comandos confirmam a configuração local do CLI, mas não provam chamada
-viva ao banco. Nesta sessão, as ferramentas MCP Supabase nativas não foram
-expostas ao agente; portanto não houve leitura nem escrita remota. A próxima
-sessão precisa confirmar a disponibilidade de ferramentas do `supabase-geef` e
-fazer uma leitura mínima no projeto antes de qualquer operação remota.
+viva ao banco.
+
+Na revalidação seguinte, `codex exec --profile geef-biblioteca --ephemeral`
+tentou carregar o MCP e registrar uma única chamada read-only `list_migrations`.
+O servidor não foi carregado: o refresh OAuth falhou com `Failed to parse
+server response`, e o agente confirmou que não fez chamada ao banco. Em
+seguida, `codex mcp login supabase-geef` iniciou um fluxo OAuth restrito ao
+project ref indicado e aguarda a conclusão da autenticação no navegador. Até
+esta versão da verificação, não houve leitura nem escrita remota. Não compartilhar
+nem registrar a URL OAuth temporária; após concluir o login, abrir uma sessão
+Codex nova e repetir a leitura mínima antes de qualquer operação remota.
