@@ -35,13 +35,17 @@ export default async function BibliotecaFinanceSettingsPage() {
         </ul>
         <p className="text-sm-muted">Somente usuários com acesso ao Financeiro podem definir ou alterar esses valores. Sem conta configurada, os lançamentos correspondentes permanecem bloqueados.</p>
       </section>
-      <section className="admin-card form-panel-centered-sm"><form action={save}>
+      <nav className="admin-context-menu" aria-label="Configurações financeiras da Biblioteca">
+        <a className="admin-context-menu-item" href="#multas">Multas</a>
+        <a className="admin-context-menu-item" href="#aquisicoes">Aquisições</a>
+      </nav>
+      <section id="multas" className="admin-card form-panel-centered-sm"><form action={save}>
         <div className="admin-form-group"><label htmlFor="conta_receita_id">Conta de receita *</label><select id="conta_receita_id" name="conta_receita_id" required defaultValue={config?.conta_receita_id ?? ''}><option value="" disabled>Selecione uma conta de receita</option>{revenueAccounts.map((account) => <option key={account.id} value={account.id}>{account.codigo} · {account.nome}</option>)}</select>{revenueAccounts.length === 0 && <p className="text-sm-muted">Cadastre uma conta de receita ativa no Plano de Contas.</p>}</div>
         <div className="admin-form-group"><label htmlFor="centro_custo_id">Centro de custo (opcional)</label><select id="centro_custo_id" name="centro_custo_id" defaultValue={config?.centro_custo_id ?? ''}><option value="">Nenhum</option>{centers.map((center) => <option key={center.id} value={center.id}>{center.nome}</option>)}</select></div>
         <p className="text-sm-muted">Salvar atualiza lançamentos anteriores de multas e define a classificação para os próximos recebimentos.</p>
         <div className="form-actions-row"><button type="submit" className="admin-btn admin-btn-primary">Salvar integração</button></div>
       </form></section>
-      <section className="area-section"><h2>Pagamentos de aquisições</h2><p className="text-sm-muted">Pagamentos são registrados pelo Financeiro e lançados como despesa vinculada ao pedido da Biblioteca. O valor não pode ultrapassar o total aprovado e aceita parcelas.</p>
+      <section id="aquisicoes" className="area-section"><h2>Pagamentos de aquisições</h2><p className="text-sm-muted">Pagamentos são registrados pelo Financeiro e lançados como despesa vinculada ao pedido da Biblioteca. O valor não pode ultrapassar o total aprovado e aceita parcelas.</p>
         <p className="text-sm-muted">O empenho pode ser ativado configurando um orçamento por período na área <Link href="/admin/financeiro/orcamentos-biblioteca">Orçamentos de aquisições</Link>. Sem orçamento aplicável, nenhuma regra financeira de limite é presumida.</p>
         <div className="admin-card form-panel-centered-sm"><form action={saveAcquisition}>
           <div className="admin-form-group"><label htmlFor="conta_despesa_aquisicao_id">Conta de despesa *</label><select id="conta_despesa_aquisicao_id" name="conta_despesa_aquisicao_id" required defaultValue={config?.conta_despesa_aquisicao_id ?? ''}><option value="" disabled>Selecione uma conta de despesa</option>{expenseAccounts.map((account) => <option key={account.id} value={account.id}>{account.codigo} · {account.nome}</option>)}</select>{expenseAccounts.length === 0 && <p className="text-sm-muted">Cadastre uma conta de despesa ativa no Plano de Contas.</p>}</div>

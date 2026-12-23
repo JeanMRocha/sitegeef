@@ -233,3 +233,16 @@ A suíte local concluiu novamente **46/46 comandos**, com **823 testes em 82
 arquivos**, type-check, smoke autenticado de 56 grupos, consulta-only e
 relatório com 205 registros. Essa verificação cobre Docker local, sem alterações
 no Supabase remoto.
+
+## Abas internas da integração financeira da Biblioteca (23/12)
+
+A tela Financeiro da Biblioteca agora tem navegação própria entre **Multas** e
+**Aquisições**, além das abas principais Biblioteca/Livraria. O smoke abre cada
+seção por sua aba, valida as seções-alvo e mantém os testes de acesso por papel:
+Biblioteca recebe acesso restrito ao Financeiro; Financeiro pode abrir as
+configurações específicas sem submeter os formulários. O layout financeiro foi
+conferido em viewport de 390 px.
+
+A execução integrada no runtime local standalone concluiu **46/46 comandos**,
+**823 testes em 82 arquivos**, type-check, smoke autenticado de 56 grupos,
+consulta-only e relatório com 205 registros. O Supabase remoto não foi acessado.

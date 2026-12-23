@@ -88,6 +88,18 @@ try {
     throw new Error("O perfil Financeiro não abriu as configurações específicas de multas e aquisições da Biblioteca.");
   }
 
+  const libraryFinanceTabs = financePage.getByRole("navigation", { name: "Configurações financeiras da Biblioteca", exact: true });
+  for (const [label, id] of [["Multas", "multas"], ["Aquisições", "aquisicoes"]]) {
+    const tab = libraryFinanceTabs.getByRole("link", { name: label, exact: true });
+    if (await tab.count() !== 1 || await tab.getAttribute("href") !== `#${id}`) {
+      throw new Error(`A aba financeira ${label} não aponta para a configuração esperada.`);
+    }
+    await tab.click();
+    if (new URL(financePage.url()).hash !== `#${id}` || !(await financePage.locator(`#${id}`).isVisible())) {
+      throw new Error(`A aba financeira ${label} não abriu sua seção.`);
+    }
+  }
+
   const bookstoreTab = financeNavigation.getByRole("link", { name: "Livraria", exact: true });
   if (await bookstoreTab.count() !== 1 || await bookstoreTab.getAttribute("href") !== "/admin/financeiro/configuracoes/livraria") {
     throw new Error("A aba de configurações da Livraria não aponta para sua tela específica.");
