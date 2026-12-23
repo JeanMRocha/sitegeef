@@ -46,3 +46,23 @@ remoto nem a homelab.
 
 Veja também [a skill de uso do CLI Supabase local no Node](../skills/supabase-local-cli-node.md)
 e o [roteiro operacional](../operations/testing/TESTING_GUIDE.md).
+## Revalidação de 23/12 após suporte CQL ampliado
+
+Esta execução posterior ampliou o conjunto Vitest para 78 arquivos e 792 testes.
+Os passos 1–38 da suíte agregada passaram, incluindo RLS/RBAC, SQL de políticas,
+concorrência, OPAC/CQL, Vitest e TypeScript. O smoke de interface passou duas
+vezes isoladamente com 51 grupos, 51 rotas administrativas protegidas e 21 APIs
+negadas para anônimos; o smoke consulta-only e o relatório de volume também
+passaram isoladamente.
+
+A reexecução agregada não concluiu 41/41: o Next.js em desenvolvimento retornou
+uma vez `TypeError: frame.join is not a function` e, em outra tentativa, HTTP 500
+transitório na rota de importação de associados. Após reiniciar somente o runtime
+QA da porta 3501, a rota respondeu HTTP 200 e o smoke completo passou. Isso não
+prova uma execução integrada verde após a última alteração de runtime; o passo
+pendente é estabilizar o servidor de desenvolvimento para a suíte longa ou
+executar o mesmo smoke em runtime de produção local.
+
+Nenhuma fixture permanente foi criada pelos fluxos de navegador; as fixtures
+sintéticas foram removidas no encerramento dos smokes. O servidor público da
+porta 3500 e o Supabase remoto não foram alterados.

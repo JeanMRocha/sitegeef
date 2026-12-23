@@ -466,7 +466,7 @@ try {
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const pageErrors = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("pageerror", (error) => pageErrors.push(`${page.url()}: ${error.message}`));
   await page.goto(`${baseUrl}/login?next=%2Fadmin%2Fbiblioteca`);
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
@@ -976,7 +976,7 @@ try {
   results.push({ route: "/api/admin/biblioteca/catalogo/importar + exportar", title: "Round-trip CSV de capa com allowlist" });
 
   const financePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  financePage.on("pageerror", (error) => pageErrors.push(error.message));
+  financePage.on("pageerror", (error) => pageErrors.push(`${financePage.url()}: ${error.message}`));
   await financePage.goto(`${baseUrl}/login?next=%2Fadmin%2Ffinanceiro%2Flancamentos`);
   await financePage.locator("#email").fill(financeEmail);
   await financePage.locator("#password").fill(password);
@@ -1138,7 +1138,7 @@ try {
   results.push({ route: "/admin/financeiro", title: "Painel Financeiro" });
 
   const readerPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  readerPage.on("pageerror", (error) => pageErrors.push(error.message));
+  readerPage.on("pageerror", (error) => pageErrors.push(`${readerPage.url()}: ${error.message}`));
   await readerPage.goto(`${baseUrl}/login?next=%2Fleitor%2Fhistorico`);
   await readerPage.locator("#email").fill(readerEmail);
   await readerPage.locator("#password").fill(password);
@@ -1182,7 +1182,7 @@ try {
 
   const unlinkedContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const unlinkedPage = await unlinkedContext.newPage();
-  unlinkedPage.on("pageerror", (error) => pageErrors.push(error.message));
+  unlinkedPage.on("pageerror", (error) => pageErrors.push(`${unlinkedPage.url()}: ${error.message}`));
   await unlinkedPage.goto(`${baseUrl}/login?next=%2Fleitor%2Fassociacao`);
   await unlinkedPage.locator("#email").fill(unlinkedEmail);
   await unlinkedPage.locator("#password").fill(password);
@@ -1199,7 +1199,7 @@ try {
 
   const anonymousContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const anonymousPage = await anonymousContext.newPage();
-  anonymousPage.on("pageerror", (error) => pageErrors.push(error.message));
+  anonymousPage.on("pageerror", (error) => pageErrors.push(`${anonymousPage.url()}: ${error.message}`));
   await anonymousPage.goto(`${baseUrl}/leitor/associacao`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const anonymousUrl = new URL(anonymousPage.url());
   if (anonymousUrl.pathname !== "/login" || anonymousUrl.searchParams.get("next") !== "/leitor/associacao") {
