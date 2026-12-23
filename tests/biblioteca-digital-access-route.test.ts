@@ -52,6 +52,19 @@ describe('download de anexos digitais da Biblioteca', () => {
     expect(mocks.requireModuleAccess).not.toHaveBeenCalled();
   });
 
+  it('recusa UUID estruturalmente inválido antes de consumir a cota', async () => {
+    const response = await GET(new Request('http://localhost/api/biblioteca/documentos/test'), {
+      params: Promise.resolve({ id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa----' }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(mocks.createServiceRoleClient).not.toHaveBeenCalled();
+    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.maybeSingle).not.toHaveBeenCalled();
+  });
+
   it('autoriza associado somente quando a política do banco confirma tipo e vigência', async () => {
     setDocument({ storage_path: 'book/member.pdf', nome_arquivo: 'associados.pdf', visibilidade: 'associados', publicado: true, ativo: true });
     mocks.memberAccess.mockResolvedValue({ data: true, error: null });

@@ -12,6 +12,14 @@ function getClientKey(request: Request) {
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return Response.json({ error: 'Documento não encontrado.' }, {
+      status: 404,
+      headers: { 'Cache-Control': 'private, no-store, max-age=0', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
+
   let admin: ReturnType<typeof createServiceRoleClient>;
   let rateLimit = { permitido: false, retry_after_segundos: 0 };
   try {
@@ -38,8 +46,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Retry-After': String(rateLimit.retry_after_segundos) },
     });
   }
-  const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Documento não encontrado.' }, { status: 404 });
   const { data: document, error } = await admin.from('biblioteca_acervo_digital')
     .select('storage_path,nome_arquivo,visibilidade,publicado,ativo')
     .eq('id', id).maybeSingle();

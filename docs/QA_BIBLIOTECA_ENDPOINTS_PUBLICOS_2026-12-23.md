@@ -18,6 +18,9 @@
 - `npm run type-check` — aprovado.
 - O limite de 20 emissões usa RPC transacional PostgreSQL e armazena somente o
   SHA-256 da chave anônima do cliente.
+- O endpoint de download valida a estrutura UUID antes de iniciar o limitador;
+  identificadores malformados retornam 404 com `no-store`/`nosniff` e não
+  consomem uma das 20 emissões permitidas.
 - Falha de conexão ou resposta inválida do limitador impede a consulta do
   documento e a emissão da URL assinada, com HTTP 503 e `no-store`.
 - RSS e OAI-PMH formam links com `NEXT_PUBLIC_SITE_URL` HTTPS em produção; host
