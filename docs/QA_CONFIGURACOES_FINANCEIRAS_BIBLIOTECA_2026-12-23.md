@@ -19,9 +19,10 @@
 - `git diff --check` — passou.
 - `npm run qa:local:library-module` — passou com 55 grupos autenticados,
   incluindo as abas e as gravações/restaurações financeiras sintéticas.
-- `npm run qa:local:library-suite` — passou com 45/45 comandos, 820 testes em
-  81 arquivos, type-check, RBAC autenticado, smoke da Biblioteca, consulta-only
-  e relatório em volume.
+- `npm run qa:local:library-suite` — passou com 45/45 comandos, 823 testes em
+  82 arquivos, type-check, RBAC autenticado, smoke da Biblioteca, consulta-only
+  e relatório em volume. O aumento inclui os três testes do relatório
+  financeiro de aquisições.
 
 ## Diagnóstico e resolução durante a QA
 

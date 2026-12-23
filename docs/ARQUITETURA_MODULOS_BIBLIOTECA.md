@@ -362,7 +362,7 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     autenticado foi ampliado para conferir a aba ativa. Duas fixtures antigas
     que contaminavam contagens do OPAC e do relatório de inventário foram
     isoladas por execução. Com o build standalone local atualizado, a suíte
-    passou 45/45 comandos, 820 testes em 81 arquivos, type-check e smokes RBAC,
+    passou 45/45 comandos, 823 testes em 82 arquivos, type-check e smokes RBAC,
     Biblioteca, consulta-only e relatórios. Ver
     `docs/QA_CONFIGURACOES_FINANCEIRAS_BIBLIOTECA_2026-12-23.md`.
 55. O Financeiro consolida pagamentos de aquisições da Biblioteca por mês e
