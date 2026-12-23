@@ -11,6 +11,8 @@
 - Sessões ativas vinculadas a músicas em rascunho/inativas retornam música nula.
 - Observações internas são removidas das músicas enviadas ao público, mesmo
   quando a letra e os demais dados estão publicados.
+- Busca pública não consulta observações internas nem permite inferir seu
+  conteúdo pela presença de uma música nos resultados.
 - As APIs de exibição mantêm `Cache-Control: no-store`.
 
 ## Evidência local

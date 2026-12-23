@@ -295,8 +295,9 @@ function toPublicMusica(musica: Musica): Musica {
 export async function listPublicMusicas(search = "") {
   const musicas = await fetchMusicasBase();
   return musicas
-    .filter((musica) => musica.status === "ativa" && musicaMatchesSearch(musica, search))
-    .map(toPublicMusica);
+    .filter((musica) => musica.status === "ativa")
+    .map(toPublicMusica)
+    .filter((musica) => musicaMatchesSearch(musica, search));
 }
 
 export async function getMusicaBySlug(slug: string) {

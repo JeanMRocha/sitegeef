@@ -72,6 +72,12 @@ describe("visibilidade pública das músicas", () => {
     expect(result[0].observacoes).toBeNull();
   });
 
+  it("não usa observações internas para filtrar a busca pública", async () => {
+    repository.fetchMusicasBase.mockResolvedValue([musica("publica", "ativa")]);
+
+    await expect(listPublicMusicas("Nota interna publica")).resolves.toEqual([]);
+  });
+
   it("não disponibiliza por slug música em rascunho nem sua metadata", async () => {
     repository.fetchMusicasBase.mockResolvedValue([musica("privada", "rascunho")]);
 
