@@ -11,18 +11,19 @@ if (!email || !password) throw new Error("Fixture local da Biblioteca ausente.")
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(`${baseUrl}/login?next=%2Fadmin%2Fbiblioteca`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/login?next=%2Fadmin%2Fbiblioteca`, { waitUntil: "networkidle" });
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   try {
     await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
   } catch {
-    const loginMessage = await page.locator("main").innerText().catch(() => "sem mensagem de login");
+    const loginMessage = await page.locator(".login-error").innerText().catch(() => null)
+      ?? await page.locator("main").innerText().catch(() => "sem mensagem de login");
     throw new Error(`A fixture da Biblioteca não autenticou no QA local: ${loginMessage}`);
   }
 
-  const response = await page.goto(`${baseUrl}/admin/biblioteca/regras`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const response = await page.goto(`${baseUrl}/admin/biblioteca/regras`, { waitUntil: "networkidle", timeout: 30_000 });
   if (response?.status() !== 200) throw new Error(`Regras da Biblioteca responderam HTTP ${response?.status() ?? "sem resposta"}.`);
   const navigation = page.getByRole("tablist", { name: "Configurações da Biblioteca", exact: true });
   if (await navigation.count() !== 1) throw new Error("A tela não apresenta a navegação das configurações da Biblioteca.");
@@ -38,19 +39,33 @@ try {
     const tab = navigation.getByRole("tab", { name: label, exact: true });
     if (await tab.count() !== 1 || await tab.getAttribute("aria-controls") !== id) throw new Error(`A aba ${label} não aponta para o painel esperado.`);
     await tab.click();
-    if (await tab.getAttribute("aria-selected") !== "true" || !(await page.locator(`#${id}`).isVisible())) {
-      throw new Error(`A aba ${label} não abriu sua seção.`);
+    await page.waitForFunction(([tabId, panelId]) => (
+      document.getElementById(tabId)?.getAttribute("aria-selected") === "true"
+      && document.getElementById(panelId)?.hidden === false
+    ), [`biblioteca-tab-${id}`, id], { timeout: 3000 }).catch(() => undefined);
+    const selected = await tab.getAttribute("aria-selected");
+    const panelVisible = await page.locator(`#${id}`).isVisible();
+    if (selected !== "true" || !panelVisible) {
+      throw new Error(`A aba ${label} falhou: aria-selected=${selected}, painel visível=${panelVisible}.`);
     }
     for (const [, otherId] of sections.filter(([, otherId]) => otherId !== id)) {
       if (await page.locator(`#${otherId}`).isVisible()) throw new Error(`O painel ${otherId} permaneceu visível ao abrir ${label}.`);
     }
   }
+  const firstTab = navigation.getByRole("tab", { name: "Circulação", exact: true });
+  await firstTab.focus();
+  await page.keyboard.press("ArrowRight");
+  const secondTab = navigation.getByRole("tab", { name: "Multas", exact: true });
+  if (await secondTab.getAttribute("aria-selected") !== "true" || !(await page.locator("#multas").isVisible())) {
+    throw new Error("A navegação por seta não selecionou o próximo painel da Biblioteca.");
+  }
 
+  const otherNavigation = page.getByRole("navigation", { name: "Outras configurações da Biblioteca", exact: true });
   for (const [label, href] of [
     ["Tipos de associação", "/admin/biblioteca/associados/tipos"],
     ["Financeiro", "/admin/financeiro/configuracoes/biblioteca"],
   ]) {
-    const tab = navigation.getByRole("link", { name: label, exact: true });
+    const tab = otherNavigation.getByRole("link", { name: label, exact: true });
     if (await tab.count() !== 1 || await tab.getAttribute("href") !== href) {
       throw new Error(`A aba ${label} não aponta para sua tela específica.`);
     }
@@ -66,14 +81,15 @@ try {
   }
 
   const financePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await financePage.goto(`${baseUrl}/login?next=%2Fadmin%2Ffinanceiro`, { waitUntil: "domcontentloaded" });
+  await financePage.goto(`${baseUrl}/login?next=%2Fadmin%2Ffinanceiro`, { waitUntil: "networkidle" });
   await financePage.locator("#email").fill("fixture-financeiro@geef.local");
   await financePage.locator("#password").fill(password);
   await financePage.locator("button.login-submit").click();
   try {
     await financePage.waitForURL("**/admin/financeiro", { timeout: 15_000 });
   } catch {
-    const loginMessage = await financePage.locator("main").innerText().catch(() => "sem mensagem de login");
+    const loginMessage = await financePage.locator(".login-error").innerText().catch(() => null)
+      ?? await financePage.locator("main").innerText().catch(() => "sem mensagem de login");
     throw new Error(`A fixture do Financeiro não autenticou no QA local: ${loginMessage}`);
   }
 

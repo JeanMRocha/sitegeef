@@ -271,11 +271,11 @@ reset ou importação; o Supabase remoto não foi acessado.
 
 A tela de regras passou a usar cinco abas acessíveis com painéis exclusivos e
 teclado; os links de tipos de associação e financeiro continuam levando às
-telas específicas. `npm run type-check` e `npm test` passaram, com **829 testes
-em 82 arquivos**. A tentativa de QA Playwright em uma porta isolada chegou à
-tela de login, mas a fixture existente `fixture-biblioteca@geef.local` não
-autenticou; a inspeção confirmou que o usuário existe no Supabase Docker local,
-mas a interação visual das abas permanece sem confirmação nesta execução.
+telas específicas. O Playwright autenticou fixtures locais, percorreu as cinco
+abas, confirmou navegação por seta, acesso restrito ao Financeiro e layout sem
+overflow em 390 px. `npm run type-check` e `npm test` passaram, com **829
+testes em 82 arquivos**. A primeira tentativa clicou antes da hidratação da
+rota; o QA agora espera `networkidle` antes de interagir.
 
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 

@@ -87,6 +87,10 @@ button.admin-context-menu-item {
   cursor: pointer;
 }
 
+.biblioteca-config-panel[hidden] {
+  display: none !important;
+}
+
 .admin-context-menu-item:hover,
 .admin-context-menu-item:focus-visible,
 .admin-context-menu-item.active {
