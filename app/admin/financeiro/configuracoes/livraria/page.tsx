@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCentrosCusto, getLivrariaFinanceiroConfig, getPlanoContas, saveLivrariaFinanceiroConfig } from '../../actions';
+import { FinanceSettingsTabs } from '../configuracoes-tabs';
 
 export const metadata = { title: 'Integração contábil da Livraria' };
 
@@ -17,6 +18,12 @@ export default async function LivrariaFinanceSettingsPage() {
   return (
     <div className="area-page">
       <div className="admin-page-header"><div><h1 className="admin-page-title">Integração contábil da Livraria</h1><p className="admin-page-subtitle">Defina como as vendas recebidas entram no razão Financeiro.</p></div></div>
+      <FinanceSettingsTabs active="livraria" />
+      <section className="admin-card" aria-label="Estado da configuração da Livraria">
+        <h2>Estado da configuração</h2>
+        <p>Receita de vendas: {config?.conta_receita_id ? 'configurada' : 'aguardando conta de receita oficial'}.</p>
+        <p className="text-sm-muted">Somente usuários com acesso ao Financeiro podem definir ou alterar esses valores. Até a conta ser configurada, a integração contábil das vendas fica bloqueada.</p>
+      </section>
       <section className="admin-card form-panel-centered-sm">
         <form action={save}>
           <div className="admin-form-group">

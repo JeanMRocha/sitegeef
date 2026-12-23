@@ -1075,6 +1075,10 @@ try {
     || await financePage.getByRole("heading", { name: "Integração contábil da Livraria", exact: true }).count() !== 1) {
     throw new Error(`A configuração financeira da Livraria não abriu (${financeConfigResponse?.status() ?? "sem resposta"}).`);
   }
+  if (await financePage.getByRole("navigation", { name: "Configurações financeiras por módulo" }).getByRole("link", { name: "Biblioteca", exact: true }).count() !== 1
+    || await financePage.getByRole("navigation", { name: "Configurações financeiras por módulo" }).getByRole("link", { name: "Livraria", exact: true }).getAttribute("aria-current") !== "page") {
+    throw new Error("As abas financeiras não identificam a Livraria como a configuração atual.");
+  }
   await financePage.locator('select[name="conta_receita_id"]').selectOption(financeMappingFixture.accountId);
   await financePage.locator('select[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);
   await financePage.getByRole("button", { name: "Salvar integração", exact: true }).click();
@@ -1092,6 +1096,10 @@ try {
   if (libraryFinanceConfigResponse?.status() !== 200
     || await financePage.getByRole("heading", { name: "Integração financeira da Biblioteca", exact: true }).count() !== 1) {
     throw new Error(`A configuração financeira da Biblioteca não abriu (${libraryFinanceConfigResponse?.status() ?? "sem resposta"}).`);
+  }
+  if (await financePage.getByRole("navigation", { name: "Configurações financeiras por módulo" }).getByRole("link", { name: "Livraria", exact: true }).count() !== 1
+    || await financePage.getByRole("navigation", { name: "Configurações financeiras por módulo" }).getByRole("link", { name: "Biblioteca", exact: true }).getAttribute("aria-current") !== "page") {
+    throw new Error("As abas financeiras não identificam a Biblioteca como a configuração atual.");
   }
   await financePage.locator('select[name="conta_receita_id"]').selectOption(financeMappingFixture.fineAccountId);
   await financePage.locator('select[name="centro_custo_id"]').selectOption(financeMappingFixture.centerId);

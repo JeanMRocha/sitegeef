@@ -354,19 +354,28 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     a lógica e a interação do seletor; o smoke verificou os dez grupos GEEF e o
     filtro da Biblioteca sem submeter alterações. Ver
     `docs/QA_BIBLIOTECA_API_RBAC_2026-12-23.md`.
+54. As configurações financeiras têm navegação por abas entre Biblioteca e
+    Livraria, com estado visível para conta de receita de multas, despesa de
+    aquisições e vendas. Usuários autorizados do Financeiro continuam definindo
+    os valores nas telas específicas; enquanto faltar conta institucional, a
+    tela informa que a integração correspondente permanece bloqueada. O smoke
+    autenticado foi ampliado para conferir a aba ativa. Nesta revisão, a suíte
+    integrada parou antes desse smoke por falha de isolamento de dados do OPAC;
+    a execução direta do smoke parou antes do Financeiro por falha ao decodificar
+    a capa sintética. Os bloqueios estão registrados em
+    `docs/QA_CONFIGURACOES_FINANCEIRAS_BIBLIOTECA_2026-12-23.md`.
 
 ## Próximas etapas de implementação
 
-1. Confirmar com a instituição e Financeiro os valores da multa (taxa diária e
-   teto), a conta de receita e o centro de custo dos recebimentos, e a conta de
-   despesa e o centro de custo das aquisições; configurar em
-   `/admin/biblioteca/regras` e `/admin/financeiro/configuracoes/biblioteca`.
-2. Confirmar a conta de receita e o centro de custo da Livraria e selecionar o
-   mapeamento em `/admin/financeiro/configuracoes/livraria`.
-3. Fazer QA de aceite autenticado dos fluxos financeiros depois que os valores e
+1. O administrador da Biblioteca informa taxa diária e teto em
+   `/admin/biblioteca/regras`; o Financeiro define contas e centros de custo em
+   `/admin/financeiro/configuracoes/biblioteca` e
+   `/admin/financeiro/configuracoes/livraria` quando os valores oficiais forem
+   aprovados. As telas já estão prontas para essas decisões.
+2. Fazer QA de aceite autenticado dos fluxos financeiros depois que os valores e
    contas institucionais forem informados; confirmar atomicidade, idempotência,
    permissões por papel e conciliação dos subledgers com o razão.
-4. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
+3. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
    operacional, revisar usuários e acessos, e só então retirar o fallback das
    flags legadas.
 
