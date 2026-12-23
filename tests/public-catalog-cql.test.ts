@@ -39,6 +39,19 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('expande as relações CQL any e all em busca indexada por termo', () => {
+    expect(parsePublicCatalogCql('title any "kardec caridade"')).toEqual({
+      type: 'or',
+      left: { type: 'term', field: 'title', value: 'kardec' },
+      right: { type: 'term', field: 'title', value: 'caridade' },
+    });
+    expect(parsePublicCatalogCql('dc.title cql.all "kardec caridade"')).toEqual({
+      type: 'and',
+      left: { type: 'term', field: 'title', value: 'kardec' },
+      right: { type: 'term', field: 'title', value: 'caridade' },
+    });
+  });
+
   it('preserva aspas escapadas e valores com pontuação', () => {
     expect(parsePublicCatalogCql(String.raw`title = "A \"grande\" obra: edição 2"`)).toMatchObject({ value: 'A "grande" obra: edição 2' });
   });
@@ -46,6 +59,7 @@ describe('consulta CQL do catálogo público', () => {
   it.each([
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
+    'title exact kardec', 'title any "a b c d e f g h i"',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
     Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),
   ])('rejeita consulta inválida ou acima do limite: %s', (query) => {

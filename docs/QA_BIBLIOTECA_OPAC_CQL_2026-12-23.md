@@ -16,10 +16,11 @@ entrada tem limite de 500 caracteres, oito termos, profundidade de cinco pares
 de parênteses e 120 caracteres por valor. Campos e operadores não suportados
 mostram mensagem de validação na própria página.
 
-A gramática ainda aceita somente a relação `=` e não implementa operadores de
-proximidade, modificadores de relação, definição de prefixos de context set ou
-`sortBy`. Esses recursos seguem fora do dialeto bibliográfico publicado pelo
-GEEF.
+A gramática aceita as relações `=`, `any` e `all`, incluindo os nomes
+`cql.any` e `cql.all`. `any` combina as palavras com OR; `all` combina com AND,
+sempre no mesmo índice e respeitando o limite global de oito termos. A relação
+`exact`, operadores de proximidade, modificadores de relação, definição de
+prefixos de context set e `sortBy` seguem fora do dialeto publicado pelo GEEF.
 
 A aplicação converte a consulta em uma AST tipada. A RPC do PostgreSQL valida
 os nós, campos, valores, profundidade e tamanho do JSON; só `service_role` pode
@@ -35,9 +36,9 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
-`npx vitest run tests/public-catalog-cql.test.ts` — 15 testes aprovados,
-incluindo `cql.serverChoice`, associação implícita de termos e avaliação
-booleana da esquerda para a direita. `npm test` — 77 arquivos e 751 testes
+`npx vitest run tests/public-catalog-cql.test.ts` — 18 testes aprovados,
+incluindo `cql.serverChoice`, associação implícita, relações `any`/`all` e
+avaliação booleana da esquerda para a direita. `npm test` — 77 arquivos e 754 testes
 aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,

@@ -20,8 +20,10 @@ testes de segurança da busca.
 - CQL aceita termos sem índice nem relação; eles usam `cql.serverChoice` e
   `=`. Os booleanos `AND`, `OR` e `NOT` binário têm precedência igual e são
   avaliados da esquerda para a direita; parênteses alteram a ordem.
-- O dialeto GEEF aceita explicitamente a relação `=`. Proximidade, modificadores
-  de relação, atribuições de context set e `sortBy` não fazem parte da gramática.
+- Relações suportadas: `=`, `any`/`cql.any` e `all`/`cql.all`; `any` expande
+  palavras com OR e `all` com AND no índice escolhido. Relação `exact`,
+  proximidade, modificadores, atribuições de context set e `sortBy` não fazem
+  parte da gramática.
 - A migration `20261224490000_biblioteca_opac_busca_cql.sql` valida novamente
   AST, nós, campos, limites e profundidade. A RPC paginada só concede execução
   a `service_role`, chamado pelo servidor da aplicação.

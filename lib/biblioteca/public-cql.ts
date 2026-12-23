@@ -121,6 +121,7 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
   let termCount = 0;
   const peek = () => tokens[cursor];
   const consume = () => tokens[cursor++];
+  const cqlRelations = new Set(["any", "cql.any", "all", "cql.all"]);
 
   function parseTerm(): PublicCatalogCqlAst {
     const fieldToken = consume();
@@ -129,12 +130,17 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
     }
 
     let field: PublicCatalogCqlField = "anywhere";
+    let relation: "equals" | "any" | "all" = "equals";
     let valueToken: Token = fieldToken;
-    if (fieldToken.type === "word" && peek()?.type === "equals") {
+    const relationToken = peek();
+    const hasExplicitRelation = relationToken?.type === "equals"
+      || (relationToken?.type === "word" && cqlRelations.has(relationToken.value.toLowerCase()));
+    if (fieldToken.type === "word" && hasExplicitRelation) {
       const selectedField = fields[fieldToken.value.toLowerCase()];
       if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
       field = selectedField;
-      consume();
+      const consumedRelation = consume();
+      if (consumedRelation.type === "word") relation = consumedRelation.value.toLowerCase().endsWith("all") ? "all" : "any";
       valueToken = consume() as Token;
       if (!valueToken || (valueToken.type !== "word" && valueToken.type !== "phrase")) {
         throw new PublicCatalogCqlError("Informe um valor após o operador =.");
@@ -144,9 +150,14 @@ export function parsePublicCatalogCql(input: string): PublicCatalogCqlAst {
     const value = valueToken.value.trim();
     if (!value) throw new PublicCatalogCqlError("O valor de busca não pode ficar vazio.");
     if (value.length > 120) throw new PublicCatalogCqlError("Cada valor CQL aceita até 120 caracteres.");
-    termCount += 1;
+    const values = relation === "equals" ? [value] : value.split(/\s+/).filter(Boolean);
+    termCount += values.length;
     if (termCount > 8) throw new PublicCatalogCqlError("A consulta CQL aceita até oito termos.");
-    return { type: "term", field, value };
+    return values.slice(1).reduce<PublicCatalogCqlAst>((expression, term) => ({
+      type: relation === "all" ? "and" : "or",
+      left: expression,
+      right: { type: "term", field, value: term },
+    }), { type: "term", field, value: values[0] });
   }
 
   function parsePrimary(): PublicCatalogCqlAst {
