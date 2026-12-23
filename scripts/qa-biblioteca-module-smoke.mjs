@@ -526,6 +526,23 @@ try {
     throw new Error(`A exportação PDF de seriados falhou (${serialPdfResponse.status()}).`);
   }
   results.push({ route: "/admin/biblioteca/relatorios?datasets=seriados", title: "Resumo de assinaturas e fascículos em tela, CSV e PDF" });
+  const acquisitionsReportResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=aquisicoes&metrics=`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const acquisitionsReportText = await page.locator("main").innerText();
+  if (acquisitionsReportResponse?.status() !== 200 || !acquisitionsReportText.includes("Aquisições — resumo operacional")) {
+    throw new Error("O relatório não exibiu o conjunto operacional de aquisições para a sessão autorizada.");
+  }
+  const acquisitionsCsvResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios?datasets=aquisicoes&metrics=`);
+  const acquisitionsCsv = (await acquisitionsCsvResponse.text()).replace(/^\uFEFF/, "");
+  if (acquisitionsCsvResponse.status() !== 200 || !acquisitionsCsv.includes('"tipo","indicador","valor"')) {
+    throw new Error(`A exportação CSV operacional de aquisições falhou (${acquisitionsCsvResponse.status()}).`);
+  }
+  const acquisitionsPdfResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios/pdf?datasets=aquisicoes&metrics=`);
+  const acquisitionsPdfBytes = await acquisitionsPdfResponse.body();
+  if (acquisitionsPdfResponse.status() !== 200 || acquisitionsPdfBytes.subarray(0, 5).toString("ascii") !== "%PDF-"
+    || !acquisitionsPdfResponse.headers()["cache-control"]?.includes("no-store")) {
+    throw new Error(`A exportação PDF operacional de aquisições falhou (${acquisitionsPdfResponse.status()}).`);
+  }
+  results.push({ route: "/admin/biblioteca/relatorios?datasets=aquisicoes", title: "Resumo operacional de aquisições em tela, CSV e PDF" });
   const hiddenAdminResponse = await page.goto(`${baseUrl}/admin/biblioteca?search=${encodeURIComponent(opacVisibilityFixture.prefix)}&visibility=ocultas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (hiddenAdminResponse?.status() !== 200
     || await page.getByText(`${opacVisibilityFixture.prefix} oculta`, { exact: true }).count() !== 1

@@ -159,3 +159,17 @@ A suíte foi reexecutada no standalone local da porta 3505: **43/43 comandos**,
 administrativas protegidas e 21 APIs anônimas negadas com HTTP 403. Passaram
 também RBAC consulta-only e relatórios de volume com 205 registros. A tela de
 seriados e suas exportações CSV/PDF foram verificadas por sessão autenticada.
+
+## Aquisições operacionais e revalidação (23/12)
+
+Relatórios agora incluem pedidos agrupados por situação, linhas e quantidades
+solicitadas/recebidas. A RPC protegida não retorna fornecedor, preços, valores,
+orçamento ou dados pessoais; parâmetros financeiros oficiais continuam sem
+presunções. A migration e o teste SQL foram aplicados ao Docker local como a
+181ª migration.
+
+A suíte local fechou **44/44 comandos** no standalone da porta 3506, com **816
+testes em 80 arquivos**, type-check, smoke autenticado com **55 grupos**, 51
+páginas administrativas protegidas, 21 APIs negadas para anônimos, consulta-only
+e relatório de volume. O smoke validou tela, CSV e PDF do conjunto operacional
+de aquisições. Não houve alterações remotas.

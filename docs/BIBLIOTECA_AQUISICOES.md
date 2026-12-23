@@ -93,6 +93,13 @@ qualquer preço ausente são exibidos sem total e não entram na soma. Pagamento
 efetivos são conciliados em **Financeiro → Aquisições Biblioteca** e aparecem
 no razão como saída vinculada ao pedido.
 
+O conjunto **Aquisições (resumo operacional)** em Relatórios da Biblioteca
+agrupa pedidos por situação e apresenta pedidos, linhas, quantidades solicitadas
+e recebidas. O filtro usa a data de criação. Tela, CSV, PDF, impressão e
+definições salvas usam o mesmo resumo. Ele não inclui fornecedor, preço, valor,
+orçamento ou dado pessoal. O Financeiro mantém a responsabilidade por limites,
+contas, centros de custo, pagamentos e conciliação.
+
 ## QA local
 
 `tests/sql/biblioteca-livraria-rls.sql` exercita configuração inválida,

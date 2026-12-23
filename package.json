@@ -90,6 +90,7 @@
     "db:local:test-marc-subjects": "docker cp tests/sql/biblioteca-importar-marc-assuntos.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-importar-marc-assuntos.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-importar-marc-assuntos.sql",
     "db:local:test-report-inventory": "docker cp tests/sql/biblioteca-relatorio-inventario.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-relatorio-inventario.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-relatorio-inventario.sql",
     "db:local:test-report-serials": "docker cp tests/sql/biblioteca-relatorio-seriados.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-relatorio-seriados.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-relatorio-seriados.sql",
+    "db:local:test-report-acquisitions": "docker cp tests/sql/biblioteca-relatorio-aquisicoes.sql supabase_db_geef-biblioteca-local:/tmp/biblioteca-relatorio-aquisicoes.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/biblioteca-relatorio-aquisicoes.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-marc-import": "node scripts/qa-biblioteca-marc-import.mjs",

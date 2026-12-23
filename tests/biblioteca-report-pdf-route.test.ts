@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
+  getBibliotecaRelatorioAquisicoes: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
   getBibliotecaRelatorioAssociacao: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaEmprestimosParaExportacao: mocks.getBibliotecaEmprestimosParaExportacao,
+  getBibliotecaRelatorioAquisicoes: mocks.getBibliotecaRelatorioAquisicoes,
   getBibliotecaRelatorio: mocks.getBibliotecaRelatorio,
   getBibliotecaRelatorioAgregado: mocks.getBibliotecaRelatorioAgregado,
   getBibliotecaRelatorioAssociacao: mocks.getBibliotecaRelatorioAssociacao,
@@ -35,6 +37,7 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     mocks.getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
     mocks.getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 0, valorMultasGeradas: 0, multasPendentes: 0, valorMultasPendentes: 0, recebimentos: 0, valorRecebido: 0 });
     mocks.getBibliotecaRelatorioInventario.mockResolvedValue([]);
+    mocks.getBibliotecaRelatorioAquisicoes.mockResolvedValue([]);
     mocks.getBibliotecaRelatorioSeriados.mockResolvedValue([]);
     mocks.getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
     mocks.getCatalogReferences.mockResolvedValue({ localizacoes: [], assuntos: [] });
@@ -75,6 +78,17 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     expect(response.status).toBe(200);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
     expect(mocks.getBibliotecaRelatorioSeriados).toHaveBeenCalledWith({ from: undefined, to: undefined, locationId: undefined, subjectId: undefined });
+  });
+
+  it('inclui no PDF somente os totais operacionais de aquisições selecionados', async () => {
+    mocks.getBibliotecaRelatorioAquisicoes.mockResolvedValueOnce([{
+      status: 'parcial', pedidos: 2, itens: 4, quantidade_solicitada: 12, quantidade_recebida: 8,
+    }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios/pdf?datasets=aquisicoes&metrics='));
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(response.status).toBe(200);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    expect(mocks.getBibliotecaRelatorioAquisicoes).toHaveBeenCalledWith({ from: undefined, to: undefined, locationId: undefined, subjectId: undefined });
   });
 
   it('respeita a permissão da ação e responde 403', async () => {

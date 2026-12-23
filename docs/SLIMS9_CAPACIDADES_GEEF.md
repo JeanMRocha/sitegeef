@@ -23,7 +23,7 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 | Membership | Associação de leitor como registro próprio ligado a `pessoas`, tipos locais, vigência, suspensão, renovação, histórico, carteirinha e importação de CSV SLiMS/GEEF. | Implementado com identidade centralizada no GEEF. O módulo não duplica cadastro pessoal nem cria preferência temática ou campo livre de lembrete de SLiMS; uma necessidade concreta deve passar por classificação e revisão LGPD antes de coletar novos dados. Ver `BIBLIOTECA_ASSOCIACOES.md`. |
 | Master Files | Cadastros normalizados de autores, assuntos, editoras, idiomas, locais, tipos e situações, identificadores e campos personalizados. | Implementado. Ver `BIBLIOTECA_CATALOGO_AUTORIDADES.md`, `BIBLIOTECA_CAMPOS_PERSONALIZADOS.md` e `BIBLIOTECA_MARCADORES.md`. |
 | Stock Take | Snapshot imutável por sessão, escopo opcional, leitura manual ou lista TXT/CSV, códigos extras, pendências e reconciliação exportável. | Implementado. Divergência não apaga nem marca exemplar automaticamente; a equipe revisa e decide no fluxo de manutenção do catálogo. Ver `BIBLIOTECA_INVENTARIO_ACERVO.md` e `QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`. |
-| Reporting | Filtros, datasets de acervo/circulação/indicadores/atrasados/abertos/tendência/estado associativo/financeiro da circulação/inventário/seriados, definições salvas, fórmulas, CSV, impressão e PDF paginado. | Parcial em relação ao escopo de todos os módulos do SLiMS. Aquisições ainda não estão consolidadas no relatório. Inventário e seriados exibem totais operacionais sem identificar pessoas. Ver `BIBLIOTECA_RELATORIOS.md`. |
+| Reporting | Filtros, datasets de acervo/circulação/indicadores/atrasados/abertos/tendência/estado associativo/financeiro da circulação/inventário/seriados/aquisições, definições salvas, fórmulas, CSV, impressão e PDF paginado. | Cobertura operacional implementada; a apresentação de valores financeiros de aquisições segue no módulo Financeiro e requer mapeamentos institucionais. Os novos conjuntos de inventário, seriados e aquisições omitem dados pessoais. Ver `BIBLIOTECA_RELATORIOS.md`. |
 | Serial Control | Assinaturas, previsões de fascículos, periodicidades, atrasos, recebimento e criação transacional de exemplar. | Implementado. Ver `BIBLIOTECA_SERIADOS.md` e testes locais da suíte. |
 | System | Regras locais da Biblioteca, códigos, fechamentos, lembretes, armazenamento e operação do OPAC; RBAC e proteção no servidor e banco. | Implementado para os limites do módulo. Backup/restauração são responsabilidade da infraestrutura, não uma ação administrativa da Biblioteca. Ver `BIBLIOTECA_SISTEMA.md` e `LOCAL_GEEF_DATABASE.md`. |
 | Conteúdo digital | Documentos ligados ao catálogo, armazenamento privado, publicação por documento, leitura e downloads com autorização. | Implementado. Ver `BIBLIOTECA_ACERVO_DIGITAL.md` e auditoria local de integridade. |
@@ -32,10 +32,10 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 
 ## Próximo incremento funcional
 
-Aquisições ainda exigem definição institucional das métricas operacionais e
-financeiras e dos perfis autorizados a exportá-las. Seriados já são consolidados
-por fornecedor, com totais de fascículos e pontualidade; não há custo nem dado
-pessoal nesse conjunto.
+Ainda falta consolidar valores financeiros de aquisições nos relatórios; essa
+parte requer mapeamentos e perfis definidos institucionalmente. Totais
+operacionais por situação, quantidade solicitada e recebida já estão
+disponíveis sem dados pessoais, preços ou fornecedor.
 
 ## Validação global mais recente
 
@@ -46,7 +46,8 @@ RBAC consulta-only e relatórios de volume. O registro completo está em
 `QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`. Essa evidência é local; não prova
 implantação nem comportamento do Supabase remoto.
 
-Após a integração do relatório de seriados, a migration 180 foi aplicada ao
-Docker local e a suíte passou 43/43 comandos, com 812 testes em 80 arquivos,
-type-check, 54 grupos de smoke, consulta-only e relatório de volume. A execução
-incluiu tela, CSV e PDF de seriados e não alterou banco remoto.
+Após a integração dos relatórios de seriados e aquisições operacionais, a
+migration 181 foi aplicada ao Docker local e a suíte passou 44/44 comandos,
+com 816 testes em 80 arquivos, type-check, 55 grupos de smoke, consulta-only e
+relatório de volume. A execução incluiu tela, CSV e PDF dos dois conjuntos e
+não alterou banco remoto.

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioAquisicoes, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
@@ -45,7 +45,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
-  const [report, loans, references, aggregatedRows, trendRows, associationRows, financialSummary, inventoryRows, serialRows] = await Promise.all([
+  const [report, loans, references, aggregatedRows, trendRows, associationRows, financialSummary, inventoryRows, serialRows, acquisitionRows] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
@@ -55,6 +55,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     datasets.includes('financeiro') ? getBibliotecaRelatorioFinanceiro(filters) : Promise.resolve(null),
     datasets.includes('inventario') ? getBibliotecaRelatorioInventario(filters) : Promise.resolve([]),
     datasets.includes('seriados') ? getBibliotecaRelatorioSeriados(filters) : Promise.resolve([]),
+    datasets.includes('aquisicoes') ? getBibliotecaRelatorioAquisicoes(filters) : Promise.resolve([]),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -102,6 +103,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     {datasets.includes('tendencias') && <section className="area-section"><h2>Tendências mensais de circulação</h2><div className="table-surface"><table className="admin-table"><thead><tr><th>Mês</th><th>Empréstimos</th><th>Devoluções</th></tr></thead><tbody>{trendRows.map((row) => <tr key={row.mes}><td>{new Date(`${row.mes}T00:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td>{row.emprestimos}</td><td>{row.devolucoes}</td></tr>)}</tbody></table></div></section>}
     {datasets.includes('associacao') && <section className="area-section"><h2>Circulação conforme estado da associação</h2><p>Usa o último estado e vigência auditados até a data da retirada. Para movimentos anteriores à ativação dessa trilha, a situação aparece como indisponível; esta visão não substitui a regra de elegibilidade.</p><div className="table-surface"><table className="admin-table"><thead><tr><th>Estado na retirada</th><th>Empréstimos</th><th>Pessoas</th><th>Devolvidos</th><th>Em aberto</th><th>Atrasados</th></tr></thead><tbody>{associationRows.map((row) => <tr key={row.grupo}><td>{row.grupo}</td><td>{row.emprestimos}</td><td>{row.pessoas}</td><td>{row.devolvidos}</td><td>{row.em_aberto}</td><td>{row.atrasados}</td></tr>)}</tbody></table></div></section>}
     {datasets.includes('seriados') && <section className="area-section"><h2>Assinaturas e fascículos</h2>{serialRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Fornecedor</th><th>Assinaturas</th><th>Esperados</th><th>Recebidos</th><th>Pendentes</th><th>Atrasados</th><th>Recebimento (%)</th><th>Atraso médio</th><th>Atraso mediano</th></tr></thead><tbody>{serialRows.map((row) => <tr key={row.fornecedor}><td>{row.fornecedor}</td><td>{row.assinaturas}</td><td>{row.fasciculos_esperados}</td><td>{row.recebidos}</td><td>{row.pendentes}</td><td>{row.atrasados}</td><td>{row.taxa_recebimento.toFixed(1)}</td><td>{row.atraso_medio_dias ?? '—'}</td><td>{row.atraso_mediano_dias ?? '—'}</td></tr>)}</tbody></table></div> : <p>Nenhum fascículo corresponde ao período selecionado.</p>}</section>}
+    {datasets.includes('aquisicoes') && <section className="area-section"><h2>Aquisições — resumo operacional</h2>{acquisitionRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Situação</th><th>Pedidos</th><th>Linhas</th><th>Quantidade solicitada</th><th>Quantidade recebida</th></tr></thead><tbody>{acquisitionRows.map((row) => <tr key={row.status}><td>{row.status}</td><td>{row.pedidos}</td><td>{row.itens}</td><td>{row.quantidade_solicitada}</td><td>{row.quantidade_recebida}</td></tr>)}</tbody></table></div> : <p>Nenhum pedido corresponde ao período selecionado.</p>}<p>O período usa a data de criação do pedido. Fornecedor, preços, valores, orçamento e dados pessoais não são incluídos.</p></section>}
     {datasets.includes('inventario') && <section className="area-section"><h2>Inventário do acervo</h2>
       {inventoryRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Estado</th><th>Sessões</th><th>Exemplares esperados</th><th>Localizados</th><th>Não localizados</th><th>Extras</th><th>Pendentes</th></tr></thead><tbody>{inventoryRows.map((row) => <tr key={row.estado}><td>{row.estado === 'em_andamento' ? 'Em andamento' : row.estado === 'concluido' ? 'Concluído' : 'Cancelado'}</td><td>{row.sessoes}</td><td>{row.exemplares_esperados}</td><td>{row.localizados}</td><td>{row.nao_localizados}</td><td>{row.extras}</td><td>{row.pendentes}</td></tr>)}</tbody></table></div> : <p>Nenhuma sessão de inventário para os filtros selecionados.</p>}
       <p>Localização e assunto selecionam sessões pelo escopo gravado ao iniciar o inventário. Ausências não alteram nem removem exemplares.</p>

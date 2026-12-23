@@ -443,6 +443,24 @@ export async function getBibliotecaRelatorioSeriados(filters: BibliotecaReportPe
   }));
 }
 
+export async function getBibliotecaRelatorioAquisicoes(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_report_acquisitions_summary', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+  });
+  if (error) throw new Error('Não foi possível carregar o resumo operacional de aquisições.');
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    status: String(row.status),
+    pedidos: Number(row.pedidos) || 0,
+    itens: Number(row.itens) || 0,
+    quantidade_solicitada: Number(row.quantidade_solicitada) || 0,
+    quantidade_recebida: Number(row.quantidade_recebida) || 0,
+  }));
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(period);

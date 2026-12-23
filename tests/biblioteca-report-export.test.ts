@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioAquisicoes, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
+  getBibliotecaRelatorioAquisicoes: vi.fn(),
   getBibliotecaRelatorioAssociacao: vi.fn(),
   getBibliotecaRelatorioFinanceiro: vi.fn(),
   getBibliotecaRelatorioInventario: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaEmprestimosParaExportacao,
   getBibliotecaRelatorio,
   getBibliotecaRelatorioAgregado,
+  getBibliotecaRelatorioAquisicoes,
   getBibliotecaRelatorioAssociacao,
   getBibliotecaRelatorioFinanceiro,
   getBibliotecaRelatorioInventario,
@@ -29,6 +31,7 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getBibliotecaRelatorioAgregado.mockResolvedValue([]);
+    getBibliotecaRelatorioAquisicoes.mockResolvedValue([]);
     getBibliotecaRelatorioTendencia.mockResolvedValue([]);
     getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
     getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 2, valorMultasGeradas: 15, multasPendentes: 1, valorMultasPendentes: 10, recebimentos: 1, valorRecebido: 5 });
@@ -206,6 +209,19 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(body).toContain('"seriados","Fornecedor QA","2"');
     expect(body).toContain('taxa de recebimento (%): 75');
     expect(body).not.toContain('valor_pago');
+  });
+
+  it('exporta apenas quantidades operacionais de aquisições por situação', async () => {
+    getBibliotecaRelatorioAquisicoes.mockResolvedValue([{
+      status: 'recebido', pedidos: 3, itens: 5, quantidade_solicitada: 17, quantidade_recebida: 17,
+    }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=aquisicoes&from=2026-12-01'));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioAquisicoes).toHaveBeenCalledWith({ from: '2026-12-01' });
+    expect(body).toContain('"aquisicoes","recebido","3"');
+    expect(body).toContain('quantidade solicitada: 17; quantidade recebida: 17');
+    expect(body).not.toContain('preco_unitario');
   });
 
   it('restringe linhas ao conjunto de empréstimos atrasados', async () => {

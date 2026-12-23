@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia } from '../actions';
+import { getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioAquisicoes, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioSeriados, getBibliotecaRelatorioTendencia } from '../actions';
 import { getCatalogReferences } from '../cadastros/actions';
 import { bibliotecaReportDatasets, bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
@@ -46,7 +46,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
   const datasets = parseBibliotecaReportDatasets(period.datasets);
   const metrics = parseBibliotecaReportMetrics(period.metrics);
   const breakdown = parseBibliotecaReportBreakdown(period.breakdown);
-  const [report, references, aggregatedRows, trendRows, associationRows, inventoryRows, serialRows] = await Promise.all([
+  const [report, references, aggregatedRows, trendRows, associationRows, inventoryRows, serialRows, acquisitionRows] = await Promise.all([
     getBibliotecaRelatorio(period),
     getCatalogReferences(),
     getBibliotecaRelatorioAgregado(breakdown, period),
@@ -54,6 +54,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
     datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(period) : Promise.resolve([]),
     datasets.includes('inventario') ? getBibliotecaRelatorioInventario(period) : Promise.resolve([]),
     datasets.includes('seriados') ? getBibliotecaRelatorioSeriados(period) : Promise.resolve([]),
+    datasets.includes('aquisicoes') ? getBibliotecaRelatorioAquisicoes(period) : Promise.resolve([]),
   ]);
   const financialSummary = datasets.includes('financeiro') ? await getBibliotecaRelatorioFinanceiro(period) : null;
   let formulas = parseBibliotecaReportFormulas(period.formulas);
@@ -126,6 +127,10 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
       {datasets.includes('seriados') && <section className="area-section"><h2>Assinaturas e fascículos</h2>
         {serialRows.length ? <div className="table-surface library-report-table-wrap" role="region" aria-label="Resumo de periódicos, tabela com rolagem horizontal" tabIndex={0}><table className="admin-table"><thead><tr><th>Fornecedor</th><th>Assinaturas</th><th>Esperados</th><th>Recebidos</th><th>Pendentes</th><th>Atrasados</th><th>Recebimento (%)</th><th>Atraso médio (dias)</th><th>Atraso mediano (dias)</th></tr></thead><tbody>{serialRows.map((row) => <tr key={row.fornecedor}><td>{row.fornecedor}</td><td>{row.assinaturas}</td><td>{row.fasciculos_esperados}</td><td>{row.recebidos}</td><td>{row.pendentes}</td><td>{row.atrasados}</td><td>{row.taxa_recebimento.toFixed(1)}</td><td>{row.atraso_medio_dias ?? '—'}</td><td>{row.atraso_mediano_dias ?? '—'}</td></tr>)}</tbody></table></div> : <p className="text-sm-muted">Nenhum fascículo corresponde ao período selecionado.</p>}
         <p className="text-sm-muted">O período considera a data prevista. O relatório apresenta somente totais operacionais e fornecedor, sem custos ou dados pessoais.</p>
+      </section>}
+      {datasets.includes('aquisicoes') && <section className="area-section"><h2>Aquisições — resumo operacional</h2>
+        {acquisitionRows.length ? <div className="table-surface library-report-table-wrap" role="region" aria-label="Resumo operacional de aquisições, tabela com rolagem horizontal" tabIndex={0}><table className="admin-table"><thead><tr><th>Situação</th><th>Pedidos</th><th>Linhas de pedido</th><th>Quantidade solicitada</th><th>Quantidade recebida</th></tr></thead><tbody>{acquisitionRows.map((row) => <tr key={row.status}><td>{row.status}</td><td>{row.pedidos}</td><td>{row.itens}</td><td>{row.quantidade_solicitada}</td><td>{row.quantidade_recebida}</td></tr>)}</tbody></table></div> : <p className="text-sm-muted">Nenhum pedido corresponde ao período selecionado.</p>}
+        <p className="text-sm-muted">O período usa a data de criação do pedido. Esta visão omite fornecedor, preços, valores, orçamento e dados pessoais.</p>
       </section>}
       {datasets.includes('atrasados') && <section className="area-section">
         <div className="admin-page-header"><h2>Empréstimos atrasados</h2><Link className="profile-form-btn profile-form-btn-secondary" href={circulationListHref('atrasados')}>Ver lista completa</Link></div>

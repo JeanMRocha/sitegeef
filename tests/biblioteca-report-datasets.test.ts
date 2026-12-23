@@ -3,7 +3,7 @@ import { normalizeBibliotecaReportDatasets, normalizeBibliotecaReportMetrics, pa
 
 describe('datasets dos relatórios da Biblioteca', () => {
   it('mantém todos os conjuntos para definições antigas sem seleção', () => {
-    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro', 'inventario', 'seriados']);
+    expect(normalizeBibliotecaReportDatasets(undefined)).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro', 'inventario', 'seriados', 'aquisicoes']);
   });
 
   it('remove valores inválidos e duplicados da composição', () => {
@@ -16,10 +16,11 @@ describe('datasets dos relatórios da Biblioteca', () => {
     expect(parseBibliotecaReportDatasets('financeiro')).toEqual(['financeiro']);
     expect(parseBibliotecaReportDatasets('inventario')).toEqual(['inventario']);
     expect(parseBibliotecaReportDatasets('seriados')).toEqual(['seriados']);
+    expect(parseBibliotecaReportDatasets('aquisicoes')).toEqual(['aquisicoes']);
   });
 
   it('usa um dataset seguro quando a seleção enviada está vazia ou inválida', () => {
-    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro', 'inventario', 'seriados']);
+    expect(parseBibliotecaReportDatasets('')).toEqual(['acervo', 'gerais', 'atrasados', 'abertos', 'tendencias', 'associacao', 'financeiro', 'inventario', 'seriados', 'aquisicoes']);
     expect(normalizeBibliotecaReportDatasets(['not-allowed'])).toEqual(['acervo']);
   });
 

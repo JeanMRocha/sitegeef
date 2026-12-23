@@ -81,7 +81,7 @@ recebimentos pela data do movimento no razão. Período, localização e assunto
 seguem os vínculos de origem descritos na seção financeira. A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os nove identificadores previstos, e o CSV inclui apenas as métricas
+somente os dez identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
 
 ## Assinaturas e fascículos
@@ -92,6 +92,16 @@ atraso médio/mediano. O período usa a data prevista. A tabela acompanha tela,
 CSV, PDF, impressão e definições salvas. Não inclui custo, mensalidade ou dado
 pessoal. A consulta reaproveita a RPC protegida do Serial Control e exige
 permissão de consulta da Biblioteca.
+
+## Aquisições — resumo operacional
+
+O conjunto **Aquisições (resumo operacional)** agrupa pedidos por situação e
+apresenta quantidade de pedidos, linhas, itens solicitados e itens recebidos.
+O período usa a data de criação do pedido. Tela, CSV, PDF, impressão e
+definições salvas compartilham os mesmos filtros. O resumo omite fornecedor,
+preços, valores, orçamento e dados pessoais; as regras financeiras e seus
+mapeamentos permanecem no módulo Financeiro e não são inferidos por este
+relatório. A RPC só autoriza a permissão de consulta da Biblioteca.
 
 ## Financeiro da circulação
 
