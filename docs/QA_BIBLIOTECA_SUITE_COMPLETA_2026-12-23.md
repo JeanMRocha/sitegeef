@@ -288,8 +288,12 @@ porta 3521, percorreu as cinco abas da Biblioteca e as duas abas financeiras,
 confirmou RBAC, destinos e viewport de 390 px. A suíte agregada iniciada sem
 `GEEF_LOCAL_QA_PORT` parou na etapa 44/47 porque encontrou uma instância antiga
 na porta 3501; com `GEEF_LOCAL_QA_PORT=3521`, a etapa de abas passou. A execução
-agregada completa ainda requer apontar todas as etapas browser para esse mesmo
-runtime atualizado.
+agregada completa foi repetida com `GEEF_LOCAL_QA_PORT=3521` e terminou com
+**47/47 comandos aprovados**. Além dos 859 testes e type-check, passou por SQL,
+RLS e concorrência, smokes RBAC, cinco abas da Biblioteca, duas abas financeiras,
+57 grupos de fluxo autenticado, consulta-only e relatório volumétrico de 205
+linhas. O PostgreSQL Docker não foi resetado nem importado e nenhuma chamada
+remota foi feita.
 
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 
