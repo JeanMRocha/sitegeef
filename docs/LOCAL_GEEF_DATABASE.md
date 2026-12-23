@@ -55,6 +55,17 @@ npm run db:local:sanitize
 npm run db:local:import
 ```
 
+O snapshot atualmente registrado aponta para o projeto
+`nycgpokqlmrfzegjlrwa`, foi gerado em 21/12/2026 e contém 21 tabelas públicas
+sanitizadas, com 349 linhas de origem. Esse conjunto não inclui tabelas de
+catálogo ou circulação (`catalogo_livros`, `obras`, `exemplares`, `emprestimos`
+ou tabelas `biblioteca_*`). Assim, o banco local combina as tabelas de aplicação
+presentes no snapshot com o schema atual e fixtures sintéticas da Biblioteca;
+ele não é uma cópia dos registros bibliográficos ou de circulação do projeto
+remoto. O importador cria explicitamente obras, exemplares, empréstimos e
+associações sintéticos para os fluxos de QA. Não trate contagens atuais dessas
+tabelas como contagens exportadas do remoto.
+
 A importação substitui os dados de todas as tabelas `public` locais pelos dados
 sanitizados do snapshot e cria contas sintéticas em `auth.users`. Ela não altera
 o projeto remoto. As credenciais locais ficam em `.local-geef/QA_ACCOUNTS.md`.
