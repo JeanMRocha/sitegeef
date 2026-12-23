@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
-const { listPublicLibraryBooks, listPublicLibraryBooksPage } = vi.hoisted(() => ({ listPublicLibraryBooks: vi.fn(), listPublicLibraryBooksPage: vi.fn() }));
-vi.mock("@/lib/biblioteca/public-biblioteca", () => ({ listPublicLibraryBooks, listPublicLibraryBooksPage }));
+const { getPublicLibraryBookBySlimsP2pId, listPublicLibraryBooksPage } = vi.hoisted(() => ({ getPublicLibraryBookBySlimsP2pId: vi.fn(), listPublicLibraryBooksPage: vi.fn() }));
+vi.mock("@/lib/biblioteca/public-biblioteca", () => ({ getPublicLibraryBookBySlimsP2pId, listPublicLibraryBooksPage }));
 
 import { GET } from "@/app/index.php/route";
 import { findSlimsP2pBook, slimsP2pId, serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
@@ -64,10 +64,11 @@ describe("compatibilidade pública SLiMS P2P", () => {
 
   it("atende o detalhe inXML pelo ID opaco numérico e recusa IDs inválidos", async () => {
     const id = slimsP2pId(book.id);
-    listPublicLibraryBooks.mockResolvedValue([book]);
+    getPublicLibraryBookBySlimsP2pId.mockResolvedValue(book);
     const response = await GET(new Request(`https://geef.example/index.php?p=show_detail&inXML=true&id=${id}`));
     expect(response.status).toBe(200);
     expect(parse(await response.text()).modsCollection.mods["@_ID"]).toBe(id);
+    expect(getPublicLibraryBookBySlimsP2pId).toHaveBeenCalledWith(id);
     const invalid = await GET(new Request("https://geef.example/index.php?inXML=true&id=../../etc/passwd"));
     expect(invalid.status).toBe(400);
   });
@@ -77,6 +78,13 @@ describe("compatibilidade pública SLiMS P2P", () => {
     const response = await GET(new Request("https://geef.example/index.php?resultXML=true&keywords=obra"));
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("private database detail");
+  });
+
+  it("não varre catálogo para um ID P2P desconhecido", async () => {
+    getPublicLibraryBookBySlimsP2pId.mockResolvedValue(null);
+    const response = await GET(new Request("https://geef.example/index.php?inXML=true&id=123456789"));
+    expect(response.status).toBe(404);
+    expect(getPublicLibraryBookBySlimsP2pId).toHaveBeenCalledWith("123456789");
   });
 
   it("permite serializar o registro de detalhe sem alterar a identificação numérica", () => {

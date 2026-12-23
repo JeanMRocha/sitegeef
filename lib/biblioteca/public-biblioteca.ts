@@ -184,6 +184,27 @@ const getCachedPublicLibraryBook = unstable_cache((workId: string) => loadPublic
   revalidate: 60,
   tags: ["public-library-books"],
 });
+async function loadPublicLibraryBookBySlimsP2pId(numericId: string) {
+  if (!/^\d{1,16}$/.test(numericId)) return null;
+  const supabase = createServiceRoleClient();
+  const { data, error } = await (supabase as any).from('obras')
+    .select('id,livro:catalogo_livros!inner(ativo,opac_visivel)')
+    .eq('slims_p2p_id', numericId)
+    .eq('ativo', true)
+    .eq('livro.ativo', true)
+    .eq('livro.opac_visivel', true)
+    .limit(2);
+  if (error) throw new Error('Falha ao localizar o registro P2P do catálogo público.');
+  if ((data ?? []).length > 1) throw new Error('O identificador P2P colidiu entre obras do catálogo.');
+  const workId = data?.[0]?.id;
+  if (!workId) return null;
+  const books = await loadPublicLibraryBooks({}, true, workId);
+  return books[0] ?? null;
+}
+const getCachedPublicLibraryBookBySlimsP2pId = unstable_cache(loadPublicLibraryBookBySlimsP2pId, ["public-library-p2p-book"], {
+  revalidate: 60,
+  tags: ["public-library-books"],
+});
 const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, true, undefined, undefined, true), ["public-library-books-oai-pmh"], {
   revalidate: 60,
   tags: ["public-library-books"],
@@ -245,6 +266,11 @@ export async function getPublicLibraryBook(workId: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workId)) return null;
   const books = await getCachedPublicLibraryBook(workId);
   return books[0] ?? null;
+}
+
+export async function getPublicLibraryBookBySlimsP2pId(numericId: string) {
+  if (!/^\d{1,16}$/.test(numericId)) return null;
+  return getCachedPublicLibraryBookBySlimsP2pId(numericId);
 }
 
 export async function listPublicLibraryBooksForOaiPmh() {

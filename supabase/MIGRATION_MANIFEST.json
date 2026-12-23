@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224410000_biblioteca_indice_slims_p2p.sql", "state": "prepared_local" },
     { "file": "20261224400000_biblioteca_limitar_contador_visitas.sql", "state": "prepared_local" },
     { "file": "20261224390000_biblioteca_visitas_idempotencia.sql", "state": "prepared_local" },
     { "file": "20261224380000_biblioteca_storage_somente_operacao.sql", "state": "prepared_local" },

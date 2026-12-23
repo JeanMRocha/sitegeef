@@ -14,9 +14,11 @@ namespace SLiMS, contagem total, página e até vinte registros. Os detalhes sã
 consultados em `index.php?p=show_detail&inXML=true&id=...`.
 
 Os IDs expostos são aliases decimais estáveis derivados por SHA-256 do ID local.
-O GEEF nunca publica seus UUIDs nesse protocolo. Uma colisão é recusada; o
-servidor não retorna outro registro por aproximação. O parser legado do SLiMS
-converte o atributo numérico do registro em ID para a consulta de detalhes.
+O alias fica em uma coluna gerada e indexada; consultar um detalhe não carrega o
+catálogo inteiro. O GEEF nunca publica seus UUIDs nesse protocolo. Uma colisão é
+recusada; o servidor não retorna outro registro por aproximação. O parser
+legado do SLiMS converte o atributo numérico do registro em ID para a consulta
+de detalhes.
 
 ## Privacidade
 
@@ -63,10 +65,14 @@ permitidas à Biblioteca e nega acesso à Livraria com claims sintéticas.
 ## Verificação
 
 `tests/biblioteca-slims-p2p.test.ts` valida MODS XML, o namespace de paginação,
-IDs estáveis, consulta por campo, consulta de detalhe e a ausência de
+IDs estáveis, consulta por campo, busca indexada de detalhe e a ausência de
 identificadores de exemplar e documento digital. `tests/biblioteca-slims-p2p-client.test.ts`
 valida URL, filtros, mapeamento MODS, disponibilidade de capa/arquivos digitais
 e bloqueio de XML inválido. Os metadados de arquivo não incluem a URL remota e
 não iniciam transferências. O contrato foi comparado com
 `admin/modules/bibliography/p2p.php`, `lib/contents/show_detail.inc.php` e
 `lib/SearchEngine/DefaultEngine.php` do SLiMS 9 Bulian.
+
+A coluna e o índice do alias são criados pela migration
+`20261224410000_biblioteca_indice_slims_p2p.sql`, preparada e testada no banco
+Docker local; ainda não foi aplicada ao Supabase remoto.

@@ -1,5 +1,5 @@
-import { listPublicLibraryBooks, listPublicLibraryBooksPage, type PublicLibrarySearch } from "@/lib/biblioteca/public-biblioteca";
-import { findSlimsP2pBook, serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
+import { getPublicLibraryBookBySlimsP2pId, listPublicLibraryBooksPage, type PublicLibrarySearch } from "@/lib/biblioteca/public-biblioteca";
+import { serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
 
 export const dynamic = "force-dynamic";
 const XML_HEADERS = {
@@ -25,8 +25,7 @@ export async function GET(request: Request) {
     if (params.get("inXML") === "true") {
       const id = params.get("id") ?? "";
       if (!/^\d{1,16}$/.test(id)) return publicError(400, "Identificador bibliográfico inválido.");
-      const books = await listPublicLibraryBooks();
-      const book = findSlimsP2pBook(books, id);
+      const book = await getPublicLibraryBookBySlimsP2pId(id);
       return book ? xmlResponse(serializeSlimsP2pDetail(book)) : publicError(404, "Registro bibliográfico não encontrado.");
     }
     if (params.get("resultXML") !== "true") return publicError(404, "Serviço de cópia de catálogo SLiMS não encontrado.");
