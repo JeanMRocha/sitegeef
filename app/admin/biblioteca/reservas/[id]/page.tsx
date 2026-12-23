@@ -15,9 +15,12 @@ type ReservaDetalhe = {
   id: string;
   posicao_fila: number;
   criado_em: string;
+  status: 'aguardando' | 'confirmado' | 'retirado' | 'cancelado';
+  exemplar_id: string | null;
   obra_id: string;
   pessoas?: { nome?: string | null } | null;
   obras?: { titulo?: string | null; autor?: string | null } | null;
+  exemplares?: { codigo?: string | null } | Array<{ codigo?: string | null }> | null;
 };
 
 type ExemplarReserva = {
@@ -27,31 +30,33 @@ type ExemplarReserva = {
   situacao_config?: { nome: string; impede_emprestimo: boolean; controlado_circulacao: boolean } | Array<{ nome: string; impede_emprestimo: boolean; controlado_circulacao: boolean }> | null;
 };
 
-async function handleCancel(id: string) {
+async function handleCancel(formData: FormData) {
   'use server';
+  const id = String(formData.get('reserva_id') ?? '');
 
   try {
-    await cancelarReserva(id);
-    redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva cancelada.' }));
+    const result = await cancelarReserva(id);
+    if (!result.success) throw new Error('A reserva não foi cancelada.');
   } catch (error) {
     console.error('Erro ao cancelar reserva:', error);
     redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'error', message: 'Não foi possível cancelar a reserva.' }));
-    return;
   }
+  redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva cancelada.' }));
 }
 
-async function handleConfirm(id: string, formData: FormData) {
+async function handleConfirm(formData: FormData) {
   'use server';
+  const id = String(formData.get('reserva_id') ?? '');
 
   try {
     const exemplar_id = formData.get('exemplar_id') as string;
-    await confirmarReserva(id, exemplar_id);
-    redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva confirmada.' }));
+    const result = await confirmarReserva(id, exemplar_id);
+    if (!result.success) throw new Error('A reserva não foi confirmada.');
   } catch (error) {
     console.error('Erro ao confirmar reserva:', error);
     redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'error', message: 'Não foi possível confirmar a reserva.' }));
-    return;
   }
+  redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva confirmada.' }));
 }
 
 async function ReservaContent({ id }: { id: string }) {
@@ -66,6 +71,7 @@ async function ReservaContent({ id }: { id: string }) {
     const status = situationFor(e);
     return status && !status.impede_emprestimo && !status.controlado_circulacao;
   });
+  const reservedCopy = Array.isArray(reserva.exemplares) ? reserva.exemplares[0] : reserva.exemplares;
 
   const diasEsperando = Math.floor(
     (new Date().getTime() - new Date(reserva.criado_em).getTime()) / (1000 * 60 * 60 * 24)
@@ -79,15 +85,11 @@ async function ReservaContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Reserva #{reserva.posicao_fila}</h1>
           <p className="admin-page-subtitle">{reserva.obras?.titulo}</p>
         </div>
-        {canOperate && <form action={() => handleCancel(id)}>
+        {canOperate && reserva.status === 'aguardando' && <form action={handleCancel}>
+          <input type="hidden" name="reserva_id" value={id} />
           <button
             type="submit"
             className="admin-btn admin-btn-secondary admin-btn-danger"
-            onClick={(e) => {
-              if (!confirm('Tem certeza que deseja cancelar esta reserva?')) {
-                e.preventDefault();
-              }
-            }}
           >
             ✕ Cancelar Reserva
           </button>
@@ -119,14 +121,15 @@ async function ReservaContent({ id }: { id: string }) {
       </div>
 
       {/* Confirmação */}
-      {canOperate && exemplaresDisponiveis.length > 0 && (
+      {canOperate && reserva.status === 'aguardando' && exemplaresDisponiveis.length > 0 && (
         <div className="admin-card form-panel-centered-sm mb-2">
           <h2 className="form-card-title">Confirmar Reserva</h2>
           <p className="text-sm-muted">
             Exemplar disponível detectado. Confirme a reserva selecionando o exemplar.
           </p>
 
-          <form action={(formData) => handleConfirm(id, formData)}>
+          <form action={handleConfirm}>
+            <input type="hidden" name="reserva_id" value={id} />
             <LgpdFormNotice text="Usamos estes dados para confirmar a reserva e manter a fila de espera." />
             <div className="admin-form-group">
               <label>Exemplar Disponível *</label>
@@ -153,6 +156,14 @@ async function ReservaContent({ id }: { id: string }) {
           </form>
         </div>
       )}
+
+      {reserva.status === 'confirmado' && <div className="admin-card panel-accent-card">
+        <h2 className="form-card-title">Reserva aguardando retirada</h2>
+        <p className="text-sm-muted">Exemplar {reservedCopy?.codigo ?? 'vinculado'} está reservado para esta pessoa.</p>
+        {canOperate && <Link href={`/admin/biblioteca/emprestimos/novo?reserva_id=${encodeURIComponent(reserva.id)}`} className="admin-btn admin-btn-primary">
+          Registrar retirada e criar empréstimo
+        </Link>}
+      </div>}
 
       {/* Detalhes */}
       <div className="admin-card form-panel-centered-sm">

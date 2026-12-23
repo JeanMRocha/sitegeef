@@ -20,6 +20,7 @@ const steps = [
   "db:local:test-calendar",
   "db:local:test-circulation-policy",
   "db:local:test-reservation-policy",
+  "db:local:test-reservation-checkout",
   "db:local:test-reservation-concurrency",
   "db:local:test-reminders",
   "db:local:test-association-expiry",

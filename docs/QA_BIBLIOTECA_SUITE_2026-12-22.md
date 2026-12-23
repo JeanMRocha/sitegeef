@@ -7,19 +7,22 @@ escrito no Supabase remoto.
 
 ## Resultado
 
-- `npm run qa:local:library-suite` — aprovado, 26 de 26 comandos.
-- `npm test` — 59 arquivos e 393 testes aprovados.
+- `npm run qa:local:library-suite` — aprovado, 27 de 27 comandos.
+- `npm test` — 59 arquivos e 394 testes aprovados.
 - `npm run type-check` — aprovado.
 - Testes SQL/RLS de associação, RBAC, empréstimos, reservas, multas, inventário,
   visitas, intercâmbio, aquisição e orçamento — aprovados.
 - Concorrência PostgreSQL de circulação, reservas e orçamento — aprovada; os
   limites e a fila permaneceram íntegros com sessões paralelas.
-- `npm run qa:local:library-module` — 46 grupos aprovados, incluindo fluxos
+- `npm run qa:local:library-module` — 47 grupos aprovados, incluindo fluxos
   autenticados e 48 páginas/16 APIs negadas a sessões anônimas.
 - `npm run qa:local:library-consult-only` — escrita oculta e upload anônimo
   negado com HTTP 403.
 - `npm run qa:local:library-report-volume` — resumo 200/205, lista paginada
   25 + 25/205, CSV detalhado e geral 205/205; layout móvel sem overflow.
+- Retirada de reserva confirmada — SQL e navegador validaram titularidade,
+  criação do empréstimo, reserva `retirado` e exemplar `emprestado` na mesma
+  transação.
 
 ## Falha encontrada e correção
 
@@ -27,7 +30,7 @@ A primeira execução parou no teste de permissões de aquisições. O fixture d
 teste não incluía `approvalTiers`, campo adicionado ao retorno da tela, e a
 asserção do botão não considerava o valor total que agora aparece no rótulo.
 O fixture e a asserção foram atualizados; o teste direcionado passou e a
-execução completa seguinte passou nos 26 comandos.
+execução completa seguinte passou nos 27 comandos.
 
 ## Limite da evidência
 

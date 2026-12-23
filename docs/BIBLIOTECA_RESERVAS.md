@@ -31,6 +31,14 @@ Criar, confirmar e cancelar reserva exige `pode_biblioteca_operar`; os controles
 de escrita não aparecem no perfil de consulta e as ações validam RBAC novamente
 no servidor.
 
+Quando uma cópia fica disponível, a equipe confirma a primeira reserva da fila.
+Ela aparece como **Aguardando retirada**. No detalhe, **Registrar retirada e
+criar empréstimo** abre o fluxo com pessoa e exemplar vinculados à reserva. O
+RPC verifica novamente titular, estado confirmado e cópia reservada; outra
+pessoa não consegue retirar esse exemplar. A criação do empréstimo, o estado
+`retirado` da reserva e a mudança do exemplar para `emprestado` ocorrem na
+mesma transação.
+
 ## QA local
 
 A migration `20261223310000_biblioteca_politica_reservas_por_tipo.sql` está
@@ -44,5 +52,7 @@ npm run db:local:test-reservation-concurrency
 
 O teste exercita criação por bibliotecário e leitor, limite em reservas
 confirmadas e aguardando, bloqueio por tipo, auditoria e isolamento RLS da
-Livraria. O segundo teste usa sessões PostgreSQL paralelas para verificar que
-duas obras diferentes não ultrapassam o teto da mesma pessoa.
+Livraria. `npm run db:local:test-reservation-checkout` confirma titularidade,
+retirada e atualização atômica do exemplar. O segundo teste usa sessões
+PostgreSQL paralelas para verificar que duas obras diferentes não ultrapassam
+o teto da mesma pessoa.

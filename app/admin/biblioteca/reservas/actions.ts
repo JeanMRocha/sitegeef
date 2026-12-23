@@ -23,7 +23,7 @@ async function loadReservas(page = 1) {
     `,
       { count: 'exact' }
     )
-    .eq('status', 'aguardando')
+    .in('status', ['aguardando', 'confirmado'])
     .order('posicao_fila', { ascending: true })
     .range(start, end);
 
@@ -71,7 +71,6 @@ export async function getReservaById(id: string) {
 
   if (error) return null;
 
-  invalidateUserAreaCache();
   return data;
 }
 

@@ -51,7 +51,7 @@ contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
 type-check e três smokes de navegador, incluindo resumo, lista paginada e
 exportação da circulação com 205 registros sintéticos. A execução aprovada em
-22/12/2026 cobre 26 comandos; consulte a evidência ligada acima.
+22/12/2026 cobre 27 comandos; consulte a evidência ligada acima.
 Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
 passo falhar, a execução para nesse passo e mostra o comando que precisa ser
 corrigido antes da próxima rodada.
@@ -73,6 +73,11 @@ corrigido antes da próxima rodada.
    reservar outra obra. Confirme o bloqueio tanto na conta de leitor como pelo
    fluxo administrativo. Cancele uma reserva aguardando e confirme que a vaga
    volta a ser usada. Pessoas sem associação vigente continuam sem esse teto.
+   Confirme uma reserva com exemplar disponível e use **Registrar retirada e
+   criar empréstimo**. A ação deve levar titular e exemplar vinculados ao
+   formulário; ao concluir, a reserva fica `retirado`, o exemplar `emprestado`
+   e há um único empréstimo em aberto. Tente enviar outro titular pelo RPC e
+   confirme a recusa.
 4. Entre com `fixture-leitura`, abra `/biblioteca/livros`, reserve uma obra e
    acompanhe ou cancele em `/biblioteca/leitor`.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,

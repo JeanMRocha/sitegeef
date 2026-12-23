@@ -24,17 +24,16 @@ async function handleSubmit(formData: FormData) {
   'use server';
 
   try {
-    await createReserva({
+    const reserva = await createReserva({
       pessoa_id: formData.get('pessoa_id') as string,
       obra_id: formData.get('obra_id') as string,
     });
-
-    redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva criada.' }));
+    if (!reserva) throw new Error('A reserva não foi criada.');
   } catch (error) {
     console.error('Erro ao criar reserva:', error);
     redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'error', message: 'Não foi possível criar a reserva.' }));
-    return;
   }
+  redirect(buildFlashNoticeUrl('/admin/biblioteca/reservas', { variant: 'success', message: 'Reserva criada.' }));
 }
 
 export default async function NovaReservaPage() {

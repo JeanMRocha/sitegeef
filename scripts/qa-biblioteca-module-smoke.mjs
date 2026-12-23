@@ -191,6 +191,26 @@ function removeQuickReturnFixture(fixture) {
   runLocalSql(`begin; delete from public.biblioteca_emprestimo_eventos where emprestimo_id = '${fixture.loanId}'; delete from public.emprestimos where id = '${fixture.loanId}'; delete from public.exemplares where id = '${fixture.copyId}'; delete from public.obras where id = '${fixture.workId}'; delete from public.catalogo_livros where id = '${fixture.bookId}'; commit;`, "Não foi possível remover a fixture temporária de devolução rápida");
 }
 
+function createReservationCheckoutFixture(runId) {
+  const ids = { bookId: randomUUID(), workId: randomUUID(), copyId: randomUUID() };
+  const code = `QA-RESERVA-RETIRADA-${runId.slice(0, 10)}`;
+  const personId = runLocalSql(
+    "select u.pessoa_id::text from public.usuarios_sistema u join auth.users a on a.id = u.id where a.email = 'fixture-leitura@geef.local' and u.pessoa_id is not null limit 1",
+    "Não foi possível localizar a pessoa da fixture de leitura para a retirada da reserva",
+  ).trim();
+  if (!/^[0-9a-f-]{36}$/i.test(personId)) throw new Error("A fixture de leitura não tem pessoa vinculada.");
+  runLocalSql(`begin;
+insert into public.catalogo_livros (id, titulo, autor, categoria, ativo) values ('${ids.bookId}', 'QA retirada de reserva ${runId}', 'Equipe QA', 'QA', true);
+insert into public.obras (id, livro_id, titulo, autor, categoria, ativo) values ('${ids.workId}', '${ids.bookId}', 'QA retirada de reserva ${runId}', 'Equipe QA', 'QA', true);
+insert into public.exemplares (id, obra_id, codigo, situacao, localizacao) values ('${ids.copyId}', '${ids.workId}', '${code}', 'disponivel', 'Acervo QA');
+commit;`, "Não foi possível preparar a reserva confirmada temporária");
+  return { ...ids, code, personId, title: `QA retirada de reserva ${runId}` };
+}
+
+function removeReservationCheckoutFixture(fixture) {
+  runLocalSql(`begin; delete from public.biblioteca_emprestimo_eventos where emprestimo_id in (select id from public.emprestimos where exemplar_id = '${fixture.copyId}'); delete from public.emprestimos where exemplar_id = '${fixture.copyId}'; delete from public.reservas where obra_id = '${fixture.workId}'; delete from public.exemplares where id = '${fixture.copyId}'; delete from public.obras where id = '${fixture.workId}'; delete from public.catalogo_livros where id = '${fixture.bookId}'; commit;`, "Não foi possível remover a fixture temporária de retirada de reserva");
+}
+
 function createVisitorFixture(runId) {
   const output = runLocalSql(
     "select current_date::text || '|' || (select id::text from auth.users where email = 'fixture-biblioteca@geef.local') || '|' || coalesce((select id::text from public.biblioteca_visitas where data_visita = current_date and tipo = 'visitante' order by registrado_em desc limit 1), '') || '|' || clock_timestamp()::text",
@@ -332,6 +352,7 @@ let catalogImportFixture;
 let opacPaginationFixture;
 let opacVisibilityFixture;
 let quickReturnFixture;
+let reservationCheckoutFixture;
 let visitorFixture;
 try {
   const results = [];
@@ -462,6 +483,7 @@ try {
   await updatedPublicPage.close();
   results.push({ route: `/admin/biblioteca/${opacVisibilityFixture.hiddenId}`, title: "Edição RBAC da visibilidade e destaque da obra" });
   quickReturnFixture = createQuickReturnFixture(randomUUID());
+  reservationCheckoutFixture = createReservationCheckoutFixture(randomUUID());
 
   for (const route of routes) {
     const routeUrl = `${baseUrl}${route}`;
@@ -631,6 +653,61 @@ try {
     await page.setViewportSize({ width: 1280, height: 900 });
     results.push({ route, title });
   }
+
+  await page.goto(`${baseUrl}/admin/biblioteca/reservas/nova`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.locator('#biblioteca-loan-person').selectOption(reservationCheckoutFixture.personId);
+  await page.locator('select[name="obra_id"]').selectOption(reservationCheckoutFixture.workId);
+  await page.getByRole("button", { name: "Criar Reserva" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/reservas", { timeout: 15_000 });
+  reservationCheckoutFixture.reservationId = runLocalSql(
+    `select id::text from public.reservas where pessoa_id = '${reservationCheckoutFixture.personId}' and obra_id = '${reservationCheckoutFixture.workId}' and status = 'aguardando' order by criado_em desc limit 1`,
+    "Não foi possível localizar a reserva criada pela interface",
+  ).trim();
+  if (!/^[0-9a-f-]{36}$/i.test(reservationCheckoutFixture.reservationId)) throw new Error("A interface não criou a reserva de QA.");
+  await page.goto(`${baseUrl}/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const reservationCopySelector = page.locator('select[name="exemplar_id"]');
+  await reservationCopySelector.waitFor({ state: "visible", timeout: 15_000 }).catch(() => undefined);
+  if (await reservationCopySelector.count() !== 1) {
+    const reservationState = runLocalSql(
+      `select reserva.status || '|' || exemplar.situacao || '|' || coalesce((select string_agg(status.codigo || ':' || status.ativo || ':' || status.impede_emprestimo || ':' || status.controlado_circulacao, ',') from public.biblioteca_situacoes_exemplares status where status.codigo = exemplar.situacao), 'missing') from public.reservas reserva join public.exemplares exemplar on exemplar.id = '${reservationCheckoutFixture.copyId}'::uuid where reserva.id = '${reservationCheckoutFixture.reservationId}'::uuid`,
+      "Não foi possível inspecionar a reserva antes da confirmação",
+    ).trim();
+    throw new Error(`O detalhe da reserva não mostrou o seletor de exemplar (${reservationState}); página: ${(await page.locator('main').innerText()).slice(0, 500)}`);
+  }
+  await reservationCopySelector.selectOption(reservationCheckoutFixture.copyId);
+  await page.getByRole("button", { name: "Confirmar", exact: false }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/reservas", { timeout: 15_000 });
+  const confirmedRow = page.getByRole("row").filter({ hasText: reservationCheckoutFixture.title });
+  const confirmedRowText = await confirmedRow.first().innerText().catch(() => "");
+  if (await confirmedRow.count() !== 1 || !confirmedRowText.includes("Aguardando retirada")) {
+    const rowState = runLocalSql(
+      `select reserva.status || '|' || coalesce(exemplar.situacao, '') from public.reservas reserva left join public.exemplares exemplar on exemplar.id = reserva.exemplar_id where reserva.id = '${reservationCheckoutFixture.reservationId}'`,
+      "Não foi possível inspecionar o estado da reserva após confirmação",
+    ).trim();
+    throw new Error(`A fila da Biblioteca não mostrou a reserva confirmada como aguardando retirada (${rowState}); linha: ${confirmedRowText.slice(0, 300)}.`);
+  }
+  await page.goto(`${baseUrl}/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const checkoutLink = page.getByRole("link", { name: "Registrar retirada e criar empréstimo", exact: true });
+  await checkoutLink.waitFor({ state: "visible", timeout: 15_000 });
+  if (await checkoutLink.count() !== 1) throw new Error("O detalhe da reserva confirmada não oferece registrar a retirada.");
+  await checkoutLink.click();
+  await page.waitForURL((url) => url.pathname === "/admin/biblioteca/emprestimos/novo", { timeout: 15_000 });
+  const checkoutPath = new URL(page.url()).pathname;
+  const checkoutPerson = await page.locator('input[name="pessoa_id"]').inputValue().catch(() => "ausente");
+  const checkoutCopy = await page.locator('input[name="exemplar_id"]').inputValue().catch(() => "ausente");
+  if (checkoutPath !== "/admin/biblioteca/emprestimos/novo"
+    || checkoutPerson !== reservationCheckoutFixture.personId
+    || checkoutCopy !== reservationCheckoutFixture.copyId) {
+    throw new Error(`O formulário de empréstimo não manteve o titular e o exemplar da reserva confirmada (${checkoutPath}|${checkoutPerson}|${checkoutCopy}).`);
+  }
+  await page.getByRole("button", { name: "Registrar Empréstimo" }).click();
+  await page.waitForURL((url) => /^\/admin\/biblioteca\/emprestimos\/[0-9a-f-]+$/.test(url.pathname), { timeout: 15_000 });
+  const checkoutState = runLocalSql(
+    `select reserva.status || '|' || exemplar.situacao || '|' || count(emprestimo.id)::text from public.reservas reserva join public.exemplares exemplar on exemplar.id = reserva.exemplar_id left join public.emprestimos emprestimo on emprestimo.exemplar_id = exemplar.id and emprestimo.status = 'em_aberto' where reserva.id = '${reservationCheckoutFixture.reservationId}' group by reserva.status, exemplar.situacao`,
+    "Não foi possível confirmar a retirada da reserva no banco QA",
+  ).trim();
+  if (checkoutState !== "retirado|emprestado|1") throw new Error(`A retirada não atualizou atomicamente reserva e exemplar (${checkoutState}).`);
+  results.push({ route: `/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, title: "Retirada de reserva confirmada convertida em empréstimo" });
 
   const unmatchedImportEmail = `qa-import-sem-pessoa-${randomUUID()}@example.org`;
   const associationImportFile = `email,inicio_em,fim_em\r\n${unmatchedImportEmail},${new Date().toISOString().slice(0, 10)},`;
@@ -1067,6 +1144,7 @@ try {
     () => opacPaginationFixture && removeOpacPaginationFixture(opacPaginationFixture),
     () => opacVisibilityFixture && removeOpacVisibilityFixture(opacVisibilityFixture),
     () => quickReturnFixture && removeQuickReturnFixture(quickReturnFixture),
+    () => reservationCheckoutFixture && removeReservationCheckoutFixture(reservationCheckoutFixture),
     () => visitorFixture && removeVisitorFixture(visitorFixture),
   ]) {
     try {

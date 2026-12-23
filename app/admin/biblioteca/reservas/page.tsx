@@ -12,6 +12,7 @@ type ReservaItem = {
   id: string;
   posicao_fila: number;
   criado_em: string;
+  status: 'aguardando' | 'confirmado';
   pessoas?: { nome?: string | null } | null;
   obras?: { titulo?: string | null; autor?: string | null } | null;
 };
@@ -45,6 +46,7 @@ async function ReservasList({ searchParams }: { searchParams: ReservasSearchPara
                 <th>Obra</th>
                 <th>Autor</th>
                 <th>Data Reserva</th>
+                <th>Situação</th>
                 <th>Ação</th>
               </tr>
             </thead>
@@ -66,6 +68,9 @@ async function ReservasList({ searchParams }: { searchParams: ReservasSearchPara
                   <td className="text-sm-muted">
                     {new Date(reserva.criado_em).toLocaleDateString('pt-BR')}
                   </td>
+                  <td><span className={reserva.status === 'confirmado' ? 'inline-status inline-status-success' : 'inline-status'}>
+                    {reserva.status === 'confirmado' ? 'Aguardando retirada' : `Fila #${reserva.posicao_fila}`}
+                  </span></td>
                   <td>
                     <Link
                       href={`/admin/biblioteca/reservas/${reserva.id}`}
