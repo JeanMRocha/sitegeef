@@ -333,10 +333,16 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     do arquivo. A RPC aplica a permissão de operação e não altera a situação do
     exemplar. QA browser, SQL, Vitest e type-check estão em
     `docs/QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`; a cadeia
-    integral de 178 migrations foi aplicada também no banco Docker QA principal
-    por reset local. O snapshot sanitizado foi restaurado e a suíte integrada
-    passou em 41/41 comandos; a evidência atual está em
+    integral foi aplicada também no banco Docker QA principal por reset local.
+    O snapshot sanitizado foi restaurado; a evidência atualizada está em
     `docs/QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`.
+52. Reporting inclui datasets operacionais de seriados e aquisições em tela,
+    CSV, PDF, impressão e definições salvas. Seriados mostra pontualidade por
+    fornecedor. Aquisições expõe somente totais por situação e quantidades;
+    preços, valores, orçamento, fornecedores e dados pessoais ficam fora da
+    RPC. Migrations 180 e 181, testes SQL, Vitest e smoke foram aplicados no
+    Docker local; a suíte passou 44/44 comandos com 816 testes em 80 arquivos,
+    type-check e 55 grupos autenticados. Commits: `d3b47c6`, `cad8a40`.
 
 ## Próximas etapas de implementação
 
