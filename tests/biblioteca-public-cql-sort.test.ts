@@ -92,4 +92,25 @@ describe('ordenação CQL do catálogo público', () => {
       ],
     }));
   });
+
+  it('envia o nó prox com a distância e a direção validadas', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage(
+      { cql: 'title = QA prox/unit=word/distance<=2/ordered title = CQL' },
+      1,
+      24,
+    );
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: {
+        type: 'prox',
+        left: { type: 'term', field: 'title', value: 'QA' },
+        right: { type: 'term', field: 'title', value: 'CQL' },
+        distance: { comparison: '<=', value: 2 },
+        ordered: true,
+      },
+    }));
+  });
 });

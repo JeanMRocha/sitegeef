@@ -42,6 +42,10 @@ declare
   v_total bigint;
   v_unavailable_total bigint;
   v_sorted_first uuid;
+  v_prox_ordered integer;
+  v_prox_unordered integer;
+  v_prox_reversed integer;
+  v_prox_distance integer;
   v_invalid_denied boolean := false;
 begin
   if has_function_privilege('anon', 'public.library_public_catalog_cql_page(jsonb,integer,integer,boolean)', 'EXECUTE') then
@@ -52,6 +56,9 @@ begin
   end if;
   if has_function_privilege('anon', 'public.library_public_catalog_cql_page(jsonb,jsonb,integer,integer,boolean)', 'EXECUTE') then
     raise exception 'A RPC CQL com sortBy ficou acessível ao perfil anon.';
+  end if;
+  if has_function_privilege('anon', 'public.library_public_catalog_cql_field_values(uuid,text)', 'EXECUTE') then
+    raise exception 'Os valores internos para prox ficaram acessíveis ao perfil anon.';
   end if;
 
   select count(*) into v_and from public.library_public_catalog_cql_ids(
@@ -81,6 +88,18 @@ begin
   select count(*) into v_exact_prefix from public.library_public_catalog_cql_ids(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra","relation":"exact"}'::jsonb
   );
+  select count(*) into v_prox_ordered from public.library_public_catalog_cql_ids(
+    '{"type":"prox","left":{"type":"term","field":"title","value":"QA"},"right":{"type":"term","field":"title","value":"CQL"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
+  );
+  select count(*) into v_prox_unordered from public.library_public_catalog_cql_ids(
+    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"QA"},"distance":{"comparison":"<=","value":1},"ordered":false}'::jsonb
+  );
+  select count(*) into v_prox_reversed from public.library_public_catalog_cql_ids(
+    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"QA"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
+  );
+  select count(*) into v_prox_distance from public.library_public_catalog_cql_ids(
+    '{"type":"prox","left":{"type":"term","field":"title","value":"QA"},"right":{"type":"term","field":"title","value":"Obra"},"distance":{"comparison":">","value":3},"ordered":true}'::jsonb
+  );
   select count(obra_id)::integer, max(total_count) into v_hidden, v_total
   from public.library_public_catalog_cql_page(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Oculta"}'::jsonb, 1, 24, false
@@ -101,6 +120,9 @@ begin
   end if;
   if v_sorted_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
     raise exception 'A segunda chave sortBy não foi aplicada antes da paginação.';
+  end if;
+  if v_prox_ordered <> 2 or v_prox_unordered <> 2 or v_prox_reversed <> 0 or v_prox_distance <> 2 then
+    raise exception 'Resultado prox inesperado: ordered %, unordered %, invertido %, distância %.', v_prox_ordered, v_prox_unordered, v_prox_reversed, v_prox_distance;
   end if;
 
   begin
@@ -132,8 +154,16 @@ begin
   exception when invalid_parameter_value then v_invalid_denied := true;
   end;
   if not v_invalid_denied then raise exception 'Índice sortBy não permitido foi aceito pelo banco.'; end if;
+  v_invalid_denied := false;
+  begin
+    perform * from public.library_public_catalog_cql_ids(
+      '{"type":"prox","left":{"type":"term","field":"title","value":"a"},"right":{"type":"term","field":"title","value":"b"},"distance":{"comparison":"invalid","value":1},"ordered":false}'::jsonb
+    );
+  exception when invalid_parameter_value then v_invalid_denied := true;
+  end;
+  if not v_invalid_denied then raise exception 'Modificador prox inválido foi aceito pelo banco.'; end if;
 end;
 $$;
 
 rollback;
-\echo 'OPAC CQL: AND, OR, NOT, exact, sortBy múltiplo, assunto, visibilidade e privilégios validados.'
+\echo 'OPAC CQL: AND, OR, NOT, exact, prox, sortBy múltiplo, assunto, visibilidade e privilégios validados.'

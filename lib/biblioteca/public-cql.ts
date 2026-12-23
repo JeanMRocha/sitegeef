@@ -11,6 +11,7 @@ export type PublicCatalogCqlField =
 export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
+  | { type: "prox"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst; distance: { comparison: "<" | "<=" | "=" | ">=" | ">" | "<>"; value: number }; ordered: boolean }
   | { type: "not"; expression: PublicCatalogCqlAst };
 export type PublicCatalogCqlSort = {
   field: "title" | "author" | "publisher";
@@ -21,6 +22,7 @@ export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCata
 type Token =
   | { type: "word" | "phrase"; value: string }
   | { type: "operator"; value: "and" | "or" | "not" }
+  | { type: "prox"; value: string }
   | { type: "equals" | "open" | "close" };
 
 const fields: Record<string, PublicCatalogCqlField> = {
@@ -98,6 +100,14 @@ function tokenize(query: string): Token[] {
       }
       if (!closed) throw new PublicCatalogCqlError("A frase CQL tem aspas sem fechamento.");
       tokens.push({ type: "phrase", value });
+      continue;
+    }
+
+    const proxPrefix = query.slice(index).match(/^(?:cql\.)?prox(?=\/|\s|$)/i)?.[0];
+    if (proxPrefix) {
+      const start = index;
+      while (index < query.length && !/[\s()]/.test(query[index])) index += 1;
+      tokens.push({ type: "prox", value: query.slice(start, index) });
       continue;
     }
 
@@ -190,9 +200,47 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
 
   function parseBoolean(): PublicCatalogCqlAst {
     let expression = parsePrimary();
-    while (peek()?.type === "operator") {
-      const operator = (consume() as Extract<Token, { type: "operator" }>).value;
+    while (peek()?.type === "operator" || peek()?.type === "prox") {
+      const token = consume() as Extract<Token, { type: "operator" | "prox" }>;
       const right = parsePrimary();
+      if (token.type === "prox") {
+        if (expression.type !== "term" || right.type !== "term" || expression.field !== right.field
+          || expression.relation === "exact" || right.relation === "exact"
+          || !/^[\p{L}\p{N}]+$/u.test(expression.value) || !/^[\p{L}\p{N}]+$/u.test(right.value)) {
+          throw new PublicCatalogCqlError("prox aceita dois termos simples, de uma palavra e do mesmo índice.");
+        }
+        const modifierText = token.value.replace(/^(?:cql\.)?prox/i, "");
+        if (modifierText && (!modifierText.startsWith("/") || modifierText.endsWith("/") || modifierText.includes("//"))) {
+          throw new PublicCatalogCqlError("Os modificadores de prox devem ser separados por uma única barra e ter valores completos.");
+        }
+        const modifiers = modifierText ? modifierText.slice(1).split("/") : [];
+        const seen = new Set<string>();
+        let distance: { comparison: "<" | "<=" | "=" | ">=" | ">" | "<>"; value: number } = { comparison: "<=" , value: 1 };
+        let ordered = false;
+        for (const modifier of modifiers) {
+          const distanceMatch = modifier.match(/^distance(<=|>=|<>|=|<|>)(\d+)$/i);
+          if (distanceMatch) {
+            if (seen.has("distance")) throw new PublicCatalogCqlError("prox aceita um único modificador distance.");
+            const value = Number(distanceMatch[2]);
+            if (value > 20) throw new PublicCatalogCqlError("prox distance aceita valores entre 0 e 20.");
+            seen.add("distance");
+            distance = { comparison: distanceMatch[1] as typeof distance.comparison, value };
+            continue;
+          }
+          const modifierName = ["ordered", "unordered"].includes(modifier.toLowerCase())
+            ? "order"
+            : modifier.split("=")[0].toLowerCase();
+          if (seen.has(modifierName)) throw new PublicCatalogCqlError(`prox repete o modificador ${modifierName}.`);
+          seen.add(modifierName);
+          if (modifier.toLowerCase() === "ordered") ordered = true;
+          else if (modifier.toLowerCase() === "unordered") ordered = false;
+          else if (modifier.toLowerCase() === "unit=word") { /* Distância definida sobre palavras no GEEF. */ }
+          else throw new PublicCatalogCqlError(`Modificador prox não suportado: ${modifier}.`);
+        }
+        expression = { type: "prox", left: expression, right, distance, ordered };
+        continue;
+      }
+      const operator = token.value;
       if (operator === "and") expression = { type: "and", left: expression, right };
       else if (operator === "or") expression = { type: "or", left: expression, right };
       else expression = { type: "and", left: expression, right: { type: "not", expression: right } };

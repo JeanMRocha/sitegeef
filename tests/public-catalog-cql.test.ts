@@ -61,6 +61,19 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('interpreta proximidade de palavras com distância, ordem e defaults CQL', () => {
+    expect(parsePublicCatalogCql('title = raven prox/unit=word/distance>3/ordered title = crow')).toEqual({
+      type: 'prox',
+      left: { type: 'term', field: 'title', value: 'raven' },
+      right: { type: 'term', field: 'title', value: 'crow' },
+      distance: { comparison: '>', value: 3 },
+      ordered: true,
+    });
+    expect(parsePublicCatalogCql('author = Kardec cql.prox author = obra')).toMatchObject({
+      type: 'prox', distance: { comparison: '<=', value: 1 }, ordered: false,
+    });
+  });
+
   it('interpreta sortBy para o índice de título e direções allowlisted', () => {
     expect(parsePublicCatalogCqlQuery('title = kardec sortBy title')).toEqual({
       ast: { type: 'term', field: 'title', value: 'kardec' },
@@ -88,6 +101,11 @@ describe('consulta CQL do catálogo público', () => {
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
     'title proximity kardec', 'title any "a b c d e f g h i"',
+    'title = a prox/unit=sentence title = b', 'title = a prox/distance<=21 title = b',
+    'title = a prox/ordered/unordered title = b', 'title = a prox/distance=1/distance=2 title = b',
+    'title = a prox/ title = b', 'title = a prox//ordered title = b',
+    'title = a prox title = "two words"', 'title = a prox author = b', 'title exact a prox title = b',
+    'title = a-b prox title = c',
     'title = kardec sortBy issued', 'title = kardec sortBy title/sort.random',
     'title = kardec sortBy title,dc.title', 'title = kardec sortBy title,author,publisher,subject',
     'sortBy',
