@@ -35,4 +35,13 @@ describe('exportação do relatório de aquisições', () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: 'Não foi possível exportar o relatório de aquisições.' });
   });
+
+  it('recusa CSV acima do teto de célula/bytes', async () => {
+    getAcquisitionReport.mockResolvedValue({
+      suppliers: [],
+      orders: [{ numero: 'BA-1', status: 'aprovado', criado_em: '2026-12-22', biblioteca_fornecedores: { nome: 'x'.repeat(1_000_001) }, biblioteca_itens_pedido_aquisicao: [], biblioteca_cotacoes_aquisicao: [] }],
+    });
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/aquisicoes/relatorio'));
+    expect(response.status).toBe(413);
+  });
 });

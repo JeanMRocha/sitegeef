@@ -1,5 +1,5 @@
 import { getBibliotecaCirculacaoLista } from '@/app/admin/biblioteca/actions';
-import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, serializeBibliotecaCsvBounded } from '@/lib/biblioteca/csv';
 
 export async function GET(request: Request) {
   const search = new URL(request.url).searchParams;
@@ -32,14 +32,16 @@ export async function GET(request: Request) {
         status === 'atrasados' ? 'atrasado' : 'em_aberto',
       ]),
     ];
-    return new Response(serializeBibliotecaCsv(rows), {
+    return new Response(serializeBibliotecaCsvBounded(rows), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="biblioteca-emprestimos-${status}.csv"`,
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
+    if (error instanceof BibliotecaCsvLimitError) return Response.json({ error: error.message }, { status: 413 });
     if (error instanceof Error && error.message.startsWith('Access denied')) {
       return Response.json({ error: 'Acesso negado ao relatório da Biblioteca.' }, { status: 403 });
     }

@@ -1,6 +1,6 @@
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
-import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, serializeBibliotecaCsvBounded } from '@/lib/biblioteca/csv';
 
 const PAGE_SIZE = 1000;
 const MAX_EXPORT_RECORDS = 100_000;
@@ -23,8 +23,11 @@ async function fetchPageWindow(queryFactory: (from: number, to: number) => Promi
 }
 
 function csvResponse(rows: unknown[][], filename: string) {
-  const output = serializeBibliotecaCsv(rows);
-  if (Buffer.byteLength(output, 'utf8') > MAX_OUTPUT_BYTES) {
+  let output: string;
+  try {
+    output = serializeBibliotecaCsvBounded(rows, { maxRows: MAX_EXPORT_RECORDS + 1, maxBytes: MAX_OUTPUT_BYTES });
+  } catch (error) {
+    if (!(error instanceof BibliotecaCsvLimitError)) throw error;
     throw new ExportLimitError('A exportação ultrapassou o limite de 25 MB; reduza a quantidade de registros por arquivo.');
   }
   return new Response(output, {

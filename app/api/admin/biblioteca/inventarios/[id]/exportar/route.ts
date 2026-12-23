@@ -1,5 +1,5 @@
 import { getInventarioParaExportacao } from '@/app/admin/biblioteca/inventarios/actions';
-import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, serializeBibliotecaCsvBounded } from '@/lib/biblioteca/csv';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -23,14 +23,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         item.observacao,
       ]),
     ];
-    return new Response(serializeBibliotecaCsv(rows), {
+    return new Response(serializeBibliotecaCsvBounded(rows), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="inventario-biblioteca-${id}.csv"`,
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
+    if (error instanceof BibliotecaCsvLimitError) return Response.json({ error: error.message }, { status: 413 });
     if (error instanceof Error && (error.message.startsWith('Access denied') || error.message.startsWith('Acesso negado'))) {
       return Response.json({ error: 'Acesso negado ao inventário da Biblioteca.' }, { status: 403 });
     }

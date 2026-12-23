@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
+import { BIBLIOTECA_CSV_MAX_ROWS, BibliotecaCsvLimitError } from '@/lib/biblioteca/csv';
 import { createClient } from '@/lib/supabase/server';
 import { invalidateAdminBibliotecaCache } from "@/lib/admin/cache";
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
@@ -419,6 +420,7 @@ export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaR
     if (period.to) query = query.lte('data_retirada', period.to);
     const { data, error } = await query.range(start, start + pageSize - 1);
     if (error) throw new Error('Não foi possível exportar os empréstimos da Biblioteca.');
+    if (loans.length + (data?.length ?? 0) + 1 > BIBLIOTECA_CSV_MAX_ROWS) throw new BibliotecaCsvLimitError();
     loans.push(...((data ?? []) as unknown as typeof loans));
     if (!data || data.length < pageSize) return loans;
   }

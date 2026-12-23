@@ -84,6 +84,16 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaEmprestimosParaExportacao).toHaveBeenCalledWith(filters);
   });
 
+  it('recusa exportação que excede o limite de tamanho CSV', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaEmprestimosParaExportacao.mockResolvedValue([{
+      data_retirada: '2026-11-20', prazo_devolucao: '2026-12-01',
+      pessoas: { nome: 'Leitor QA' }, exemplares: { codigo: 'EX-1', obra: { titulo: 'x'.repeat(1_000_001) } },
+    }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=abertos'));
+    expect(response.status).toBe(413);
+  });
+
   it('exporta somente os datasets escolhidos e não consulta linhas quando estão ocultas', async () => {
     getBibliotecaRelatorio.mockResolvedValue({ obrasAtivas: 3, reservasAguardando: 7 });
     getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);

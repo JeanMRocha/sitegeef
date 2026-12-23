@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { parseSerialReportFilters, SerialReportFilterError, serializeSerialSupplierCsv } from '@/lib/biblioteca/serial-report-filters';
+import { BibliotecaCsvLimitError } from '@/lib/biblioteca/csv';
 
 export async function GET(request: Request) {
   try {
@@ -19,9 +20,11 @@ export async function GET(request: Request) {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="pontualidade-periodicos.csv"',
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
+    if (error instanceof BibliotecaCsvLimitError) return Response.json({ error: error.message }, { status: 413 });
     if (error instanceof SerialReportFilterError) return Response.json({ error: error.message }, { status: 400 });
     if (error instanceof Error && error.message.startsWith('Access denied')) return Response.json({ error: 'Acesso negado ao relatório da Biblioteca.' }, { status: 403 });
     console.error('[biblioteca/seriados] Falha na exportação CSV de pontualidade:', error);

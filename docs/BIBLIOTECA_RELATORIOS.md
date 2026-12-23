@@ -20,6 +20,9 @@ relatório, os filtros de período, localização e assunto são preservados.
 O endpoint `/api/admin/biblioteca/circulacao` exporta todos os resultados
 correspondentes em blocos de 1.000, até 100.000 por solicitação. Ele neutraliza
 fórmulas de planilha e exige permissão de consulta da Biblioteca.
+Todas as exportações CSV da Biblioteca usam teto de 100 mil linhas de dados e
+25 MB por arquivo. A API recusa saídas maiores com HTTP 413, mantém `no-store`
+e envia `X-Content-Type-Options: nosniff`.
 
 Os cartões de **acervo e circulação** respeitam assunto e localização; o
 período restringe somente os empréstimos. Reservas, associações ativas e multas

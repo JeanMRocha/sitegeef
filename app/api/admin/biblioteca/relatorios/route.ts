@@ -3,7 +3,7 @@ import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
 import { parseBibliotecaReportBreakdown } from '@/lib/biblioteca/report-breakdowns';
-import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, serializeBibliotecaCsvBounded } from '@/lib/biblioteca/csv';
 
 export async function GET(request: Request) {
   try {
@@ -66,14 +66,16 @@ export async function GET(request: Request) {
         loan.prazo_devolucao < today ? 'atrasado' : 'em_aberto', '',
       ]) : []),
     ];
-    return new Response(serializeBibliotecaCsv(rows), {
+    return new Response(serializeBibliotecaCsvBounded(rows), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="relatorio-biblioteca.csv"',
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
+    if (error instanceof BibliotecaCsvLimitError) return Response.json({ error: error.message }, { status: 413 });
     if (error instanceof BibliotecaReportFilterError) {
       return Response.json({ error: error.message }, { status: 400 });
     }

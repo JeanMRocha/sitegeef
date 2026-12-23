@@ -1,5 +1,15 @@
 import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 
+export const BIBLIOTECA_CSV_MAX_ROWS = 100_001;
+export const BIBLIOTECA_CSV_MAX_BYTES = 25_000_000;
+const BIBLIOTECA_CSV_MAX_CELL_CHARACTERS = 1_000_000;
+
+export class BibliotecaCsvLimitError extends Error {
+  constructor() {
+    super('A exportação CSV excedeu o limite de linhas ou 25 MB. Aplique filtros e tente novamente.');
+  }
+}
+
 export function escapeBibliotecaCsvCell(value: unknown) {
   const raw = String(value ?? '');
   const safe = /^[\u0000-\u001f]/.test(raw) || /^[\s]*[=+\-@]/u.test(raw) ? `'${raw}` : raw;
@@ -8,6 +18,36 @@ export function escapeBibliotecaCsvCell(value: unknown) {
 
 export function serializeBibliotecaCsv(rows: unknown[][]) {
   return `\uFEFF${rows.map((row) => row.map(escapeBibliotecaCsvCell).join(',')).join('\r\n')}`;
+}
+
+export function serializeBibliotecaCsvBounded(
+  rows: unknown[][],
+  options: { delimiter?: string; maxRows?: number; maxBytes?: number } = {},
+) {
+  const delimiter = options.delimiter ?? ',';
+  const maxRows = options.maxRows ?? BIBLIOTECA_CSV_MAX_ROWS;
+  const maxBytes = options.maxBytes ?? BIBLIOTECA_CSV_MAX_BYTES;
+  if (rows.length > maxRows) throw new BibliotecaCsvLimitError();
+
+  const encoder = new TextEncoder();
+  const delimiterBytes = encoder.encode(delimiter).byteLength;
+  let totalBytes = 3;
+  const lines: string[] = [];
+  for (const [rowIndex, row] of rows.entries()) {
+    const cells: string[] = [];
+    let lineBytes = rowIndex ? 2 : 0;
+    for (const [cellIndex, value] of row.entries()) {
+      const raw = String(value ?? '');
+      if (raw.length > BIBLIOTECA_CSV_MAX_CELL_CHARACTERS) throw new BibliotecaCsvLimitError();
+      const cell = escapeBibliotecaCsvCell(raw);
+      lineBytes += encoder.encode(cell).byteLength + (cellIndex ? delimiterBytes : 0);
+      if (totalBytes + lineBytes > maxBytes) throw new BibliotecaCsvLimitError();
+      cells.push(cell);
+    }
+    totalBytes += lineBytes;
+    lines.push(cells.join(delimiter));
+  }
+  return `\uFEFF${lines.join('\r\n')}`;
 }
 
 export function parseBibliotecaCsv(input: string) {

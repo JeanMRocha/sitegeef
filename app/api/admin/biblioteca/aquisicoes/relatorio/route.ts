@@ -1,5 +1,5 @@
 import { getAcquisitionReport } from '@/app/admin/biblioteca/aquisicoes/actions';
-import { escapeBibliotecaCsvCell } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, serializeBibliotecaCsvBounded } from '@/lib/biblioteca/csv';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,15 +28,17 @@ export async function GET(request: Request) {
         return [order.numero, relationship(order.biblioteca_fornecedores)?.nome, order.criado_em, order.status, requested, received, total === null ? '' : total.toFixed(2)];
       }),
     ];
-    const csv = `\uFEFF${lines.map((line) => line.map(escapeBibliotecaCsvCell).join(';')).join('\r\n')}`;
+    const csv = serializeBibliotecaCsvBounded(lines, { delimiter: ';' });
     return new Response(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="biblioteca-aquisicoes.csv"',
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
+    if (error instanceof BibliotecaCsvLimitError) return Response.json({ error: error.message }, { status: 413 });
     const message = error instanceof Error ? error.message : '';
     const status = /access denied|forbidden|não autorizado/i.test(message) ? 403 : 400;
     return Response.json({ error: 'Não foi possível exportar o relatório de aquisições.' }, { status });

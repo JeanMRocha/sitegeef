@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
+import { BIBLIOTECA_CSV_MAX_ROWS, BibliotecaCsvLimitError } from '@/lib/biblioteca/csv';
 import { inventoryDateExclusiveEnd, validateBibliotecaInventoryFilters, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
 import { getSituacoesExemplares } from '../situacoes/actions';
 
@@ -82,6 +83,7 @@ export async function getInventarioParaExportacao(id: string) {
     const { data, error: itemsError } = await query;
     if (itemsError) throw new Error('Não foi possível exportar os itens do inventário.');
     const page = (data ?? []) as Array<InventarioItem & { observacao: string | null }>;
+    if (itens.length + page.length + 1 > BIBLIOTECA_CSV_MAX_ROWS) throw new BibliotecaCsvLimitError();
     itens.push(...page);
     if (page.length < pageSize) break;
     afterId = page[page.length - 1].id;

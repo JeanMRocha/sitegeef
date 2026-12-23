@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeBibliotecaCsvCell, parseBibliotecaCsv, serializeBibliotecaCsv, validateBibliotecaImportCsv, validateExemplarImportCsv } from '@/lib/biblioteca/csv';
+import { BibliotecaCsvLimitError, escapeBibliotecaCsvCell, parseBibliotecaCsv, serializeBibliotecaCsv, serializeBibliotecaCsvBounded, validateBibliotecaImportCsv, validateExemplarImportCsv } from '@/lib/biblioteca/csv';
 
 describe('exportação CSV do catálogo', () => {
   it('escapa aspas e separadores sem quebrar a célula', () => {
@@ -17,6 +17,14 @@ describe('exportação CSV do catálogo', () => {
   it('gera CSV UTF-8 com BOM e finais de linha CRLF', () => {
     expect(serializeBibliotecaCsv([['titulo', 'autor'], ['Livro', 'Equipe QA']]))
       .toBe('\uFEFF"titulo","autor"\r\n"Livro","Equipe QA"');
+  });
+
+  it('limita linhas e bytes sem quebrar BOM, separadores ou escaping', () => {
+    expect(serializeBibliotecaCsvBounded([['a', 'b'], ['um', 'dois']], { delimiter: ';' }))
+      .toBe('\uFEFF"a";"b"\r\n"um";"dois"');
+    expect(() => serializeBibliotecaCsvBounded([['a'], ['b']], { maxRows: 1 })).toThrow(BibliotecaCsvLimitError);
+    expect(() => serializeBibliotecaCsvBounded([['x'.repeat(100)]], { maxBytes: 32 })).toThrow(BibliotecaCsvLimitError);
+    expect(() => serializeBibliotecaCsvBounded([['x'.repeat(1_000_001)]])).toThrow(BibliotecaCsvLimitError);
   });
 
   it('lê o CSV exportado preservando vírgulas, aspas, BOM e linhas CRLF', () => {
