@@ -182,3 +182,19 @@ de associações suspensas e encerradas manualmente, execução restrita ao pape
 `service_role`, encerramento idempotente com evento auditável e aplicação do
 prazo padrão do tipo ao renovar. O teste terminou com `ROLLBACK`; não deixou
 fixtures no banco. Nenhum dado ou migration foi enviado ao Supabase remoto.
+
+## Relatório financeiro de aquisições e revalidação final (23/12)
+
+O módulo Financeiro agora consolida parcelas de aquisições da Biblioteca por
+mês e forma de pagamento, filtra por data efetiva, expõe a posição atual dos
+pedidos não cancelados e exporta CSV `private, no-store`. Parcelas históricas de
+pedidos cancelados permanecem nos totais pagos, mas não aumentam o saldo em
+aberto. O acesso anônimo à exportação retorna HTTP 403 e datas inválidas retornam
+HTTP 400. O relatório operacional da Biblioteca continua sem valores de
+pagamento.
+
+O teste unitário cobre precisão em centavos, agrupamento, filtros inclusivos e
+pedidos cancelados. A suíte completa foi executada no standalone local da porta
+3507 com **45/45 comandos**, **823 testes em 82 arquivos**, type-check, RBAC,
+smoke autenticado da Biblioteca com **56 grupos**, consulta-only e relatório de
+volume. Não houve gravação no Supabase remoto.

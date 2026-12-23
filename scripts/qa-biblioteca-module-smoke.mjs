@@ -1116,6 +1116,27 @@ try {
   ).trim();
   if (savedLibraryMappingCount !== "1") throw new Error("A tela Financeiro não salvou as classificações de multas e aquisições.");
   results.push({ route: "/admin/financeiro/configuracoes/biblioteca", title: "Mapeamentos financeiros da Biblioteca" });
+  const financeAcquisitionReportResponse = await financePage.goto(`${baseUrl}/admin/financeiro/aquisicoes-biblioteca/relatorio`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  if (financeAcquisitionReportResponse?.status() !== 200
+    || await financePage.getByRole("heading", { name: "Relatório financeiro de aquisições", exact: true }).count() !== 1) {
+    throw new Error(`O relatório financeiro de aquisições não abriu (${financeAcquisitionReportResponse?.status() ?? "sem resposta"}).`);
+  }
+  const financeAcquisitionCsvResponse = await financePage.request.get(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
+  const financeAcquisitionCsv = await financeAcquisitionCsvResponse.text();
+  if (financeAcquisitionCsvResponse.status() !== 200
+    || financeAcquisitionCsvResponse.headers()["cache-control"] !== "private, no-store"
+    || !financeAcquisitionCsv.replace(/^\uFEFF/, "").includes('"registro";"mes";"forma_pagamento"')
+    || !financeAcquisitionCsv.includes("posicao_atual")) {
+    throw new Error(`A exportação do relatório financeiro de aquisições falhou (${financeAcquisitionCsvResponse.status()}).`);
+  }
+  const invalidFinanceAcquisitionPeriod = await financePage.request.get(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio?from=2027-02-30`);
+  if (invalidFinanceAcquisitionPeriod.status() !== 400) throw new Error("O relatório financeiro aceitou uma data inválida.");
+  const anonymousFinanceAcquisitionReport = await fetch(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
+  if (anonymousFinanceAcquisitionReport.status !== 403) throw new Error("A sessão anônima acessou o relatório financeiro de aquisições.");
+  results.push({ route: "/admin/financeiro/aquisicoes-biblioteca/relatorio", title: "Relatório financeiro restrito e CSV privado de aquisições" });
   const budgetsResponse = await financePage.goto(`${baseUrl}/admin/financeiro/orcamentos-biblioteca`, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,

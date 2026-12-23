@@ -30,6 +30,21 @@ frete da cotação selecionada. Pedidos aprovados sem uma cotação selecionada
 podem ser pagos quando todos os itens têm preço registrado. O sistema não
 admite pagamento de pedido cancelado nem de pedidos sem valor determinado.
 
+## Relatório financeiro
+
+Em **Financeiro → Aquisições Biblioteca → Relatório financeiro**, filtre as
+parcelas pela data efetiva do pagamento. O relatório consolida valor pago,
+quantidade de parcelas e pedidos, com detalhamento por mês e forma de pagamento.
+Também mostra a posição atual do valor aprovado e do saldo em aberto, sem
+aplicar o filtro de datas a esses dois totais. O CSV preserva essa distinção e
+é entregue como arquivo privado, sem cache. Pedidos cancelados não entram na
+posição atual aprovada/em aberto, mas parcelas históricas continuam no total
+pago do período em que foram registradas.
+
+O relatório usa somente parcelas registradas no subledger e conciliadas ao
+razão pela RPC. A página e a exportação exigem `pode_financeiro`; a Biblioteca
+continua usando seu relatório operacional sem preços, pagamentos ou saldo.
+
 ## Segurança e conciliação
 
 - A página, a consulta e a gravação exigem `pode_financeiro`; acesso da

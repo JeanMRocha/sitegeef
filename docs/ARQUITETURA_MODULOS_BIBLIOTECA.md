@@ -365,6 +365,14 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     passou 45/45 comandos, 820 testes em 81 arquivos, type-check e smokes RBAC,
     Biblioteca, consulta-only e relatórios. Ver
     `docs/QA_CONFIGURACOES_FINANCEIRAS_BIBLIOTECA_2026-12-23.md`.
+55. O Financeiro consolida pagamentos de aquisições da Biblioteca por mês e
+    forma, mostra quantidade de parcelas/pedidos e a posição atual aprovada e
+    em aberto, com filtro por data de pagamento e exportação CSV privada. A rota
+    e a fonte de dados repetem a autorização Financeiro; o relatório operacional
+    da Biblioteca continua sem valores. Pedidos cancelados saem da posição
+    atual, mas os pagamentos históricos permanecem nos totais por data. QA cobre
+    datas inválidas, cancelamento e acesso anônimo. Ver
+    `docs/QA_BIBLIOTECA_RELATORIO_FINANCEIRO_AQUISICOES_2026-12-23.md`.
 
 ## Próximas etapas de implementação
 
@@ -373,9 +381,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
    `/admin/financeiro/configuracoes/biblioteca` e
    `/admin/financeiro/configuracoes/livraria` quando os valores oficiais forem
    aprovados. As telas já estão prontas para essas decisões.
-2. Fazer QA de aceite autenticado dos fluxos financeiros depois que os valores e
-   contas institucionais forem informados; confirmar atomicidade, idempotência,
-   permissões por papel e conciliação dos subledgers com o razão.
+2. Fazer QA de aceite autenticado dos fluxos financeiros com as contas
+   institucionais preenchidas; confirmar atomicidade, idempotência, permissões
+   por papel e conciliação dos subledgers com o razão.
 3. Aplicar a migration RBAC efetiva em ambiente remoto após autorização
    operacional, revisar usuários e acessos, e só então retirar o fallback das
    flags legadas.
