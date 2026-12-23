@@ -102,3 +102,26 @@ remota. Uma instância Docker temporária e isolada aplicou as 178 migrations em
 sequência limpa e confirmou a RPC e o RLS da tabela de inventário. O ledger
 divergente do banco QA principal continua sem reset. O detalhe está em
 [`QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`](QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md).
+
+## Reconstrução QA e estado público local (23/12)
+
+A pendência do ledger descrita acima foi resolvida no banco Docker de QA. Foi
+feito backup local validado e restore-check em banco descartável antes do
+`npm run db:local:reset`. O reset aplicou as 178 migrations e terminou na versão
+`20261220000257`; a RPC `biblioteca_inventario_registrar_lista_codigos(uuid,text[])`
+foi encontrada. Em seguida, `npm run db:local:import` restaurou 21 tabelas,
+349 registros e 10 contas QA. Nenhuma operação atingiu o Supabase remoto.
+
+Após a reconstrução, `npm run qa:local:library-suite` passou os 41 comandos:
+803 testes em 80 arquivos, type-check, smoke autenticado com 52 grupos, RBAC
+consulta-only e relatórios de volume. Foram confirmadas 51 páginas administrativas
+redirecionando sessão anônima ao login e 21 handlers administrativos retornando
+403. Os smoke tests removeram suas fixtures temporárias.
+
+A página pública da porta 3500 foi reaberta em Chromium headless após essa
+execução: documento HTTP 200, CSS global HTTP 200 com 289871 bytes, família
+Manrope computada, navegação e cards públicos renderizados. A imagem de uma
+sessão anterior mostra HTML sem estilos, mas esse estado não foi reproduzido no
+runtime atual. Se aparecer novamente no navegador, recarregar ignorando o cache
+(Ctrl+Shift+R) e conferir no DevTools se a requisição `/_next/static/css/app/layout.css`
+retorna 200. Esta verificação cobre somente o runtime local.
