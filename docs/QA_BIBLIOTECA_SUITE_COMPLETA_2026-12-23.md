@@ -1,0 +1,47 @@
+# QA local — suíte integrada da Biblioteca
+
+**Data:** 23/12/2026
+**Ambiente:** Docker Supabase `geef-biblioteca-local`, fixtures locais e Next em `http://localhost:3500`
+**Resultado:** 39/39 comandos aprovados
+
+## Cobertura executada
+
+`GEEF_LOCAL_QA_PORT=3500 npm run qa:local:library-suite` executou a suíte sem
+resetar ou importar o banco e sem acessar o Supabase remoto. Os blocos cobriram:
+
+- RLS/RBAC, leitura do associado, importação/exportação e separação Biblioteca,
+  Livraria e P2P;
+- empréstimo/devolução, associações, renovação, calendário e políticas de
+  circulação/reserva;
+- limites concorrentes de empréstimo, orçamento, reserva, rodízio de cópias e
+  sequência de códigos de exemplares;
+- integridade/reparo do acervo digital, lembretes, expiração e paginação do OPAC;
+- reconciliação de empréstimos, alçadas/orçamentos de aquisição, remoção auditada
+  de órfãos/anexos e consulta booleana CQL;
+- 481 testes automatizados e type-check;
+- smoke autenticado com 50 grupos, incluindo PDF privado, importação/exportação,
+  orçamento, razão financeiro e fluxos de associado;
+- 51 páginas administrativas redirecionadas para login e 21 handlers de API
+  administrativos negados com HTTP 403 para sessão anônima;
+- perfil Biblioteca consulta-only e relatório com 205 registros, exportação,
+  filtro de atraso e layout móvel.
+
+## Correção encontrada
+
+Os seis scripts de concorrência/volume chamavam
+`node_modules/supabase/bin/supabase.exe`, caminho inexistente na versão do
+pacote instalada. A chamada passou a usar o shim oficial
+`node_modules/supabase/dist/supabase.js` via `process.execPath`, centralizado em
+`scripts/supabase-local-database-url.mjs`. O helper mantém a checagem de que a
+URL do banco aponta para localhost e não imprime as variáveis de ambiente
+retornadas pelo CLI.
+
+## Limites da evidência
+
+Os smokes cobrem as rotas listadas pelo script de QA local, não todas as rotas
+HTTP do repositório. A auditoria global de handlers e saídas permanece em
+andamento. A execução prova somente o ambiente Docker local, não o Supabase
+remoto nem a homelab.
+
+Veja também [a skill de uso do CLI Supabase local no Node](../skills/supabase-local-cli-node.md)
+e o [roteiro operacional](../operations/testing/TESTING_GUIDE.md).

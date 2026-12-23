@@ -1,22 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import pg from 'pg';
+import { getLocalDatabaseUrl } from './supabase-local-database-url.mjs';
 
-const supabaseCli = process.platform === 'win32'
-  ? path.resolve('node_modules/supabase/bin/supabase.exe')
-  : 'npx';
-const supabaseArgs = process.platform === 'win32'
-  ? ['status', '--workdir', '.local-geef', '-o', 'env']
-  : ['supabase', 'status', '--workdir', '.local-geef', '-o', 'env'];
-const status = spawnSync(supabaseCli, supabaseArgs, { encoding: 'utf8', windowsHide: true });
-if (status.error || status.status !== 0) throw new Error('Supabase local indisponível; concorrência do orçamento exige o Docker local ativo.');
-const env = Object.fromEntries(status.stdout.split(/\r?\n/).flatMap((line) => {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-  return match ? [[match[1], match[2].replace(/^"|"$/g, '')]] : [];
-}));
-const connectionString = env.DB_URL;
-if (!connectionString) throw new Error('DB_URL local não foi fornecida pelo Supabase CLI.');
+const connectionString = getLocalDatabaseUrl();
 const databaseUrl = new URL(connectionString);
 if (!['127.0.0.1', 'localhost', '::1'].includes(databaseUrl.hostname)) {
   throw new Error('QA interrompido: a conexão do banco não aponta para localhost.');

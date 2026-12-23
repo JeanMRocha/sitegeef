@@ -1,20 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import pg from 'pg';
+import { getLocalDatabaseUrl } from './supabase-local-database-url.mjs';
 
-const cli = process.platform === 'win32' ? path.resolve('node_modules/supabase/bin/supabase.exe') : 'npx';
-const args = process.platform === 'win32' ? ['status', '--workdir', '.local-geef', '-o', 'env'] : ['supabase', 'status', '--workdir', '.local-geef', '-o', 'env'];
-const status = spawnSync(cli, args, { encoding: 'utf8', windowsHide: true });
-if (status.error || status.status !== 0) throw new Error('Supabase local indisponível; concorrência QA exige o Docker local ativo.');
-const env = Object.fromEntries(status.stdout.split(/\r?\n/).flatMap((line) => {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-  return match ? [[match[1], match[2].replace(/^"|"$/g, '')]] : [];
-}));
-const connectionString = env.DB_URL;
-if (!connectionString || !['127.0.0.1', 'localhost', '::1'].includes(new URL(connectionString).hostname)) {
-  throw new Error('Concorrência interrompida: DB_URL não aponta para o Supabase local.');
-}
+const connectionString = getLocalDatabaseUrl();
 
 const { Client } = pg;
 const admin = new Client({ connectionString, ssl: false });

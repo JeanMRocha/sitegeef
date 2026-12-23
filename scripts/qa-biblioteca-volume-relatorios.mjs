@@ -1,27 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
-import path from "node:path";
 import { Client } from "pg";
 import { chromium } from "playwright";
+import { getLocalDatabaseUrl } from "./supabase-local-database-url.mjs";
 
 const port = process.env.GEEF_LOCAL_QA_PORT ?? "3501";
-const server = spawnSync(process.platform === "win32" ? path.resolve("node_modules/supabase/bin/supabase.exe") : "npx",
-  process.platform === "win32" ? ["status", "--workdir", ".local-geef", "-o", "env"] : ["supabase", "status", "--workdir", ".local-geef", "-o", "env"],
-  { encoding: "utf8", windowsHide: true });
-if (server.error || server.status !== 0) throw new Error("Supabase Docker local não está disponível.");
-const localEnv = Object.fromEntries(server.stdout.split(/\r?\n/).flatMap((line) => {
-  const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
-  return match ? [[match[1], match[2].replace(/^"|"$/g, "")]] : [];
-}));
-const databaseUrl = new URL(localEnv.DB_URL ?? "");
-if (!["127.0.0.1", "localhost", "::1"].includes(databaseUrl.hostname)) throw new Error("QA interrompido: o banco não aponta para localhost.");
+const connectionString = getLocalDatabaseUrl();
 const credentials = await readFile(".local-geef/QA_ACCOUNTS.md", "utf8");
 const email = credentials.match(/^- (fixture-biblioteca@geef\.local):/m)?.[1];
 const password = credentials.match(/^Senha compartilhada: `([^`]+)`/m)?.[1];
 if (!email || !password) throw new Error("Fixture de login da Biblioteca não foi encontrado.");
 
-const db = new Client({ connectionString: localEnv.DB_URL, ssl: false });
+const db = new Client({ connectionString, ssl: false });
 const ids = { book: randomUUID(), work: randomUUID(), person: randomUUID(), allowlist: randomUUID(), copies: [] };
 const prefix = `QA-VOLUME-${randomUUID().slice(0, 8)}-`;
 let previousLimit;
