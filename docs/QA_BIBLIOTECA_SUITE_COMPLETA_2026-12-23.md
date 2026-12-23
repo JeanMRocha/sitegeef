@@ -1,13 +1,14 @@
 # QA local — suíte integrada da Biblioteca
 
 **Data:** 23/12/2026
-**Ambiente:** Docker Supabase `geef-biblioteca-local`, fixtures locais e Next em `http://localhost:3500`
-**Resultado:** 39/39 comandos aprovados
+**Ambiente:** Docker Supabase `geef-biblioteca-local`, fixtures locais e Next QA em `http://localhost:3501`
+**Resultado:** 41/41 comandos aprovados
 
 ## Cobertura executada
 
-`GEEF_LOCAL_QA_PORT=3500 npm run qa:local:library-suite` executou a suíte sem
-resetar ou importar o banco e sem acessar o Supabase remoto. Os blocos cobriram:
+`npm run dev:local:qa` iniciou o servidor autenticado e
+`npm run qa:local:library-suite` executou a suíte sem resetar ou importar o
+banco e sem acessar o Supabase remoto. Os blocos cobriram:
 
 - RLS/RBAC, leitura do associado, importação/exportação e separação Biblioteca,
   Livraria e P2P;
@@ -18,8 +19,8 @@ resetar ou importar o banco e sem acessar o Supabase remoto. Os blocos cobriram:
 - integridade/reparo do acervo digital, lembretes, expiração e paginação do OPAC;
 - reconciliação de empréstimos, alçadas/orçamentos de aquisição, remoção auditada
   de órfãos/anexos e consulta booleana CQL;
-- 481 testes automatizados e type-check;
-- smoke autenticado com 50 grupos, incluindo PDF privado, importação/exportação,
+- 524 testes automatizados e type-check;
+- smoke autenticado com 51 grupos, incluindo PDF privado, importação/exportação,
   orçamento, razão financeiro e fluxos de associado;
 - 51 páginas administrativas redirecionadas para login e 21 handlers de API
   administrativos negados com HTTP 403 para sessão anônima;
