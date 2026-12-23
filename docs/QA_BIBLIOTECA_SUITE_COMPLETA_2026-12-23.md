@@ -219,3 +219,17 @@ A repetição concluiu os **46/46 comandos**, incluindo **823 testes em 82
 arquivos**, type-check, abas de configuração, smoke autenticado com 56 grupos,
 consulta-only e relatório com 205 registros. Nenhuma migration foi aplicada e
 nenhum serviço Supabase remoto foi acessado.
+
+## Acesso às configurações financeiras por papel (23/12)
+
+O smoke de abas também percorre as configurações financeiras autenticado como
+`fixture-financeiro`: confirma as abas Biblioteca e Livraria, os formulários
+específicos de multas e aquisições da Biblioteca, a navegação até o mapeamento
+da Livraria e o layout em 390 px. A fixture `fixture-biblioteca` recebe a tela
+de acesso restrito ao abrir a configuração Financeira. Nenhum formulário é
+enviado.
+
+A suíte local concluiu novamente **46/46 comandos**, com **823 testes em 82
+arquivos**, type-check, smoke autenticado de 56 grupos, consulta-only e
+relatório com 205 registros. Essa verificação cobre Docker local, sem alterações
+no Supabase remoto.

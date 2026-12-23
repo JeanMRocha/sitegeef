@@ -58,7 +58,51 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const width = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   if (width.content > width.viewport + 1) throw new Error(`As configurações excedem a tela móvel: ${width.content}/${width.viewport}px.`);
-  console.log("Abas de configuração da Biblioteca aprovadas: cinco seções navegáveis, dois destinos específicos e viewport móvel sem overflow.");
+
+  const deniedFinanceResponse = await page.goto(`${baseUrl}/admin/financeiro/configuracoes/biblioteca`, { waitUntil: "domcontentloaded" });
+  if (deniedFinanceResponse?.status() !== 200 || await page.getByRole("heading", { name: "🔒 Módulo Restrito", exact: true }).count() !== 1) {
+    throw new Error("O perfil Biblioteca abriu as configurações financeiras ou não recebeu a tela de acesso restrito.");
+  }
+
+  const financePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await financePage.goto(`${baseUrl}/login?next=%2Fadmin%2Ffinanceiro`, { waitUntil: "domcontentloaded" });
+  await financePage.locator("#email").fill("fixture-financeiro@geef.local");
+  await financePage.locator("#password").fill(password);
+  await financePage.locator("button.login-submit").click();
+  try {
+    await financePage.waitForURL("**/admin/financeiro", { timeout: 15_000 });
+  } catch {
+    const loginMessage = await financePage.locator("main").innerText().catch(() => "sem mensagem de login");
+    throw new Error(`A fixture do Financeiro não autenticou no QA local: ${loginMessage}`);
+  }
+
+  const financeSettingsResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/biblioteca`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  const financeNavigation = financePage.getByRole("navigation", { name: "Configurações financeiras por módulo", exact: true });
+  if (financeSettingsResponse?.status() !== 200 || await financeNavigation.count() !== 1
+    || await financeNavigation.getByRole("link", { name: "Biblioteca", exact: true }).getAttribute("aria-current") !== "page"
+    || await financePage.getByRole("button", { name: "Salvar integração", exact: true }).count() !== 1
+    || await financePage.getByRole("button", { name: "Salvar classificação de aquisições", exact: true }).count() !== 1) {
+    throw new Error("O perfil Financeiro não abriu as configurações específicas de multas e aquisições da Biblioteca.");
+  }
+
+  const bookstoreTab = financeNavigation.getByRole("link", { name: "Livraria", exact: true });
+  if (await bookstoreTab.count() !== 1 || await bookstoreTab.getAttribute("href") !== "/admin/financeiro/configuracoes/livraria") {
+    throw new Error("A aba de configurações da Livraria não aponta para sua tela específica.");
+  }
+  await bookstoreTab.click();
+  await financePage.waitForURL("**/admin/financeiro/configuracoes/livraria", { timeout: 15_000 });
+  if (await financePage.getByRole("heading", { name: "Integração contábil da Livraria", exact: true }).count() !== 1
+    || await financeNavigation.getByRole("link", { name: "Livraria", exact: true }).getAttribute("aria-current") !== "page"
+    || await financePage.getByRole("button", { name: "Salvar integração", exact: true }).count() !== 1) {
+    throw new Error("A aba Livraria não abriu sua configuração específica para o perfil Financeiro.");
+  }
+  await financePage.setViewportSize({ width: 390, height: 844 });
+  const financeWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  if (financeWidth.content > financeWidth.viewport + 1) throw new Error(`As configurações financeiras excedem a tela móvel: ${financeWidth.content}/${financeWidth.viewport}px.`);
+  console.log("Configurações aprovadas: cinco abas da Biblioteca, destinos específicos, perfil Biblioteca negado no Financeiro, abas Biblioteca/Livraria com perfil Financeiro e sem overflow em 390px.");
 } finally {
   await browser.close();
 }
