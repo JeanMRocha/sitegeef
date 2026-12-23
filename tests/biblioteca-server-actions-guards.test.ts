@@ -28,6 +28,14 @@ function findTypeScriptFiles(directory: string): string[] {
   });
 }
 
+function findFilesNamed(directory: string, name: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return findFilesNamed(entryPath, name);
+    return entry.name === name ? [entryPath] : [];
+  });
+}
+
 function collectCallNames(node: ts.Node, names = new Set<string>()) {
   if (ts.isCallExpression(node)) {
     const expression = node.expression;
@@ -48,6 +56,9 @@ function isServerAction(node: ts.Node): node is ts.FunctionLikeDeclaration & { b
 
 const delegatedGuards = new Map([
   ['visitas/actions.ts:submitBibliotecaVisita', 'registrarVisitaBiblioteca'],
+]);
+const delegatedRoutes = new Map([
+  ['catalogo/exportar-marcxml/route.ts:GET', 'exportMarcCatalog'],
 ]);
 
 describe('guardas das Server Actions da Biblioteca', () => {
@@ -77,6 +88,13 @@ describe('guardas das Server Actions da Biblioteca', () => {
     }
   }
 
+  const exportActionFile = path.join(actionsRoot, 'associados', 'export-actions.ts');
+  const exportActionSource = ts.createSourceFile(exportActionFile, readFileSync(exportActionFile, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  for (const statement of exportActionSource.statements) {
+    if (!ts.isFunctionDeclaration(statement) || !statement.name || !statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    if ([...guards].some((guard) => collectCallNames(statement).has(guard))) guardedActionNames.add(statement.name.text);
+  }
+
   for (const file of findTypeScriptFiles(actionsRoot).filter((candidate) => candidate.endsWith('.tsx'))) {
     const sourceText = readFileSync(file, 'utf8');
     const source = ts.createSourceFile(file, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -98,5 +116,25 @@ describe('guardas das Server Actions da Biblioteca', () => {
     }
 
     registerInlineActions(source);
+  }
+
+  for (const file of findFilesNamed(path.join(process.cwd(), 'app', 'api', 'admin', 'biblioteca'), 'route.ts')) {
+    const sourceText = readFileSync(file, 'utf8');
+    const source = ts.createSourceFile(file, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const relativeFile = path.relative(path.join(process.cwd(), 'app', 'api', 'admin', 'biblioteca'), file).replaceAll(path.sep, '/');
+
+    for (const statement of source.statements) {
+      if (!ts.isFunctionDeclaration(statement) || !statement.name || !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(statement.name.text)
+        || !statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
+      const calls = collectCallNames(statement);
+      const directlyGuarded = [...guards].some((guard) => calls.has(guard));
+      const delegatesToGuardedAction = [...guardedActionNames].some((actionName) => calls.has(actionName));
+      const delegatedRoute = delegatedRoutes.get(`${relativeFile}:${statement.name.text}`);
+      const delegatesToGuardedRoute = delegatedRoute ? calls.has(delegatedRoute) : false;
+
+      it(`API admin ${relativeFile}:${statement.name.text} verifica RBAC`, () => {
+        expect(directlyGuarded || delegatesToGuardedAction || delegatesToGuardedRoute).toBe(true);
+      });
+    }
   }
 });
