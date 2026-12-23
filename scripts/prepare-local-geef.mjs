@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveLocalMigrationMap } from './local-migration-map.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceDir = path.join(root, 'supabase', 'migrations');
@@ -10,20 +11,23 @@ const localMigrations = path.join(localSupabaseDir, 'migrations');
 
 const names = (await readdir(sourceDir))
   .filter((name) => name.endsWith('.sql'))
-  .map((name) => {
-    const match = name.match(/^(\d+)_/);
-    if (!match) throw new Error(`Migration sem versão numérica: ${name}`);
-    const sourceVersion = match[1].length === 8 ? `${match[1]}000000` : match[1];
-    const bootstrapOverrides = {
-      '20260518_admin_user_jwt_fallback.sql': 20260516000001n,
-      '20260518_lgpd_solicitacoes_titular.sql': 20260518000001n,
-      '20260518_lgpd_retention_policy.sql': 20260518000002n,
-      '20260526011410_musicas_institucionais.sql': 20260525999999n,
-    };
-    const version = bootstrapOverrides[name] ?? BigInt(sourceVersion);
-    return { name, version };
-  })
-  .sort((a, b) => a.version < b.version ? -1 : a.version > b.version ? 1 : a.name.localeCompare(b.name));
+  .sort((left, right) => left.localeCompare(right));
+for (const name of names) {
+  if (!/^\d+_/.test(name)) throw new Error(`Migration sem versão numérica: ${name}`);
+}
+
+const mappingPath = path.join(root, 'supabase', 'LOCAL_MIGRATION_MAP.json');
+const mappingFile = JSON.parse(await readFile(mappingPath, 'utf8'));
+if (mappingFile.format_version !== 1 || !Array.isArray(mappingFile.migrations)) {
+  throw new Error('Formato inválido em supabase/LOCAL_MIGRATION_MAP.json.');
+}
+const migrationMap = resolveLocalMigrationMap(names, mappingFile.migrations);
+const knownSources = new Set(mappingFile.migrations.map(({ source_file }) => source_file));
+if (migrationMap.some(({ source_file }) => !knownSources.has(source_file))) {
+  mappingFile.migrations = migrationMap;
+  await writeFile(mappingPath, `${JSON.stringify(mappingFile, null, 2)}\n`, 'utf8');
+  console.log('O mapa versionado recebeu migrations novas no fim da sequência local. Revise e commit o mapa junto da migration.');
+}
 
 await rm(localMigrations, { recursive: true, force: true });
 await mkdir(localMigrations, { recursive: true });
@@ -34,17 +38,12 @@ await writeFile(
   'utf8',
 );
 
-const base = new Date('2026-12-20T00:00:00Z');
 const mapping = [];
 
-for (const [index, migration] of names.entries()) {
-  const version = new Date(base.getTime() + index * 1000)
-    .toISOString()
-    .replace(/[-:TZ.]/g, '')
-    .slice(0, 14);
-  const destination = `${version}_${migration.name.replace(/^\d+_/, '')}`;
-  await copyFile(path.join(sourceDir, migration.name), path.join(localMigrations, destination));
-  mapping.push({ local_version: version, source_file: migration.name, local_file: destination });
+for (const migration of migrationMap) {
+  const destination = `${migration.local_version}_${migration.source_file.replace(/^\d+_/, '')}`;
+  await copyFile(path.join(sourceDir, migration.source_file), path.join(localMigrations, destination));
+  mapping.push({ local_version: migration.local_version, source_file: migration.source_file, local_file: destination });
 }
 
 await writeFile(

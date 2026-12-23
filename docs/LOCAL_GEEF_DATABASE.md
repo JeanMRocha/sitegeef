@@ -111,6 +111,24 @@ As migrations de instituição foram ajustadas para adicionar a FK após a tabel
 de pessoas e inserir a linha singleton após adicionar as colunas correspondentes.
 Essas correções são idempotentes e preservam o resultado esperado em banco novo.
 
+### Mapa estável do bootstrap
+
+`supabase/LOCAL_MIGRATION_MAP.json` fixa a versão local gerada para cada arquivo
+de origem. `scripts/prepare-local-geef.mjs` preserva esses IDs entre execuções;
+quando entra uma migration nova, atribui a próxima versão no fim e atualiza o
+mapa versionado. Assim, uma migration retrodatada não desloca as versões locais
+já usadas pelo banco Docker. Remover ou renomear uma migration mapeada faz o
+bootstrap falhar até que a mudança seja reconciliada explicitamente.
+
+O mapa só nomeia migrations da sequência Docker local. Ele não substitui
+`supabase/MIGRATION_MANIFEST.json`, não é um checkpoint remoto e nunca deve ser
+usado por `db push`. Revise e commit o mapa junto com cada migration nova.
+
+O banco QA existente pode ter sido criado por versões anteriores do bootstrap,
+com IDs locais diferentes. Não o resete para contornar esse estado; faça backup
+e valide o replay limpo em um projeto Docker temporário isolado antes de
+reconciliar o banco compartilhado de QA.
+
 O bootstrap local não é um histórico para `db push` e não deve ser aplicado ao
 remoto. Para migrations remotas, continue usando `npm run migration:gate` e o
 fluxo gated documentado em `docs/SUPABASE_MIGRATION_SOURCE_OF_TRUTH.md`.
