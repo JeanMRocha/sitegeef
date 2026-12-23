@@ -288,14 +288,21 @@ export async function listMusicas(search = "") {
   return musicas.filter((musica) => musicaMatchesSearch(musica, search));
 }
 
+function toPublicMusica(musica: Musica): Musica {
+  return { ...musica, observacoes: null };
+}
+
 export async function listPublicMusicas(search = "") {
   const musicas = await fetchMusicasBase();
-  return musicas.filter((musica) => musica.status === "ativa" && musicaMatchesSearch(musica, search));
+  return musicas
+    .filter((musica) => musica.status === "ativa" && musicaMatchesSearch(musica, search))
+    .map(toPublicMusica);
 }
 
 export async function getMusicaBySlug(slug: string) {
   const musicas = await fetchMusicasBase();
-  return musicas.find((musica) => musica.slug === slug) ?? null;
+  const musica = musicas.find((item) => item.slug === slug && item.status === "ativa");
+  return musica ? toPublicMusica(musica) : null;
 }
 
 export async function getMusicaById(id: string) {
@@ -322,8 +329,11 @@ export async function getMusicaSessaoComMusica(codigo: string) {
     return null;
   }
 
-  const musica = sessao.musica_id ? await getMusicaById(sessao.musica_id) : null;
-  return { sessao, musica };
+  const musica = sessao.ativo && sessao.musica_id ? await getMusicaById(sessao.musica_id) : null;
+  return {
+    sessao,
+    musica: musica?.status === "ativa" ? toPublicMusica(musica) : null,
+  };
 }
 
 export async function getMusicaExibicaoAtual() {

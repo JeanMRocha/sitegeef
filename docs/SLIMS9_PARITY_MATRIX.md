@@ -67,6 +67,11 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
+Nas rotas públicas de música, slugs e listas só expõem status ativo; APIs de
+sessão deixam de retornar letra de músicas não ativas ou sessões encerradas, e
+observações internas são omitidas das saídas públicas. A cobertura está em
+[`QA_MUSICAS_PUBLICAS_2026-12-23.md`](QA_MUSICAS_PUBLICAS_2026-12-23.md).
+
 As origens do RSS e do OAI-PMH vêm da URL institucional HTTPS configurada, sem
 usar `Host`/`x-forwarded-host` recebidos para construir identificadores e links.
 Produção sem essa configuração responde 503; o ambiente local usa origem fixa.
