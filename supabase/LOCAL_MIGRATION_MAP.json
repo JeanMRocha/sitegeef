@@ -744,6 +744,10 @@
     {
       "source_file": "20261225100000_biblioteca_opac_cql_tipo_local.sql",
       "local_version": "20261220000265"
+    },
+    {
+      "source_file": "20261225110000_financeiro_stone_conciliacao_pix.sql",
+      "local_version": "20261220000266"
     }
   ]
 }
