@@ -358,6 +358,7 @@ let financeMappingFixture;
 let budgetFixtureTitle;
 let catalogImportFixture;
 let marcImportFixture;
+let inventoryImportFixture;
 let opacPaginationFixture;
 let opacVisibilityFixture;
 let quickReturnFixture;
@@ -635,6 +636,26 @@ try {
     if (route === "/admin/biblioteca/inventarios"
       && await page.getByRole("button", { name: "Criar snapshot e começar", exact: true }).count() !== 1) {
       throw new Error("O operador da Biblioteca não recebeu a criação de sessão de inventário.");
+    }
+    if (route === "/admin/biblioteca/inventarios") {
+      const code = `QA-LOTE-${randomUUID()}`;
+      const title = `Inventário lote QA ${randomUUID()}`;
+      await page.locator('input[name="titulo"]').fill(title);
+      await page.getByRole("button", { name: "Criar snapshot e começar", exact: true }).click();
+      await page.waitForURL(/\/admin\/biblioteca\/inventarios\/[0-9a-f-]+$/i, { timeout: 15_000 });
+      const inventoryId = new URL(page.url()).pathname.split("/").at(-1);
+      if (!inventoryId) throw new Error("A sessão de inventário QA não retornou identificador.");
+      inventoryImportFixture = { id: inventoryId };
+      await page.locator('input[type="file"][name="arquivo"]').setInputFiles({
+        name: "codigos-inventario-qa.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from(`${code}\n${code}\n`, "utf8"),
+      });
+      await page.getByRole("button", { name: "Importar códigos", exact: true }).click();
+      await page.getByRole("status").filter({ hasText: "0 exemplares localizados, 1 código extra e 1 repetição ignorada" }).waitFor({ state: "visible", timeout: 15_000 });
+      const importedCount = runLocalSql(`select count(*) from public.biblioteca_inventario_itens where inventario_id = '${inventoryId}' and codigo = '${code}' and resultado = 'extra'`, "Não foi possível confirmar a importação da lista de inventário").trim();
+      if (importedCount !== "1") throw new Error("A importação do inventário não preservou exatamente um código extra.");
+      results.push({ route: "/admin/biblioteca/inventarios → importar lista", title: "Importação de códigos extras e duplicatas verificadas" });
     }
     if (route === "/admin/biblioteca/seriados"
       && await page.getByRole("button", { name: "Criar assinatura e previsões", exact: true }).count() !== 1) {
@@ -1246,6 +1267,7 @@ try {
     () => budgetFixtureTitle && removeAcquisitionBudgetFixture(budgetFixtureTitle),
     () => catalogImportFixture && removeCatalogImportFixture(catalogImportFixture),
     () => marcImportFixture && removeMarcImportFixture(marcImportFixture),
+    () => inventoryImportFixture && runLocalSql(`begin; delete from public.biblioteca_inventario_itens where inventario_id = '${inventoryImportFixture.id}'; delete from public.biblioteca_inventarios where id = '${inventoryImportFixture.id}'; commit;`, "Não foi possível remover a sessão sintética de inventário"),
     () => opacPaginationFixture && removeOpacPaginationFixture(opacPaginationFixture),
     () => opacVisibilityFixture && removeOpacVisibilityFixture(opacVisibilityFixture),
     () => quickReturnFixture && removeQuickReturnFixture(quickReturnFixture),

@@ -85,3 +85,17 @@ A página pública em `localhost:3500` foi verificada separadamente: home HTTP
 200 e CSS global HTTP 200 (289871 bytes), com estilos computados carregados no
 navegador. Essa evidência cobre apenas o runtime local e o banco Docker de QA;
 não valida Supabase remoto, homelab ou produção.
+
+## Inventário por lista de códigos
+
+A migration `20261225020000_biblioteca_inventario_importar_lista_codigos.sql`
+adiciona RPC autenticada para listas TXT/CSV no inventário. Em 23/12, o teste
+SQL local confirmou leitura de conhecidos, extras únicos e negação para
+Livraria; o smoke browser validou upload, resumo e remoção da fixture. A suíte
+Vitest passou com 79 arquivos e 798 testes, e o type-check passou.
+
+O banco Docker existente possui divergência no histórico CLI: `migration up`
+parou ao tentar recriar `biblioteca_limite_urls_assinadas`. A nova migration
+foi aplicada com `psql` somente no Docker local; não houve reset ou aplicação
+remota. O detalhe está em
+[`QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`](QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md).

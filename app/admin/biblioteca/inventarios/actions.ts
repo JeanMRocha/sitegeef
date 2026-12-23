@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 import { BIBLIOTECA_CSV_MAX_ROWS, BibliotecaCsvLimitError } from '@/lib/biblioteca/csv';
 import { inventoryDateExclusiveEnd, validateBibliotecaInventoryFilters, type BibliotecaInventoryFilters } from '@/lib/biblioteca/inventory-filters';
+import { parseBibliotecaInventoryCodeList } from '@/lib/biblioteca/inventory-codes';
 import { getSituacoesExemplares } from '../situacoes/actions';
 
 export type InventarioItem = {
@@ -125,6 +126,23 @@ export async function registrarCodigo(id: string, formData: FormData) {
   const { error } = await (supabase as any).rpc('biblioteca_inventario_registrar_codigo', { p_inventario_id: id, p_codigo: codigo });
   if (error) throw new Error('Código não registrado. Confirme se o inventário está aberto.');
   revalidatePath(`/admin/biblioteca/inventarios/${id}`);
+}
+
+export async function registrarListaCodigos(id: string, formData: FormData) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const file = formData.get('arquivo');
+  if (!(file instanceof File) || file.size < 1 || file.size > 2_000_000) {
+    throw new Error('Selecione um arquivo TXT ou CSV de até 2 MB.');
+  }
+  const codes = parseBibliotecaInventoryCodeList(await file.text());
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).rpc('biblioteca_inventario_registrar_lista_codigos', {
+    p_inventario_id: id,
+    p_codigos: codes,
+  });
+  if (error || !data) throw new Error('Não foi possível importar a lista de códigos. Confirme se o inventário está aberto.');
+  revalidatePath(`/admin/biblioteca/inventarios/${id}`);
+  return data as { localizados: number; extras: number; duplicados: number };
 }
 
 export async function encerrarInventario(id: string) {

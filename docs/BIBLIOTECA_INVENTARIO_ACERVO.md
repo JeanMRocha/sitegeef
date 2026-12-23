@@ -14,6 +14,10 @@
    gravado no histórico.
 3. Operadores com acesso à Biblioteca podem bipar ou digitar códigos na mesma
    sessão. A leitura repetida de um código é idempotente.
+   Também podem importar um TXT/CSV UTF-8 com um código por linha (até 5000
+   linhas e 2 MB). Duplicatas dentro do arquivo são ignoradas e mostradas no
+   resumo; códigos do snapshot ficam como localizados e códigos desconhecidos
+   como extras, sem alterar a situação do exemplar.
 4. Códigos do snapshot ficam como localizados. Códigos que não estavam no
    snapshot aparecem como extras para conciliação.
 5. Ao encerrar, exemplares ainda pendentes ficam como **não localizados**.
@@ -63,5 +67,6 @@ npm test
 
 O teste SQL exercita o papel da Biblioteca, nega acesso ao papel da Livraria,
 confere leitura conhecida e código extra, encerra com pendências e confirma que
-o estado dos exemplares não foi alterado. Esse fluxo local não aplica migrations
-no projeto Supabase remoto.
+o estado dos exemplares não foi alterado. Também verifica a RPC em lote,
+contagem de códigos repetidos e negação de escrita para Livraria. Esse fluxo
+local não aplica migrations no projeto Supabase remoto.

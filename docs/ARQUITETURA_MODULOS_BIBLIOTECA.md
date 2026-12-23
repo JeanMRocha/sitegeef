@@ -325,6 +325,12 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     reaproveita esses vínculos e cria empréstimo. RPC e teste SQL confirmam
     titularidade, reserva `retirado` e exemplar `emprestado` na mesma
     transação. O smoke browser cobre confirmação e retirada pelo fluxo real.
+51. O inventário aceita lista TXT/CSV de até 5000 códigos, mantém o leitor
+    individual, classifica desconhecidos como extras e ignora duplicatas dentro
+    do arquivo. A RPC aplica a permissão de operação e não altera a situação do
+    exemplar. QA browser, SQL, Vitest e type-check estão em
+    `docs/QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`; a aplicação
+    por reset limpo aguarda reconciliação do histórico local de migrations.
 
 ## Próximas etapas de implementação
 

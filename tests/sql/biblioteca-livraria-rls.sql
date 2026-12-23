@@ -1242,6 +1242,21 @@ select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, '
 select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-CODIGO-EXTRA');
 select public.biblioteca_inventario_registrar_codigo(:'qa_inventory_id'::uuid, 'QA-CODIGO-EXTRA');
 do $$
+declare v_result jsonb;
+begin
+  v_result := public.biblioteca_inventario_registrar_lista_codigos(
+    current_setting('test.qa_inventory_id')::uuid,
+    array['QA-BIB-001', 'QA-LOTE-EXTRA', 'QA-LOTE-EXTRA']
+  );
+  if v_result <> '{"localizados": 1, "extras": 1, "duplicados": 1}'::jsonb then
+    raise exception 'importação em lote devolveu contagens inesperadas: %', v_result;
+  end if;
+  if (select count(*) from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-LOTE-EXTRA') <> 1 then
+    raise exception 'importação em lote duplicou código extra';
+  end if;
+end;
+$$;
+do $$
 begin
   if (select resultado from public.biblioteca_inventario_itens where inventario_id = current_setting('test.qa_inventory_id')::uuid and codigo = 'QA-BIB-001') <> 'localizado' then
     raise exception 'leitura de exemplar conhecido não foi registrada';
@@ -1268,6 +1283,12 @@ begin
   exception when insufficient_privilege then v_denied := true;
   end;
   if not v_denied then raise exception 'perfil Livraria alterou inventário da Biblioteca'; end if;
+  v_denied := false;
+  begin
+    perform public.biblioteca_inventario_registrar_lista_codigos(current_setting('test.qa_inventory_id')::uuid, array['QA-BIB-001']);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'perfil Livraria importou códigos no inventário da Biblioteca'; end if;
 end;
 $$;
 reset role;
