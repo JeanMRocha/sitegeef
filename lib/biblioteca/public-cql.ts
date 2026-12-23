@@ -12,8 +12,11 @@ export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
   | { type: "not"; expression: PublicCatalogCqlAst };
-export type PublicCatalogCqlSort = "titulo_asc" | "titulo_desc";
-export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCatalogCqlSort | null };
+export type PublicCatalogCqlSort = {
+  field: "title" | "author" | "publisher";
+  direction: "asc" | "desc";
+};
+export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCatalogCqlSort[] | null };
 
 type Token =
   | { type: "word" | "phrase"; value: string }
@@ -198,18 +201,27 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
   }
 
   const expression = parseBoolean();
-  let sort: PublicCatalogCqlSort | null = null;
+  let sort: PublicCatalogCqlSort[] | null = null;
   const sortByToken = peek();
   if (sortByToken?.type === "word" && sortByToken.value.toLowerCase() === "sortby") {
     consume();
     const indexToken = consume();
     if (!indexToken || indexToken.type !== "word") throw new PublicCatalogCqlError("Informe um índice bibliográfico após sortBy.");
-    const [index, modifier, ...extraModifiers] = indexToken.value.split("/");
-    if (!new Set(["title", "dc.title"]).has(index.toLowerCase())) throw new PublicCatalogCqlError(`Índice CQL não suportado para ordenação: ${index}.`);
-    if (extraModifiers.length || (modifier && !["sort.ascending", "sort.descending"].includes(modifier.toLowerCase()))) {
-      throw new PublicCatalogCqlError("A ordenação CQL aceita somente sort.ascending ou sort.descending.");
+    const sortKeys = indexToken.value.split(",");
+    if (sortKeys.length > 3) throw new PublicCatalogCqlError("sortBy aceita até três índices bibliográficos.");
+    const normalizedSort: PublicCatalogCqlSort[] = [];
+    for (const sortKey of sortKeys) {
+      const [index, modifier, ...extraModifiers] = sortKey.split("/");
+      const normalizedIndex = index.toLowerCase();
+      const field = new Map([["title", "title"], ["dc.title", "title"], ["author", "author"], ["creator", "author"], ["dc.creator", "author"], ["publisher", "publisher"], ["dc.publisher", "publisher"]]).get(normalizedIndex);
+      if (!field) throw new PublicCatalogCqlError(`Índice CQL não suportado para ordenação: ${index}.`);
+      if (normalizedSort.some((item) => item.field === field)) throw new PublicCatalogCqlError(`O índice ${index} aparece mais de uma vez em sortBy.`);
+      if (extraModifiers.length || (modifier && !["sort.ascending", "sort.descending"].includes(modifier.toLowerCase()))) {
+        throw new PublicCatalogCqlError("A ordenação CQL aceita somente sort.ascending ou sort.descending.");
+      }
+      normalizedSort.push({ field: field as PublicCatalogCqlSort["field"], direction: modifier?.toLowerCase() === "sort.descending" ? "desc" : "asc" });
     }
-    sort = modifier?.toLowerCase() === "sort.descending" ? "titulo_desc" : "titulo_asc";
+    sort = normalizedSort;
   }
   if (cursor !== tokens.length) {
     if (peek()?.type === "close") throw new PublicCatalogCqlError("Há um parêntese sem abertura.");

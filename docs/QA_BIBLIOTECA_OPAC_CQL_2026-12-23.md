@@ -25,10 +25,12 @@ literais. A relação exata cobre os oito índices, incluindo assuntos e
 identificadores catalográficos. Autores incluem autoridades de múltiplos
 autores; o índice `isbn` ignora ISSN e outros identificadores. Operadores de
 proximidade, modificadores de relação e definição de prefixos de context set
-seguem fora do dialeto publicado pelo GEEF. `sortBy` aceita somente
-`title`/`dc.title`, em ordem ascendente (padrão) ou
-`sort.descending`; outros índices e ordenação por múltiplos campos não são
-suportados.
+seguem fora do dialeto publicado pelo GEEF. `sortBy` aceita de uma a três
+chaves distintas entre `title`/`dc.title`, `author`/`creator`/`dc.creator` e
+`publisher`/`dc.publisher`. Cada chave aceita `sort.ascending` ou
+`sort.descending`, ascendente por padrão. A ordem é executada no PostgreSQL
+antes da paginação; valores vazios ficam no final e título/UUID resolvem
+empates de forma estável.
 
 A aplicação converte a consulta em uma AST tipada. A RPC do PostgreSQL valida
 os nós, campos, valores, profundidade e tamanho do JSON; só `service_role` pode
@@ -44,14 +46,15 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
-`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 28 testes aprovados, incluindo `cql.serverChoice`, relações `any`/`all`/`exact`, envio da AST à RPC, `sortBy` e paginação global descendente. `npm test` — 78 arquivos e 761 testes aprovados; `npm run type-check` — aprovado.
+`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 31 testes aprovados, incluindo CQL `exact`, `sortBy` com até três chaves e envio à RPC. `npm test` — 78 arquivos e 764 testes aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
 OR, NOT, correspondência exata de título e assunto (inclusive diferença de
 caixa), autor alternativo, exclusão de ISSN no índice ISBN, exclusão de prefixo
-parcial, ocultação pública, relação inválida e ACL.
-A migration foi aplicada ao PostgreSQL Docker local; não houve acesso nem
-alteração ao Supabase remoto.
+parcial, sortBy por autor antes da paginação, validação de índice de ordenação,
+ocultação pública, relação inválida e ACL.
+As migrations de `exact` e de `sortBy` múltiplo foram aplicadas ao PostgreSQL
+Docker local; não houve acesso nem alteração ao Supabase remoto.
 
 O CQL 1.2 define a busca sem índice nem relação como `cql.serverChoice = termo`
 e operadores booleanos de mesma precedência, avaliados da esquerda para a

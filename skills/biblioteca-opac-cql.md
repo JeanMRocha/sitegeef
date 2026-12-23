@@ -25,14 +25,16 @@ testes de segurança da busca.
   escolhido. `exact` compara o campo completo sem diferenciar maiúsculas e
   minúsculas, removendo espaços externos; curingas são literais. Proximidade,
   modificadores e atribuições de context set não fazem parte da gramática.
-- `sortBy` aceita `title`/`dc.title`, ascendente por padrão ou com
-  `/sort.ascending`, e descendente com `/sort.descending`. A ordenação é
-  aplicada antes da paginação global; outros índices e múltiplos campos ainda
-  não são aceitos.
-- As migrations `20261224490000_biblioteca_opac_busca_cql.sql` e
-  `20261224491000_biblioteca_opac_cql_exact.sql` validam novamente AST, nós,
-  campos, relações, limites e profundidade. A RPC paginada só concede execução
-  a `service_role`, chamado pelo servidor da aplicação.
+- `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
+  `author`/`creator`/`dc.creator` e `publisher`/`dc.publisher`; cada chave pode
+  usar `/sort.ascending` ou `/sort.descending`. Valores ausentes ficam no fim;
+  título e UUID resolvem empates. O PostgreSQL aplica as chaves antes da
+  paginação global.
+- As migrations `20261224490000_biblioteca_opac_busca_cql.sql`,
+  `20261224491000_biblioteca_opac_cql_exact.sql` e
+  `20261224492000_biblioteca_opac_cql_sort_multi.sql` validam AST, nós,
+  campos, relações, sort keys, limites e profundidade. A RPC paginada só
+  concede execução a `service_role`, chamado pelo servidor da aplicação.
 - Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para termos e sempre
   limitar a paginação a obras ativas e `opac_visivel = true`.
 - Cobrir sintaxe/limites em Vitest e operadores, visibilidade e ACL em

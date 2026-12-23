@@ -37,13 +37,11 @@ function book(id: string, titulo: string) {
 describe('ordenação CQL do catálogo público', () => {
   beforeEach(() => createServiceRoleClient.mockReset());
 
-  it('aplica sortBy title descendente mantendo a paginação global', async () => {
-    const rpc = vi.fn()
-      .mockResolvedValueOnce({ data: [{ obra_id: 'obra-primeira-pagina', total_count: 4 }], error: null })
-      .mockResolvedValueOnce({ data: [
-        { obra_id: 'obra-a', total_count: 4 },
-        { obra_id: 'obra-b', total_count: 4 },
-      ], error: null });
+  it('envia sortBy title descendente ao PostgreSQL antes da paginação', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: [
+      { obra_id: 'obra-a', total_count: 4 },
+      { obra_id: 'obra-b', total_count: 4 },
+    ], error: null });
     createServiceRoleClient.mockReturnValue({
       rpc,
       from: (table: string) => queryBuilder(table === 'obras' ? [book('obra-a', 'A'), book('obra-b', 'B')] : []),
@@ -55,9 +53,10 @@ describe('ordenação CQL do catálogo público', () => {
       2,
     );
 
-    expect(rpc.mock.calls.map(([, params]) => params.p_pagina)).toEqual([1, 2]);
-    expect(rpc.mock.calls[1][1].p_ast).toEqual({ type: 'term', field: 'anywhere', value: 'kardec' });
-    expect(result.books.map((item) => item.id)).toEqual(['obra-b', 'obra-a']);
+    expect(rpc.mock.calls.map(([, params]) => params.p_pagina)).toEqual([1]);
+    expect(rpc.mock.calls[0][1].p_ast).toEqual({ type: 'term', field: 'anywhere', value: 'kardec' });
+    expect(rpc.mock.calls[0][1].p_sort).toEqual([{ field: 'title', direction: 'desc' }]);
+    expect(result.books.map((item) => item.id)).toEqual(['obra-a', 'obra-b']);
   });
 
   it('envia a relação exact intacta para a RPC de catálogo', async () => {
@@ -73,6 +72,24 @@ describe('ordenação CQL do catálogo público', () => {
 
     expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
       p_ast: { type: 'term', field: 'title', value: 'O Livro', relation: 'exact' },
+    }));
+  });
+
+  it('envia todas as chaves sortBy em ordem para a RPC de catálogo', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage(
+      { cql: 'kardec sortBy author/sort.descending,publisher/sort.ascending' },
+      1,
+      24,
+    );
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_sort: [
+        { field: 'author', direction: 'desc' },
+        { field: 'publisher', direction: 'asc' },
+      ],
     }));
   });
 });

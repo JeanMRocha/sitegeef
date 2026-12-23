@@ -255,7 +255,7 @@ export async function listPublicLibraryBooksPage(
     Object.entries(search).filter(([key]) => key !== 'cql').map(([key, value]) => [key, value?.trim().slice(0, 120) ?? '']),
   ) as Record<string, string>;
   const cqlQuery = cql ? parsePublicCatalogCqlQuery(cql) : null;
-  const effectiveSort = cqlQuery?.sort ?? sort;
+  const hasCqlSort = Boolean(cqlQuery?.sort?.length);
   const supabase = createServiceRoleClient();
   const fetchPage = async (page: number) => {
     const { data, error } = cqlQuery
@@ -264,6 +264,7 @@ export async function listPublicLibraryBooksPage(
         p_pagina: page,
         p_por_pagina: safePageSize,
         p_somente_disponiveis: availabilityOnly,
+        p_sort: cqlQuery.sort,
       })
       : await (supabase as any).rpc('library_public_catalog_page', {
         p_busca: filters.busca || null,
@@ -286,12 +287,10 @@ export async function listPublicLibraryBooksPage(
   const total = Number(firstPageRows[0]?.total_count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const page = Math.min(safeRequestedPage, totalPages);
-  const sourcePage = getPublicLibrarySourcePage(page, totalPages, effectiveSort);
+  const sourcePage = hasCqlSort ? page : getPublicLibrarySourcePage(page, totalPages, sort);
   const pageRows = sourcePage === safeRequestedPage ? firstPageRows : await fetchPage(sourcePage);
-  const workIds = orderPublicLibraryWorkIds(
-    pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []),
-    effectiveSort,
-  );
+  const orderedIds = pageRows.flatMap((row) => row.obra_id ? [row.obra_id] : []);
+  const workIds = hasCqlSort ? orderedIds : orderPublicLibraryWorkIds(orderedIds, sort);
   const books = await loadPublicLibraryBooks({}, true, undefined, workIds);
 
   return { books, page, pageSize: safePageSize, total, totalPages };

@@ -64,11 +64,19 @@ describe('consulta CQL do catálogo público', () => {
   it('interpreta sortBy para o índice de título e direções allowlisted', () => {
     expect(parsePublicCatalogCqlQuery('title = kardec sortBy title')).toEqual({
       ast: { type: 'term', field: 'title', value: 'kardec' },
-      sort: 'titulo_asc',
+      sort: [{ field: 'title', direction: 'asc' }],
     });
     expect(parsePublicCatalogCqlQuery('kardec sortBy dc.title/sort.descending')).toEqual({
       ast: { type: 'term', field: 'anywhere', value: 'kardec' },
-      sort: 'titulo_desc',
+      sort: [{ field: 'title', direction: 'desc' }],
+    });
+    expect(parsePublicCatalogCqlQuery('kardec sortBy publisher/sort.descending,author/sort.ascending,title')).toEqual({
+      ast: { type: 'term', field: 'anywhere', value: 'kardec' },
+      sort: [
+        { field: 'publisher', direction: 'desc' },
+        { field: 'author', direction: 'asc' },
+        { field: 'title', direction: 'asc' },
+      ],
     });
   });
 
@@ -80,7 +88,8 @@ describe('consulta CQL do catálogo público', () => {
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
     'title proximity kardec', 'title any "a b c d e f g h i"',
-    'title = kardec sortBy author', 'title = kardec sortBy title/sort.random',
+    'title = kardec sortBy issued', 'title = kardec sortBy title/sort.random',
+    'title = kardec sortBy title,dc.title', 'title = kardec sortBy title,author,publisher,subject',
     'sortBy',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
     Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),

@@ -41,6 +41,7 @@ declare
   v_unavailable integer;
   v_total bigint;
   v_unavailable_total bigint;
+  v_sorted_first uuid;
   v_invalid_denied boolean := false;
 begin
   if has_function_privilege('anon', 'public.library_public_catalog_cql_page(jsonb,integer,integer,boolean)', 'EXECUTE') then
@@ -48,6 +49,9 @@ begin
   end if;
   if has_function_privilege('authenticated', 'public.library_public_catalog_cql_page(jsonb,integer,integer,boolean)', 'EXECUTE') then
     raise exception 'A RPC CQL ficou acessível ao perfil authenticated.';
+  end if;
+  if has_function_privilege('anon', 'public.library_public_catalog_cql_page(jsonb,jsonb,integer,integer,boolean)', 'EXECUTE') then
+    raise exception 'A RPC CQL com sortBy ficou acessível ao perfil anon.';
   end if;
 
   select count(*) into v_and from public.library_public_catalog_cql_ids(
@@ -85,9 +89,18 @@ begin
   from public.library_public_catalog_cql_page(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Um"}'::jsonb, 1, 24, true
   );
+  select obra_id into v_sorted_first
+  from public.library_public_catalog_cql_page(
+    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '[{"field":"publisher","direction":"asc"},{"field":"author","direction":"asc"}]'::jsonb,
+    1, 1, false
+  ) where obra_id is not null;
   if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_hidden <> 0 or v_total <> 0
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
     raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
+  end if;
+  if v_sorted_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
+    raise exception 'A segunda chave sortBy não foi aplicada antes da paginação.';
   end if;
 
   begin
@@ -109,8 +122,18 @@ begin
   exception when invalid_parameter_value then v_invalid_denied := true;
   end;
   if not v_invalid_denied then raise exception 'Relação CQL não permitida foi aceita pelo banco.'; end if;
+  v_invalid_denied := false;
+  begin
+    perform * from public.library_public_catalog_cql_page(
+      '{"type":"term","field":"title","value":"x"}'::jsonb,
+      '[{"field":"sql","direction":"asc"}]'::jsonb,
+      1, 1, false
+    );
+  exception when invalid_parameter_value then v_invalid_denied := true;
+  end;
+  if not v_invalid_denied then raise exception 'Índice sortBy não permitido foi aceito pelo banco.'; end if;
 end;
 $$;
 
 rollback;
-\echo 'OPAC CQL: AND, OR, NOT, exact, assunto, visibilidade e privilégios validados.'
+\echo 'OPAC CQL: AND, OR, NOT, exact, sortBy múltiplo, assunto, visibilidade e privilégios validados.'
