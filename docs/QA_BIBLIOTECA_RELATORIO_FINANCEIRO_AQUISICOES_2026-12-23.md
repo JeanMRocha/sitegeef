@@ -10,6 +10,8 @@
 - Página mantém HTTP 200 para consulta inválida, exibe alerta e oculta o CSV;
   endpoint de exportação retorna HTTP 400.
 - Página e CSV protegidos pelo gate Financeiro.
+- API nega Financeiro sem sessão e o perfil Biblioteca, que não possui acesso
+  financeiro.
 - CSV privado com `Cache-Control: private, no-store` e cabeçalho de prevenção a
   sniffing de conteúdo.
 - Relatório operacional da Biblioteca continua sem valores de pagamentos.

@@ -1145,7 +1145,9 @@ try {
   }
   const anonymousFinanceAcquisitionReport = await fetch(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
   if (anonymousFinanceAcquisitionReport.status !== 403) throw new Error("A sessão anônima acessou o relatório financeiro de aquisições.");
-  results.push({ route: "/admin/financeiro/aquisicoes-biblioteca/relatorio", title: "Relatório financeiro restrito e CSV privado de aquisições" });
+  const libraryFinanceAcquisitionReport = await page.request.get(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
+  if (libraryFinanceAcquisitionReport.status() !== 403) throw new Error("O perfil Biblioteca acessou o relatório financeiro de aquisições.");
+  results.push({ route: "/admin/financeiro/aquisicoes-biblioteca/relatorio", title: "Relatório financeiro de aquisições; API nega Biblioteca e anônimo" });
   const budgetsResponse = await financePage.goto(`${baseUrl}/admin/financeiro/orcamentos-biblioteca`, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
