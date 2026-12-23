@@ -30,6 +30,28 @@ describe('rota OAI-PMH pública', () => {
     expect(await response.text()).toContain('<setSpec>biblioteca-publica</setSpec>');
   });
 
+  it('recusa multipart e outros tipos antes de consultar o catálogo', async () => {
+    const response = await POST(new Request('https://geef.org.br/api/biblioteca/oai-pmh', {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data; boundary=qa' },
+      body: 'verb=Identify',
+    }));
+
+    expect(response.status).toBe(415);
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+  });
+
+  it('recusa corpo acima de 8 KiB antes de consultar o catálogo', async () => {
+    const response = await POST(new Request('https://geef.org.br/api/biblioteca/oai-pmh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: `verb=Identify&padding=${'x'.repeat(8_192)}`,
+    }));
+
+    expect(response.status).toBe(413);
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
+  });
+
   it('retorna 503 sem transformar falha de catálogo em lista vazia', async () => {
     listPublicLibraryBooksForOaiPmh.mockRejectedValue(new Error('database unavailable'));
     const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc'));
