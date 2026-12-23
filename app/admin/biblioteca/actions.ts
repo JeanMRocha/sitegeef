@@ -875,6 +875,35 @@ export async function createExemplar(formData: {
   return data;
 }
 
+export async function generateExemplarsByPattern(formData: {
+  obra_id: string;
+  padrao_id: string;
+  quantidade: number;
+  localizacao_id?: string;
+  conservacao?: string;
+  origem?: string;
+}) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(formData.obra_id)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(formData.padrao_id)
+    || !Number.isInteger(formData.quantidade) || formData.quantidade < 1 || formData.quantidade > 500) {
+    return null;
+  }
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).rpc('biblioteca_gerar_exemplares_por_padrao', {
+    p_obra_id: formData.obra_id,
+    p_padrao_id: formData.padrao_id,
+    p_quantidade: formData.quantidade,
+    p_localizacao_id: formData.localizacao_id || null,
+    p_conservacao: formData.conservacao || null,
+    p_origem: formData.origem || 'acervo',
+  });
+  if (error) return null;
+  invalidateAdminBibliotecaCache();
+  invalidateUserAreaCache();
+  return (data ?? []) as Array<{ exemplar_id: string; codigo: string }>;
+}
+
 export async function updateExemplar(
   id: string,
   formData: {

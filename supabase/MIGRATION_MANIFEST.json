@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224340000_biblioteca_gerador_codigo_exemplar.sql", "state": "prepared_local" },
     { "file": "20261224330000_biblioteca_retirada_reserva_confirmada.sql", "state": "prepared_local" },
     { "file": "20261224320000_financeiro_consultar_historico_orcamento.sql", "state": "pending" },
     { "file": "20261224310000_financeiro_auditar_compromissos_orcamentarios.sql", "state": "pending" },

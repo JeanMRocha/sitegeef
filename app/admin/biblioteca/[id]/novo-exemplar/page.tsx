@@ -56,6 +56,10 @@ export default async function NovoExemplarPage({ params }: { params: Promise<Obr
           <h1 className="admin-page-title">Novo Exemplar</h1>
           <p className="admin-page-subtitle">{obra.titulo}</p>
         </div>
+        <div className="module-grid">
+          <Link href={`/admin/biblioteca/${resolvedParams.id}/novo-exemplar/lote`} className="profile-form-btn profile-form-btn-secondary">Gerar códigos em lote</Link>
+          <Link href="/admin/biblioteca/cadastros/padroes-codigo" className="profile-form-btn profile-form-btn-secondary">Padrões de código</Link>
+        </div>
       </div>
 
       {/* Form */}

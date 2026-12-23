@@ -45,7 +45,7 @@ export default async function CatalogReferencesPage() {
   ]);
   return <div className="area-page">
     <div className="admin-page-header"><div><h1 className="admin-page-title">Cadastros do catálogo</h1><p className="admin-page-subtitle">Mantenha as autoridades compartilhadas pela Biblioteca e Livraria.</p></div><div className="module-grid"><Link href="/admin/biblioteca/campos" className="profile-form-btn profile-form-btn-secondary">Campos personalizados</Link><Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link></div></div>
-    <section className="area-section"><h2>Situações dos exemplares</h2><p>Configure os bloqueios de empréstimo e as regras de inventário.</p><Link href="/admin/biblioteca/situacoes" className="profile-form-btn profile-form-btn-secondary">Gerenciar situações</Link></section>
+    <section className="area-section"><h2>Situações dos exemplares</h2><p>Configure os bloqueios de empréstimo e as regras de inventário.</p><div className="module-grid"><Link href="/admin/biblioteca/situacoes" className="profile-form-btn profile-form-btn-secondary">Gerenciar situações</Link><Link href="/admin/biblioteca/cadastros/padroes-codigo" className="profile-form-btn profile-form-btn-secondary">Padrões de código de exemplares</Link></div></section>
     {sections.map((section) => <ReferenceSection key={section.kind} {...section} rows={references[section.kind]} canOperate={canOperate} />)}
   </div>;
 }

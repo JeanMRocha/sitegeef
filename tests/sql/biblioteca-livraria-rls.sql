@@ -8,6 +8,10 @@ select id::text as leitura_user_id from auth.users where email = 'fixture-leitur
 select id::text as qa_catalog_book_id from public.catalogo_livros where titulo = 'Acervo sintético de QA' limit 1 \gset
 select id::text as approval_permission_id from public.rbac_permissions where permission_key = 'pode_aprovar_aquisicoes_biblioteca' \gset
 update public.catalogo_livros set classificacao = '133.9' where id = :'qa_catalog_book_id'::uuid;
+-- Mantém o empréstimo sintético dentro do dia do banco, inclusive após virada UTC.
+update public.emprestimos set data_retirada = current_date
+where exemplar_id = (select id from public.exemplares where codigo = 'QA-BIB-001')
+  and status = 'em_aberto';
 
 do $$
 begin

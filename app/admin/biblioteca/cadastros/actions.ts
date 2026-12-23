@@ -21,6 +21,16 @@ const references = {
 export type ReferenceKind = keyof typeof references;
 export type CatalogReference = { id: string; nome: string; ativo: boolean; descricao?: string | null; url?: string | null };
 export type CatalogMarker = { id: string; nome: string; ativo: boolean; url: string | null };
+export type ExemplarCodePattern = {
+  id: string;
+  nome: string;
+  prefixo: string;
+  sufixo: string;
+  proximo_numero: number;
+  largura_numero: number;
+  ativo: boolean;
+  criado_em: string;
+};
 function requireUuid(value: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new Error('Registro bibliográfico inválido.');
 }
@@ -143,4 +153,53 @@ export async function deleteCatalogIdentifier(obraId: string, identifierId: stri
   if (error) throw new Error('Não foi possível remover o identificador bibliográfico.');
   revalidatePath(`/admin/biblioteca/${obraId}/identificadores`);
   revalidatePath('/biblioteca/livros');
+}
+
+export async function getExemplarCodePatterns(activeOnly = false) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  let query = (supabase as any).from('biblioteca_padroes_codigo_exemplar')
+    .select('id,nome,prefixo,sufixo,proximo_numero,largura_numero,ativo,criado_em')
+    .order('nome');
+  if (activeOnly) query = query.eq('ativo', true);
+  const { data, error } = await query;
+  if (error) throw new Error('Não foi possível carregar os padrões de código de exemplar.');
+  return (data ?? []) as ExemplarCodePattern[];
+}
+
+export async function createExemplarCodePattern(formData: FormData) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const nome = String(formData.get('nome') ?? '').trim();
+  const prefixo = String(formData.get('prefixo') ?? '').trim().toUpperCase();
+  const sufixo = String(formData.get('sufixo') ?? '').trim().toUpperCase();
+  const largura = Number(formData.get('largura_numero'));
+  if (nome.length < 2 || nome.length > 80
+    || !/^[A-Z0-9._/-]{0,24}$/.test(prefixo)
+    || !/^[A-Z0-9._/-]{0,24}$/.test(sufixo)
+    || !Number.isInteger(largura) || largura < 1 || largura > 10
+    || (!prefixo && !sufixo)) {
+    throw new Error('Informe nome, prefixo ou sufixo e largura numérica válidos.');
+  }
+  const supabase = await createClient();
+  const { error } = await (supabase as any).rpc('biblioteca_padroes_codigo_exemplar_criar', {
+    p_nome: nome,
+    p_prefixo: prefixo,
+    p_sufixo: sufixo,
+    p_largura_numero: largura,
+  });
+  if (error?.code === '23505') throw new Error('Já existe um padrão com este nome.');
+  if (error) throw new Error('Não foi possível criar o padrão de código.');
+  revalidatePath('/admin/biblioteca/cadastros/padroes-codigo');
+}
+
+export async function setExemplarCodePatternActive(id: string, active: boolean) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  requireUuid(id);
+  const supabase = await createClient();
+  const { error } = await (supabase as any).rpc('biblioteca_padroes_codigo_exemplar_definir_ativo', {
+    p_id: id,
+    p_ativo: active,
+  });
+  if (error) throw new Error('Não foi possível atualizar o padrão de código.');
+  revalidatePath('/admin/biblioteca/cadastros/padroes-codigo');
 }

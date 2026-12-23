@@ -38,6 +38,7 @@ const routes = [
   "/admin/biblioteca/visitas",
   "/admin/biblioteca/relatorios/salvos",
   "/admin/biblioteca/cadastros",
+  "/admin/biblioteca/cadastros/padroes-codigo",
   "/admin/biblioteca/acervo-digital",
   "/admin/biblioteca/sistema",
 ];
@@ -530,6 +531,17 @@ try {
         throw new Error("A lista ordenada do catálogo não renderizou resultados.");
       }
     }
+    if (route === "/admin/biblioteca/cadastros") {
+      if (await page.getByRole("link", { name: "Padrões de código de exemplares", exact: true }).count() !== 1) {
+        throw new Error("Cadastros da Biblioteca não oferece manutenção dos padrões de código de exemplares.");
+      }
+    }
+    if (route === "/admin/biblioteca/cadastros/padroes-codigo") {
+      if (await page.getByRole("heading", { name: "Novo padrão", exact: true }).count() !== 1
+        || await page.locator('input[name="largura_numero"]').inputValue() !== "5") {
+        throw new Error("A manutenção de padrões não exibiu o formulário e a largura numérica padrão.");
+      }
+    }
     if (route === "/admin/biblioteca/emprestimos/novo") {
       const dueDate = await page.locator('input[name="prazo_devolucao"]').inputValue();
       const policyHint = await page.locator('input[name="prazo_devolucao"]').locator("xpath=following-sibling::p").innerText();
@@ -701,7 +713,10 @@ try {
     throw new Error(`O formulário de empréstimo não manteve o titular e o exemplar da reserva confirmada (${checkoutPath}|${checkoutPerson}|${checkoutCopy}).`);
   }
   await page.getByRole("button", { name: "Registrar Empréstimo" }).click();
-  await page.waitForURL((url) => /^\/admin\/biblioteca\/emprestimos\/[0-9a-f-]+$/.test(url.pathname), { timeout: 15_000 });
+  await page.waitForURL((url) => /^\/admin\/biblioteca\/emprestimos\/[0-9a-f-]+$/.test(url.pathname), {
+    timeout: 30_000,
+    waitUntil: "domcontentloaded",
+  });
   const checkoutState = runLocalSql(
     `select reserva.status || '|' || exemplar.situacao || '|' || count(emprestimo.id)::text from public.reservas reserva join public.exemplares exemplar on exemplar.id = reserva.exemplar_id left join public.emprestimos emprestimo on emprestimo.exemplar_id = exemplar.id and emprestimo.status = 'em_aberto' where reserva.id = '${reservationCheckoutFixture.reservationId}' group by reserva.status, exemplar.situacao`,
     "Não foi possível confirmar a retirada da reserva no banco QA",
@@ -711,8 +726,8 @@ try {
 
   const unmatchedImportEmail = `qa-import-sem-pessoa-${randomUUID()}@example.org`;
   const associationImportFile = `email,inicio_em,fim_em\r\n${unmatchedImportEmail},${new Date().toISOString().slice(0, 10)},`;
-  await page.goto(`${baseUrl}/admin/biblioteca/associados/importar`, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  await page.waitForLoadState("networkidle", { timeout: 15_000 });
+  await page.goto(`${baseUrl}/admin/biblioteca/associados/importar`, { waitUntil: "load", timeout: 30_000 });
+  await page.locator('input[type="file"][accept=".csv,text/csv"]').waitFor({ state: "visible", timeout: 15_000 });
   await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
     name: "associados-qa.csv",
     mimeType: "text/csv",

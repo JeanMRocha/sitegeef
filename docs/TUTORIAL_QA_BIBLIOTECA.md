@@ -621,3 +621,24 @@ instituição e não são pré-configurados pelo módulo.
 
 O banco local reverte os registros de QA. Nenhum orçamento, limite ou período é
 criado como política institucional padrão.
+
+## Padrões de código de exemplar em lote
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/cadastros/padroes-codigo`.
+2. Cadastre um nome e um prefixo ou sufixo, por exemplo `Acervo geral`, `BIB-`
+   e largura 5. A próxima sequência será `BIB-00001`, `BIB-00002` e assim por
+   diante. O padrão não cria códigos antes de gerar um lote.
+3. Abra uma obra e use **Gerar exemplares em lote**. Escolha o padrão ativo,
+   quantidade (até 500), localização, conservação e origem.
+4. A geração reserva a sequência dentro da transação. Códigos digitados
+   manualmente ou emitidos por outro padrão são ignorados; o contador só é
+   atualizado se o lote inteiro for criado.
+5. Desative o padrão para impedir novas gerações. A sequência e os exemplares
+   existentes permanecem preservados. O cadastro manual e a importação CSV
+   continuam disponíveis para outros fluxos.
+6. Execute `npm run db:local:test-exemplar-code-pattern` para conferir colisão
+   com código manual, continuidade da sequência, limite, padrão inativo, RBAC,
+   ausência de escrita direta e bloqueio de execução anônima.
+7. Execute `npm run db:local:test-exemplar-code-pattern-concurrency`. Duas
+   sessões devem aguardar o lock e gerar códigos únicos com contador contínuo.

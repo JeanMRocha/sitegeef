@@ -21,6 +21,8 @@ const steps = [
   "db:local:test-circulation-policy",
   "db:local:test-reservation-policy",
   "db:local:test-reservation-checkout",
+  "db:local:test-exemplar-code-pattern",
+  "db:local:test-exemplar-code-pattern-concurrency",
   "db:local:test-reservation-concurrency",
   "db:local:test-reminders",
   "db:local:test-association-expiry",
