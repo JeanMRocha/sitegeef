@@ -40,6 +40,7 @@ const routes = [
   "/admin/biblioteca/cadastros",
   "/admin/biblioteca/cadastros/padroes-codigo",
   "/admin/biblioteca/acervo-digital",
+  "/admin/biblioteca/acervo-digital/integridade",
   "/admin/biblioteca/sistema",
 ];
 
@@ -624,6 +625,10 @@ try {
       && await page.getByRole("button", { name: "Adicionar anexo", exact: true }).count() !== 1) {
       throw new Error("O envio de anexos digitais não foi exibido ao operador da Biblioteca.");
     }
+    if (route === "/admin/biblioteca/acervo-digital/integridade"
+      && !(await page.locator("main").innerText()).includes("Objetos sem referência")) {
+      throw new Error("A auditoria de integridade do Storage não mostrou o resumo de objetos órfãos.");
+    }
     if (route === "/admin/biblioteca/associados") {
       if (await page.getByRole("columnheader", { name: "Circulação" }).count() !== 1
         || await page.getByRole("button", { name: /Bloquear circulação|Liberar circulação/ }).count() < 1) {
@@ -677,18 +682,21 @@ try {
   ).trim();
   if (!/^[0-9a-f-]{36}$/i.test(reservationCheckoutFixture.reservationId)) throw new Error("A interface não criou a reserva de QA.");
   await page.goto(`${baseUrl}/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  const reservationCopySelector = page.locator('select[name="exemplar_id"]');
-  await reservationCopySelector.waitFor({ state: "visible", timeout: 15_000 }).catch(() => undefined);
-  if (await reservationCopySelector.count() !== 1) {
+  const confirmReservation = page.locator('form button[type="submit"]').filter({ hasText: "Confirmar" });
+  if (await confirmReservation.count() !== 1) {
     const reservationState = runLocalSql(
       `select reserva.status || '|' || exemplar.situacao || '|' || coalesce((select string_agg(status.codigo || ':' || status.ativo || ':' || status.impede_emprestimo || ':' || status.controlado_circulacao, ',') from public.biblioteca_situacoes_exemplares status where status.codigo = exemplar.situacao), 'missing') from public.reservas reserva join public.exemplares exemplar on exemplar.id = '${reservationCheckoutFixture.copyId}'::uuid where reserva.id = '${reservationCheckoutFixture.reservationId}'::uuid`,
       "Não foi possível inspecionar a reserva antes da confirmação",
     ).trim();
-    throw new Error(`O detalhe da reserva não mostrou o seletor de exemplar (${reservationState}); página: ${(await page.locator('main').innerText()).slice(0, 500)}`);
+    throw new Error(`O detalhe da reserva não mostrou a confirmação automática (${reservationState}); página: ${(await page.locator('main').innerText()).slice(0, 500)}`);
   }
-  await reservationCopySelector.selectOption(reservationCheckoutFixture.copyId);
-  await page.getByRole("button", { name: "Confirmar", exact: false }).click();
+  await confirmReservation.click();
   await page.waitForURL((url) => url.pathname === "/admin/biblioteca/reservas", { timeout: 15_000 });
+  const assignedCopyId = runLocalSql(
+    `select exemplar_id::text from public.reservas where id = '${reservationCheckoutFixture.reservationId}'::uuid and status = 'confirmado'`,
+    "Não foi possível verificar o exemplar atribuído automaticamente",
+  ).trim();
+  if (assignedCopyId !== reservationCheckoutFixture.copyId) throw new Error(`O rodízio atribuiu ${assignedCopyId || "nenhum exemplar"}, esperado ${reservationCheckoutFixture.copyId}.`);
   const confirmedRow = page.getByRole("row").filter({ hasText: reservationCheckoutFixture.title });
   const confirmedRowText = await confirmedRow.first().innerText().catch(() => "");
   if (await confirmedRow.count() !== 1 || !confirmedRowText.includes("Aguardando retirada")) {

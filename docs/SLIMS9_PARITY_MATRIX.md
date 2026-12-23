@@ -55,7 +55,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 |---|---|
 | Busca Fuzzy e Sphinx | Busca aproximada por trigram e índice PostgreSQL já cobre a tolerância a erros sem manter um segundo índice externo. Não há seletor Sphinx; escala e latência da busca ainda precisam de benchmark com volume representativo do acervo GEEF. |
 | Exportação de relatórios em PDF | A tela de impressão permite imprimir ou salvar como PDF pelo navegador. Não há geração de arquivo PDF no servidor nem teste automatizado do resultado visual de um PDF. |
-| Image Maintenance Tool (cleanup, rebuild, backup e sync) | Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. Não há painel para inventariar objetos órfãos, sincronizar metadados nem reparar imagens quebradas. É uma lacuna operacional que deve ser adaptada ao Storage, sem copiar operações de filesystem do SLiMS. |
+| Image Maintenance Tool (cleanup, rebuild, backup e sync) | A tela de integridade do acervo digital lista referências sem objeto e objetos órfãos em paginação, sob permissão da Biblioteca, sem apagar nem expor downloads. Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. Sincronização de metadados, reparo de imagens quebradas e limpeza auditada ainda não existem. |
 | Reserva round-robin | Adaptado: a confirmação seleciona o próximo código disponível em ordem circular por obra e grava o último exemplar atribuído; uma trava na obra serializa confirmações concorrentes. O fluxo administrativo mantém FIFO entre pessoas e rejeita a seleção de uma cópia fora do rodízio. O teste de banco em `tests/sql/biblioteca-reserva-rodizio.sql` cobre início, avanço, wrap-around e tentativa de desvio manual. |
 | Manutenção do histórico de empréstimos | O GEEF guarda eventos com ator e horário e protege a transição no banco. Edição direta de histórico não é oferecida; uma correção deve ser uma nova ação auditada que preserve o estado anterior. Não há tela de reconciliação administrativa de empréstimos históricos. Essa adaptação evita reproduzir uma ferramenta destrutiva sem controles equivalentes. |
 | Configuração de temas OPAC e uploads para repositórios externos | O OPAC usa a identidade visual pública do GEEF, sem seletor de temas. O intercâmbio adaptado usa OAI-PMH, SRU/Z39.50 e P2P; compatibilidade de upload com repositórios adicionais não foi validada. |
@@ -95,9 +95,10 @@ para o teste de permissão e roteiro visual.
 4. Circulation: rodízio circular de exemplares ao confirmar reservas está
    implementado e coberto por testes SQL e de duas sessões concorrentes. Veja
    `docs/BIBLIOTECA_CIRCULACAO.md`.
-5. System: inventariar referências de anexos e objetos no Storage, listar
-   órfãos e falhas sem apagar arquivos automaticamente; toda limpeza futura
-   deve exigir seleção e confirmação auditada.
+5. System: inventário paginado de referências ausentes e objetos órfãos no
+   Storage está implementado sem limpeza automática. Próxima adaptação:
+   sincronização/reparo de metadados e eventual limpeza com seleção e trilha
+   auditada, após definir a política institucional.
 
 ## Evidências e limites
 

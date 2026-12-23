@@ -24,8 +24,21 @@ O perfil Biblioteca pode alterar publicação, visibilidade e estado ativo, ou e
 5. Use **Baixar** para conferir acesso e **Salvar** para alterar o estado.
 6. **Excluir arquivo** remove o objeto privado e o registro; a interface solicita confirmação.
 
+## Auditoria de integridade do Storage
+
+Em **Biblioteca → Acervo digital → Auditoria de arquivos no Storage**, operadores
+podem identificar registros que apontam para objetos ausentes e objetos do bucket
+`biblioteca-digital` sem registro correspondente. O relatório é paginado, não
+mostra conteúdo nem emite links de download, e não remove nem altera dados. Cada
+divergência deve ser revisada antes de qualquer correção manual; falhas de upload
+ou exclusão não são reparadas automaticamente por esta tela.
+
+`npm run db:local:test-digital-storage-integrity` cria as duas divergências em
+uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
+ao terminar.
+
 Se o objeto for removido e a exclusão do registro falhar, ele fica desativado e pode ser excluído novamente. Uma indisponibilidade do Storage também desativa o documento antes de solicitar nova tentativa.
 
 ## Migration e QA
 
-As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo, autorização no RLS e vínculo normalizado com tipos da Biblioteca. Elas estão `prepared_local`; não foram aplicadas ao Supabase remoto. Execute o replay Docker e a suíte SQL RLS antes de alterar o manifesto para outro estado.
+As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo, autorização no RLS e vínculo normalizado com tipos da Biblioteca. A migration `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` adiciona a consulta paginada de integridade, protegida por permissão de operação. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. Execute o replay Docker e a suíte SQL RLS antes de alterar o manifesto para outro estado.

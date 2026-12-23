@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224360000_biblioteca_auditar_storage_acervo_digital.sql", "state": "prepared_local" },
     { "file": "20261224350000_biblioteca_reserva_rodizio_exemplares.sql", "state": "prepared_local" },
     { "file": "20261224340000_biblioteca_gerador_codigo_exemplar.sql", "state": "prepared_local" },
     { "file": "20261224330000_biblioteca_retirada_reserva_confirmada.sql", "state": "prepared_local" },

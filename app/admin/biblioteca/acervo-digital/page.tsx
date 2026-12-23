@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { DigitalLibraryManager } from './manager';
 import { checkModuleAccess } from '@/lib/auth/permissions';
+import Link from 'next/link';
 
 export const metadata = { title: 'Acervo digital - Biblioteca GEEF' };
 
@@ -21,11 +22,17 @@ export default async function AcervoDigitalPage() {
     ...document,
     tipos_associacao: accessByDocument.get(document.id) ?? [],
   }));
-  return <DigitalLibraryManager
-    works={workResult.data ?? []}
-    documents={documents}
-    types={typeResult.data ?? []}
-    loadError={Boolean(workResult.error || documentResult.error || typeResult.error || accessResult.error)}
-    canOperate={canOperate}
-  />;
+  return <>
+    {canOperate && <div className="admin-page-header">
+      <span />
+      <Link href="/admin/biblioteca/acervo-digital/integridade" className="profile-form-btn profile-form-btn-secondary">Auditoria de arquivos no Storage</Link>
+    </div>}
+    <DigitalLibraryManager
+      works={workResult.data ?? []}
+      documents={documents}
+      types={typeResult.data ?? []}
+      loadError={Boolean(workResult.error || documentResult.error || typeResult.error || accessResult.error)}
+      canOperate={canOperate}
+    />
+  </>;
 }
