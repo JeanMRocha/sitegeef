@@ -96,3 +96,18 @@ As configurações que alteram regras de circulação requerem `pode_biblioteca`
 backup e recuperação permanecem operações de infraestrutura fora do módulo.
 Consulte [Calendário de fechamentos](BIBLIOTECA_CALENDARIO.md) para a regra de
 prorrogação e os testes locais.
+
+### Abas e definição de valores
+
+As opções da Biblioteca ficam agrupadas em abas na tela de regras: Circulação,
+Multas, Lembretes, Regras por associação e acervo e Calendário de fechamentos.
+O Financeiro tem telas por módulo (Biblioteca e Livraria); na Biblioteca, as
+abas separam multas e aquisições. Isso permite incluir novas decisões em sua
+tela específica conforme a instituição definir suas regras.
+
+Estar autenticado como administrador não concede, por si só, acesso de edição.
+Cada gravação exige a permissão do módulo: `pode_biblioteca_operar` para regras
+da Biblioteca e acesso ao Financeiro para classificações contábeis. Sem a
+configuração institucional necessária, as integrações mostram estado pendente
+e a operação dependente dela continua bloqueada. Nenhuma conta contábil ou
+regra institucional é escolhida automaticamente pelo sistema.

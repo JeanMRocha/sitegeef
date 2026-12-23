@@ -736,6 +736,14 @@
     {
       "source_file": "20261225080000_biblioteca_oai_paginacao.sql",
       "local_version": "20261220000263"
+    },
+    {
+      "source_file": "20261225090000_biblioteca_opac_cql_campos_editoriais.sql",
+      "local_version": "20261220000264"
+    },
+    {
+      "source_file": "20261225100000_biblioteca_opac_cql_tipo_local.sql",
+      "local_version": "20261220000265"
     }
   ]
 }
