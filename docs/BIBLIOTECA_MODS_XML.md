@@ -16,6 +16,10 @@ limitados, caracteres XML inválidos são removidos e conteúdo é escapado ante
 da serialização. Se não houver relação normalizada ativa, usa o autor principal
 mantido no catálogo legado.
 
+Os papéis textuais são emitidos em `roleTerm` com autoridade `marcrelator`,
+conforme a orientação MODS da Library of Congress para nomes e papéis
+[associados ao recurso](https://www.loc.gov/standards/mods/v3/name.html).
+
 ## Publicação e limites
 
 - A rota só carrega uma obra ativa e visível no OPAC; uma ID inválida, oculta ou

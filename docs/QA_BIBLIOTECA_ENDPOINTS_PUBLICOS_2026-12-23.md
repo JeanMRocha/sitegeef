@@ -90,3 +90,19 @@ não inclui exemplares nem anexos digitais.
   Biblioteca percorreu 57 grupos e confirmou MODS para obra visível e 404 para
   obra oculta.
 - Nenhuma migration ou alteração remota foi necessária.
+
+### Autores e papéis normalizados
+
+- A consulta da ficha MODS carrega as relações ativas de `catalogo_livro_autores`
+  e `catalogo_autores`, ordena por `ordem` e limita a 50 nomes. Autores inativos
+  são omitidos; se não houver relação ativa, usa o autor principal legado.
+- O XML preserva os papéis autor, tradutor, editor, organizador e ilustrador
+  como `roleTerm` textuais com autoridade `marcrelator`, seguindo a orientação
+  da [Library of Congress para `name` e `role`](https://www.loc.gov/standards/mods/v3/name.html).
+- `npx vitest run tests/biblioteca-mods-xml.test.ts tests/biblioteca-public-mods-query.test.ts`
+  — 5 testes aprovados, incluindo ordenação, exclusão de autoridade inativa,
+  ID inválida sem consulta ao banco, papéis e limites de saída.
+- `npm run type-check` — aprovado; ESLint direcionado — sem erros, com 10
+  avisos `no-explicit-any` preexistentes em `public-biblioteca.ts`.
+- O smoke autenticado da ficha MODS completa não foi concluído nesta rodada;
+  este resultado não altera a evidência histórica anterior de OPAC/MODS.
