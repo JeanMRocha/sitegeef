@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getEmprestimoById, getEmprestimoEventos, getEffectiveBibliotecaLoanRules, updateEmprestimo, devolverEmprestimo } from '../actions';
+import { getEmprestimoById, getEmprestimoEventos, getEmprestimoReconciliacoes, getEffectiveBibliotecaLoanRules, updateEmprestimo, devolverEmprestimo, abrirReconciliacaoEmprestimo, resolverReconciliacaoEmprestimo } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
@@ -68,14 +68,58 @@ async function handleDevolver(formData: FormData) {
   redirect(buildFlashNoticeUrl('/admin/biblioteca/emprestimos', { variant: 'success', message: 'Devolução registrada.' }));
 }
 
+async function handleAbrirReconciliacao(formData: FormData) {
+  'use server';
+  const id = String(formData.get('emprestimo_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) redirect('/admin/biblioteca/emprestimos');
+  let success = false;
+  try {
+    const result = await abrirReconciliacaoEmprestimo({
+      emprestimoId: id,
+      categoria: String(formData.get('categoria') ?? ''),
+      resumo: String(formData.get('resumo') ?? ''),
+      detalhes: String(formData.get('detalhes') ?? ''),
+    });
+    success = result.success;
+  } catch (error) {
+    redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'error', message: 'Não foi possível registrar a divergência.' }));
+  }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, success
+    ? { variant: 'success', message: 'Divergência adicionada ao histórico de reconciliação.' }
+    : { variant: 'error', message: 'Confira os campos e tente novamente.' }));
+}
+
+async function handleResolverReconciliacao(formData: FormData) {
+  'use server';
+  const id = String(formData.get('emprestimo_id') ?? '');
+  const reconciliationId = String(formData.get('reconciliacao_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reconciliationId)) redirect('/admin/biblioteca/emprestimos');
+  let success = false;
+  try {
+    const result = await resolverReconciliacaoEmprestimo({
+      emprestimoId: id,
+      reconciliacaoId: reconciliationId,
+      resolucao: String(formData.get('resolucao') ?? ''),
+    });
+    success = result.success;
+  } catch (error) {
+    redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, { variant: 'error', message: 'Não foi possível encerrar a reconciliação.' }));
+  }
+  redirect(buildFlashNoticeUrl(`/admin/biblioteca/emprestimos/${id}`, success
+    ? { variant: 'success', message: 'Reconciliação encerrada e registrada no histórico.' }
+    : { variant: 'error', message: 'A reconciliação pode já estar encerrada. Atualize a página.' }));
+}
+
 async function EmprestimoContent({ id }: { id: string }) {
   const emprestimo = (await getEmprestimoById(id)) as EmprestimoDetalhe | null;
   if (!emprestimo) {
     notFound();
   }
-  const [eventos, rules] = await Promise.all([
+  const [eventos, rules, reconciliacoes] = await Promise.all([
     getEmprestimoEventos(id),
     getEffectiveBibliotecaLoanRules(emprestimo.pessoa_id, emprestimo.exemplar_id),
+    getEmprestimoReconciliacoes(id),
   ]);
   const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const canMutate = canOperate && emprestimo.status === 'em_aberto';
@@ -217,6 +261,32 @@ async function EmprestimoContent({ id }: { id: string }) {
           </ol>
         )}
       </div>
+
+      <section className="admin-card form-panel-centered-sm" aria-labelledby="loan-history-reconciliation">
+        <h2 id="loan-history-reconciliation" className="form-card-title">Reconciliação do histórico</h2>
+        <p className="text-sm-muted">Registre divergências e como foram verificadas. Esta ferramenta não altera datas, status ou multas; ajustes com efeito financeiro devem ser tratados também pelo Financeiro.</p>
+        {canOperate && <form action={handleAbrirReconciliacao} className="module-grid align-start">
+          <input type="hidden" name="emprestimo_id" value={id} />
+          <label className="profile-form-field"><span>Categoria</span><select className="profile-form-input" name="categoria" defaultValue="dados_historicos"><option value="dados_historicos">Dados históricos</option><option value="data_retirada">Data de retirada</option><option value="prazo_devolucao">Prazo de devolução</option><option value="devolucao">Devolução</option><option value="exemplar">Exemplar</option><option value="pessoa">Pessoa</option><option value="multa_financeiro">Multa / Financeiro</option><option value="outro">Outro</option></select></label>
+          <label className="profile-form-field"><span>Resumo (10 a 200 caracteres)</span><input className="profile-form-input" name="resumo" minLength={10} maxLength={200} required /></label>
+          <label className="profile-form-field"><span>Detalhes da divergência (10 a 2.000 caracteres)</span><textarea className="profile-form-input" name="detalhes" minLength={10} maxLength={2000} rows={4} required /></label>
+          <p className="text-xs-muted">Não inclua dados pessoais sensíveis. O sistema guarda operador, horário e todas as resoluções.</p>
+          <button type="submit" className="admin-btn admin-btn-primary">Registrar divergência</button>
+        </form>}
+        {reconciliacoes.length === 0 ? <p className="text-sm-muted">Nenhuma divergência registrada para este empréstimo.</p> : <ol className="admin-list">
+          {reconciliacoes.map((item: { id: string; categoria: string; resumo: string; detalhes: string; estado: string; criado_por: string; criado_em: string; resolvido_por?: string | null; resolvido_em?: string | null; resolucao?: string | null }) => <li key={item.id}>
+            <strong>{item.resumo}</strong> <span className={item.estado === 'aberta' ? 'inline-status inline-status-warning' : 'inline-status'}>{item.estado === 'aberta' ? 'Aberta' : 'Resolvida'}</span>
+            <p className="text-xs-muted">{item.categoria.replaceAll('_', ' ')} · Aberta por {item.criado_por} em {new Date(item.criado_em).toLocaleString('pt-BR')}</p>
+            <p>{item.detalhes}</p>
+            {item.resolucao && <p><strong>Resolução:</strong> {item.resolucao}<br /><span className="text-xs-muted">{item.resolvido_por} · {item.resolvido_em ? new Date(item.resolvido_em).toLocaleString('pt-BR') : 'data indisponível'}</span></p>}
+            {canOperate && item.estado === 'aberta' && <form action={handleResolverReconciliacao} className="module-grid align-start">
+              <input type="hidden" name="emprestimo_id" value={id} /><input type="hidden" name="reconciliacao_id" value={item.id} />
+              <label className="profile-form-field"><span>Resolução (10 a 2.000 caracteres)</span><textarea className="profile-form-input" name="resolucao" minLength={10} maxLength={2000} rows={3} required /></label>
+              <button type="submit" className="admin-btn admin-btn-secondary">Encerrar reconciliação</button>
+            </form>}
+          </li>)}
+        </ol>}
+      </section>
     </div>
   );
 }

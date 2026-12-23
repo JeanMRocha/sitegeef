@@ -56,6 +56,21 @@ Operações de circulação são gravadas em `biblioteca_emprestimo_eventos` e a
 parcelas preservam valor, meio, operador e data. Na área do leitor, a pessoa vê
 o total original, o que já pagou e o saldo pendente.
 
+## Reconciliação do histórico
+
+No detalhe do empréstimo, operadores podem abrir uma reconciliação com categoria,
+resumo e evidências verificadas e encerrá-la com a resolução. A tabela do caso
+não permite escrita direta pelo aplicativo; RPCs validam `pode_biblioteca_operar`
+e uma segunda tabela preserva eventos de abertura e resolução com ator e horário.
+Casos e resoluções são visíveis a perfis de consulta da Biblioteca. O fluxo não
+edita nem apaga o empréstimo e não recalcula multas ou pagamentos. Divergências
+com efeito no razão devem ser encaminhadas ao Financeiro, e a resolução deve
+descrever a conferência realizada, sem incluir dados pessoais sensíveis.
+
+`npm run db:local:test-loan-reconciliation` verifica o isolamento por perfil,
+as duas transições auditadas, a recusa de encerramento duplicado e a invariância
+dos campos originais do empréstimo.
+
 As listagens de empréstimos podem ser consultadas sem permissão de operação.
 Criar empréstimo, registrar devolução e renovar exigem `pode_biblioteca_operar`;
 os atalhos e formulários são ocultados a perfis somente de consulta, e as ações

@@ -1,6 +1,6 @@
 'use server';
 
-import { unstable_cache } from 'next/cache';
+import { revalidatePath, unstable_cache } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from '@/lib/admin/cache';
@@ -101,6 +101,51 @@ export async function getEmprestimoEventos(id: string) {
     .order('ocorrido_em', { ascending: false });
   if (error) return [];
   return data ?? [];
+}
+
+export async function getEmprestimoReconciliacoes(id: string) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).from('biblioteca_emprestimo_reconciliacoes')
+    .select('id, categoria, resumo, detalhes, estado, criado_por, criado_em, resolvido_por, resolvido_em, resolucao')
+    .eq('emprestimo_id', id)
+    .order('criado_em', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) return [];
+  return data ?? [];
+}
+
+export async function abrirReconciliacaoEmprestimo(input: {
+  emprestimoId: string;
+  categoria: string;
+  resumo: string;
+  detalhes: string;
+}) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_abrir_reconciliacao_emprestimo', {
+    p_emprestimo_id: input.emprestimoId,
+    p_categoria: input.categoria,
+    p_resumo: input.resumo,
+    p_detalhes: input.detalhes,
+  });
+  if (!error) revalidatePath(`/admin/biblioteca/emprestimos/${input.emprestimoId}`);
+  return { success: !error };
+}
+
+export async function resolverReconciliacaoEmprestimo(input: {
+  emprestimoId: string;
+  reconciliacaoId: string;
+  resolucao: string;
+}) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_resolver_reconciliacao_emprestimo', {
+    p_reconciliacao_id: input.reconciliacaoId,
+    p_resolucao: input.resolucao,
+  });
+  if (!error && data) revalidatePath(`/admin/biblioteca/emprestimos/${input.emprestimoId}`);
+  return { success: !error && data === true };
 }
 
 export async function createEmprestimo(formData: {
