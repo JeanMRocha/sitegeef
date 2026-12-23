@@ -113,4 +113,15 @@ describe('ordenação CQL do catálogo público', () => {
       },
     }));
   });
+
+  it('envia all/windowSize com seus termos e janela validados', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage({ cql: 'title all/windowSize=5 "QA Obra"' }, 1, 24);
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: { type: 'allWindow', field: 'title', values: ['QA', 'Obra'], windowSize: 5 },
+    }));
+  });
 });

@@ -25,14 +25,20 @@ literais. A relação exata cobre os oito índices, incluindo assuntos e
 identificadores catalográficos. Autores incluem autoridades de múltiplos
 autores; o índice `isbn` ignora ISSN e outros identificadores.
 
+`all/windowSize=N` e `cql.all/windowSize=N` aplicam um limite de proximidade a
+duas ou mais palavras simples no mesmo índice. A janela inclui N posições do
+campo: palavras nas posições 1 e 5 cabem em `windowSize=5`, mas não em
+`windowSize=4`. O valor aceito vai de 1 a 20; frases com pontuação, menos de
+duas palavras e outros modificadores de relação são rejeitados.
+
 O operador booleano `prox` aceita dois termos simples de uma palavra no mesmo
 índice. A unidade suportada é `word`; a distância é a diferença de posição dos
 tokens, com comparação `<`, `<=`, `=`, `>=`, `>` ou `<>` e limite de 0 a 20.
 Sem modificadores, equivale a `prox/unit=word/distance<=1/unordered`. `ordered`
 exige a sequência da consulta. Valores entre campos distintos, frases e outras
-unidades ficam fora do dialeto GEEF. Modificadores de relação e atribuições de
-prefixos de context set também seguem fora. `sortBy` aceita de uma a três
-chaves distintas entre `title`/`dc.title`, `author`/`creator`/`dc.creator` e
+unidades ficam fora do dialeto GEEF. Outros modificadores de relação e
+atribuições de prefixos de context set também seguem fora. `sortBy` aceita de
+uma a três chaves distintas entre `title`/`dc.title`, `author`/`creator`/`dc.creator` e
 `publisher`/`dc.publisher`. Cada chave aceita `sort.ascending` ou
 `sort.descending`, ascendente por padrão. A ordem é executada no PostgreSQL
 antes da paginação; valores vazios ficam no final e título/UUID resolvem
@@ -52,18 +58,21 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
-`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 43 testes aprovados, incluindo CQL `exact`, `prox`, `sortBy` com três chaves e envio da AST à RPC. `npm test` — 78 arquivos e 776 testes aprovados; `npm run type-check` — aprovado.
+`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts` — 50 testes aprovados, incluindo CQL `all/windowSize`, `exact`, `prox`, `sortBy` e envio da AST à RPC. `npm test` — 78 arquivos e 786 testes aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
 OR, NOT, correspondência exata de título e assunto (inclusive diferença de
 caixa), autor alternativo, exclusão de ISSN no índice ISBN, exclusão de prefixo
 parcial, sortBy por autor antes da paginação, validação de índice de ordenação,
 proximidade ordered/unordered e distância, rejeição de modificador inválido,
-ocultação pública, relação inválida e ACL. As migrations de `exact`, ordenação
-múltipla e proximidade foram aplicadas ao PostgreSQL Docker local; não houve
-acesso nem alteração ao Supabase remoto.
+ocultação pública, relação inválida, janela de palavras de cinco posições e
+rejeição de uma janela menor que a distância dos termos. A migration de
+`all/windowSize` foi aplicada ao PostgreSQL Docker local; o teste foi executado
+em transação revertida. Não houve acesso nem alteração ao Supabase remoto.
 
 O CQL 1.2 define a busca sem índice nem relação como `cql.serverChoice = termo`
 e operadores booleanos de mesma precedência, avaliados da esquerda para a
 direita. O operador `prox` usa modificadores de distância e ordenação definidos
 no contexto CQL ([especificação OASIS, seções 3.7 e apêndice B.4](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).
+O apêndice B.2 e a seção B.3 definem `all/windowSize` como contenção de todas
+as palavras numa janela especificada ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).

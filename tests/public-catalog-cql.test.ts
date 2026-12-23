@@ -52,6 +52,18 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('preserva all/windowSize como busca de palavras na mesma janela', () => {
+    expect(parsePublicCatalogCql('title all/windowSize=6 "cat hat rat"')).toEqual({
+      type: 'allWindow', field: 'title', values: ['cat', 'hat', 'rat'], windowSize: 6,
+    });
+    expect(parsePublicCatalogCql('dc.title cql.all/windowSize=2 "QA CQL"')).toEqual({
+      type: 'allWindow', field: 'title', values: ['QA', 'CQL'], windowSize: 2,
+    });
+    expect(parsePublicCatalogCql('title all / windowSize = 2 "QA CQL"')).toEqual({
+      type: 'allWindow', field: 'title', values: ['QA', 'CQL'], windowSize: 2,
+    });
+  });
+
   it('preserva exact como igualdade integral do valor e aceita o alias cql.exact', () => {
     expect(parsePublicCatalogCql('title exact "O Livro"')).toEqual({
       type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
@@ -106,6 +118,10 @@ describe('consulta CQL do catálogo público', () => {
     'title = a prox/ title = b', 'title = a prox//ordered title = b',
     'title = a prox title = "two words"', 'title = a prox author = b', 'title exact a prox title = b',
     'title = a-b prox title = c',
+    'title any/windowSize=3 "a b"', 'title all/windowSize "a b"',
+    'title all/windowSize=x "a b"', 'title all/windowSize=0 "a b"',
+    'title all/windowSize=21 "a b"', 'title all/windowSize=2 "single"',
+    'title all/windowSize=2 "a b-c"', 'title all/windowSize=2/windowSize=3 "a b"',
     'title = kardec sortBy issued', 'title = kardec sortBy title/sort.random',
     'title = kardec sortBy title,dc.title', 'title = kardec sortBy title,author,publisher,subject',
     'sortBy',

@@ -24,11 +24,16 @@ testes de segurança da busca.
   `exact`/`cql.exact`; `any` expande palavras com OR e `all` com AND no índice
   escolhido. `exact` compara o campo completo sem diferenciar maiúsculas e
   minúsculas, removendo espaços externos; curingas são literais.
+- `all/windowSize=N` e `cql.all/windowSize=N` aceitam de duas a oito palavras
+  simples e exigem que todas ocorram no mesmo valor do índice, dentro de uma
+  janela de N palavras (N entre 1 e 20). Valores com pontuação, outras relações
+  com modificadores e modificadores repetidos são rejeitados.
 - `prox` é operador booleano e aceita termos simples de uma palavra no mesmo
   índice. A unidade é `word`; distância padrão é `<=1`, sem ordem. `ordered`
   exige a sequência consultada, e `distance` aceita comparação CQL com valor
   de 0 a 20. Campos diferentes, frases, unidades adicionais, containers,
-  modificadores de relação e atribuições de context set não são suportados.
+  modificadores adicionais de proximidade e atribuições de context set não são
+  suportados.
 - `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
   `author`/`creator`/`dc.creator` e `publisher`/`dc.publisher`; cada chave pode
   usar `/sort.ascending` ou `/sort.descending`. Valores ausentes ficam no fim;
@@ -37,7 +42,8 @@ testes de segurança da busca.
 - As migrations `20261224490000_biblioteca_opac_busca_cql.sql`,
   `20261224491000_biblioteca_opac_cql_exact.sql` e
   `20261224492000_biblioteca_opac_cql_sort_multi.sql` e
-  `20261224493000_biblioteca_opac_cql_prox_word.sql` validam AST, nós, campos,
+  `20261224493000_biblioteca_opac_cql_prox_word.sql` e
+  `20261224494000_biblioteca_opac_cql_all_window.sql` validam AST, nós, campos,
   relações, sort keys, proximidade, limites e profundidade. A RPC paginada só
   concede execução a `service_role`, chamada pelo servidor da aplicação.
 - Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para termos e sempre

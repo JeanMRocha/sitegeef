@@ -46,6 +46,8 @@ declare
   v_prox_unordered integer;
   v_prox_reversed integer;
   v_prox_distance integer;
+  v_all_window integer;
+  v_all_window_too_small integer;
   v_invalid_denied boolean := false;
 begin
   if has_function_privilege('anon', 'public.library_public_catalog_cql_page(jsonb,integer,integer,boolean)', 'EXECUTE') then
@@ -100,6 +102,12 @@ begin
   select count(*) into v_prox_distance from public.library_public_catalog_cql_ids(
     '{"type":"prox","left":{"type":"term","field":"title","value":"QA"},"right":{"type":"term","field":"title","value":"Obra"},"distance":{"comparison":">","value":3},"ordered":true}'::jsonb
   );
+  select count(*) into v_all_window from public.library_public_catalog_cql_ids(
+    '{"type":"allWindow","field":"title","values":["QA","Obra"],"windowSize":5}'::jsonb
+  );
+  select count(*) into v_all_window_too_small from public.library_public_catalog_cql_ids(
+    '{"type":"allWindow","field":"title","values":["QA","Obra"],"windowSize":4}'::jsonb
+  );
   select count(obra_id)::integer, max(total_count) into v_hidden, v_total
   from public.library_public_catalog_cql_page(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Oculta"}'::jsonb, 1, 24, false
@@ -123,6 +131,9 @@ begin
   end if;
   if v_prox_ordered <> 2 or v_prox_unordered <> 2 or v_prox_reversed <> 0 or v_prox_distance <> 2 then
     raise exception 'Resultado prox inesperado: ordered %, unordered %, invertido %, distância %.', v_prox_ordered, v_prox_unordered, v_prox_reversed, v_prox_distance;
+  end if;
+  if v_all_window <> 2 or v_all_window_too_small <> 0 then
+    raise exception 'Resultado all/windowSize inesperado: janela 5 %, janela 4 %.', v_all_window, v_all_window_too_small;
   end if;
 
   begin
@@ -162,8 +173,16 @@ begin
   exception when invalid_parameter_value then v_invalid_denied := true;
   end;
   if not v_invalid_denied then raise exception 'Modificador prox inválido foi aceito pelo banco.'; end if;
+  v_invalid_denied := false;
+  begin
+    perform * from public.library_public_catalog_cql_ids(
+      '{"type":"allWindow","field":"title","values":["a","b"],"windowSize":21}'::jsonb
+    );
+  exception when invalid_parameter_value then v_invalid_denied := true;
+  end;
+  if not v_invalid_denied then raise exception 'windowSize acima do limite foi aceito pelo banco.'; end if;
 end;
 $$;
 
 rollback;
-\echo 'OPAC CQL: AND, OR, NOT, exact, prox, sortBy múltiplo, assunto, visibilidade e privilégios validados.'
+\echo 'OPAC CQL: AND, OR, NOT, exact, all/windowSize, prox, sortBy múltiplo, assunto, visibilidade e privilégios validados.'

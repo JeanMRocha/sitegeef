@@ -10,6 +10,7 @@ export type PublicCatalogCqlField =
 
 export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
+  | { type: "allWindow"; field: PublicCatalogCqlField; values: string[]; windowSize: number }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
   | { type: "prox"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst; distance: { comparison: "<" | "<=" | "=" | ">=" | ">" | "<>"; value: number }; ordered: boolean }
   | { type: "not"; expression: PublicCatalogCqlAst };
@@ -149,10 +150,13 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
 
     let field: PublicCatalogCqlField = "anywhere";
     let relation: "equals" | "any" | "all" | "exact" = "equals";
+    let relationWindowSize: number | null = null;
     let valueToken: Token = fieldToken;
     const relationToken = peek();
+    const relationValue = relationToken?.type === "word" ? relationToken.value.toLowerCase() : "";
+    const relationBase = relationValue.split("/")[0];
     const hasExplicitRelation = relationToken?.type === "equals"
-      || (relationToken?.type === "word" && cqlRelations.has(relationToken.value.toLowerCase()));
+      || (relationToken?.type === "word" && (cqlRelations.has(relationValue) || cqlRelations.has(relationBase)));
     if (fieldToken.type === "word" && hasExplicitRelation) {
       const selectedField = fields[fieldToken.value.toLowerCase()];
       if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
@@ -160,7 +164,32 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
       const consumedRelation = consume();
       if (consumedRelation.type === "word") {
         const normalizedRelation = consumedRelation.value.toLowerCase();
-        relation = normalizedRelation.endsWith("all") ? "all" : normalizedRelation.endsWith("exact") ? "exact" : "any";
+        const [baseRelation, ...modifiers] = normalizedRelation.split("/");
+        relation = baseRelation.endsWith("all") ? "all" : baseRelation.endsWith("exact") ? "exact" : "any";
+        const nextRelationToken = peek();
+        if (!modifiers.length && nextRelationToken?.type === "word" && nextRelationToken.value === "/") {
+          consume();
+          const spacedModifier = consume();
+          if (!spacedModifier || spacedModifier.type !== "word") {
+            throw new PublicCatalogCqlError("Informe um modificador após a barra da relação.");
+          }
+          modifiers.push(spacedModifier.value.toLowerCase());
+        }
+        if (modifiers.length) {
+          if (relation !== "all" || modifiers.length !== 1 || modifiers[0] !== "windowsize") {
+            throw new PublicCatalogCqlError("A relação CQL aceita somente o modificador all/windowSize.");
+          }
+          if (peek()?.type !== "equals") throw new PublicCatalogCqlError("Informe windowSize=N na relação all.");
+          consume();
+          const sizeToken = consume();
+          if (sizeToken?.type !== "word" || !/^\d+$/.test(sizeToken.value)) {
+            throw new PublicCatalogCqlError("windowSize precisa ser um número inteiro.");
+          }
+          relationWindowSize = Number(sizeToken.value);
+          if (relationWindowSize < 1 || relationWindowSize > 20) {
+            throw new PublicCatalogCqlError("windowSize aceita valores entre 1 e 20.");
+          }
+        }
       }
       valueToken = consume() as Token;
       if (!valueToken || (valueToken.type !== "word" && valueToken.type !== "phrase")) {
@@ -179,6 +208,12 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const values = relation === "equals" ? [value] : value.split(/\s+/).filter(Boolean);
     termCount += values.length;
     if (termCount > 8) throw new PublicCatalogCqlError("A consulta CQL aceita até oito termos.");
+    if (relation === "all" && relationWindowSize !== null) {
+      if (values.length < 2 || values.some((term) => !/^[\p{L}\p{N}]+$/u.test(term))) {
+        throw new PublicCatalogCqlError("all/windowSize exige ao menos duas palavras simples.");
+      }
+      return { type: "allWindow", field, values, windowSize: relationWindowSize };
+    }
     return values.slice(1).reduce<PublicCatalogCqlAst>((expression, term) => ({
       type: relation === "all" ? "and" : "or",
       left: expression,
