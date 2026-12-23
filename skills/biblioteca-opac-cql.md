@@ -20,16 +20,18 @@ testes de segurança da busca.
 - CQL aceita termos sem índice nem relação; eles usam `cql.serverChoice` e
   `=`. Os booleanos `AND`, `OR` e `NOT` binário têm precedência igual e são
   avaliados da esquerda para a direita; parênteses alteram a ordem.
-- Relações suportadas: `=`, `any`/`cql.any` e `all`/`cql.all`; `any` expande
-  palavras com OR e `all` com AND no índice escolhido. Relação `exact`,
-  proximidade, modificadores e atribuições de context set não fazem parte da
-  gramática.
+- Relações suportadas: `=`, `any`/`cql.any`, `all`/`cql.all` e
+  `exact`/`cql.exact`; `any` expande palavras com OR e `all` com AND no índice
+  escolhido. `exact` compara o campo completo sem diferenciar maiúsculas e
+  minúsculas, removendo espaços externos; curingas são literais. Proximidade,
+  modificadores e atribuições de context set não fazem parte da gramática.
 - `sortBy` aceita `title`/`dc.title`, ascendente por padrão ou com
   `/sort.ascending`, e descendente com `/sort.descending`. A ordenação é
   aplicada antes da paginação global; outros índices e múltiplos campos ainda
   não são aceitos.
-- A migration `20261224490000_biblioteca_opac_busca_cql.sql` valida novamente
-  AST, nós, campos, limites e profundidade. A RPC paginada só concede execução
+- As migrations `20261224490000_biblioteca_opac_busca_cql.sql` e
+  `20261224491000_biblioteca_opac_cql_exact.sql` validam novamente AST, nós,
+  campos, relações, limites e profundidade. A RPC paginada só concede execução
   a `service_role`, chamado pelo servidor da aplicação.
 - Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para termos e sempre
   limitar a paginação a obras ativas e `opac_visivel = true`.

@@ -12,12 +12,31 @@ with livros as (
 insert into public.obras (livro_id, titulo, autor, ativo)
 select id, titulo, autor, true from livros;
 
+insert into public.catalogo_autores (nome)
+values ('QA CQL E2E 4917Z Autor Alternativo')
+on conflict (nome_normalizado) do nothing;
+insert into public.catalogo_livro_autores (livro_id, autor_id, ordem, papel)
+select livro.id, autor.id, 2, 'organizador'
+from public.catalogo_livros livro
+join public.catalogo_autores autor on autor.nome_normalizado = lower('QA CQL E2E 4917Z Autor Alternativo')
+where livro.titulo = 'QA CQL E2E 4917Z Obra Dois'
+on conflict do nothing;
+insert into public.catalogo_identificadores (livro_id, tipo, valor)
+select livro.id, 'issn', 'QA-ISSN-4917Z'
+from public.catalogo_livros livro
+where livro.titulo = 'QA CQL E2E 4917Z Obra Dois';
+
 do $$
 declare
   v_and integer;
   v_or integer;
   v_not integer;
   v_subject integer;
+  v_exact integer;
+  v_exact_subject integer;
+  v_exact_alt_author integer;
+  v_exact_issn_as_isbn integer;
+  v_exact_prefix integer;
   v_hidden integer;
   v_unavailable integer;
   v_total bigint;
@@ -43,6 +62,21 @@ begin
   select count(*) into v_subject from public.library_public_catalog_cql_ids(
     '{"type":"term","field":"subject","value":"QA CQL E2E 4917Z Categoria"}'::jsonb
   );
+  select count(*) into v_exact from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"title","value":"qa cql e2e 4917z obra um","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_exact_subject from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"subject","value":"qa cql e2e 4917z categoria","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_exact_alt_author from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"author","value":"qa cql e2e 4917z autor alternativo","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_exact_issn_as_isbn from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"isbn","value":"QA-ISSN-4917Z","relation":"exact"}'::jsonb
+  );
+  select count(*) into v_exact_prefix from public.library_public_catalog_cql_ids(
+    '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra","relation":"exact"}'::jsonb
+  );
   select count(obra_id)::integer, max(total_count) into v_hidden, v_total
   from public.library_public_catalog_cql_page(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Oculta"}'::jsonb, 1, 24, false
@@ -51,9 +85,9 @@ begin
   from public.library_public_catalog_cql_page(
     '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Um"}'::jsonb, 1, 24, true
   );
-  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_hidden <> 0 or v_total <> 0
+  if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_hidden <> 0 or v_total <> 0
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
-    raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_hidden, v_total, v_unavailable, v_unavailable_total;
+    raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
   end if;
 
   begin
@@ -67,8 +101,16 @@ begin
   exception when invalid_parameter_value then v_invalid_denied := true;
   end;
   if not v_invalid_denied then raise exception 'Campo CQL ausente foi aceito pelo banco.'; end if;
+  v_invalid_denied := false;
+  begin
+    perform * from public.library_public_catalog_cql_ids(
+      '{"type":"term","field":"title","value":"x","relation":"prox"}'::jsonb
+    );
+  exception when invalid_parameter_value then v_invalid_denied := true;
+  end;
+  if not v_invalid_denied then raise exception 'Relação CQL não permitida foi aceita pelo banco.'; end if;
 end;
 $$;
 
 rollback;
-\echo 'OPAC CQL: AND, OR, NOT, assunto, visibilidade e privilégios validados.'
+\echo 'OPAC CQL: AND, OR, NOT, exact, assunto, visibilidade e privilégios validados.'

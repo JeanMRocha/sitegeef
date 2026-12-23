@@ -59,4 +59,20 @@ describe('ordenação CQL do catálogo público', () => {
     expect(rpc.mock.calls[1][1].p_ast).toEqual({ type: 'term', field: 'anywhere', value: 'kardec' });
     expect(result.books.map((item) => item.id)).toEqual(['obra-b', 'obra-a']);
   });
+
+  it('envia a relação exact intacta para a RPC de catálogo', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ obra_id: 'obra-exata', total_count: 1 }], error: null,
+    });
+    createServiceRoleClient.mockReturnValue({
+      rpc,
+      from: (table: string) => queryBuilder(table === 'obras' ? [book('obra-exata', 'O Livro')] : []),
+    });
+
+    await listPublicLibraryBooksPage({ cql: 'title exact "O Livro"' }, 1, 24);
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: { type: 'term', field: 'title', value: 'O Livro', relation: 'exact' },
+    }));
+  });
 });

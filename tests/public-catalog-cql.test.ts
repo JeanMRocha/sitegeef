@@ -52,6 +52,15 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('preserva exact como igualdade integral do valor e aceita o alias cql.exact', () => {
+    expect(parsePublicCatalogCql('title exact "O Livro"')).toEqual({
+      type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
+    });
+    expect(parsePublicCatalogCql('dc.subject cql.exact "Filosofia e religião"')).toEqual({
+      type: 'term', field: 'subject', value: 'Filosofia e religião', relation: 'exact',
+    });
+  });
+
   it('interpreta sortBy para o índice de título e direções allowlisted', () => {
     expect(parsePublicCatalogCqlQuery('title = kardec sortBy title')).toEqual({
       ast: { type: 'term', field: 'title', value: 'kardec' },
@@ -70,7 +79,7 @@ describe('consulta CQL do catálogo público', () => {
   it.each([
     '', 'title kardec', 'title =', 'unknown = value', 'title = "sem fim',
     '(title = kardec', 'title = kardec)', 'title = a XOR author = b',
-    'title exact kardec', 'title any "a b c d e f g h i"',
+    'title proximity kardec', 'title any "a b c d e f g h i"',
     'title = kardec sortBy author', 'title = kardec sortBy title/sort.random',
     'sortBy',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),

@@ -9,7 +9,7 @@ export type PublicCatalogCqlField =
   | "series";
 
 export type PublicCatalogCqlAst =
-  | { type: "term"; field: PublicCatalogCqlField; value: string }
+  | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
   | { type: "not"; expression: PublicCatalogCqlAst };
 export type PublicCatalogCqlSort = "titulo_asc" | "titulo_desc";
@@ -123,7 +123,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
   let termCount = 0;
   const peek = () => tokens[cursor];
   const consume = () => tokens[cursor++];
-  const cqlRelations = new Set(["any", "cql.any", "all", "cql.all"]);
+  const cqlRelations = new Set(["any", "cql.any", "all", "cql.all", "exact", "cql.exact"]);
 
   function parseTerm(): PublicCatalogCqlAst {
     const fieldToken = consume();
@@ -135,7 +135,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     }
 
     let field: PublicCatalogCqlField = "anywhere";
-    let relation: "equals" | "any" | "all" = "equals";
+    let relation: "equals" | "any" | "all" | "exact" = "equals";
     let valueToken: Token = fieldToken;
     const relationToken = peek();
     const hasExplicitRelation = relationToken?.type === "equals"
@@ -145,7 +145,10 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
       if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
       field = selectedField;
       const consumedRelation = consume();
-      if (consumedRelation.type === "word") relation = consumedRelation.value.toLowerCase().endsWith("all") ? "all" : "any";
+      if (consumedRelation.type === "word") {
+        const normalizedRelation = consumedRelation.value.toLowerCase();
+        relation = normalizedRelation.endsWith("all") ? "all" : normalizedRelation.endsWith("exact") ? "exact" : "any";
+      }
       valueToken = consume() as Token;
       if (!valueToken || (valueToken.type !== "word" && valueToken.type !== "phrase")) {
         throw new PublicCatalogCqlError("Informe um valor após o operador =.");
@@ -155,6 +158,11 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const value = valueToken.value.trim();
     if (!value) throw new PublicCatalogCqlError("O valor de busca não pode ficar vazio.");
     if (value.length > 120) throw new PublicCatalogCqlError("Cada valor CQL aceita até 120 caracteres.");
+    if (relation === "exact") {
+      termCount += 1;
+      if (termCount > 8) throw new PublicCatalogCqlError("A consulta CQL aceita até oito termos.");
+      return { type: "term", field, value, relation: "exact" };
+    }
     const values = relation === "equals" ? [value] : value.split(/\s+/).filter(Boolean);
     termCount += values.length;
     if (termCount > 8) throw new PublicCatalogCqlError("A consulta CQL aceita até oito termos.");

@@ -16,12 +16,17 @@ entrada tem limite de 500 caracteres, oito termos, profundidade de cinco pares
 de parênteses e 120 caracteres por valor. Campos e operadores não suportados
 mostram mensagem de validação na própria página.
 
-A gramática aceita as relações `=`, `any` e `all`, incluindo os nomes
-`cql.any` e `cql.all`. `any` combina as palavras com OR; `all` combina com AND,
-sempre no mesmo índice e respeitando o limite global de oito termos. A relação
-`exact`, operadores de proximidade, modificadores de relação, definição de
-prefixos de context set seguem fora do dialeto publicado pelo GEEF. `sortBy`
-aceita somente `title`/`dc.title`, em ordem ascendente (padrão) ou
+A gramática aceita as relações `=`, `any`, `all` e `exact`, incluindo os nomes
+`cql.any`, `cql.all` e `cql.exact`. `any` combina as palavras com OR; `all`
+combina com AND, sempre no mesmo índice e respeitando o limite global de oito
+termos. `exact` compara o valor completo do campo, sem diferenciar maiúsculas e
+minúsculas e ignorando espaços externos; `%` e `_` são tratados como caracteres
+literais. A relação exata cobre os oito índices, incluindo assuntos e
+identificadores catalográficos. Autores incluem autoridades de múltiplos
+autores; o índice `isbn` ignora ISSN e outros identificadores. Operadores de
+proximidade, modificadores de relação e definição de prefixos de context set
+seguem fora do dialeto publicado pelo GEEF. `sortBy` aceita somente
+`title`/`dc.title`, em ordem ascendente (padrão) ou
 `sort.descending`; outros índices e ordenação por múltiplos campos não são
 suportados.
 
@@ -39,14 +44,14 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
-`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 26 testes aprovados,
-incluindo `cql.serverChoice`, associação implícita, relações `any`/`all`,
-`sortBy` e paginação global descendente. `npm test` — 78 arquivos e 759 testes
-aprovados; `npm run type-check` — aprovado.
+`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts tests/biblioteca-public-sort.test.ts` — 28 testes aprovados, incluindo `cql.serverChoice`, relações `any`/`all`/`exact`, envio da AST à RPC, `sortBy` e paginação global descendente. `npm test` — 78 arquivos e 761 testes aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
-OR, NOT, assunto, ocultação pública e ACL. A migration foi aplicada ao
-PostgreSQL Docker local; não houve acesso nem alteração ao Supabase remoto.
+OR, NOT, correspondência exata de título e assunto (inclusive diferença de
+caixa), autor alternativo, exclusão de ISSN no índice ISBN, exclusão de prefixo
+parcial, ocultação pública, relação inválida e ACL.
+A migration foi aplicada ao PostgreSQL Docker local; não houve acesso nem
+alteração ao Supabase remoto.
 
 O CQL 1.2 define a busca sem índice nem relação como `cql.serverChoice = termo`
 e operadores booleanos de mesma precedência, avaliados da esquerda para a

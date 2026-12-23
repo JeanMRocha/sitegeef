@@ -12,6 +12,7 @@
   "local_files": [
     { "file": "20261225010000_biblioteca_rate_limit_links_assinados.sql", "state": "prepared_local" },
     { "file": "20261225000000_biblioteca_importar_marc_assuntos.sql", "state": "prepared_local" },
+    { "file": "20261224491000_biblioteca_opac_cql_exact.sql", "state": "prepared_local" },
     { "file": "20261224490000_biblioteca_opac_busca_cql.sql", "state": "prepared_local" },
     { "file": "20261224480000_biblioteca_busca_opac_candidatos.sql", "state": "prepared_local" },
     { "file": "20261224470000_biblioteca_auditoria_exclusao_anexo.sql", "state": "prepared_local" },
