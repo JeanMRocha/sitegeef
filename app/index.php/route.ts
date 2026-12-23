@@ -3,6 +3,7 @@ import { serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/bibliot
 
 export const dynamic = "force-dynamic";
 const MAX_REQUEST_URL_BYTES = 8_192;
+const MAX_RESPONSE_BYTES = 2_000_000;
 const XML_HEADERS = {
   "Content-Type": "application/xml; charset=utf-8",
   "Cache-Control": "public, max-age=60, s-maxage=60",
@@ -10,6 +11,9 @@ const XML_HEADERS = {
 };
 
 function xmlResponse(xml: string, status = 200) {
+  if (new TextEncoder().encode(xml).byteLength > MAX_RESPONSE_BYTES) {
+    return publicError(413, "A resposta P2P excedeu o limite de 2 MB.");
+  }
   return new Response(xml, { status, headers: XML_HEADERS });
 }
 

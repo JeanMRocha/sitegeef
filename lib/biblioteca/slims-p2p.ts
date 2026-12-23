@@ -4,6 +4,8 @@ import type { PublicLibraryBook } from "@/lib/biblioteca/public-biblioteca";
 const MODS_NS = "http://www.loc.gov/mods/v3";
 const SLIMS_NS = "http://slims.web.id";
 const RESULT_LIMIT = 20;
+const FIELD_LIMIT = 500;
+const SUBJECT_LIMIT = 20;
 
 export function slimsP2pId(catalogId: string) {
   const digest = createHash("sha256").update(catalogId).digest("hex").slice(0, 13);
@@ -11,7 +13,7 @@ export function slimsP2pId(catalogId: string) {
 }
 
 function xmlText(value: unknown) {
-  return String(value ?? "")
+  return String(value ?? "").slice(0, FIELD_LIMIT)
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -30,7 +32,7 @@ function serializeRecord(book: PublicLibraryBook) {
   const title = field("title", book.titulo);
   const author = book.autor ? `<name type="personal"><namePart>${xmlText(book.autor)}</namePart><role><roleTerm type="text">Primary Author</roleTerm></role></name>` : "";
   const isbn = catalog?.isbn ? `<identifier type="isbn">${xmlText(catalog.isbn)}</identifier>` : "";
-  const subjects = book.assuntos.map((subject) => `<subject>${field("topic", subject.nome)}</subject>`).join("");
+  const subjects = book.assuntos.slice(0, SUBJECT_LIMIT).map((subject) => `<subject>${field("topic", subject.nome)}</subject>`).join("");
   const language = catalog?.idioma ? `<language><languageTerm type="text">${xmlText(catalog.idioma)}</languageTerm></language>` : "";
   return `<mods ID="${slimsP2pId(book.id)}"><titleInfo>${title}</titleInfo>${author}${isbn}` +
     `<originInfo>${field("place", catalog?.local_publicacao)}${field("publisher", book.editora)}${field("dateIssued", catalog?.ano_publicacao)}${field("edition", catalog?.edicao)}</originInfo>` +

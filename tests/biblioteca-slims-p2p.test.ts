@@ -99,4 +99,20 @@ describe("compatibilidade pública SLiMS P2P", () => {
     expect(parsed.modsCollection.mods["@_ID"]).toBe(slimsP2pId(book.id));
     expect(parsed.modsCollection.mods.subject.topic).toBe("História");
   });
+
+  it("limita campos e assuntos antes de montar XML público", () => {
+    const oversized = {
+      ...book,
+      titulo: "x".repeat(100_000),
+      autor: "y".repeat(100_000),
+      assuntos: Array.from({ length: 100 }, (_, index) => ({ id: `subject-${index}`, nome: "z".repeat(100_000), principal: index === 0 })),
+    } satisfies PublicLibraryBook;
+    const xml = serializeSlimsP2pResults(Array.from({ length: 20 }, (_, index) => ({ ...oversized, id: `${book.id}-${index}` })), 20, 1);
+    const parsed = parse(xml).modsCollection;
+
+    expect(parsed.mods).toHaveLength(20);
+    expect(parsed.mods[0].titleInfo.title).toHaveLength(500);
+    expect(parsed.mods[0].subject).toHaveLength(20);
+    expect(new TextEncoder().encode(xml).byteLength).toBeLessThan(2_000_000);
+  });
 });
