@@ -247,6 +247,17 @@ A execução integrada no runtime local standalone concluiu **46/46 comandos**,
 **823 testes em 82 arquivos**, type-check, smoke autenticado de 56 grupos,
 consulta-only e relatório com 205 registros. O Supabase remoto não foi acessado.
 
+## Revalidação integrada das configurações e permissões (23/12)
+
+Após acrescentar cobertura positiva às gravações de multas e aquisições, a
+suíte completa foi executada em uma instância standalone isolada na porta 3517.
+Concluiu **46/46 comandos**, **825 testes em 82 arquivos**, type-check, smoke
+autenticado de 56 grupos, consulta-only e relatório volumétrico com 205 linhas.
+As abas de Biblioteca e Financeiro foram verificadas com seus papéis locais,
+incluindo negação de acesso e layout móvel. O banco Docker local não foi
+resetado; nenhum dado de configuração foi submetido e o Supabase remoto não foi
+acessado.
+
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 
 O teste `tests/admin-library-actions-security.test.ts` comprova os dois lados
