@@ -46,8 +46,9 @@ O operador booleano `prox` aceita dois termos simples de uma palavra no mesmo
 tokens, com comparação `<`, `<=`, `=`, `>=`, `>` ou `<>` e limite de 0 a 20.
 Sem modificadores, equivale a `prox/unit=word/distance<=1/unordered`. `ordered`
 exige a sequência da consulta. Valores entre campos distintos, frases e outras
-unidades ficam fora do dialeto GEEF. Outros modificadores de relação e
-atribuições de prefixos de context set também seguem fora. `sortBy` aceita de
+unidades ficam fora do dialeto GEEF. Outros modificadores de relação e context
+sets arbitrários seguem fora; a atribuição de prefixos reconhece somente os
+identificadores Dublin Core e Bath permitidos pelo catálogo. `sortBy` aceita de
 uma a três chaves distintas entre `title`/`dc.title`,
 `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
 `language`/`dc.language` e `series`/`dc.series`. Cada chave aceita
@@ -126,3 +127,18 @@ passaram com **60 casos**, incluindo o contrato entre a Server Action e a RPC.
 A suíte completa concluiu **829 testes em 82 arquivos**, type-check, smoke autenticado, consulta-only e
 QA de volume. O mapa de migrations local foi atualizado; nenhuma migration foi
 aplicada ao Supabase remoto.
+
+## Atribuições locais de context set (23/12)
+
+O parser aceita atribuições CQL no início da consulta, por exemplo
+`>bib="info:srw/cql-context-set/1/dc-v1.1" bib.title = Kardec`, e converte o
+prefixo para os índices canônicos do catálogo. Também reconhece o context set
+Bath em `bath.isbn`, o contexto padrão sem nome e aliases de
+prefixo em `sortBy`. A allowlist de identificadores impede a consulta de
+inventar índices ou namespaces não suportados. A AST resultante permanece
+restrita à mesma RPC PostgreSQL e à visibilidade pública já validada.
+
+Os testes direcionados de parser e integração de ordenação passaram com **69
+casos**, `npm run db:local:test-opac-cql` passou no PostgreSQL Docker e a suíte
+completa concluiu **838 testes em 82 arquivos**; `npm run type-check` passou.
+Nenhuma migration foi necessária, e o Supabase remoto não foi acessado.

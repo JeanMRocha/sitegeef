@@ -35,8 +35,15 @@ testes de segurança da busca.
   índice. A unidade é `word`; distância padrão é `<=1`, sem ordem. `ordered`
   exige a sequência consultada, e `distance` aceita comparação CQL com valor
   de 0 a 20. Campos diferentes, frases, unidades adicionais, containers,
-  modificadores adicionais de proximidade e atribuições de context set não são
+  modificadores adicionais de proximidade e context sets arbitrários não são
   suportados.
+- Atribuições locais `>prefix="URI"` aceitam somente os identificadores
+  Dublin Core `info:srw/cql-context-set/1/dc-v1.1` e Bath
+  `http://zing.z3950.org/cql/bath/2.0/`. Prefixo `cql` é reservado, prefixos
+  repetidos e namespaces desconhecidos são rejeitados; atribuição sem nome
+  configura o context set padrão para índices explícitos. Prefixos customizados
+  resolvem índices e chaves de `sortBy` para a allowlist canônica, sem ampliar
+  os campos consultáveis.
 - `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
   `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
   `language`/`dc.language` e `series`/`dc.series`; cada chave pode usar

@@ -47,6 +47,59 @@ const fields: Record<string, PublicCatalogCqlField> = {
   "dc.series": "series",
 };
 
+const contextSetUris = new Map<string, "dc" | "bath">([
+  ["info:srw/context-sets/1/dc-v1.1", "dc"],
+  ["info:srw/cql-context-set/1/dc-v1.1", "dc"],
+  ["http://zing.z3950.org/cql/bath/2.0/", "bath"],
+]);
+
+function readContextAssignments(input: string) {
+  const prefixes = new Map<string, "dc" | "bath">();
+  let defaultContext: "dc" | "bath" | null = null;
+  let query = input;
+
+  while (query.trimStart().startsWith(">")) {
+    const match = query.match(/^\s*>\s*(?:([a-z][a-z\d_-]*)\s*)?=\s*(?:"([^"]+)"|([^\s]+))\s*/i);
+    if (!match) throw new PublicCatalogCqlError("A atribuição de context set precisa usar >prefix=\"URI\".");
+    const shortName = match[1]?.toLowerCase() ?? null;
+    const identifier = (match[2] ?? match[3] ?? "").toLowerCase();
+    const context = contextSetUris.get(identifier);
+    if (!context) throw new PublicCatalogCqlError("URI de context set CQL não reconhecida para o catálogo GEEF.");
+    if (shortName === "cql") throw new PublicCatalogCqlError("O prefixo cql é reservado e não pode ser reatribuído.");
+    if (shortName) {
+      if (prefixes.has(shortName)) throw new PublicCatalogCqlError(`O prefixo CQL ${shortName} foi atribuído mais de uma vez.`);
+      prefixes.set(shortName, context);
+    } else {
+      if (defaultContext) throw new PublicCatalogCqlError("A consulta aceita uma única atribuição de context set padrão.");
+      defaultContext = context;
+    }
+    query = query.slice(match[0].length);
+  }
+
+  return { query, prefixes, defaultContext };
+}
+
+function resolveFieldName(
+  input: string,
+  prefixes: Map<string, "dc" | "bath">,
+  defaultContext: "dc" | "bath" | null,
+) {
+  const normalized = input.toLowerCase();
+  const separator = normalized.indexOf(".");
+  if (separator >= 0) {
+    const prefix = normalized.slice(0, separator);
+    const localName = normalized.slice(separator + 1);
+    const context = prefixes.get(prefix) ?? (prefix === "dc" || prefix === "bath" ? prefix : null);
+    if (!context) return undefined;
+    return fields[`${context}.${localName}`];
+  }
+
+  if (defaultContext) {
+    return fields[`${defaultContext}.${normalized}`];
+  }
+  return fields[normalized];
+}
+
 export class PublicCatalogCqlError extends Error {
   constructor(message: string) {
     super(message);
@@ -131,9 +184,12 @@ function tokenize(query: string): Token[] {
 }
 
 export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery {
-  const query = input.trim();
-  if (!query) throw new PublicCatalogCqlError("Informe uma consulta CQL.");
-  if (query.length > 500) throw new PublicCatalogCqlError("A consulta CQL aceita até 500 caracteres.");
+  const rawQuery = input.trim();
+  if (!rawQuery) throw new PublicCatalogCqlError("Informe uma consulta CQL.");
+  if (rawQuery.length > 500) throw new PublicCatalogCqlError("A consulta CQL aceita até 500 caracteres.");
+
+  const { query, prefixes, defaultContext } = readContextAssignments(rawQuery);
+  if (!query.trim()) throw new PublicCatalogCqlError("Informe uma busca após a atribuição de context set.");
 
   const tokens = tokenize(query);
   let cursor = 0;
@@ -162,7 +218,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const hasExplicitRelation = relationToken?.type === "equals" || relationToken?.type === "exactEquals"
       || (relationToken?.type === "word" && (cqlRelations.has(relationValue) || cqlRelations.has(relationBase)));
     if (fieldToken.type === "word" && hasExplicitRelation) {
-      const selectedField = fields[fieldToken.value.toLowerCase()];
+      const selectedField = resolveFieldName(fieldToken.value, prefixes, defaultContext);
       if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
       field = selectedField;
       const consumedRelation = consume();
@@ -325,8 +381,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const normalizedSort: PublicCatalogCqlSort[] = [];
     for (const sortKey of sortKeys) {
       const [index, modifier, ...extraModifiers] = sortKey.split("/");
-      const normalizedIndex = index.toLowerCase();
-      const field = new Map([["title", "title"], ["dc.title", "title"], ["author", "author"], ["creator", "author"], ["dc.creator", "author"], ["publisher", "publisher"], ["dc.publisher", "publisher"], ["language", "language"], ["dc.language", "language"], ["series", "series"], ["dc.series", "series"]]).get(normalizedIndex);
+      const field = resolveFieldName(index, prefixes, defaultContext);
       if (!field) throw new PublicCatalogCqlError(`Índice CQL não suportado para ordenação: ${index}.`);
       if (normalizedSort.some((item) => item.field === field)) throw new PublicCatalogCqlError(`O índice ${index} aparece mais de uma vez em sortBy.`);
       if (extraModifiers.length || (modifier && !["sort.ascending", "sort.descending"].includes(modifier.toLowerCase()))) {

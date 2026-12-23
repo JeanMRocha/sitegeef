@@ -10,6 +10,28 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql('"doutrina espírita"')).toEqual({ type: 'term', field: 'anywhere', value: 'doutrina espírita' });
   });
 
+  it('resolve aliases e índices de context sets atribuídos dentro da consulta', () => {
+    expect(parsePublicCatalogCql('>bib="info:srw/cql-context-set/1/dc-v1.1" bib.title = Kardec')).toEqual({
+      type: 'term', field: 'title', value: 'Kardec',
+    });
+    expect(parsePublicCatalogCql('>dc="info:srw/context-sets/1/dc-v1.1" dc.title = Kardec')).toEqual({
+      type: 'term', field: 'title', value: 'Kardec',
+    });
+    expect(parsePublicCatalogCql('>bath="http://zing.z3950.org/cql/bath/2.0/" bath.isbn = 9780000000001')).toEqual({
+      type: 'term', field: 'isbn', value: '9780000000001',
+    });
+    expect(parsePublicCatalogCql('>="info:srw/cql-context-set/1/dc-v1.1" title = Kardec')).toEqual({
+      type: 'term', field: 'title', value: 'Kardec',
+    });
+    expect(parsePublicCatalogCql('>="http://zing.z3950.org/cql/bath/2.0/" isbn = 9780000000001')).toEqual({
+      type: 'term', field: 'isbn', value: '9780000000001',
+    });
+    expect(parsePublicCatalogCqlQuery('>d="info:srw/cql-context-set/1/dc-v1.1" Kardec sortBy d.title/sort.descending')).toEqual({
+      ast: { type: 'term', field: 'anywhere', value: 'Kardec' },
+      sort: [{ field: 'title', direction: 'desc' }],
+    });
+  });
+
   it('avalia AND, OR e NOT da esquerda para a direita e permite agrupamento', () => {
     expect(parsePublicCatalogCql('title = kardec OR author = kardec AND subject = doutrina')).toEqual({
       type: 'and',
@@ -163,6 +185,13 @@ describe('consulta CQL do catálogo público', () => {
     'title = kardec sortBy title,dc.title', 'title = kardec sortBy title,author,publisher,subject',
     'title = kardec sortBy language,dc.language',
     'sortBy',
+    '>dc="https://unknown.example/context" dc.title = Kardec',
+    '>dc="http://zing.z3950.org/cql/bath/2.0/" dc.title = Kardec',
+    '>bath="http://zing.z3950.org/cql/bath/2.0/" bath.standardIdentifier = 9780000000001',
+    '>cql="info:srw/context-sets/1/dc-v1.1" title = Kardec',
+    '>dc="info:srw/cql-context-set/1/dc-v1.1" >dc="info:srw/cql-context-set/1/dc-v1.1" title = Kardec',
+    '>dc="info:srw/cql-context-set/1/dc-v1.1" unknown.title = Kardec',
+    '>dc="info:srw/cql-context-set/1/dc-v1.1"',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
     Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),
   ])('rejeita consulta inválida ou acima do limite: %s', (query) => {

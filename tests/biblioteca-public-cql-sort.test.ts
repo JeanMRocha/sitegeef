@@ -133,6 +133,22 @@ describe('ordenação CQL do catálogo público', () => {
     }));
   });
 
+  it('normaliza context sets declarados antes de chamar a RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage(
+      { cql: '>bib="info:srw/cql-context-set/1/dc-v1.1" bib.title = Kardec sortBy bib.title/sort.descending' },
+      1,
+      24,
+    );
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: { type: 'term', field: 'title', value: 'Kardec' },
+      p_sort: [{ field: 'title', direction: 'desc' }],
+    }));
+  });
+
   it('envia o nó prox com a distância e a direção validadas', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
     createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
