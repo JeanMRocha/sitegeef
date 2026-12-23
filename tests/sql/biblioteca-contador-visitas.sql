@@ -116,6 +116,32 @@ begin
 end;
 $$;
 
+do $$
+declare
+  v_index integer;
+  v_limited boolean := false;
+begin
+  for v_index in 1..57 loop
+    perform public.biblioteca_registrar_visitas(
+      current_date - 3, 'visitante', 1, null, gen_random_uuid()
+    );
+  end loop;
+  begin
+    perform public.biblioteca_registrar_visitas(
+      current_date - 3, 'visitante', 1, null, gen_random_uuid()
+    );
+  exception when check_violation then
+    v_limited := sqlerrm like '%excedeu 60 lançamentos%';
+  end;
+  if not v_limited then
+    raise exception 'O contador não aplicou o limite de 60 lançamentos por hora.';
+  end if;
+  perform public.biblioteca_registrar_visitas(
+    current_date - 3, 'visitante', 4, null, current_setting('qa.visitor_request_key')::uuid
+  );
+end;
+$$;
+
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'admin_user_id', true);

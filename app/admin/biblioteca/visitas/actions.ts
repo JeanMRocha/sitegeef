@@ -63,6 +63,8 @@ export async function registrarVisitaBiblioteca(formData: FormData) {
   if (error) {
     const message = error.message.includes('excede a quantidade')
       ? 'O ajuste não pode deixar a contagem do dia abaixo de zero.'
+      : error.message.includes('excedeu 60 lançamentos')
+        ? 'Limite de lançamentos atingido. Tente novamente após uma hora.'
       : error.message.includes('últimos 365 dias') || error.message.includes('entre hoje')
         ? 'A data deve estar entre hoje e os últimos 365 dias.'
         : 'Não foi possível registrar essa movimentação de visitas.';
