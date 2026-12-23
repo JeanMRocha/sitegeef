@@ -103,7 +103,7 @@ export async function cancelarReserva(id: string) {
   return { success: true };
 }
 
-export async function confirmarReserva(id: string, exemplar_id: string) {
+export async function confirmarReserva(id: string, exemplar_id: string | null = null) {
   await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   const supabase = await createClient();
   const { error } = await supabase.rpc('library_confirm_reservation', {

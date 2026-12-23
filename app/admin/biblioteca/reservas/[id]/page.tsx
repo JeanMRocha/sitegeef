@@ -49,8 +49,7 @@ async function handleConfirm(formData: FormData) {
   const id = String(formData.get('reserva_id') ?? '');
 
   try {
-    const exemplar_id = formData.get('exemplar_id') as string;
-    const result = await confirmarReserva(id, exemplar_id);
+    const result = await confirmarReserva(id);
     if (!result.success) throw new Error('A reserva não foi confirmada.');
   } catch (error) {
     console.error('Erro ao confirmar reserva:', error);
@@ -125,29 +124,12 @@ async function ReservaContent({ id }: { id: string }) {
         <div className="admin-card form-panel-centered-sm mb-2">
           <h2 className="form-card-title">Confirmar Reserva</h2>
           <p className="text-sm-muted">
-            Exemplar disponível detectado. Confirme a reserva selecionando o exemplar.
+            O sistema atribui o próximo exemplar disponível pelo rodízio, mantendo a ordem FIFO da fila.
           </p>
 
           <form action={handleConfirm}>
             <input type="hidden" name="reserva_id" value={id} />
             <LgpdFormNotice text="Usamos estes dados para confirmar a reserva e manter a fila de espera." />
-            <div className="admin-form-group">
-              <label>Exemplar Disponível *</label>
-              <select
-                name="exemplar_id"
-                required
-                className="profile-form-input"
-              >
-                <option value="">— Selecione —</option>
-                {exemplaresDisponiveis.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.codigo}
-                    </option>
-                  ))
-                }
-              </select>
-            </div>
-
             <div className="form-actions-row">
               <button type="submit" className="admin-btn admin-btn-primary">
                 ✅ Confirmar

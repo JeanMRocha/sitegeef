@@ -10,6 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261224350000_biblioteca_reserva_rodizio_exemplares.sql", "state": "prepared_local" },
     { "file": "20261224340000_biblioteca_gerador_codigo_exemplar.sql", "state": "prepared_local" },
     { "file": "20261224330000_biblioteca_retirada_reserva_confirmada.sql", "state": "prepared_local" },
     { "file": "20261224320000_financeiro_consultar_historico_orcamento.sql", "state": "pending" },
@@ -22,6 +23,15 @@
     { "file": "20261224250000_biblioteca_copias_interbibliotecas.sql", "state": "pending" },
     { "file": "20261224240000_biblioteca_custodia_interbibliotecas.sql", "state": "pending" },
     { "file": "20261224230000_biblioteca_interbibliotecas.sql", "state": "pending" },
+    { "file": "20261224220000_biblioteca_importar_pendente_slims.sql", "state": "prepared_local" },
+    { "file": "20261224210000_biblioteca_importar_associacoes.sql", "state": "prepared_local" },
+    { "file": "20261224200000_biblioteca_multa_carencia.sql", "state": "prepared_local" },
+    { "file": "20261224190000_biblioteca_opac_visibilidade_destaque.sql", "state": "prepared_local" },
+    { "file": "20261224180000_biblioteca_opac_busca_aproximada.sql", "state": "prepared_local" },
+    { "file": "20261224170000_biblioteca_listagem_admin_ordenacao.sql", "state": "prepared_local" },
+    { "file": "20261224160000_biblioteca_relatorio_classificacao.sql", "state": "prepared_local" },
+    { "file": "20261224150000_biblioteca_opac_filtrar_disponibilidade.sql", "state": "prepared_local" },
+    { "file": "20261224130000_biblioteca_contador_visitas.sql", "state": "prepared_local" },
     { "file": "20261224140000_biblioteca_exportar_associacoes.sql", "state": "prepared_local" },
     { "file": "20261224120000_biblioteca_paginacao_opac.sql", "state": "prepared_local" },
     { "file": "20261224110000_biblioteca_encerrar_associacoes_vencidas.sql", "state": "prepared_local" },

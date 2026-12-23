@@ -17,6 +17,23 @@ comportamento anterior. Quando há um teto, contam somente empréstimos com esta
 `em_aberto`; empréstimos devolvidos deixam de ocupar uma vaga. Reservas não
 contam como empréstimos.
 
+## Reserva e distribuição de exemplares
+
+A fila de espera permanece FIFO por obra. Ao confirmar a primeira reserva, o
+banco atribui o próximo exemplar disponível em ordem circular de código: depois
+da última cópia usada, segue para a próxima elegível e volta ao início quando
+chega ao fim. A confirmação bloqueia a obra durante a escolha e grava o último
+exemplar atribuído, para evitar que duas confirmações simultâneas recebam a
+mesma cópia ou pulem a ordem. A equipe confirma a reserva; a tela não oferece
+uma escolha manual que possa furar o rodízio.
+
+O teste `tests/sql/biblioteca-reserva-rodizio.sql` verifica avanço, wrap-around,
+FIFO e rejeição de um exemplar fora de ordem. O teste
+`scripts/test-biblioteca-reserva-rodizio-concurrency.mjs` confirma duas
+confirmações paralelas em sessões distintas no banco Docker local. Execute-os
+com `npm run db:local:test-reservation-round-robin` e
+`npm run db:local:test-reservation-round-robin-concurrency`.
+
 O banco aplica o limite em toda inserção de empréstimo. A verificação bloqueia a
 linha da pessoa durante a contagem, evitando que dois operadores ocupem ao mesmo
 tempo a última vaga. O RPC de circulação continua validando pessoa ativa,
