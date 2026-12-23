@@ -1,5 +1,10 @@
 # QA local integrado — Biblioteca GEEF
 
+> Este registro preserva uma execução anterior de 41 comandos. A evidência
+> integrada atualizada está em
+> [`QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`](QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md):
+> 44/44 comandos, 816 testes e 55 grupos de smoke em 23/12/2026.
+
 **Data:** 23/12/2026
 **Ambiente:** Supabase PostgreSQL local em Docker, fixture sanitizada e Next.js QA em `127.0.0.1:3501`.
 

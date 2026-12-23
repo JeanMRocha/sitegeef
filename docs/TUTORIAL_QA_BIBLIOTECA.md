@@ -63,9 +63,12 @@ O comando confirma que o container Docker local está ativo, que o arquivo de
 contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
 type-check e três smokes de navegador, incluindo resumo, lista paginada e
-exportação da circulação com 205 registros sintéticos. A execução aprovada em
-23/12/2026 cobre 40 comandos; consulte a
-[`evidência integrada mais recente`](QA_BIBLIOTECA_SUITE_2026-12-23.md). O
+exportação da circulação com 205 registros sintéticos, além de relatórios
+agregados de inventário, seriados e aquisições. A validação mais recente em
+23/12/2026 passou 44 comandos, 816 testes em 80 arquivos, type-check e 55
+grupos de smoke; consulte a
+[`evidência integrada mais recente`](QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md).
+O
 relatório de 22/12 continua disponível como evidência histórica da versão com
 27 comandos.
 Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
