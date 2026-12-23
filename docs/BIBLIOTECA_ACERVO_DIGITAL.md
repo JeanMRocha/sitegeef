@@ -43,6 +43,16 @@ ou exclusão não são reparadas automaticamente por esta tela. Quando o objeto
 expõe `size` e `mimetype`, a auditoria também sinaliza diferenças em relação ao
 tamanho e ao MIME gravados no catálogo.
 
+Para divergências de tamanho ou MIME, **Corrigir metadados** sincroniza somente
+esses dois campos do cadastro com `storage.objects.metadata`. A função do banco
+confere autorização `pode_biblioteca_operar`, existência do objeto, tamanho entre
+1 byte e 50 MB e MIME aceito pelo acervo. Ela não altera
+nem substitui o arquivo e não tenta reparar referências ausentes ou órfãos. Cada
+mudança grava valores anteriores/novos, caminho, operador e horário em uma tabela
+sem escrita direta pelos perfis do app; **Histórico de reparos** exibe os eventos
+em páginas de 25. Repetir a ação após a correção é idempotente e não duplica o
+histórico.
+
 `npm run db:local:test-digital-storage-integrity` cria as três divergências em
 uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
 ao terminar.
@@ -55,4 +65,4 @@ Se o objeto for removido e a exclusão do registro falhar, ele fica desativado e
 
 ## Migration e QA
 
-As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. Execute o replay Docker e a suíte SQL RLS antes de alterar o manifesto para outro estado.
+As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql` e `20261224430000_biblioteca_historico_reparos_metadados_storage.sql` adicionam reparo manual auditado e consulta paginada do histórico. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.

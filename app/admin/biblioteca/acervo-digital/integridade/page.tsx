@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { checkModuleAccess } from '@/lib/auth/permissions';
+import { RepairMetadataButton } from './repair-metadata-button';
 
 export const metadata = { title: 'Integridade dos arquivos - Biblioteca GEEF' };
 
@@ -29,8 +30,20 @@ type AuditResult = {
   itens: Issue[];
 };
 
+type RepairEvent = {
+  id: string;
+  documento_id: string;
+  storage_path: string;
+  registrado_por: string;
+  valores_anteriores: { tamanho_bytes: number; content_type: string };
+  valores_novos: { tamanho_bytes: number; content_type: string };
+  registrado_em: string;
+};
+
+type RepairHistoryResult = { total: number; itens: RepairEvent[] };
+
 export default async function BibliotecaAcervoIntegridadePage({ searchParams }: {
-  searchParams: Promise<{ pagina?: string }>;
+  searchParams: Promise<{ pagina?: string; historicoPagina?: string }>;
 }) {
   const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
   if (!canOperate) redirect('/admin/biblioteca/acervo-digital');
@@ -38,13 +51,20 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
   const params = await searchParams;
   const pageValue = Number(params.pagina ?? '1');
   const page = Number.isInteger(pageValue) && pageValue > 0 ? Math.min(pageValue, 100_000) : 1;
+  const historyPageValue = Number(params.historicoPagina ?? '1');
+  const historyPage = Number.isInteger(historyPageValue) && historyPageValue > 0 ? Math.min(historyPageValue, 100_000) : 1;
   const pageSize = 25;
   const supabase = await createClient();
   const { data, error } = await (supabase as any).rpc('biblioteca_auditar_storage_acervo_digital', {
     p_limite: pageSize,
     p_deslocamento: (page - 1) * pageSize,
   });
+  const { data: historyData, error: historyError } = await (supabase as any).rpc('biblioteca_listar_reparos_metadados_storage', {
+    p_limite: pageSize,
+    p_deslocamento: (historyPage - 1) * pageSize,
+  });
   const result = data as AuditResult | null;
+  const history = historyData as RepairHistoryResult | null;
   const totalPages = Math.max(1, Math.ceil(Number(result?.total ?? 0) / pageSize));
 
   return <div className="area-page">
@@ -52,7 +72,7 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
       <div>
         <span className="admin-dashboard-kicker">Biblioteca</span>
         <h1 className="admin-page-title">Integridade dos arquivos</h1>
-        <p className="admin-page-subtitle">Compara referências cadastradas com os objetos do bucket privado. O relatório não altera nem apaga arquivos.</p>
+        <p className="admin-page-subtitle">Compara referências cadastradas com os objetos do bucket privado. Correções de metadados são manuais e auditadas; nenhum arquivo é apagado.</p>
       </div>
       <Link href="/admin/biblioteca/acervo-digital" className="profile-form-btn profile-form-btn-secondary">Voltar ao acervo digital</Link>
     </div>
@@ -69,7 +89,7 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
         <h2 id="storage-integrity-rows">Itens para revisão</h2>
         <div className="table-surface">
           {result.itens.length ? <div className="overflow-x-auto"><table className="admin-table">
-            <thead><tr><th>Tipo</th><th>Documento</th><th>Caminho no bucket</th><th>Estado do cadastro</th><th>Data do objeto ou cadastro</th></tr></thead>
+            <thead><tr><th>Tipo</th><th>Documento</th><th>Caminho no bucket</th><th>Estado do cadastro</th><th>Data do objeto ou cadastro</th><th>Ação</th></tr></thead>
             <tbody>{result.itens.map((issue) => <tr key={`${issue.tipo}:${issue.storage_path}`}>
               <td>{issue.tipo === 'referencia_sem_objeto'
                 ? 'Registro aponta para objeto ausente'
@@ -82,6 +102,9 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
                   : `${issue.ativo ? 'Ativo' : 'Inativo'} · ${issue.publicado ? 'Publicado' : 'Não publicado'}`
                 : 'Sem referência no banco'}</td>
               <td>{issue.criado_em ? new Date(issue.criado_em).toLocaleString('pt-BR') : '—'}</td>
+              <td>{issue.tipo === 'metadados_divergentes' && issue.documento_id
+                ? <RepairMetadataButton documentId={issue.documento_id} />
+                : '—'}</td>
             </tr>)}</tbody>
           </table></div> : <p>Nenhuma divergência encontrada no bucket da Biblioteca.</p>}
           <div className="admin-page-header">
@@ -94,5 +117,23 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
         </div>
       </section>
     </>}
+    <section className="area-section" aria-labelledby="storage-repair-history">
+      <h2 id="storage-repair-history">Histórico de reparos</h2>
+      {historyError || !history ? <div className="admin-card" role="alert">Não foi possível consultar o histórico de reparos.</div> : history.itens.length === 0
+        ? <p>Nenhum reparo foi registrado.</p>
+        : <div className="table-surface overflow-x-auto"><table className="admin-table">
+          <thead><tr><th>Quando</th><th>Documento</th><th>Operador (ID)</th><th>Antes</th><th>Depois</th></tr></thead>
+          <tbody>{history.itens.map((event) => <tr key={event.id}>
+            <td>{new Date(event.registrado_em).toLocaleString('pt-BR')}</td>
+            <td><code>{event.storage_path}</code></td>
+            <td><code>{event.registrado_por}</code></td>
+            <td>{event.valores_anteriores.tamanho_bytes} B · {event.valores_anteriores.content_type}</td>
+            <td>{event.valores_novos.tamanho_bytes} B · {event.valores_novos.content_type}</td>
+          </tr>)}</tbody>
+        </table><div className="admin-page-header"><span>Página {historyPage} de {Math.max(1, Math.ceil(history.total / pageSize))} · {history.total} eventos registrados</span><div className="form-actions-row">
+          {historyPage > 1 && <Link className="profile-form-btn profile-form-btn-secondary" href={`/admin/biblioteca/acervo-digital/integridade?pagina=${page}&historicoPagina=${historyPage - 1}`}>Histórico anterior</Link>}
+          {historyPage * pageSize < history.total && <Link className="profile-form-btn profile-form-btn-secondary" href={`/admin/biblioteca/acervo-digital/integridade?pagina=${page}&historicoPagina=${historyPage + 1}`}>Próximo histórico</Link>}
+        </div></div></div>}
+    </section>
   </div>;
 }
