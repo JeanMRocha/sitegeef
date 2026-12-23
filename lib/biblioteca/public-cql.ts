@@ -21,6 +21,8 @@ export type PublicCatalogCqlSort = {
 };
 export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCatalogCqlSort[] | null };
 
+type CqlContext = "dc" | "bath" | "bib";
+
 type Token =
   | { type: "word" | "phrase"; value: string }
   | { type: "operator"; value: "and" | "or" | "not" }
@@ -45,17 +47,33 @@ const fields: Record<string, PublicCatalogCqlField> = {
   "dc.language": "language",
   series: "series",
   "dc.series": "series",
+  "bib.titleabbreviated": "title",
+  "bib.titleuniform": "title",
+  "bib.titletranslated": "title",
+  "bib.titlealternative": "title",
+  "bib.titleseries": "series",
+  "bib.name": "author",
+  "bib.namepersonal": "author",
+  "bib.namepersonalfamily": "author",
+  "bib.namepersonalgiven": "author",
+  "bib.namecorporate": "author",
+  "bib.nameconference": "author",
+  "bib.subjectplace": "subject",
+  "bib.subjecttitle": "subject",
+  "bib.subjectname": "subject",
+  "bib.subjectoccupation": "subject",
 };
 
-const contextSetUris = new Map<string, "dc" | "bath">([
+const contextSetUris = new Map<string, CqlContext>([
   ["info:srw/context-sets/1/dc-v1.1", "dc"],
   ["info:srw/cql-context-set/1/dc-v1.1", "dc"],
   ["http://zing.z3950.org/cql/bath/2.0/", "bath"],
+  ["info:srw/cql-context-set/1/bib-v1", "bib"],
 ]);
 
 function readContextAssignments(input: string) {
-  const prefixes = new Map<string, "dc" | "bath">();
-  let defaultContext: "dc" | "bath" | null = null;
+  const prefixes = new Map<string, CqlContext>();
+  let defaultContext: CqlContext | null = null;
   let query = input;
 
   while (query.trimStart().startsWith(">")) {
@@ -81,15 +99,16 @@ function readContextAssignments(input: string) {
 
 function resolveFieldName(
   input: string,
-  prefixes: Map<string, "dc" | "bath">,
-  defaultContext: "dc" | "bath" | null,
+  prefixes: Map<string, CqlContext>,
+  defaultContext: CqlContext | null,
 ) {
   const normalized = input.toLowerCase();
   const separator = normalized.indexOf(".");
   if (separator >= 0) {
     const prefix = normalized.slice(0, separator);
     const localName = normalized.slice(separator + 1);
-    const context = prefixes.get(prefix) ?? (prefix === "dc" || prefix === "bath" ? prefix : null);
+    const context = prefixes.get(prefix)
+      ?? (prefix === "dc" || prefix === "bath" || prefix === "bib" ? prefix : null);
     if (!context) return undefined;
     return fields[`${context}.${localName}`];
   }

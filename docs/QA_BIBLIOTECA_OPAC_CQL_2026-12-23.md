@@ -3,8 +3,9 @@
 O formulário público `/biblioteca/livros` aceita consulta CQL limitada a
 `anywhere`, `title`, `author`, `publisher`, `subject`, `isbn`, `language` e
 `series`. Aliases Dublin Core são aceitos para title, creator, publisher,
-subject, language e series; `bath.isbn` e `cql.serverchoice` também são
-reconhecidos. Campos explícitos usam `=`, frases com espaços ficam entre aspas
+subject, language e series; `bath.isbn`, `cql.serverchoice` e o subset
+Bibliographic documentado adiante também são reconhecidos. Campos explícitos
+usam `=`, frases com espaços ficam entre aspas
 e a expressão aceita `AND`, `OR`, `NOT` binário e parênteses. Como na sintaxe
 CQL, os operadores booleanos são avaliados da esquerda para a direita; use
 parênteses para mudar a ordem. Um termo sem índice nem relação, como
@@ -47,8 +48,11 @@ tokens, com comparação `<`, `<=`, `=`, `>=`, `>` ou `<>` e limite de 0 a 20.
 Sem modificadores, equivale a `prox/unit=word/distance<=1/unordered`. `ordered`
 exige a sequência da consulta. Valores entre campos distintos, frases e outras
 unidades ficam fora do dialeto GEEF. Outros modificadores de relação e context
-sets arbitrários seguem fora; a atribuição de prefixos reconhece somente os
-identificadores Dublin Core e Bath permitidos pelo catálogo. `sortBy` aceita de
+sets arbitrários e modificadores adicionais de relação seguem fora; a atribuição
+de prefixos reconhece identificadores Dublin Core, Bath e Bibliographic
+allowlisted. O subset Bib mapeia índices de título, nome e assunto aos campos
+locais title, series, author e subject. Índices sem campo equivalente, como
+`bib.dateIssued`, continuam rejeitados. `sortBy` aceita de
 uma a três chaves distintas entre `title`/`dc.title`,
 `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
 `language`/`dc.language` e `series`/`dc.series`. Cada chave aceita
@@ -142,3 +146,17 @@ Os testes direcionados de parser e integração de ordenação passaram com **69
 casos**, `npm run db:local:test-opac-cql` passou no PostgreSQL Docker e a suíte
 completa concluiu **838 testes em 82 arquivos**; `npm run type-check` passou.
 Nenhuma migration foi necessária, e o Supabase remoto não foi acessado.
+
+### Índices bibliográficos do context set Bib
+
+O parser reconhece a URI oficial `info:srw/cql-context-set/1/bib-v1`. Para
+manter a busca limitada ao catálogo local, índices Bib de títulos alternativos,
+uniformes e traduzidos mapeiam para título; nomes pessoais, corporativos e de
+conferência mapeiam para autor; assuntos específicos mapeiam para assunto; e
+`titleSeries` mapeia para série. Índices sem equivalente local, como
+`bib.dateIssued`, retornam erro de campo não suportado. Os nomes seguem o
+[perfil bibliográfico CQL da Library of Congress](https://www.loc.gov/standards/sru/profiles/cql-bibliographic-profile.html).
+
+`npx vitest run tests/public-catalog-cql.test.ts` cobre URI, prefixos, aliases
+mapeados e recusa de campo fora da allowlist. A AST usa somente os campos
+canônicos aceitos pela RPC; nenhuma migration foi necessária.

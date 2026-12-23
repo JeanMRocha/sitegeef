@@ -32,6 +32,20 @@ describe('consulta CQL do catálogo público', () => {
     });
   });
 
+  it('resolve índices bibliográficos do context set bib para os campos locais allowlisted', () => {
+    const bibUri = 'info:srw/cql-context-set/1/bib-v1';
+    expect(parsePublicCatalogCql(`>bib="${bibUri}" bib.titleAlternative = "O livro"`)).toEqual({
+      type: 'term', field: 'title', value: 'O livro',
+    });
+    expect(parsePublicCatalogCql(`>b="${bibUri}" b.namePersonalFamily = "Kardec"`)).toEqual({
+      type: 'term', field: 'author', value: 'Kardec',
+    });
+    expect(parsePublicCatalogCql(`>="${bibUri}" subjectOccupation = filosofia`)).toEqual({
+      type: 'term', field: 'subject', value: 'filosofia',
+    });
+    expect(() => parsePublicCatalogCql(`>bib="${bibUri}" bib.dateIssued = 1984`)).toThrow('Campo CQL não suportado');
+  });
+
   it('avalia AND, OR e NOT da esquerda para a direita e permite agrupamento', () => {
     expect(parsePublicCatalogCql('title = kardec OR author = kardec AND subject = doutrina')).toEqual({
       type: 'and',
