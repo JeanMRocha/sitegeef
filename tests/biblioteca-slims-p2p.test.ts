@@ -87,6 +87,13 @@ describe("compatibilidade pública SLiMS P2P", () => {
     expect(getPublicLibraryBookBySlimsP2pId).toHaveBeenCalledWith("123456789");
   });
 
+  it("recusa URL acima de 8 KiB antes de consultar o catálogo", async () => {
+    const response = await GET(new Request(`https://geef.example/index.php?resultXML=true&keywords=${"x".repeat(8_192)}`));
+    expect(response.status).toBe(414);
+    expect(listPublicLibraryBooksPage).not.toHaveBeenCalled();
+    expect(getPublicLibraryBookBySlimsP2pId).not.toHaveBeenCalled();
+  });
+
   it("permite serializar o registro de detalhe sem alterar a identificação numérica", () => {
     const parsed = parse(serializeSlimsP2pDetail(book));
     expect(parsed.modsCollection.mods["@_ID"]).toBe(slimsP2pId(book.id));

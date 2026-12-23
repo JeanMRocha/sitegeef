@@ -2,6 +2,7 @@ import { getPublicLibraryBookBySlimsP2pId, listPublicLibraryBooksPage, type Publ
 import { serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
 
 export const dynamic = "force-dynamic";
+const MAX_REQUEST_URL_BYTES = 8_192;
 const XML_HEADERS = {
   "Content-Type": "application/xml; charset=utf-8",
   "Cache-Control": "public, max-age=60, s-maxage=60",
@@ -20,6 +21,9 @@ function publicError(status: number, message: string) {
 }
 
 export async function GET(request: Request) {
+  if (new TextEncoder().encode(request.url).byteLength > MAX_REQUEST_URL_BYTES) {
+    return publicError(414, "A URL da requisição P2P excedeu o limite de tamanho.");
+  }
   const params = new URL(request.url).searchParams;
   try {
     if (params.get("inXML") === "true") {

@@ -28,6 +28,8 @@ e assuntos. A resposta não contém UUID, disponibilidade ou códigos de exempla
 dados de associação, arquivos digitais, URL privada nem campos internos.
 
 O endpoint é somente leitura e usa a mesma consulta pública do OPAC.
+URLs acima de 8 KiB são recusadas antes de interpretar filtros ou consultar o
+catálogo.
 
 ## Consulta de servidores externos
 
