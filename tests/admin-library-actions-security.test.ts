@@ -297,6 +297,30 @@ describe('proteção de Server Actions de biblioteca e livraria', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {
+      name: 'multas',
+      action: () => saveBibliotecaFinanceiroConfig('revenue-account-id', 'cost-center-id'),
+      rpcName: 'finance_configure_biblioteca_multas',
+      args: { p_conta_receita_id: 'revenue-account-id', p_centro_custo_id: 'cost-center-id' },
+    },
+    {
+      name: 'aquisições',
+      action: () => saveBibliotecaAcquisitionFinanceConfig('expense-account-id', 'acquisition-center-id'),
+      rpcName: 'finance_configure_biblioteca_aquisicoes',
+      args: { p_conta_despesa_id: 'expense-account-id', p_centro_custo_id: 'acquisition-center-id' },
+    },
+  ])('grava a configuração financeira de $name pela RPC própria após autorização', async ({ action, rpcName, args }) => {
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    requireModuleAccess.mockResolvedValue(undefined);
+    createClient.mockResolvedValue({ rpc });
+
+    await expect(action()).resolves.toBeUndefined();
+
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_financeiro', ['financeiro']);
+    expect(rpc).toHaveBeenCalledWith(rpcName, args);
+  });
+
   it('recusa parcela inválida antes de criar cliente do banco', async () => {
     requireModuleAccess.mockResolvedValue(undefined);
     await expect(registrarPagamentoMultaBiblioteca(
