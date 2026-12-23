@@ -16,14 +16,14 @@ entrada tem limite de 500 caracteres, oito termos, profundidade de cinco pares
 de parênteses e 120 caracteres por valor. Campos e operadores não suportados
 mostram mensagem de validação na própria página.
 
-A gramática aceita as relações `=`, `any`, `all` e `exact`, incluindo os nomes
-`cql.any`, `cql.all` e `cql.exact`. `any` combina as palavras com OR; `all`
-combina com AND, sempre no mesmo índice e respeitando o limite global de oito
+A gramática aceita as relações `=`, `==`, `any`, `all`, `adj` e `exact`,
+incluindo os nomes `cql.any`, `cql.all`, `cql.adj` e `cql.exact`. `any` combina
+as palavras com OR; `all` combina com AND, sempre no mesmo índice e respeitando o limite global de oito
 termos. `exact` compara o valor completo do campo, sem diferenciar maiúsculas e
 minúsculas e ignorando espaços externos; `%` e `_` são tratados como caracteres
-literais. A relação exata cobre os oito índices, incluindo assuntos e
-identificadores catalográficos. Autores incluem autoridades de múltiplos
-autores; o índice `isbn` ignora ISSN e outros identificadores.
+literais. `==` usa a comparação integral de `exact`; a relação exata cobre os
+oito índices, incluindo assuntos e identificadores catalográficos. Autores
+incluem autoridades de múltiplos autores; o índice `isbn` ignora ISSN e outros identificadores.
 
 `all/windowSize=N` e `cql.all/windowSize=N` aplicam um limite de proximidade a
 duas ou mais palavras simples no mesmo índice. A janela inclui N posições do
@@ -66,10 +66,11 @@ npm run type-check
 Fluxo browser local: Playwright abriu `/biblioteca/livros` contra Next.js e
 Supabase Docker locais. Uma obra sintética apareceu com `title adj` na ordem
 pedida. Para `all/windowSize`, os mesmos termos retornaram na janela 3 e foram
-excluídos na janela 2. A ajuda da consulta lista as duas relações. As fixtures
-foram removidas; a consulta de conferência retornou zero linhas.
+excluídos na janela 2. `==` encontrou um título integral e excluiu um prefixo
+parcial. A ajuda da consulta lista as relações. As fixtures foram removidas; a
+consulta de conferência retornou zero linhas.
 
-`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts` — 53 testes aprovados, incluindo CQL `adj`, `all/windowSize`, `exact`, `prox`, `sortBy` e envio da AST à RPC. `npm test` — 78 arquivos e 789 testes aprovados; `npm run type-check` — aprovado.
+`npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts` — 54 testes aprovados, incluindo CQL `==`, `adj`, `all/windowSize`, `exact`, `prox`, `sortBy` e envio da AST à RPC. `npm test` — 78 arquivos e 790 testes aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
 OR, NOT, correspondência exata de título e assunto (inclusive diferença de
@@ -91,3 +92,5 @@ O apêndice B.2 e a seção B.3 definem `all/windowSize` como contenção de tod
 as palavras numa janela especificada ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).
 O apêndice B.2 define `adj` como correspondência dos termos adjacentes na ordem
 da consulta ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).
+O CQL usa `==` para comparação de string integral; no GEEF, isso reutiliza a
+relação `exact` ([especificação OASIS CQL 1.2](https://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/searchRetrieve-v1.0-part5-cql.html)).

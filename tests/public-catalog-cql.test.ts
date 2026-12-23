@@ -80,6 +80,9 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql('dc.subject cql.exact "Filosofia e religião"')).toEqual({
       type: 'term', field: 'subject', value: 'Filosofia e religião', relation: 'exact',
     });
+    expect(parsePublicCatalogCql('dc.title == "O Livro"')).toEqual({
+      type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
+    });
   });
 
   it('interpreta proximidade de palavras com distância, ordem e defaults CQL', () => {

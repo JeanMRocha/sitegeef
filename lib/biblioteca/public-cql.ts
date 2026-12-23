@@ -25,7 +25,7 @@ type Token =
   | { type: "word" | "phrase"; value: string }
   | { type: "operator"; value: "and" | "or" | "not" }
   | { type: "prox"; value: string }
-  | { type: "equals" | "open" | "close" };
+  | { type: "equals" | "exactEquals" | "open" | "close" };
 
 const fields: Record<string, PublicCatalogCqlField> = {
   anywhere: "anywhere",
@@ -73,8 +73,13 @@ function tokenize(query: string): Token[] {
       continue;
     }
     if (character === "=") {
-      tokens.push({ type: "equals" });
-      index += 1;
+      if (query[index + 1] === "=") {
+        tokens.push({ type: "exactEquals" });
+        index += 2;
+      } else {
+        tokens.push({ type: "equals" });
+        index += 1;
+      }
       continue;
     }
     if (character === '"') {
@@ -156,14 +161,16 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const relationToken = peek();
     const relationValue = relationToken?.type === "word" ? relationToken.value.toLowerCase() : "";
     const relationBase = relationValue.split("/")[0];
-    const hasExplicitRelation = relationToken?.type === "equals"
+    const hasExplicitRelation = relationToken?.type === "equals" || relationToken?.type === "exactEquals"
       || (relationToken?.type === "word" && (cqlRelations.has(relationValue) || cqlRelations.has(relationBase)));
     if (fieldToken.type === "word" && hasExplicitRelation) {
       const selectedField = fields[fieldToken.value.toLowerCase()];
       if (!selectedField) throw new PublicCatalogCqlError(`Campo CQL não suportado: ${fieldToken.value}.`);
       field = selectedField;
       const consumedRelation = consume();
-      if (consumedRelation.type === "word") {
+      if (consumedRelation.type === "exactEquals") {
+        relation = "exact";
+      } else if (consumedRelation.type === "word") {
         const normalizedRelation = consumedRelation.value.toLowerCase();
         const [baseRelation, ...modifiers] = normalizedRelation.split("/");
         relation = baseRelation.endsWith("all") ? "all" : baseRelation.endsWith("exact") ? "exact"
