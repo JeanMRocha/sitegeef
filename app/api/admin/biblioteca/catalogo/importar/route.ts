@@ -11,7 +11,7 @@ function keyFor(record: { titulo: string; autor: string; isbn: string }) {
 
 export async function POST(request: Request) {
   try {
-    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
     const form = await request.formData();
     const file = form.get('arquivo');
     const acao = form.get('acao');

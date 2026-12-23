@@ -20,9 +20,10 @@ describe("exportação administrativa MARCXML", () => {
   });
 
   it("nega acesso sem permissão da Biblioteca", async () => {
-    requireModuleAccess.mockRejectedValue(new Error("Access denied: pode_biblioteca required"));
+    requireModuleAccess.mockRejectedValue(new Error("Access denied: pode_biblioteca_consultar required"));
     const response = await GET(request());
     expect(response.status).toBe(403);
+    expect(requireModuleAccess).toHaveBeenCalledWith("pode_biblioteca_consultar", ["bibliotecario"]);
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 

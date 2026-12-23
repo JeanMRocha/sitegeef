@@ -36,9 +36,10 @@ describe('exportação da pontualidade de periódicos', () => {
   });
 
   it('exige permissão da Biblioteca antes de exportar', async () => {
-    requireModuleAccess.mockRejectedValue(new Error('Access denied: pode_biblioteca required'));
+    requireModuleAccess.mockRejectedValue(new Error('Access denied: pode_biblioteca_consultar required'));
     const response = await GET(new Request('http://localhost/api/admin/biblioteca/seriados/desempenho'));
     expect(response.status).toBe(403);
+    expect(requireModuleAccess).toHaveBeenCalledWith('pode_biblioteca_consultar', ['bibliotecario']);
     expect(createClient).not.toHaveBeenCalled();
   });
 });

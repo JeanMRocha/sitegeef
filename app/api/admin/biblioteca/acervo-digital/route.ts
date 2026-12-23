@@ -8,7 +8,7 @@ const BUCKET = 'biblioteca-digital';
 export async function POST(request: Request) {
   let storagePath: string | null = null;
   try {
-    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
     const form = await request.formData();
     const file = form.get('arquivo');
     const livroId = String(form.get('livro_id') ?? '');

@@ -4,7 +4,7 @@ import { parseSerialReportFilters, SerialReportFilterError, serializeSerialSuppl
 
 export async function GET(request: Request) {
   try {
-    await requireModuleAccess('pode_biblioteca');
+    await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
     const search = new URL(request.url).searchParams;
     const filters = parseSerialReportFilters({ start: search.get('inicio'), end: search.get('fim') });
     const supabase = await createClient();

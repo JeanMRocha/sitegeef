@@ -30,7 +30,7 @@ function relationName(value: unknown) {
 
 export async function GET(request: Request) {
   try {
-    await requireModuleAccess("pode_biblioteca", ["bibliotecario"]);
+    await requireModuleAccess("pode_biblioteca_consultar", ["bibliotecario"]);
     const format = new URL(request.url).searchParams.get("formato") ?? "marcxml";
     if (format !== "marcxml" && format !== "iso2709") {
       return Response.json({ error: "Formato bibliográfico inválido." }, { status: 400 });

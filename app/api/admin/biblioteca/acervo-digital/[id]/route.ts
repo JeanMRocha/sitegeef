@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
     const { id } = await params;
     const body = await request.json();
     if (!/^[0-9a-f-]{36}$/i.test(id) || !['interno', 'publico', 'associados'].includes(body.visibilidade) || typeof body.publicado !== 'boolean' || typeof body.ativo !== 'boolean' || !Array.isArray(body.tipos_associacao) || body.tipos_associacao.some((typeId: unknown) => typeof typeId !== 'string' || !/^[0-9a-f-]{36}$/i.test(typeId)) || new Set(body.tipos_associacao).size !== body.tipos_associacao.length) {
@@ -46,7 +46,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requireModuleAccess('pode_biblioteca', ['bibliotecario']);
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
     const { id } = await params;
     if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Documento digital não encontrado.' }, { status: 404 });
     const supabase = await createClient();

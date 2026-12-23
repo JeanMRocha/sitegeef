@@ -7,6 +7,9 @@ arquivos, publicar, mudar visibilidade ou excluir anexos exige
 `pode_biblioteca_operar`; o painel oculta esses controles para o perfil de
 consulta e as APIs validam a permissão no servidor.
 
+Os endpoints de upload, publicação e remoção verificam `pode_biblioteca_operar`
+diretamente, inclusive quando chamados sem usar a tela administrativa.
+
 O bucket privado não permite leitura direta a perfis de consulta. Upload,
 consulta direta de objetos e exclusão pelo Storage exigem operação da Biblioteca.
 Downloads para público ou associados passam pela rota de autorização, que checa
