@@ -164,8 +164,26 @@ export async function requireModuleAccess(
 
 export async function requireAdministrator() {
   const permissions = await getUserPermissions();
-  if (!permissions || (permissions.perfil !== 'administrador' && permissions.pode_administrar_usuarios !== true)) {
+  if (!permissions) {
     throw new Error('Access denied: administrator required');
   }
-  return permissions;
+  if (permissions.pode_administrar_usuarios === true) return permissions;
+
+  const supabase = await createClient();
+  if (supabase && typeof supabase.rpc === 'function') {
+    try {
+      const { data, error } = await supabase.rpc('has_system_permission', {
+        p_permission: 'pode_administrar_usuarios',
+      });
+      if (!error && typeof data === 'boolean') {
+        if (data) return permissions;
+        throw new Error('Access denied: administrator required');
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Access denied: administrator required') throw error;
+      // Keep the legacy administrator profile available until the RBAC RPC is deployed.
+    }
+  }
+  if (permissions.perfil === 'administrador') return permissions;
+  throw new Error('Access denied: administrator required');
 }

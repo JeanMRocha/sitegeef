@@ -272,6 +272,34 @@ describe('lib/auth/permissions', () => {
       await expect(requireAdministrator()).resolves.toMatchObject({ id: 'user-123', perfil: 'administrador' });
     });
 
+    it('honors an explicit RBAC denial for user administration', async () => {
+      const user = { id: 'user-admin', app_metadata: { site_role: 'administrador' } };
+      const effectiveClient = {
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { id: user.id, pessoa_id: null, perfil: 'administrador', pode_administrar_usuarios: false },
+              }),
+            }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValue({ data: { pode_administrar_usuarios: false }, error: null }),
+      };
+      const accessClient = {
+        rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
+      };
+      mockCreateClient
+        .mockResolvedValueOnce(effectiveClient as any)
+        .mockResolvedValueOnce(accessClient as any);
+
+      await expect(requireAdministrator()).rejects.toThrow('Access denied: administrator required');
+      expect(accessClient.rpc).toHaveBeenCalledWith('has_system_permission', {
+        p_permission: 'pode_administrar_usuarios',
+      });
+    });
+
     it('allows a user granted user administration through effective RBAC', async () => {
       mockCreateClient.mockResolvedValueOnce({
         auth: { getUser: vi.fn().mockResolvedValueOnce({ data: { user: { id: 'user-123', app_metadata: {} } } }) },
