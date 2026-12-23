@@ -17,23 +17,25 @@
 - ESLint nos três arquivos TypeScript alterados — passou.
 - `node --check scripts/qa-biblioteca-module-smoke.mjs` — passou.
 - `git diff --check` — passou.
+- `npm run qa:local:library-module` — passou com 55 grupos autenticados,
+  incluindo as abas e as gravações/restaurações financeiras sintéticas.
+- `npm run qa:local:library-suite` — passou com 45/45 comandos, 820 testes em
+  81 arquivos, type-check, RBAC autenticado, smoke da Biblioteca, consulta-only
+  e relatório em volume.
 
-## Bloqueios observados na QA integrada
+## Diagnóstico e resolução durante a QA
 
 - `npm run qa:local:library-suite` confirmou o Docker local e o servidor QA,
   inicialmente parou no passo 34/45 (`db:local:test-opac-visibility`) porque
   o filtro genérico `QA OPAC` colidiu com fixtures persistidas de outra rodada.
-  A fixture agora usa identificador por execução e o teste isolado passou.
+  A fixture agora usa identificador por execução; o teste isolado e a suíte
+  integral passaram.
 - Na nova rodada, a suíte passou pelo teste de OPAC e parou no passo 37/45
   (`db:local:test-report-inventory`): inventários QA antigos da data corrente
-  contaminavam o total esperado. A fixture agora usa data sintética distante e
-  aleatória; o teste isolado passou. A suíte integral ainda precisa ser rodada
-  novamente.
-- A execução direta de `npm run qa:local:library-module` parou antes das telas
-  financeiras em `scripts/qa-biblioteca-module-smoke.mjs:380`: o Playwright não
-  conseguiu decodificar a imagem de capa sintética da obra usada no catálogo.
+  contaminavam o total esperado. O teste agora usa data sintética distante e
+  aleatória; o teste isolado e a suíte integral passaram.
+- O build standalone da porta de QA estava defasado e retornava HTTP 400 para
+  assets. Após recompilar o servidor local, os smokes RBAC e Biblioteca
+  passaram; não houve mudança de autenticação ou acesso a dados remotos.
 
-Assim, a navegação foi compilada e revisada estaticamente, mas o smoke visual das
-abas ainda não foi alcançado. Os dois testes SQL de isolamento foram corrigidos
-e passaram isoladamente; o bloqueio do smoke visual permanece antes das
-asserções financeiras adicionadas nesta etapa.
+Os bloqueios foram resolvidos e a suíte completa passou no ambiente local.

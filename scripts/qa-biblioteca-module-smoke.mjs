@@ -474,9 +474,10 @@ try {
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
-  inventoryReportFixture = { id: randomUUID() };
-  runLocalSql(`insert into public.biblioteca_inventarios (id, titulo, estado, iniciado_por, total_snapshot, iniciado_em) select '${inventoryReportFixture.id}'::uuid, 'QA resumo de inventário', 'concluido', id, 2, current_date from auth.users where email = '${email}'; insert into public.biblioteca_inventario_itens (inventario_id, codigo, resultado) values ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-LOC', 'localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-MISS', 'nao_localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-EXTRA', 'extra');`, "Não foi possível criar o inventário sintético do relatório");
-  const reportPageResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=acervo&metrics=obrasAtivas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  inventoryReportFixture = { id: randomUUID(), date: `${new Date().getUTCFullYear() + 100 + Math.floor(Math.random() * 100)}-01-01` };
+  runLocalSql(`insert into public.biblioteca_inventarios (id, titulo, estado, iniciado_por, total_snapshot, iniciado_em) select '${inventoryReportFixture.id}'::uuid, 'QA resumo de inventário ${inventoryReportFixture.id}', 'concluido', id, 2, '${inventoryReportFixture.date}'::date from auth.users where email = '${email}'; insert into public.biblioteca_inventario_itens (inventario_id, codigo, resultado) values ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-LOC', 'localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-MISS', 'nao_localizado'), ('${inventoryReportFixture.id}'::uuid, 'QA-REPORT-EXTRA', 'extra');`, "Não foi possível criar o inventário sintético do relatório");
+  const reportDateParams = `from=${inventoryReportFixture.date}&to=${inventoryReportFixture.date}`;
+  const reportPageResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?${reportDateParams}&datasets=acervo&metrics=obrasAtivas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const pdfLink = page.getByRole("link", { name: "Baixar PDF", exact: true });
   const pdfHref = await pdfLink.getAttribute("href");
   if (reportPageResponse?.status() !== 200 || !pdfHref) throw new Error("O relatório não mostrou a exportação PDF com a sessão autorizada.");
@@ -488,12 +489,12 @@ try {
     throw new Error(`A exportação PDF protegida falhou (${pdfResponse.status()}).`);
   }
   results.push({ route: "/api/admin/biblioteca/relatorios/pdf", title: "PDF paginado privado com sessão autenticada" });
-  const inventoryReportResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=inventario&metrics=`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const inventoryReportResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?${reportDateParams}&datasets=inventario&metrics=`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const inventoryReportText = await page.locator("main").innerText();
   if (inventoryReportResponse?.status() !== 200 || !inventoryReportText.includes("Inventário do acervo")) {
     throw new Error("O relatório não exibiu o conjunto de inventário para a sessão autorizada.");
   }
-  const inventoryCsvResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios?datasets=inventario&metrics=`);
+  const inventoryCsvResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios?${reportDateParams}&datasets=inventario&metrics=`);
   const inventoryCsv = await inventoryCsvResponse.text();
   const normalizedInventoryCsv = inventoryCsv.replace(/^\uFEFF/, "");
   if (inventoryCsvResponse.status() !== 200

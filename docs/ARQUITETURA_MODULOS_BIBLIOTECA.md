@@ -361,9 +361,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     tela informa que a integração correspondente permanece bloqueada. O smoke
     autenticado foi ampliado para conferir a aba ativa. Duas fixtures antigas
     que contaminavam contagens do OPAC e do relatório de inventário foram
-    isoladas por execução; a rodada integral seguinte ainda parou no relatório
-    de inventário antes do smoke visual. A execução direta do smoke parou antes
-    do Financeiro por falha ao decodificar a capa sintética. Os bloqueios estão registrados em
+    isoladas por execução. Com o build standalone local atualizado, a suíte
+    passou 45/45 comandos, 820 testes em 81 arquivos, type-check e smokes RBAC,
+    Biblioteca, consulta-only e relatórios. Ver
     `docs/QA_CONFIGURACOES_FINANCEIRAS_BIBLIOTECA_2026-12-23.md`.
 
 ## Próximas etapas de implementação
