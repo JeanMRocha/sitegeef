@@ -55,7 +55,7 @@ export default async function BibliotecaLivroPage({ params }: Props) {
       </section>
 
       <section className="content-card">
-        {coverUrl && <Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={360} height={500} sizes="(max-width: 680px) 80vw, 360px" unoptimized referrerPolicy="no-referrer" className="biblioteca-book-detail-cover" />}
+        {coverUrl && <Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={360} height={500} sizes="(max-width: 680px) 80vw, 360px" referrerPolicy="no-referrer" className="biblioteca-book-detail-cover" />}
         <div className="biblioteca-book-meta">
           {book.assuntos.map((subject) => <span key={subject.id}>{subject.nome}</span>)}
           {book.categoria && <span>{book.categoria}</span>}

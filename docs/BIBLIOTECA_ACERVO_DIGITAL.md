@@ -23,6 +23,21 @@ Anexos são internos e não publicados por padrão. O bibliotecário pode escolh
 
 O perfil Biblioteca pode alterar publicação, visibilidade e estado ativo, ou excluir o registro e o objeto do Storage. O perfil Livraria, Financeiro e usuários anônimos não podem inserir nem ler metadados internos. Documentos públicos publicados aparecem nos cartões de obra em `/biblioteca/livros`.
 
+## Capas e miniaturas do catálogo
+
+Os cartões do catálogo e os detalhes das obras usam o otimizador `next/image`
+para gerar derivações sob demanda. A allowlist combina o validador
+`getPublicBookCoverUrl` com `images.remotePatterns` do Next: `books.google.com`,
+`books.googleusercontent.com`, `covers.openlibrary.org` e o caminho público de
+Storage do Supabase configurado no ambiente. Outros hosts, protocolos HTTP e
+objetos assinados permanecem recusados.
+
+O cartão pede uma imagem de 160 × 220 px e o detalhe 360 × 500 px, com `sizes`
+para telas menores. As derivações são guardadas pelo cache do Next e voltam a
+ser geradas sob demanda; não há pasta manual de miniaturas para sincronizar ou
+reconstruir. `tests/biblioteca-public-metadata.test.ts` verifica que as fontes
+de capa liberadas pelo helper também estão configuradas no otimizador.
+
 ## Operação
 
 1. Abra **Biblioteca → Acervo digital**.

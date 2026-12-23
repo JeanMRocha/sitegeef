@@ -160,15 +160,30 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    remotePatterns: supabaseImageHost
-      ? [
-          {
-            protocol: "https",
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "books.google.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "books.googleusercontent.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "covers.openlibrary.org",
+        pathname: "/**",
+      },
+      ...(supabaseImageHost
+        ? [{
+            protocol: "https" as const,
             hostname: supabaseImageHost,
             pathname: "/storage/v1/object/public/**",
-          },
-        ]
-      : [],
+          }]
+        : []),
+    ],
   },
   async headers() {
     return [

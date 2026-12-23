@@ -168,7 +168,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
               const coverUrl = getPublicBookCoverUrl(book.capa_url);
               return (
                 <article key={book.id} className="biblioteca-book-card">
-                  {coverUrl && <Link href={`/biblioteca/livros/${book.id}`} className="biblioteca-book-cover-link" aria-label={`Ver detalhes de ${book.titulo}`}><Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={160} height={220} sizes="(max-width: 680px) 40vw, 160px" unoptimized referrerPolicy="no-referrer" className="biblioteca-book-cover" /></Link>}
+                  {coverUrl && <Link href={`/biblioteca/livros/${book.id}`} className="biblioteca-book-cover-link" aria-label={`Ver detalhes de ${book.titulo}`}><Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={160} height={220} sizes="(max-width: 680px) 40vw, 160px" referrerPolicy="no-referrer" className="biblioteca-book-cover" /></Link>}
                   <div className="biblioteca-book-card-header">
                     <h3><Link href={`/biblioteca/livros/${book.id}`}>{book.titulo}</Link></h3>
                     <span className={`biblioteca-book-status${available ? " is-available" : ""}`}>{available ? `${available} disponível${available === 1 ? "" : "eis"}` : "Indisponível"}</span>

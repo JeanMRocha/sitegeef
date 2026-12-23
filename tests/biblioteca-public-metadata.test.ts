@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
 import { buildLibraryRssFeed, serializeBookJsonLd } from '@/lib/biblioteca/public-metadata';
 import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
+import nextConfig from '../next.config';
 
 const book: PublicLibraryBook = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -67,5 +68,13 @@ describe('metadados públicos do catálogo', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
     expect(getPublicBookCoverUrl('https://project.supabase.co/storage/v1/object/public/covers/book.jpg')).toContain('/storage/v1/object/public/');
     expect(getPublicBookCoverUrl('https://project.supabase.co/storage/v1/object/sign/covers/book.jpg')).toBeNull();
+  });
+
+  it('habilita otimização somente para fontes públicas allowlisted de capas', () => {
+    const patterns = nextConfig.images?.remotePatterns ?? [];
+    for (const hostname of ['books.google.com', 'books.googleusercontent.com', 'covers.openlibrary.org']) {
+      expect(patterns).toContainEqual(expect.objectContaining({ protocol: 'https', hostname, pathname: '/**' }));
+    }
+    expect(patterns.some((pattern) => 'hostname' in pattern && pattern.hostname === '*')).toBe(false);
   });
 });
