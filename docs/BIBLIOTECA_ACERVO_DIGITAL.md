@@ -99,3 +99,13 @@ partes foram removidas; o conteúdo do anexo não é copiado para a auditoria.
 ## Migration e QA
 
 As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql`, `20261224430000_biblioteca_historico_reparos_metadados_storage.sql`, `20261224440000_biblioteca_auditoria_restauracao_conteudo.sql`, `20261224450000_biblioteca_limpeza_orfaos_auditada.sql` e `20261224470000_biblioteca_auditoria_exclusao_anexo.sql` adicionam reparo manual de metadados, restauração de cópia original verificada, remoção manual auditada de órfãos, auditoria de exclusão de anexos e histórico paginado de manutenção. Nenhuma migration foi aplicada ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.
+
+## Cota de emissão de links assinados
+
+A rota de download permite até 20 solicitações por cliente em uma janela de um
+minuto por processo Next.js. Ao ultrapassar a cota, responde HTTP 429 com
+`Retry-After` e `Cache-Control: no-store`. O contador usa `x-real-ip`, o último
+endereço da cadeia `x-forwarded-for` ou, como fallback, o agente de usuário;
+mantém até 5.000 chaves em memória. Esse limite reduz rajadas em uma instância, mas não compartilha estado
+entre réplicas e não substitui uma cota distribuída se a aplicação for
+escalada horizontalmente.

@@ -2,8 +2,46 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 
 const BUCKET = 'biblioteca-digital';
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const RATE_LIMIT_MAX_CLIENTS = 5_000;
+const requestBuckets = new Map<string, { count: number; resetAt: number }>();
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+function getClientKey(request: Request) {
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',').map((value) => value.trim()).filter(Boolean).at(-1);
+  const userAgent = request.headers.get('user-agent')?.trim();
+  return (realIp || forwardedFor || userAgent || 'anonymous').slice(0, 128);
+}
+
+function takeDownloadSlot(clientKey: string) {
+  const now = Date.now();
+  const current = requestBuckets.get(clientKey);
+  if (!current || current.resetAt <= now) {
+    requestBuckets.delete(clientKey);
+    if (requestBuckets.size >= RATE_LIMIT_MAX_CLIENTS) {
+      const oldestKey = requestBuckets.keys().next().value;
+      if (oldestKey) requestBuckets.delete(oldestKey);
+    }
+    requestBuckets.set(clientKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true as const };
+  }
+  if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return { allowed: false as const, retryAfter: Math.max(1, Math.ceil((current.resetAt - now) / 1_000)) };
+  }
+  requestBuckets.delete(clientKey);
+  requestBuckets.set(clientKey, { count: current.count + 1, resetAt: current.resetAt });
+  return { allowed: true as const };
+}
+
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const rateLimit = takeDownloadSlot(getClientKey(request));
+  if (!rateLimit.allowed) {
+    return Response.json({ error: 'Muitas solicitações de download. Tente novamente em instantes.' }, {
+      status: 429,
+      headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Retry-After': String(rateLimit.retryAfter) },
+    });
+  }
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Documento não encontrado.' }, { status: 404 });
   const admin = createServiceRoleClient();

@@ -73,4 +73,19 @@ describe('download de anexos digitais da Biblioteca', () => {
     expect(deniedUnpublished.status).toBe(403);
     expect(mocks.memberAccess).toHaveBeenCalledTimes(1);
   });
+
+  it('limita a emissão de links assinados a vinte por minuto por cliente', async () => {
+    const responses = [];
+    for (let requestNumber = 0; requestNumber < 21; requestNumber += 1) {
+      responses.push(await GET(new Request('http://localhost/api/biblioteca/documentos/test', {
+        headers: { 'x-forwarded-for': '203.0.113.250' },
+      }), { params: Promise.resolve({ id: documentId }) }));
+    }
+
+    expect(responses.slice(0, 20).every((response) => response.status === 302)).toBe(true);
+    expect(responses[20].status).toBe(429);
+    expect(Number(responses[20].headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(responses[20].headers.get('cache-control')).toContain('no-store');
+    expect(mocks.createSignedUrl).toHaveBeenCalledTimes(20);
+  });
 });
