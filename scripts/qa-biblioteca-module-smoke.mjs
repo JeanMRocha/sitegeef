@@ -653,6 +653,34 @@ try {
       }
     }
     if (route === "/admin/biblioteca/regras") {
+      const settingsTabs = page.getByRole("navigation", { name: "Configurações da Biblioteca", exact: true });
+      const expectedSettingsTabs = [
+        ["Circulação", "circulacao"],
+        ["Multas", "multas"],
+        ["Lembretes", "lembretes"],
+        ["Regras por associação e acervo", "regras-especificas"],
+        ["Calendário de fechamentos", "fechamentos"],
+      ];
+      if (await settingsTabs.count() !== 1) throw new Error("A tela de regras não exibe a navegação das configurações da Biblioteca.");
+      for (const [label, sectionId] of expectedSettingsTabs) {
+        const tab = settingsTabs.getByRole("link", { name: label, exact: true });
+        if (await tab.count() !== 1 || await tab.getAttribute("href") !== `#${sectionId}`) {
+          throw new Error(`A aba de configuração ${label} não aponta para sua seção específica.`);
+        }
+        await tab.click();
+        if (new URL(page.url()).hash !== `#${sectionId}` || !(await page.locator(`#${sectionId}`).isVisible())) {
+          throw new Error(`A aba de configuração ${label} não abriu sua seção.`);
+        }
+      }
+      for (const [label, href] of [
+        ["Tipos de associação", "/admin/biblioteca/associados/tipos"],
+        ["Financeiro", "/admin/financeiro/configuracoes/biblioteca"],
+      ]) {
+        const tab = settingsTabs.getByRole("link", { name: label, exact: true });
+        if (await tab.count() !== 1 || await tab.getAttribute("href") !== href) {
+          throw new Error(`A aba ${label} não aponta para sua tela específica.`);
+        }
+      }
       if (await page.locator('input[name="data"]').count() !== 1 || await page.locator('input[name="motivo"]').count() !== 1) {
         throw new Error("Regras da Biblioteca não exibem o formulário de fechamentos.");
       }

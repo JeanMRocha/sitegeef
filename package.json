@@ -96,6 +96,7 @@
     "qa:local:library-marc-import": "node scripts/qa-biblioteca-marc-import.mjs",
     "qa:local:library-consult-only": "node scripts/qa-biblioteca-consulta-only.mjs",
     "qa:local:rbac-role-selector": "node scripts/qa-rbac-role-selector.mjs",
+    "qa:local:library-config-tabs": "node scripts/qa-biblioteca-config-tabs.mjs",
     "qa:local:library-suite": "node scripts/qa-biblioteca-local-suite.mjs",
     "db:local:stop": "npx supabase stop --workdir .local-geef",
     "apply-rls-sensitive-modules": "node scripts/apply-migration.js supabase/migrations/20260515_rls_sensitive_modules.sql",

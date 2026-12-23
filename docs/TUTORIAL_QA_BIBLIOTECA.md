@@ -102,6 +102,10 @@ corrigido antes da próxima rodada.
 5. Com `fixture-biblioteca`, empreste um exemplar e devolva-o. Se houver fila,
    confirme que a primeira reserva recebe o exemplar antes das seguintes. Abra
    o empréstimo, confira o histórico e teste a renovação. Em `/admin/biblioteca/regras`,
+   navegue pelas abas Circulação, Multas, Lembretes, Regras por associação e
+   Calendário de fechamentos; Tipos de associação e Financeiro abrem suas telas
+   específicas. O teste automatizado `npm run qa:local:library-config-tabs`
+   confere esses destinos e a navegação em viewport móvel sem salvar valores.
    reduza temporariamente o limite para uma renovação e confirme que a segunda
    é recusada. Para validar multas, configure R$ 2 por dia e teto de R$ 5, crie
    um empréstimo atrasado e devolva-o; confira a multa em `/admin/biblioteca/multas`.

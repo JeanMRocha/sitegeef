@@ -416,3 +416,4 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   permissão positiva/negativa.
 
 56. A tela de regras da Biblioteca organiza parâmetros de circulação, multas, lembretes, regras específicas e fechamentos em abas de navegação. Tipos de associação e parametrização financeira abrem suas telas próprias, com controles de acesso independentes. O operador autorizado decide os valores; nenhuma conta ou política institucional é presumida. O teste de permissões valida abas e links para as telas específicas.
+57. A suíte integrada inclui `qa:local:library-config-tabs`, que autentica a fixture da Biblioteca, abre cada uma das cinco seções por sua aba, verifica os destinos de tipos de associação e Financeiro e mede overflow no viewport móvel. A verificação usa apenas o runtime e banco Docker locais, sem submeter alterações de configuração.

@@ -47,6 +47,7 @@ const steps = [
   "test",
   "type-check",
   "qa:local:rbac-role-selector",
+  "qa:local:library-config-tabs",
   "qa:local:library-module",
   "qa:local:library-consult-only",
   "qa:local:library-report-volume",
