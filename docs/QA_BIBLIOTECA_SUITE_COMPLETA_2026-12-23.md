@@ -246,3 +246,13 @@ conferido em viewport de 390 px.
 A execução integrada no runtime local standalone concluiu **46/46 comandos**,
 **823 testes em 82 arquivos**, type-check, smoke autenticado de 56 grupos,
 consulta-only e relatório com 205 registros. O Supabase remoto não foi acessado.
+
+## Gravação das configurações financeiras da Biblioteca (23/12)
+
+O teste `tests/admin-library-actions-security.test.ts` comprova os dois lados
+do controle: chamadas sem a permissão `pode_financeiro` são recusadas antes de
+abrir o cliente do banco; chamadas autorizadas enviam conta e centro de custo
+às RPCs próprias de multas e aquisições. A execução direcionada passou com
+**100 testes** nesse arquivo. Isso valida o contrato entre os formulários de
+configuração e suas Server Actions, sem gravar valores no banco local nem no
+Supabase remoto.
