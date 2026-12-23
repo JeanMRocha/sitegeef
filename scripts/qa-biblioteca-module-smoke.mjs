@@ -639,6 +639,42 @@ try {
       && await page.getByRole("button", { name: "Adicionar fonte", exact: true }).count() !== 1) {
       throw new Error("A operação de fontes SLiMS P2P não foi exibida ao bibliotecário.");
     }
+    if (route === "/admin/biblioteca/catalogo-remoto") {
+      await page.waitForLoadState("networkidle", { timeout: 15_000 });
+      const marcXml = `<collection xmlns="http://www.loc.gov/MARC21/slim"><record>
+        <controlfield tag="001">qa-browser-marc-001</controlfield>
+        <datafield tag="020"><subfield code="a">9780631141907</subfield></datafield>
+        <datafield tag="100"><subfield code="a">Autor MARC de QA</subfield></datafield>
+        <datafield tag="245"><subfield code="a">Obra MARC de revisão autenticada</subfield></datafield>
+        <datafield tag="260"><subfield code="b">Editora MARC QA</subfield><subfield code="c">2026</subfield></datafield>
+      </record></collection>`;
+      await page.locator('input[type="file"][name="arquivo"]').setInputFiles({
+        name: "catalogo-qa.marcxml",
+        mimeType: "application/xml",
+        buffer: Buffer.from(marcXml, "utf8"),
+      });
+      await page.getByRole("button", { name: "Ler registros", exact: true }).click();
+      const reviewLink = page.getByRole("link", { name: "Revisar e criar obra", exact: true });
+      await reviewLink.waitFor({ state: "visible", timeout: 10_000 });
+      const reviewUrl = new URL(await reviewLink.getAttribute("href") ?? "", baseUrl);
+      if (reviewUrl.pathname !== "/admin/biblioteca/nova-obra"
+        || reviewUrl.searchParams.get("origem") !== "marcxml"
+        || reviewUrl.searchParams.get("titulo") !== "Obra MARC de revisão autenticada"
+        || reviewUrl.searchParams.get("autor") !== "Autor MARC de QA"
+        || reviewUrl.searchParams.get("isbn") !== "9780631141907") {
+        throw new Error("A prévia MARC não preservou os campos bibliográficos no link de revisão.");
+      }
+      const reviewResponse = await page.goto(reviewUrl.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
+      if (reviewResponse?.status() !== 200
+        || await page.locator('input[name="titulo"]').inputValue() !== "Obra MARC de revisão autenticada"
+        || await page.locator('input[name="autor"]').inputValue() !== "Autor MARC de QA"
+        || await page.locator('input[name="isbn"]').inputValue() !== "9780631141907"
+        || await page.locator('input[name="editora"]').inputValue() !== "Editora MARC QA"
+        || await page.locator('input[name="ano_publicacao"]').inputValue() !== "2026") {
+        throw new Error("A revisão MARC autenticada não pré-preencheu os campos sem salvar a obra.");
+      }
+      results.push({ route: "/admin/biblioteca/catalogo-remoto → /admin/biblioteca/nova-obra", title: "Prévia MARCXML sintética e revisão sem gravação" });
+    }
     if (route === "/admin/biblioteca/acervo-digital"
       && await page.getByRole("button", { name: "Adicionar anexo", exact: true }).count() !== 1) {
       throw new Error("O envio de anexos digitais não foi exibido ao operador da Biblioteca.");

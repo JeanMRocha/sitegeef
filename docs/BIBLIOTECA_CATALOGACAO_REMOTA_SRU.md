@@ -102,5 +102,10 @@ ISO 2709 devolvidos.
 SRU e Z39.50 foram verificados com consultas públicas à Library of Congress. A
 consulta Z39.50 executada no container de produção local, via YAZ 5.34.0,
 retornou dois registros ISO 2709 para revisão e ambos foram lidos pelo parser do
-GEEF. O fluxo autenticado no navegador com contas sintéticas de QA ainda precisa
-ser percorrido.
+GEEF. A prévia autenticada de um arquivo MARCXML sintético, o transporte dos
+campos para a tela **Nova Obra** e a abertura da revisão sem gravar o registro
+estão cobertos pelo smoke local em
+[`QA_BIBLIOTECA_CATALOGACAO_MARC_2026-12-23.md`](QA_BIBLIOTECA_CATALOGACAO_MARC_2026-12-23.md).
+O smoke não consulta serviços SRU/Z39.50 externos; a disponibilidade desses
+provedores é verificada separadamente pelos testes e pela consulta pública
+documentada acima.
