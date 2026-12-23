@@ -110,4 +110,6 @@ Cada gravação exige a permissão do módulo: `pode_biblioteca_operar` para reg
 da Biblioteca e acesso ao Financeiro para classificações contábeis. Sem a
 configuração institucional necessária, as integrações mostram estado pendente
 e a operação dependente dela continua bloqueada. Nenhuma conta contábil ou
-regra institucional é escolhida automaticamente pelo sistema.
+classificação contábil é escolhida automaticamente pelo sistema. Alguns campos
+de circulação exibem padrões iniciais; o administrador deve confirmar ou
+substituir esses valores antes de adotar a política institucional.
