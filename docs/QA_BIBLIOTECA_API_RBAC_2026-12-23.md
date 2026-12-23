@@ -28,6 +28,19 @@ validação no banco.
   auditoria; a transação terminou com `ROLLBACK`.
 - `npm run type-check` — aprovado.
 - `npx eslint app/admin/usuarios/papeis/page.tsx components/admin/rbac/permission-selector.tsx` — aprovado.
+- `npx vitest run tests/rbac-permission-selector-state.test.ts` — 4 testes
+  aprovados: seleção por módulo, limpeza de seleção cruzada e preservação de
+  papéis legados multimódulo.
 
 O banco local não tinha papéis personalizados com permissões de outro módulo.
 Nenhuma migration foi enviada ao Supabase remoto.
+
+## Validação visual autenticada pendente
+
+Em 23/12, o login da fixture administrativa foi tentado nos runtimes QA local
+de desenvolvimento (porta 3505) e de produção (porta 3506). Ambos retornaram à
+tela de login com “Este email não está autorizado para acessar o GEEF”. A
+fixture aparece ativa na allowlist do Docker, e uma consulta local com a chave
+service role retornou o registro. A interação visual autenticada do seletor
+permanece sem verificação até esclarecer a diferença no fluxo de allowlist.
+Nenhum registro foi gravado pelas tentativas.

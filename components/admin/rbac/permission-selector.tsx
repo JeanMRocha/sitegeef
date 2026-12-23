@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { filterPermissionIdsForModule, getPermissionSelectorModule } from './permission-selector-state';
 
 type Permission = { id: string; permission_key: string; nome: string; modulo: string };
 
@@ -16,13 +17,10 @@ export function PermissionSelector({
   initialPermissionIds = [],
 }: PermissionSelectorProps) {
   const modules = [...new Set([...permissions.map((item) => item.modulo), initialModule, 'geef'])].sort();
-  const hasLegacyCrossModulePermissions = initialModule !== 'geef' && initialPermissionIds.some((id) => {
-    const permission = permissions.find((item) => item.id === id);
-    return permission !== undefined && permission.modulo !== initialModule;
-  });
-  const [module, setModule] = useState(hasLegacyCrossModulePermissions ? 'geef' : initialModule);
+  const moduleFromSavedPermissions = getPermissionSelectorModule(initialModule, initialPermissionIds, permissions);
+  const hasLegacyCrossModulePermissions = moduleFromSavedPermissions === 'geef' && initialModule !== 'geef';
+  const [module, setModule] = useState(moduleFromSavedPermissions);
   const [selected, setSelected] = useState(() => new Set(initialPermissionIds));
-  const byId = new Map(permissions.map((item) => [item.id, item]));
   const groups = new Map<string, Permission[]>();
 
   for (const permission of permissions) {
@@ -31,9 +29,7 @@ export function PermissionSelector({
 
   function changeModule(nextModule: string) {
     setModule(nextModule);
-    if (nextModule !== 'geef') {
-      setSelected((current) => new Set([...current].filter((id) => byId.get(id)?.modulo === nextModule)));
-    }
+    if (nextModule !== 'geef') setSelected((current) => filterPermissionIdsForModule(current, nextModule, permissions));
   }
 
   return (
