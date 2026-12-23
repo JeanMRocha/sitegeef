@@ -14,6 +14,10 @@ suíte executou `npm run qa:local:library-suite` sem acesso ao Supabase remoto.
 - 40/40 comandos da suíte concluídos com sucesso.
 - 71 arquivos Vitest e 491 testes aprovados.
 - `npm run type-check` aprovado.
+- `npm run build` aprovado, com geração das 57 páginas estáticas e sincronização
+  de assets standalone. O build reportou avisos de lint (estilos inline e cores
+  literais em páginas do ERP) e cinco avisos Autoprefixer no CSS global; não
+  houve erro de compilação.
 - O smoke do módulo navegou fluxos autenticados da Biblioteca, Livraria,
   Financeiro e área do leitor; confirmou 51 páginas administrativas protegidas
   contra sessão anônima e 21 handlers de API com HTTP 403.
