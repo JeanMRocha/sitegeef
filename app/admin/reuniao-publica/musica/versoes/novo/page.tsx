@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { IconArrowLeft } from "@/components/icons";
-import { saveMusicaVersao, getMusicaVersaoById } from "@/lib/musicas";
-import { invalidateMusicasCache } from "@/lib/admin/cache";
-import { revalidatePath } from "next/cache";
+import { getMusicaVersaoById } from "@/lib/musicas";
+import { saveMusicaVersaoAction } from "../actions";
 
 export const metadata = {
   title: "Nova versão - Admin GEEF",
@@ -12,26 +10,6 @@ export const metadata = {
 type PageProps = {
   searchParams?: Promise<{ id?: string }>;
 };
-
-async function handleSave(formData: FormData) {
-  "use server";
-
-  const nome = formData.get("nome");
-  const id = formData.get("id");
-
-  if (typeof nome !== "string" || !nome.trim()) {
-    redirect("/admin/reuniao-publica/musica/versoes/novo?erro=nome-obrigatorio");
-  }
-
-  await saveMusicaVersao({
-    id: typeof id === "string" && id ? id : undefined,
-    nome: nome.trim(),
-  });
-
-  invalidateMusicasCache();
-  revalidatePath("/admin/reuniao-publica/musica/versoes");
-  redirect("/admin/reuniao-publica/musica/versoes");
-}
 
 export default async function NovaVersaoPage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
@@ -53,7 +31,7 @@ export default async function NovaVersaoPage({ searchParams }: PageProps) {
 
       <section className="area-section">
         <div className="admin-card table-surface">
-          <form action={handleSave} className="musica-form">
+          <form action={saveMusicaVersaoAction} className="musica-form">
             {versao && <input type="hidden" name="id" value={versao.id} />}
 
             <div className="module-grid">

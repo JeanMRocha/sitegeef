@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { listMusicaAutores, saveMusicaAutor, deleteMusicaAutor } from "@/lib/musicas";
 import { invalidateMusicasCache } from "@/lib/admin/cache";
+import { requireModuleAccess } from "@/lib/auth/permissions";
 
 function readString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -15,6 +16,7 @@ function readOptionalString(formData: FormData, key: string) {
 }
 
 export async function saveMusicaAutorAction(formData: FormData) {
+  await requireModuleAccess("pode_publicar", ["diretoria", "secretaria", "comunicacao"]);
   const id = readOptionalString(formData, "id") ?? undefined;
   const nome = readString(formData, "nome").trim();
 
@@ -31,6 +33,7 @@ export async function saveMusicaAutorAction(formData: FormData) {
 }
 
 export async function deleteMusicaAutorAction(formData: FormData) {
+  await requireModuleAccess("pode_publicar", ["diretoria", "secretaria", "comunicacao"]);
   const id = readOptionalString(formData, "id");
   if (!id) {
     redirect("/admin/reuniao-publica/musica/autores?erro=autor-sem-id");

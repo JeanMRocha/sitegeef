@@ -3,9 +3,8 @@ import { Suspense } from "react";
 import { AdminModuleGate } from "@/components/admin/admin-module-gate";
 import { IconEdit, IconTrash } from "@/components/icons";
 import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
-import { listMusicaVersoes, deleteMusicaVersao } from "@/lib/musicas";
-import { invalidateMusicasCache } from "@/lib/admin/cache";
-import { revalidatePath } from "next/cache";
+import { listMusicaVersoes } from "@/lib/musicas";
+import { deleteMusicaVersaoAction } from "./actions";
 
 export const metadata = {
   title: "Versões de músicas - Admin GEEF",
@@ -47,15 +46,7 @@ async function VersoesContent() {
                         >
                           <IconEdit size={16} />
                         </Link>
-                        <form
-                          action={async () => {
-                            "use server";
-                            await deleteMusicaVersao(versao.id);
-                            invalidateMusicasCache();
-                            revalidatePath("/admin/reuniao-publica/musica/versoes");
-                          }}
-                          style={{ display: "inline" }}
-                        >
+                        <form action={deleteMusicaVersaoAction.bind(null, versao.id)} style={{ display: "inline" }}>
                           <input type="hidden" name="id" value={versao.id} />
                           <button
                             type="submit"
