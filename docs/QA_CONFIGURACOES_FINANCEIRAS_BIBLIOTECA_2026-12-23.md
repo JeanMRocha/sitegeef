@@ -3,6 +3,11 @@
 ## Alteração
 
 - A navegação financeira ganhou abas acessíveis entre Biblioteca e Livraria.
+- As configurações financeiras da própria Biblioteca agora também são abas
+  acessíveis: multas e aquisições mostram painéis exclusivos na mesma tela.
+- O perfil com permissão Financeiro continua responsável por definir as contas
+  e centros de custo nas telas específicas; nenhum valor institucional foi
+  presumido. A gravação permanece protegida pelas actions e RPCs existentes.
 - A aba atual recebe `aria-current="page"`.
 - As telas mostram o estado da configuração de receita de multas, despesa de
   aquisições e receita de vendas, sem preencher valores institucionais.
@@ -19,6 +24,10 @@
 - `git diff --check` — passou.
 - `npm run qa:local:library-module` — passou com 55 grupos autenticados,
   incluindo as abas e as gravações/restaurações financeiras sintéticas.
+- `npm run qa:local:library-config-tabs` — passou com as cinco abas gerais da
+  Biblioteca e as duas abas financeiras, incluindo painéis exclusivos,
+  navegação por teclado, perfil restrito e viewport móvel de 390 px. A rodada
+  usou servidor QA isolado na porta 3519 com o Supabase Docker local.
 - `npm run qa:local:library-suite` — passou com 45/45 comandos, 823 testes em
   82 arquivos, type-check, RBAC autenticado, smoke da Biblioteca, consulta-only
   e relatório em volume. O aumento inclui os três testes do relatório

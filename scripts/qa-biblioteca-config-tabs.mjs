@@ -94,27 +94,39 @@ try {
   }
 
   const financeSettingsResponse = await financePage.goto(`${baseUrl}/admin/financeiro/configuracoes/biblioteca`, {
-    waitUntil: "domcontentloaded",
+    waitUntil: "networkidle",
     timeout: 30_000,
   });
   const financeNavigation = financePage.getByRole("navigation", { name: "Configurações financeiras por módulo", exact: true });
   if (financeSettingsResponse?.status() !== 200 || await financeNavigation.count() !== 1
     || await financeNavigation.getByRole("link", { name: "Biblioteca", exact: true }).getAttribute("aria-current") !== "page"
-    || await financePage.getByRole("button", { name: "Salvar integração", exact: true }).count() !== 1
-    || await financePage.getByRole("button", { name: "Salvar classificação de aquisições", exact: true }).count() !== 1) {
+    || await financePage.locator('button[type="submit"]').filter({ hasText: "Salvar integração" }).count() !== 1
+    || await financePage.locator('button[type="submit"]').filter({ hasText: "Salvar classificação de aquisições" }).count() !== 1) {
     throw new Error("O perfil Financeiro não abriu as configurações específicas de multas e aquisições da Biblioteca.");
   }
 
-  const libraryFinanceTabs = financePage.getByRole("navigation", { name: "Configurações financeiras da Biblioteca", exact: true });
+  const libraryFinanceTabs = financePage.getByRole("tablist", { name: "Configurações da Biblioteca", exact: true });
   for (const [label, id] of [["Multas", "multas"], ["Aquisições", "aquisicoes"]]) {
-    const tab = libraryFinanceTabs.getByRole("link", { name: label, exact: true });
-    if (await tab.count() !== 1 || await tab.getAttribute("href") !== `#${id}`) {
+    const tab = libraryFinanceTabs.getByRole("tab", { name: label, exact: true });
+    if (await tab.count() !== 1 || await tab.getAttribute("aria-controls") !== id) {
       throw new Error(`A aba financeira ${label} não aponta para a configuração esperada.`);
     }
     await tab.click();
-    if (new URL(financePage.url()).hash !== `#${id}` || !(await financePage.locator(`#${id}`).isVisible())) {
+    await financePage.waitForFunction(([tabId, panelId]) => (
+      document.getElementById(tabId)?.getAttribute("aria-selected") === "true"
+      && document.getElementById(panelId)?.hidden === false
+    ), [`biblioteca-tab-${id}`, id], { timeout: 3000 });
+    if (await tab.getAttribute("aria-selected") !== "true" || !(await financePage.locator(`#${id}`).isVisible())) {
       throw new Error(`A aba financeira ${label} não abriu sua seção.`);
     }
+    for (const otherId of ["multas", "aquisicoes"].filter((otherId) => otherId !== id)) {
+      if (await financePage.locator(`#${otherId}`).isVisible()) throw new Error(`O painel ${otherId} permaneceu visível ao abrir ${label}.`);
+    }
+  }
+  await libraryFinanceTabs.getByRole("tab", { name: "Multas", exact: true }).focus();
+  await financePage.keyboard.press("ArrowRight");
+  if (await libraryFinanceTabs.getByRole("tab", { name: "Aquisições", exact: true }).getAttribute("aria-selected") !== "true") {
+    throw new Error("A navegação por teclado não selecionou Aquisições nas configurações financeiras.");
   }
 
   const bookstoreTab = financeNavigation.getByRole("link", { name: "Livraria", exact: true });
@@ -131,7 +143,7 @@ try {
   await financePage.setViewportSize({ width: 390, height: 844 });
   const financeWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   if (financeWidth.content > financeWidth.viewport + 1) throw new Error(`As configurações financeiras excedem a tela móvel: ${financeWidth.content}/${financeWidth.viewport}px.`);
-  console.log("Configurações aprovadas: cinco abas acessíveis da Biblioteca com painéis exclusivos, destinos específicos, perfil Biblioteca negado no Financeiro, abas Biblioteca/Livraria com perfil Financeiro e sem overflow em 390px.");
+  console.log("Configurações aprovadas: cinco abas da Biblioteca e duas abas financeiras acessíveis com painéis exclusivos, destinos específicos, perfil Biblioteca negado no Financeiro, abas Biblioteca/Livraria com perfil Financeiro e sem overflow em 390px.");
 } finally {
   await browser.close();
 }
