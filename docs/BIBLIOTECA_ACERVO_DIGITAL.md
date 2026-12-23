@@ -72,6 +72,19 @@ reconciliação.
 uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
 ao terminar.
 
+Na auditoria do Storage, **Remover órfão** é uma ação manual e permanente.
+Antes de chamar a API, a função do banco confirma a permissão de operação,
+confirma que o objeto ainda existe e que nenhum documento passou a referenciá-lo,
+e grava o evento `em_andamento`. A API remove somente o caminho selecionado,
+confere o resultado no Storage e encerra a auditoria como `concluido` ou
+`falhou`. A confirmação apresenta o caminho exato; nenhum objeto é removido em
+lote ou por rotina automática. Se Storage e banco ficarem indisponíveis entre
+as etapas, o histórico conserva o evento pendente para revisão.
+
+`npm run db:local:test-digital-storage-orphan-cleanup` valida no Docker local o
+bloqueio para perfil de leitura, a nova checagem de referência, a criação da
+trilha e o estado final da remoção.
+
 `npm run db:local:test-library-rbac` comprova que perfil de consulta não lê nem
 grava objetos diretamente no bucket e que o perfil de operação conserva as
 operações diretas usadas pelo fluxo administrativo de upload.
@@ -80,4 +93,4 @@ Se o objeto for removido e a exclusão do registro falhar, ele fica desativado e
 
 ## Migration e QA
 
-As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql`, `20261224430000_biblioteca_historico_reparos_metadados_storage.sql` e `20261224440000_biblioteca_auditoria_restauracao_conteudo.sql` adicionam reparo manual de metadados, restauração de cópia original verificada e histórico paginado de ambos. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.
+As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql`, `20261224430000_biblioteca_historico_reparos_metadados_storage.sql`, `20261224440000_biblioteca_auditoria_restauracao_conteudo.sql` e `20261224450000_biblioteca_limpeza_orfaos_auditada.sql` adicionam reparo manual de metadados, restauração de cópia original verificada, remoção manual auditada de órfãos e histórico paginado de manutenção. Nenhuma migration foi aplicada ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { checkModuleAccess } from '@/lib/auth/permissions';
 import { RepairMetadataButton } from './repair-metadata-button';
+import { RemoveOrphanButton } from './remove-orphan-button';
 
 export const metadata = { title: 'Integridade dos arquivos - Biblioteca GEEF' };
 
@@ -35,7 +36,7 @@ type RepairEvent = {
   documento_id: string;
   storage_path: string;
   registrado_por: string;
-  tipo_evento?: 'metadados_corrigidos' | 'conteudo_restaurado';
+  tipo_evento?: 'metadados_corrigidos' | 'conteudo_restaurado' | 'objeto_orfao_removido';
   resultado?: 'em_andamento' | 'concluido' | 'falhou';
   valores_anteriores: { tamanho_bytes?: number; content_type?: string; storage_path?: string; sha256_hex?: string };
   valores_novos: { tamanho_bytes?: number; content_type?: string; storage_path?: string; sha256_hex?: string };
@@ -106,6 +107,8 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
               <td>{issue.criado_em ? new Date(issue.criado_em).toLocaleString('pt-BR') : '—'}</td>
               <td>{issue.tipo === 'metadados_divergentes' && issue.documento_id
                 ? <RepairMetadataButton documentId={issue.documento_id} />
+                : issue.tipo === 'objeto_sem_referencia'
+                  ? <RemoveOrphanButton storagePath={issue.storage_path} />
                 : '—'}</td>
             </tr>)}</tbody>
           </table></div> : <p>Nenhuma divergência encontrada no bucket da Biblioteca.</p>}
@@ -120,18 +123,18 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
       </section>
     </>}
     <section className="area-section" aria-labelledby="storage-repair-history">
-      <h2 id="storage-repair-history">Histórico de reparos</h2>
+      <h2 id="storage-repair-history">Histórico de manutenção do Storage</h2>
       {historyError || !history ? <div className="admin-card" role="alert">Não foi possível consultar o histórico de reparos.</div> : history.itens.length === 0
         ? <p>Nenhum reparo foi registrado.</p>
         : <div className="table-surface overflow-x-auto"><table className="admin-table">
           <thead><tr><th>Quando</th><th>Evento / resultado</th><th>Documento e caminho</th><th>Operador (ID)</th><th>Antes</th><th>Depois</th></tr></thead>
           <tbody>{history.itens.map((event) => <tr key={event.id}>
             <td>{new Date(event.registrado_em).toLocaleString('pt-BR')}</td>
-            <td>{event.tipo_evento === 'conteudo_restaurado' ? 'Conteúdo restaurado' : 'Metadados corrigidos'}<br /><span className="text-sm-muted">{event.resultado ?? 'concluido'}</span></td>
+            <td>{event.tipo_evento === 'conteudo_restaurado' ? 'Conteúdo restaurado' : event.tipo_evento === 'objeto_orfao_removido' ? 'Objeto órfão removido' : 'Metadados corrigidos'}<br /><span className="text-sm-muted">{event.resultado ?? 'concluido'}</span></td>
             <td><code>{event.storage_path}</code></td>
             <td><code>{event.registrado_por}</code></td>
-            <td>{event.valores_anteriores.tamanho_bytes != null ? `${event.valores_anteriores.tamanho_bytes} B · ${event.valores_anteriores.content_type ?? 'MIME n/d'}` : <>{event.valores_anteriores.storage_path ?? 'Arquivo ausente'}<br /><code>{event.valores_anteriores.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
-            <td>{event.valores_novos.tamanho_bytes != null ? `${event.valores_novos.tamanho_bytes} B · ${event.valores_novos.content_type ?? 'MIME n/d'}` : <>{event.valores_novos.storage_path ?? 'Caminho pendente'}<br /><code>{event.valores_novos.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
+            <td>{event.tipo_evento === 'objeto_orfao_removido' ? 'Objeto órfão identificado' : event.valores_anteriores.tamanho_bytes != null ? `${event.valores_anteriores.tamanho_bytes} B · ${event.valores_anteriores.content_type ?? 'MIME n/d'}` : <>{event.valores_anteriores.storage_path ?? 'Arquivo ausente'}<br /><code>{event.valores_anteriores.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
+            <td>{event.tipo_evento === 'objeto_orfao_removido' ? event.resultado === 'concluido' ? 'Objeto removido' : event.resultado === 'falhou' ? 'Remoção falhou' : 'Aguardando confirmação' : event.valores_novos.tamanho_bytes != null ? `${event.valores_novos.tamanho_bytes} B · ${event.valores_novos.content_type ?? 'MIME n/d'}` : <>{event.valores_novos.storage_path ?? 'Caminho pendente'}<br /><code>{event.valores_novos.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
           </tr>)}</tbody>
         </table><div className="admin-page-header"><span>Página {historyPage} de {Math.max(1, Math.ceil(history.total / pageSize))} · {history.total} eventos registrados</span><div className="form-actions-row">
           {historyPage > 1 && <Link className="profile-form-btn profile-form-btn-secondary" href={`/admin/biblioteca/acervo-digital/integridade?pagina=${page}&historicoPagina=${historyPage - 1}`}>Histórico anterior</Link>}
