@@ -1,5 +1,6 @@
 import type { PublicLibraryBook } from './public-biblioteca';
 import { getPublicBookCoverUrl } from './public-cover';
+import { getPublicSiteOrigin } from '@/lib/security';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const namespace = 'http://www.openarchives.org/OAI/2.0/';
@@ -41,9 +42,7 @@ function recordDate(book: PublicLibraryBook) {
 
 function repositoryBaseUrl(requestUrl: string) {
   const request = new URL(requestUrl);
-  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const origin = configuredOrigin ? new URL(configuredOrigin).origin : request.origin;
-  return `${origin}${request.pathname}`;
+  return `${getPublicSiteOrigin()}${request.pathname}`;
 }
 
 function repositoryIdentifier(requestUrl: string, id: string) {

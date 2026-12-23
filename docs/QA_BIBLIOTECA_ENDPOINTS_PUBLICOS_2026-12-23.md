@@ -20,6 +20,12 @@
   SHA-256 da chave anônima do cliente.
 - Falha de conexão ou resposta inválida do limitador impede a consulta do
   documento e a emissão da URL assinada, com HTTP 503 e `no-store`.
+- RSS e OAI-PMH formam links com `NEXT_PUBLIC_SITE_URL` HTTPS em produção; host
+  de requisição forjado não altera `baseURL`, identificadores nem links RSS.
+  Sem configuração, produção responde 503; desenvolvimento usa
+  `http://localhost:3500`. Os testes de origem institucional estão em
+  `tests/biblioteca-oai-pmh-route.test.ts`,
+  `tests/biblioteca-oai-pmh.test.ts` e `tests/biblioteca-rss-route.test.ts`.
 
 ## Limites conhecidos
 

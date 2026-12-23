@@ -1,4 +1,5 @@
 import { site } from '@/lib/site-data';
+import { getPublicSiteOrigin } from '@/lib/security';
 import { listPublicLibraryBooksForOaiPmh } from '@/lib/biblioteca/public-biblioteca';
 import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 
@@ -125,6 +126,7 @@ async function readPostParams(request: Request): Promise<URLSearchParams | Respo
 export async function GET(request: Request) {
   if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
   try {
+    getPublicSiteOrigin();
     const params = new URL(request.url).searchParams;
     const books = await loadBooksForRequest(params, request.url);
     return xmlResponse(respondOaiPmh(params, request.url, books, site.email));
@@ -138,6 +140,14 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
+  try {
+    getPublicSiteOrigin();
+  } catch {
+    return new Response('Serviço OAI-PMH temporariamente indisponível.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
   const parsed = await readPostParams(request);
   if (parsed instanceof Response) return parsed;
   try {

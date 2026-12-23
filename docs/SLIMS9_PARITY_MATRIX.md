@@ -67,6 +67,11 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 
 ## Ordem de implementação
 
+As origens do RSS e do OAI-PMH vêm da URL institucional HTTPS configurada, sem
+usar `Host`/`x-forwarded-host` recebidos para construir identificadores e links.
+Produção sem essa configuração responde 503; o ambiente local usa origem fixa.
+Evidência e cobertura estão em `docs/QA_BIBLIOTECA_ENDPOINTS_PUBLICOS_2026-12-23.md`.
+
 O catálogo público também permite ordenar resultados por título A–Z ou Z–A.
 Na direção inversa, a paginação percorre os blocos estáveis em ordem reversa,
 sem carregar o acervo inteiro para ordenar em memória. O filtro por

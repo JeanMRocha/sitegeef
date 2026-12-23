@@ -12,8 +12,8 @@ suíte executou `npm run qa:local:library-suite` sem acesso ao Supabase remoto.
 ## Resultado
 
 - 41/41 comandos da suíte concluídos com sucesso.
-- 71 arquivos Vitest e 494 testes aprovados após a inclusão do limitador
-  distribuído para URLs assinadas.
+- 71 arquivos Vitest e 500 testes aprovados na validação atual após a inclusão
+  do limitador distribuído e da origem canônica dos feeds públicos.
 - `npm run type-check` aprovado.
 - `npm run build` aprovado após a inclusão da RPC e da rota distribuída;
   gerou as 57 páginas estáticas e os assets standalone. Permanecem avisos de

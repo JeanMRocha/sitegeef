@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getOaiPmhWorkId, respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 import type { PublicLibraryBook } from '@/lib/biblioteca/public-biblioteca';
 
@@ -25,6 +25,7 @@ const endpoint = 'https://geef.org.br/api/biblioteca/oai-pmh';
 const email = 'contatogeef@gmail.com';
 
 afterEach(() => vi.unstubAllEnvs());
+beforeEach(() => vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://geef.org.br'));
 
 describe('provedor OAI-PMH do catálogo público', () => {
   it('extrai o UUID de registro somente para o host do repositório', () => {
@@ -32,6 +33,13 @@ describe('provedor OAI-PMH do catálogo público', () => {
     expect(getOaiPmhWorkId(`oai:geef.org.br:biblioteca:${id}`, endpoint)).toBe(id);
     expect(getOaiPmhWorkId(`oai:outro.example:biblioteca:${id}`, endpoint)).toBeNull();
     expect(getOaiPmhWorkId('oai:geef.org.br:biblioteca:nao-uuid', endpoint)).toBeNull();
+  });
+
+  it('não deriva identificadores OAI do host recebido na requisição', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const attackerRequest = 'https://attacker.example/api/biblioteca/oai-pmh';
+    expect(getOaiPmhWorkId(`oai:geef.org.br:biblioteca:${id}`, attackerRequest)).toBe(id);
+    expect(getOaiPmhWorkId(`oai:attacker.example:biblioteca:${id}`, attackerRequest)).toBeNull();
   });
 
   it('identifica o repositório com protocolo, granularidade e contato', () => {

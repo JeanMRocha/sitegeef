@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { listPublicLibraryBooksForOaiPmh } = vi.hoisted(() => ({ listPublicLibraryBooksForOaiPmh: vi.fn() }));
 vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ listPublicLibraryBooksForOaiPmh }));
@@ -6,7 +6,11 @@ vi.mock('@/lib/biblioteca/public-biblioteca', () => ({ listPublicLibraryBooksFor
 import { GET, POST } from '@/app/api/biblioteca/oai-pmh/route';
 
 describe('rota OAI-PMH pública', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://geef.org.br');
+  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('responde a Identify em XML sem autenticação', async () => {
     listPublicLibraryBooksForOaiPmh.mockResolvedValue([]);
@@ -16,6 +20,25 @@ describe('rota OAI-PMH pública', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/xml');
     expect(xml).toContain('<repositoryName>Biblioteca GEEF</repositoryName>');
+  });
+
+  it('usa a origem institucional mesmo quando o cabeçalho Host vem de fora', async () => {
+    listPublicLibraryBooksForOaiPmh.mockResolvedValue([]);
+    const response = await GET(new Request('https://attacker.example/api/biblioteca/oai-pmh?verb=Identify'));
+    const xml = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(xml).toContain('<baseURL>https://geef.org.br/api/biblioteca/oai-pmh</baseURL>');
+    expect(xml).not.toContain('attacker.example');
+  });
+
+  it('não atende em produção quando falta a origem HTTPS configurada', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
+    const response = await GET(new Request('https://attacker.example/api/biblioteca/oai-pmh?verb=Identify'));
+
+    expect(response.status).toBe(503);
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
   });
 
   it('aceita requisição POST codificada como formulário', async () => {
