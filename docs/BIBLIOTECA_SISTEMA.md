@@ -68,10 +68,17 @@ produção, siga [INSTITUICAO_MIGRATION_RUNBOOK.md](INSTITUICAO_MIGRATION_RUNBOO
 e faça uma cópia externa validada com `pg_dump` quando houver URL direta e
 ferramentas disponíveis. Nunca grave URLs, senhas ou dumps de produção no Git.
 
-Para desenvolvimento local, `npm run db:local:prepare`, `npm run
-db:local:reset` e `npm run db:local:import` recriam o banco Docker e importam
-fixtures sintéticos. Esse ciclo restaura dados de QA; não é um backup de
-produção nem um método para recuperar dados reais.
+Para desenvolvimento local, `npm run db:local:backup` cria um dump completo do
+PostgreSQL Docker com manifesto SHA-256 em `.local-geef/backups/`.
+`npm run db:local:backup:verify` valida o manifesto e o catálogo do arquivo;
+`npm run db:local:backup:restore-check` restaura o dump mais recente em um banco
+descartável local, verifica as tabelas públicas e remove esse banco ao terminar.
+O procedimento e seus limites estão em
+[`LOCAL_GEEF_DATABASE.md`](LOCAL_GEEF_DATABASE.md). Já
+`npm run db:local:prepare`, `npm run db:local:reset` e `npm run
+db:local:import` recriam o banco Docker e importam fixtures sintéticos. Esse
+ciclo restaura dados de QA; não é um backup de produção nem um método para
+recuperar dados reais.
 
 ## Configurações do módulo
 

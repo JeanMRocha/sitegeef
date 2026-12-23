@@ -23,6 +23,27 @@ projeto remoto.
 `db reset` apaga e recria **somente o banco local** para aplicar as migrations
 geradas. Não use `db reset` sem `--workdir .local-geef`.
 
+## Backup e ensaio de restauração do banco local
+
+O dump completo do PostgreSQL Docker e seu manifesto ficam em
+`.local-geef/backups/`, diretório ignorado pelo Git. O backup usa formato custom
+do `pg_dump`, grava tamanho e SHA-256 e valida a leitura com `pg_restore --list`:
+
+```powershell
+npm run db:local:backup
+npm run db:local:backup:verify
+npm run db:local:backup:restore-check
+```
+
+`restore-check` restaura o arquivo mais recente em um banco descartável com nome
+`geef_restore_check_*`, confere se há tabelas públicas e remove somente esse
+banco ao terminar. Para conferir um arquivo específico, passe seu caminho ao
+script: `node scripts/db-local-backup.mjs restore-check
+.local-geef/backups/geef-local-AAAAMMDDTHHMMSSZ.dump`. O container de destino é
+fixo em `supabase_db_geef-biblioteca-local`; não há opção de URL, nome de
+container ou projeto remoto. Esses comandos são para backup e recuperação do
+ambiente local; não definem retenção nem recuperação de produção.
+
 ## Importar snapshot sanitizado
 
 O snapshot fica em `.local-geef/snapshot/public/`. O sanitizer anonimiza campos
