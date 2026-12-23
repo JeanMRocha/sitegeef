@@ -87,3 +87,13 @@ codex mcp login supabase-geef
 - Nao trocar `supabase-geef` por um MCP generico.
 - Nao misturar este projeto com outras contas Supabase.
 - Se a sessao do MCP quebrar, tratar primeiro como problema de auth antes de alterar o repo.
+
+## Verificação desta sessão Codex (23/12/2026)
+
+`codex mcp list` e `codex mcp get supabase-geef` confirmaram a entrada habilitada,
+autenticação OAuth e URL vinculada ao projeto GEEF `nycgpokqlmrfzegjlrwa`.
+Esses comandos confirmam a configuração local do CLI, mas não provam chamada
+viva ao banco. Nesta sessão, as ferramentas MCP Supabase nativas não foram
+expostas ao agente; portanto não houve leitura nem escrita remota. A próxima
+sessão precisa confirmar a disponibilidade de ferramentas do `supabase-geef` e
+fazer uma leitura mínima no projeto antes de qualquer operação remota.
