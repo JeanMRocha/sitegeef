@@ -55,7 +55,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 |---|---|
 | Busca Fuzzy e Sphinx | Busca aproximada por trigram e índice PostgreSQL já cobre a tolerância a erros sem manter um segundo índice externo. Não há seletor Sphinx; escala e latência da busca ainda precisam de benchmark com volume representativo do acervo GEEF. |
 | Exportação de relatórios em PDF | A tela de impressão permite imprimir ou salvar como PDF pelo navegador. Não há geração de arquivo PDF no servidor nem teste automatizado do resultado visual de um PDF. |
-| Image Maintenance Tool (cleanup, rebuild, backup e sync) | A tela de integridade do acervo digital lista referências sem objeto, objetos órfãos e divergências disponíveis de tamanho/MIME em paginação, sob permissão da Biblioteca, sem expor downloads. Operadores podem sincronizar tamanho e MIME do cadastro com os metadados allowlisted do objeto; cada mudança fica em histórico paginado e idempotente. A lista de anexos verifica SHA-256 e tamanho no próprio servidor, limitado a 50 MB, e sinaliza conteúdo divergente sem revelar bytes. O objeto não é alterado nem apagado. Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. Restauração de conteúdo binário e limpeza auditada de órfãos ainda não existem. |
+| Image Maintenance Tool (cleanup, rebuild, backup e sync) | A tela de integridade do acervo digital lista referências sem objeto, objetos órfãos e divergências disponíveis de tamanho/MIME em paginação, sob permissão da Biblioteca, sem expor downloads. Operadores podem sincronizar tamanho e MIME do cadastro com os metadados allowlisted do objeto; cada mudança fica em histórico paginado e idempotente. A lista de anexos verifica SHA-256 e tamanho no próprio servidor, limitado a 50 MB, e sinaliza conteúdo divergente sem revelar bytes. Operadores podem restaurar uma cópia original somente quando seu formato e SHA-256 correspondem ao cadastro; a gravação usa caminho novo, comparação concorrente e auditoria, mantendo o objeto anterior para revisão. Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. Limpeza auditada de órfãos e reconstrução de miniaturas continuam pendentes. |
 | Reserva round-robin | Adaptado: a confirmação seleciona o próximo código disponível em ordem circular por obra e grava o último exemplar atribuído; uma trava na obra serializa confirmações concorrentes. O fluxo administrativo mantém FIFO entre pessoas e rejeita a seleção de uma cópia fora do rodízio. O teste de banco em `tests/sql/biblioteca-reserva-rodizio.sql` cobre início, avanço, wrap-around e tentativa de desvio manual. |
 | Manutenção do histórico de empréstimos | O GEEF guarda eventos com ator e horário e protege a transição no banco. Edição direta de histórico não é oferecida; uma correção deve ser uma nova ação auditada que preserve o estado anterior. Não há tela de reconciliação administrativa de empréstimos históricos. Essa adaptação evita reproduzir uma ferramenta destrutiva sem controles equivalentes. |
 | Configuração de temas OPAC e uploads para repositórios externos | O OPAC usa a identidade visual pública do GEEF, sem seletor de temas. O intercâmbio adaptado usa OAI-PMH, SRU/Z39.50 e P2P; compatibilidade de upload com repositórios adicionais não foi validada. |
@@ -96,9 +96,9 @@ para o teste de permissão e roteiro visual.
    implementado e coberto por testes SQL e de duas sessões concorrentes. Veja
    `docs/BIBLIOTECA_CIRCULACAO.md`.
 5. System: inventário paginado de referências ausentes e objetos órfãos no
-   Storage está implementado sem limpeza automática. Próxima adaptação:
-   sincronização/reparo de metadados e eventual limpeza com seleção e trilha
-   auditada, após definir a política institucional.
+   Storage, reparo manual de metadados e restauração de cópia original validada
+   estão implementados com trilha paginada. Próxima adaptação: limpeza de órfãos
+   com seleção e trilha auditada, após definir retenção e política institucional.
 
 ## Evidências e limites
 

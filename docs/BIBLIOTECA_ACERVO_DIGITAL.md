@@ -58,7 +58,15 @@ da equipe (nunca para o navegador) e compara o hash calculado com o registrado
 no upload. A API verifica o tamanho informado pelo Storage antes do download e
 recusa qualquer objeto acima de 50 MB. O resultado informa se hash e tamanho
 conferem, mas não revela bytes nem link assinado; conteúdo diferente exige
-reenvio autorizado do arquivo original.
+reenvio autorizado do arquivo original. **Restaurar cópia original** permite ao
+operador enviar esse arquivo quando o objeto está ausente ou divergente. A API
+valida o formato cadastrado, o limite de 50 MB e a igualdade exata do SHA-256
+antes de gravar. Ela cria um caminho novo, atualiza a referência somente se o
+cadastro não mudou durante a operação e registra ator, caminho, hash, tamanho e
+resultado no histórico. O objeto anterior permanece no bucket para revisão
+manual; a restauração não faz limpeza automática. Se a auditoria ficar pendente
+depois da atualização, o histórico conserva o evento `em_andamento` para
+reconciliação.
 
 `npm run db:local:test-digital-storage-integrity` cria as três divergências em
 uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
@@ -72,4 +80,4 @@ Se o objeto for removido e a exclusão do registro falhar, ele fica desativado e
 
 ## Migration e QA
 
-As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql` e `20261224430000_biblioteca_historico_reparos_metadados_storage.sql` adicionam reparo manual auditado e consulta paginada do histórico. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.
+As migrations `20261221480000_biblioteca_acervo_digital.sql` e `20261222000000_biblioteca_anexos_multiformato.sql` criam a base e ampliam os MIME types permitidos no bucket privado. A migration `20261223320000_biblioteca_anexos_por_tipo_associacao.sql` acrescenta visibilidade por tipo e vínculo normalizado com tipos da Biblioteca. As migrations `20261224360000_biblioteca_auditar_storage_acervo_digital.sql` e `20261224370000_biblioteca_auditar_metadados_storage.sql` adicionam auditoria paginada de referências ausentes, objetos órfãos e divergências de tamanho/MIME. A migration `20261224380000_biblioteca_storage_somente_operacao.sql` restringe leitura e escrita direta dos objetos a operadores; o acesso público ou de associados continua passando pela rota de autorização e URL assinada. As migrations `20261224420000_biblioteca_reparar_metadados_storage.sql`, `20261224430000_biblioteca_historico_reparos_metadados_storage.sql` e `20261224440000_biblioteca_auditoria_restauracao_conteudo.sql` adicionam reparo manual de metadados, restauração de cópia original verificada e histórico paginado de ambos. Não há limpeza automática. Essas migrations estão `prepared_local`; não foram aplicadas ao Supabase remoto. O replay e os testes SQL usam somente o Docker local.

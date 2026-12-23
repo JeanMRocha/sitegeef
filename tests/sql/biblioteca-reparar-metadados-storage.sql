@@ -52,6 +52,8 @@ begin
   if (v_result->>'total')::integer < 1 or not exists (
     select 1 from jsonb_array_elements(v_result->'itens') item
     where item->>'documento_id' = current_setting('qa.document_id')
+      and item->>'tipo_evento' = 'metadados_corrigidos'
+      and item->>'resultado' = 'concluido'
       and item->'valores_anteriores'->>'content_type' = 'text/plain'
       and item->'valores_novos'->>'content_type' = 'application/pdf'
   ) then raise exception 'O perfil de consulta não recebeu o histórico do reparo: %', v_result; end if;

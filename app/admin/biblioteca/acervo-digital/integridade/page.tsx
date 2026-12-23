@@ -35,8 +35,10 @@ type RepairEvent = {
   documento_id: string;
   storage_path: string;
   registrado_por: string;
-  valores_anteriores: { tamanho_bytes: number; content_type: string };
-  valores_novos: { tamanho_bytes: number; content_type: string };
+  tipo_evento?: 'metadados_corrigidos' | 'conteudo_restaurado';
+  resultado?: 'em_andamento' | 'concluido' | 'falhou';
+  valores_anteriores: { tamanho_bytes?: number; content_type?: string; storage_path?: string; sha256_hex?: string };
+  valores_novos: { tamanho_bytes?: number; content_type?: string; storage_path?: string; sha256_hex?: string };
   registrado_em: string;
 };
 
@@ -122,13 +124,14 @@ export default async function BibliotecaAcervoIntegridadePage({ searchParams }: 
       {historyError || !history ? <div className="admin-card" role="alert">Não foi possível consultar o histórico de reparos.</div> : history.itens.length === 0
         ? <p>Nenhum reparo foi registrado.</p>
         : <div className="table-surface overflow-x-auto"><table className="admin-table">
-          <thead><tr><th>Quando</th><th>Documento</th><th>Operador (ID)</th><th>Antes</th><th>Depois</th></tr></thead>
+          <thead><tr><th>Quando</th><th>Evento / resultado</th><th>Documento e caminho</th><th>Operador (ID)</th><th>Antes</th><th>Depois</th></tr></thead>
           <tbody>{history.itens.map((event) => <tr key={event.id}>
             <td>{new Date(event.registrado_em).toLocaleString('pt-BR')}</td>
+            <td>{event.tipo_evento === 'conteudo_restaurado' ? 'Conteúdo restaurado' : 'Metadados corrigidos'}<br /><span className="text-sm-muted">{event.resultado ?? 'concluido'}</span></td>
             <td><code>{event.storage_path}</code></td>
             <td><code>{event.registrado_por}</code></td>
-            <td>{event.valores_anteriores.tamanho_bytes} B · {event.valores_anteriores.content_type}</td>
-            <td>{event.valores_novos.tamanho_bytes} B · {event.valores_novos.content_type}</td>
+            <td>{event.valores_anteriores.tamanho_bytes != null ? `${event.valores_anteriores.tamanho_bytes} B · ${event.valores_anteriores.content_type ?? 'MIME n/d'}` : <>{event.valores_anteriores.storage_path ?? 'Arquivo ausente'}<br /><code>{event.valores_anteriores.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
+            <td>{event.valores_novos.tamanho_bytes != null ? `${event.valores_novos.tamanho_bytes} B · ${event.valores_novos.content_type ?? 'MIME n/d'}` : <>{event.valores_novos.storage_path ?? 'Caminho pendente'}<br /><code>{event.valores_novos.sha256_hex?.slice(0, 16) ?? 'SHA-256 n/d'}</code></>}</td>
           </tr>)}</tbody>
         </table><div className="admin-page-header"><span>Página {historyPage} de {Math.max(1, Math.ceil(history.total / pageSize))} · {history.total} eventos registrados</span><div className="form-actions-row">
           {historyPage > 1 && <Link className="profile-form-btn profile-form-btn-secondary" href={`/admin/biblioteca/acervo-digital/integridade?pagina=${page}&historicoPagina=${historyPage - 1}`}>Histórico anterior</Link>}

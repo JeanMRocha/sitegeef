@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 type Work = { livro_id: string; titulo: string };
 type AssociationType = { id: string; nome: string; ativo: boolean };
@@ -28,7 +28,9 @@ function DigitalDocumentRow({ document, types, canOperate, canVerify }: { docume
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [integrityMessage, setIntegrityMessage] = useState('');
+  const restoreInput = useRef<HTMLInputElement>(null);
 
   async function save() {
     setBusy(true); setMessage('');
@@ -69,12 +71,37 @@ function DigitalDocumentRow({ document, types, canOperate, canVerify }: { docume
     finally { setVerifying(false); }
   }
 
+  async function restoreContent(file: File | undefined) {
+    if (!file) return;
+    if (!window.confirm(`Validar e restaurar uma cópia de "${document.titulo}"? O arquivo atual continuará armazenado para revisão.`)) {
+      if (restoreInput.current) restoreInput.current.value = '';
+      return;
+    }
+    setRestoring(true); setIntegrityMessage('');
+    try {
+      const form = new FormData();
+      form.set('arquivo', file);
+      const response = await fetch(`/api/admin/biblioteca/acervo-digital/${document.id}/restaurar-conteudo`, { method: 'POST', body: form });
+      const result = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(result.error ?? 'Falha ao restaurar o conteúdo.');
+      setIntegrityMessage(response.status === 202
+        ? 'Conteúdo restaurado. A auditoria aguarda reconciliação.'
+        : 'Conteúdo restaurado e verificado por SHA-256. O arquivo anterior foi mantido para revisão.');
+      router.refresh();
+    } catch (error) {
+      setIntegrityMessage(error instanceof Error ? error.message : 'Falha ao restaurar o conteúdo.');
+    } finally {
+      setRestoring(false);
+      if (restoreInput.current) restoreInput.current.value = '';
+    }
+  }
+
   return <tr>
     <td><strong>{document.titulo}</strong><br /><span className="text-sm-muted">{Array.isArray(document.livro) ? document.livro[0]?.titulo : document.livro?.titulo} · {document.nome_arquivo} · {(document.tamanho_bytes / 1024 / 1024).toFixed(1)} MB</span></td>
     <td>{new Date(document.criado_em).toLocaleDateString('pt-BR')}</td>
     <td>{canOperate ? <><select aria-label={`Visibilidade de ${document.titulo}`} className="profile-form-input" value={visibility} onChange={(event) => { const next = event.target.value as DigitalDocument['visibilidade']; setVisibility(next); if (next !== 'associados') setAssociationTypes([]); }}><option value="interno">Somente equipe da Biblioteca</option><option value="publico">Público</option><option value="associados">Tipos de associados</option></select>{visibility === 'associados' && <select aria-label={`Tipos de associação com acesso a ${document.titulo}`} className="profile-form-input" multiple value={associationTypes} onChange={(event) => setAssociationTypes(Array.from(event.target.selectedOptions, (option) => option.value))}>{types.map((type) => <option key={type.id} value={type.id}>{type.nome}{type.ativo ? '' : ' (inativo)'}</option>)}</select>}</> : <>{document.visibilidade === 'interno' ? 'Somente equipe da Biblioteca' : document.visibilidade === 'publico' ? 'Público' : 'Tipos de associados'}{document.visibilidade === 'associados' && <p>{document.tipos_associacao.map((id) => types.find((type) => type.id === id)?.nome ?? 'Tipo indisponível').join(' · ')}</p>}</>}</td>
     <td>{canOperate ? <><label><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /> Publicado</label><br /><label><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Ativo</label></> : <>{document.publicado ? 'Publicado' : 'Não publicado'} · {document.ativo ? 'Ativo' : 'Inativo'}</>}</td>
-    <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a>{canOperate && <><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir arquivo</button></>}</div>{canVerify && <button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={verifying || busy} onClick={verifyIntegrity}>{verifying ? 'Verificando…' : 'Verificar SHA-256'}</button>}{message && <small role="status">{message}</small>}{integrityMessage && <small role="status">{integrityMessage}</small>}</td>
+    <td><div className="admin-page-header"><a className="profile-form-btn profile-form-btn-secondary" href={`/api/biblioteca/documentos/${document.id}`}>Baixar</a>{canOperate && <><button type="button" className="profile-form-btn profile-form-btn-primary" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy} onClick={remove}>Excluir arquivo</button></>}</div>{canVerify && <button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={verifying || busy || restoring} onClick={verifyIntegrity}>{verifying ? 'Verificando…' : 'Verificar SHA-256'}</button>}{canOperate && <><input ref={restoreInput} type="file" aria-label={`Cópia original para restaurar ${document.titulo}`} accept=".pdf,.rtf,.txt,.odt,.odp,.ods,.doc,.xls,.ppt,.avi,.mpeg,.mp4,.mkv,.wmv,.jpg,.jpeg,.png,.gif,.ogg,.mp3,.wma,.csv" hidden onChange={(event) => { void restoreContent(event.currentTarget.files?.[0]); }} /><button type="button" className="profile-form-btn profile-form-btn-secondary" disabled={busy || restoring} onClick={() => restoreInput.current?.click()}>{restoring ? 'Validando e restaurando…' : 'Restaurar cópia original'}</button></>}{message && <small role="status">{message}</small>}{integrityMessage && <small role="status">{integrityMessage}</small>}</td>
   </tr>;
 }
 
