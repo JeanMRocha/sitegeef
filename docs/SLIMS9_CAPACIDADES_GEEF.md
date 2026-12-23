@@ -25,34 +25,35 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 | Stock Take | Snapshot imutável por sessão, escopo opcional, leitura manual ou lista TXT/CSV, códigos extras, pendências e reconciliação exportável. | Implementado. Divergência não apaga nem marca exemplar automaticamente; a equipe revisa e decide no fluxo de manutenção do catálogo. Ver `BIBLIOTECA_INVENTARIO_ACERVO.md` e `QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`. |
 | Reporting | Filtros, datasets de acervo/circulação/indicadores/atrasados/abertos/tendência/estado associativo/financeiro da circulação/inventário/seriados/aquisições, definições salvas, fórmulas, CSV, impressão e PDF paginado. | Cobertura operacional implementada. Valores de pagamento de aquisições são consolidados em relatório separado, restrito ao Financeiro; o relatório operacional da Biblioteca omite preços e pagamentos. Os conjuntos operacionais de inventário, seriados e aquisições não incluem dados pessoais. Ver `BIBLIOTECA_RELATORIOS.md` e `BIBLIOTECA_FINANCEIRO_AQUISICOES.md`. |
 | Serial Control | Assinaturas, previsões de fascículos, periodicidades, atrasos, recebimento e criação transacional de exemplar. | Implementado. Ver `BIBLIOTECA_SERIADOS.md` e testes locais da suíte. |
-| System | Regras locais da Biblioteca, códigos, fechamentos, lembretes, armazenamento e operação do OPAC; RBAC e proteção no servidor e banco. | Implementado para os limites do módulo. Backup/restauração são responsabilidade da infraestrutura, não uma ação administrativa da Biblioteca. Ver `BIBLIOTECA_SISTEMA.md` e `LOCAL_GEEF_DATABASE.md`. |
+| System | Regras locais da Biblioteca, códigos, fechamentos, lembretes, armazenamento e operação do OPAC; RBAC e proteção no servidor e banco. | Fluxos e configurações estão implementados e validados no Docker local, incluindo abas para o operador. Não há prova de implantação remota ou produção. Backup/restauração são responsabilidade da infraestrutura. Ver `BIBLIOTECA_SISTEMA.md` e `LOCAL_GEEF_DATABASE.md`. |
 | Conteúdo digital | Documentos ligados ao catálogo, armazenamento privado, publicação por documento, leitura e downloads com autorização. | Implementado. Ver `BIBLIOTECA_ACERVO_DIGITAL.md` e auditoria local de integridade. |
 | Aquisições | Pedidos, cotações, aprovação por alçada, recebimento e compromisso de orçamento; origem tipada para integração ao razão. | Implementado como domínio próprio integrado ao Financeiro. Contas e centros oficiais dependem de parametrização pelo Financeiro; nenhum mapeamento institucional foi presumido. Ver `BIBLIOTECA_AQUISICOES.md` e `BIBLIOTECA_FINANCEIRO_AQUISICOES.md`. |
-| Segurança e RBAC | Papéis, permissões efetivas, consulta versus operação, RLS, autorização em ações e RPCs, auditoria e smoke anônimo. | Implementado para Biblioteca/Livraria. A auditoria de Patrimônio é uma lacuna adjacente do ERP e está registrada separadamente; sua correção aguarda revisor LGPD identificado. |
+| Segurança e RBAC | Papéis, permissões efetivas, consulta versus operação, RLS, autorização em ações e RPCs, auditoria e smoke anônimo. | Biblioteca/Livraria validadas no Docker local; ambiente remoto não verificado. Patrimônio continua com lacuna RBAC/RLS adjacente registrada em `QA_RBAC_PATRIMONIO_2026-12-23.md` e aguarda revisor LGPD identificado. |
 
-## Próximo incremento funcional
+## Estado de entrega e gates
 
-A consolidação financeira de aquisições está implementada no módulo Financeiro,
-com relatório por mês/forma e CSV. Totais operacionais por situação,
-quantidade solicitada e recebida continuam disponíveis no relatório da
-Biblioteca, sem dados pessoais, preços ou fornecedor.
+- **Implementação e QA local:** fluxos da Biblioteca e suas integrações foram
+  testados no banco Docker e no runtime local; isso não certifica o ambiente
+  Supabase remoto nem produção.
+- **Parâmetros financeiros institucionais:** os smokes usam contas e centros de
+  custo sintéticos e restauram as configurações anteriores. O Financeiro ainda
+  precisa definir os códigos oficiais de receita, despesa e centro de custo
+  antes do aceite contábil de multas, aquisições e vendas.
+- **Segurança do Patrimônio:** RLS está desativado e há grants amplos no banco
+  local; as actions não repetem autorização. A correção aguarda revisão LGPD
+  identificada e está fora da afirmação de paridade segura do módulo Biblioteca.
+- **Integração remota:** migrations não foram aplicadas nem verificadas no
+  Supabase remoto. A implantação requer gate separado e validação do MCP
+  `supabase-geef`.
 
-## Validação global mais recente
+## Validação local mais recente
 
-Em 23/12/2026, o banco Docker local recebeu reset pelas 179 migrations e
-restauração do snapshot sintético. `npm run qa:local:library-suite` terminou
-42/42 comandos, com 807 testes Vitest, type-check, smoke browser autenticado,
-RBAC consulta-only e relatórios de volume. O registro completo está em
-`QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`. Essa evidência é local; não prova
-implantação nem comportamento do Supabase remoto.
-
-Após a integração dos relatórios de seriados e aquisições operacionais, a
-migration 181 foi aplicada ao Docker local e a suíte passou 44/44 comandos,
-com 816 testes em 80 arquivos, type-check, 55 grupos de smoke, consulta-only e
-relatório de volume. A execução incluiu tela, CSV e PDF dos dois conjuntos e
-não alterou banco remoto.
-
-Na revalidação do relatório financeiro de aquisições, a suíte passou 45/45
-comandos, 823 testes em 82 arquivos, type-check e 56 grupos de smoke; a
-exportação financeira privada, a rejeição de período inválido e a negação a
-anônimos passaram no ambiente Docker local. Não houve operação remota.
+Em 23/12/2026, `npm run qa:local:library-suite` concluiu **46/46 comandos**,
+**823 testes em 82 arquivos**, type-check, smoke autenticado de 56 grupos,
+consulta-only e relatórios de volume. O teste específico percorreu as cinco
+abas de configuração e verificou os destinos próprios em viewport móvel. Os
+smokes exercitam gravação financeira sintética, integração da Livraria ao razão,
+relatório financeiro de aquisições, RBAC e restauração de configurações após a
+execução. Ver `QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md`. Esta evidência vale
+somente para o Docker e runtime local; não prova valores institucionais,
+conciliação contábil aprovada, implantação remota ou produção.
