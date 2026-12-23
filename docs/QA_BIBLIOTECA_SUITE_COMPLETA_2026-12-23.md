@@ -258,6 +258,15 @@ incluindo negação de acesso e layout móvel. O banco Docker local não foi
 resetado; nenhum dado de configuração foi submetido e o Supabase remoto não foi
 acessado.
 
+## Revalidação após ampliação do escape CQL (23/12)
+
+Depois de permitir escapes de qualquer caractere em frases entre aspas, a
+suíte foi repetida contra uma instância standalone isolada na porta 3517.
+Concluiu **46/46 comandos**, **827 testes em 82 arquivos**, type-check, smoke
+autenticado de 56 grupos, consulta-only e relatório volumétrico de 205 linhas.
+O PostgreSQL Docker local foi usado sem reset ou importação; o Supabase remoto
+não foi acessado.
+
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 
 O teste `tests/admin-library-actions-security.test.ts` comprova os dois lados
