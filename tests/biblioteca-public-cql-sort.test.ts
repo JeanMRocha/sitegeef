@@ -124,4 +124,15 @@ describe('ordenação CQL do catálogo público', () => {
       p_ast: { type: 'allWindow', field: 'title', values: ['QA', 'Obra'], windowSize: 5 },
     }));
   });
+
+  it('envia adj com os termos na ordem da frase', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage({ cql: 'title adj "QA CQL"' }, 1, 24);
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: { type: 'adjacent', field: 'title', values: ['QA', 'CQL'] },
+    }));
+  });
 });

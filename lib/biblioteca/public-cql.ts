@@ -10,6 +10,7 @@ export type PublicCatalogCqlField =
 
 export type PublicCatalogCqlAst =
   | { type: "term"; field: PublicCatalogCqlField; value: string; relation?: "exact" }
+  | { type: "adjacent"; field: PublicCatalogCqlField; values: string[] }
   | { type: "allWindow"; field: PublicCatalogCqlField; values: string[]; windowSize: number }
   | { type: "and" | "or"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst }
   | { type: "prox"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst; distance: { comparison: "<" | "<=" | "=" | ">=" | ">" | "<>"; value: number }; ordered: boolean }
@@ -137,7 +138,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
   let termCount = 0;
   const peek = () => tokens[cursor];
   const consume = () => tokens[cursor++];
-  const cqlRelations = new Set(["any", "cql.any", "all", "cql.all", "exact", "cql.exact"]);
+  const cqlRelations = new Set(["any", "cql.any", "all", "cql.all", "exact", "cql.exact", "adj", "cql.adj"]);
 
   function parseTerm(): PublicCatalogCqlAst {
     const fieldToken = consume();
@@ -149,7 +150,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     }
 
     let field: PublicCatalogCqlField = "anywhere";
-    let relation: "equals" | "any" | "all" | "exact" = "equals";
+    let relation: "equals" | "any" | "all" | "exact" | "adj" = "equals";
     let relationWindowSize: number | null = null;
     let valueToken: Token = fieldToken;
     const relationToken = peek();
@@ -165,7 +166,8 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
       if (consumedRelation.type === "word") {
         const normalizedRelation = consumedRelation.value.toLowerCase();
         const [baseRelation, ...modifiers] = normalizedRelation.split("/");
-        relation = baseRelation.endsWith("all") ? "all" : baseRelation.endsWith("exact") ? "exact" : "any";
+        relation = baseRelation.endsWith("all") ? "all" : baseRelation.endsWith("exact") ? "exact"
+          : baseRelation.endsWith("adj") ? "adj" : "any";
         const nextRelationToken = peek();
         if (!modifiers.length && nextRelationToken?.type === "word" && nextRelationToken.value === "/") {
           consume();
@@ -208,6 +210,12 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     const values = relation === "equals" ? [value] : value.split(/\s+/).filter(Boolean);
     termCount += values.length;
     if (termCount > 8) throw new PublicCatalogCqlError("A consulta CQL aceita até oito termos.");
+    if (relation === "adj") {
+      if (values.some((term) => !/^[\p{L}\p{N}]+$/u.test(term))) {
+        throw new PublicCatalogCqlError("adj aceita somente palavras simples separadas por espaços.");
+      }
+      return { type: "adjacent", field, values };
+    }
     if (relation === "all" && relationWindowSize !== null) {
       if (values.length < 2 || values.some((term) => !/^[\p{L}\p{N}]+$/u.test(term))) {
         throw new PublicCatalogCqlError("all/windowSize exige ao menos duas palavras simples.");
