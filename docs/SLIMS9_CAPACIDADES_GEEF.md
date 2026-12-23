@@ -23,7 +23,7 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 | Membership | Associação de leitor como registro próprio ligado a `pessoas`, tipos locais, vigência, suspensão, renovação, histórico, carteirinha e importação de CSV SLiMS/GEEF. | Implementado com identidade centralizada no GEEF. O módulo não duplica cadastro pessoal nem cria preferência temática ou campo livre de lembrete de SLiMS; uma necessidade concreta deve passar por classificação e revisão LGPD antes de coletar novos dados. Ver `BIBLIOTECA_ASSOCIACOES.md`. |
 | Master Files | Cadastros normalizados de autores, assuntos, editoras, idiomas, locais, tipos e situações, identificadores e campos personalizados. | Implementado. Ver `BIBLIOTECA_CATALOGO_AUTORIDADES.md`, `BIBLIOTECA_CAMPOS_PERSONALIZADOS.md` e `BIBLIOTECA_MARCADORES.md`. |
 | Stock Take | Snapshot imutável por sessão, escopo opcional, leitura manual ou lista TXT/CSV, códigos extras, pendências e reconciliação exportável. | Implementado. Divergência não apaga nem marca exemplar automaticamente; a equipe revisa e decide no fluxo de manutenção do catálogo. Ver `BIBLIOTECA_INVENTARIO_ACERVO.md` e `QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`. |
-| Reporting | Filtros, datasets de acervo/circulação/indicadores/atrasados/abertos/tendência/estado associativo/financeiro da circulação, definições salvas, fórmulas, CSV, impressão e PDF paginado. | Parcial em relação ao escopo de todos os módulos do SLiMS. Ainda falta consolidar inventário, aquisições e seriados no relatório. Ver `BIBLIOTECA_RELATORIOS.md`. |
+| Reporting | Filtros, datasets de acervo/circulação/indicadores/atrasados/abertos/tendência/estado associativo/financeiro da circulação/inventário, definições salvas, fórmulas, CSV, impressão e PDF paginado. | Parcial em relação ao escopo de todos os módulos do SLiMS. Ainda falta consolidar aquisições e seriados no relatório. O conjunto de inventário já apresenta totais sem título livre, pessoa, operador ou código. Ver `BIBLIOTECA_RELATORIOS.md`. |
 | Serial Control | Assinaturas, previsões de fascículos, periodicidades, atrasos, recebimento e criação transacional de exemplar. | Implementado. Ver `BIBLIOTECA_SERIADOS.md` e testes locais da suíte. |
 | System | Regras locais da Biblioteca, códigos, fechamentos, lembretes, armazenamento e operação do OPAC; RBAC e proteção no servidor e banco. | Implementado para os limites do módulo. Backup/restauração são responsabilidade da infraestrutura, não uma ação administrativa da Biblioteca. Ver `BIBLIOTECA_SISTEMA.md` e `LOCAL_GEEF_DATABASE.md`. |
 | Conteúdo digital | Documentos ligados ao catálogo, armazenamento privado, publicação por documento, leitura e downloads com autorização. | Implementado. Ver `BIBLIOTECA_ACERVO_DIGITAL.md` e auditoria local de integridade. |
@@ -31,12 +31,6 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 | Segurança e RBAC | Papéis, permissões efetivas, consulta versus operação, RLS, autorização em ações e RPCs, auditoria e smoke anônimo. | Implementado para Biblioteca/Livraria. A auditoria de Patrimônio é uma lacuna adjacente do ERP e está registrada separadamente; sua correção aguarda revisor LGPD identificado. |
 
 ## Próximo incremento funcional
-
-Completar o Reporting com um conjunto de inventário que resuma sessões,
-escopo, exemplares esperados, localizados, pendentes e extras, respeitando os
-filtros de período e localização. O relatório não deve converter ausência em
-perda nem expor dados pessoais. O trabalho deve incluir consulta/RPC protegida,
-testes de autorização e isolamento e atualização do tutorial.
 
 Aquisições e seriados exigem definição anterior de quais métricas operacionais
 e financeiras entram no relatório e de quem pode exportá-las. Esse incremento

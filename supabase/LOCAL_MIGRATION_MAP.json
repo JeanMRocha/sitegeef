@@ -712,7 +712,10 @@
     {
       "source_file": "20261225020000_biblioteca_inventario_importar_lista_codigos.sql",
       "local_version": "20261220000257"
+    },
+    {
+      "source_file": "20261225030000_biblioteca_relatorio_inventario.sql",
+      "local_version": "20261220000258"
     }
   ]
 }
-

@@ -399,6 +399,28 @@ export async function getBibliotecaRelatorioFinanceiro(filters: BibliotecaReport
   };
 }
 
+export async function getBibliotecaRelatorioInventario(filters: BibliotecaReportPeriod = {}) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  validateBibliotecaReportFilters(filters);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_report_inventory_summary', {
+    p_data_inicio: filters.from || null,
+    p_data_fim: filters.to || null,
+    p_location_id: filters.locationId || null,
+    p_subject_id: filters.subjectId || null,
+  });
+  if (error) throw new Error('Não foi possível carregar o resumo de inventário da Biblioteca.');
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    estado: String(row.estado),
+    sessoes: Number(row.sessoes) || 0,
+    exemplares_esperados: Number(row.exemplares_esperados) || 0,
+    localizados: Number(row.localizados) || 0,
+    nao_localizados: Number(row.nao_localizados) || 0,
+    extras: Number(row.extras) || 0,
+    pendentes: Number(row.pendentes) || 0,
+  }));
+}
+
 export async function getBibliotecaEmprestimosParaExportacao(period: BibliotecaReportPeriod = {}) {
   await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   validateBibliotecaReportFilters(period);

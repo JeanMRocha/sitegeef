@@ -658,3 +658,23 @@ criado como política institucional padrão.
    ausência de escrita direta e bloqueio de execução anônima.
 7. Execute `npm run db:local:test-exemplar-code-pattern-concurrency`. Duas
    sessões devem aguardar o lock e gerar códigos únicos com contador contínuo.
+
+## Resumo de inventário nos relatórios
+
+1. Entre como `fixture-biblioteca@geef.local` e abra
+   `/admin/biblioteca/relatorios`.
+2. Em **Conjuntos**, selecione **Inventário do acervo** e escolha o período.
+   Localização e assunto/categoria correspondem ao escopo gravado quando cada
+   sessão foi iniciada; o relatório não usa a situação atual do exemplar para
+   reclassificar uma sessão antiga.
+3. Consulte sessões por estado e os totais de exemplares esperados,
+   localizados, não localizados, extras e pendentes.
+4. Use **Exportar CSV**, **Baixar PDF** ou **Versão para impressão**. O conjunto
+   contém somente valores agregados, sem título livre, nome, operador, código
+   ou observação de inventário.
+5. Execute `npm run db:local:test-report-inventory`. O teste verifica os totais,
+   rejeita período invertido e confirma que a conta de leitura não consegue
+   consultar a RPC.
+
+Uma ausência no relatório continua sendo uma divergência a revisar. Não apaga
+exemplar nem altera sua situação.

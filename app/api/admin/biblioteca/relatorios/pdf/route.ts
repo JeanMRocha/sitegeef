@@ -1,4 +1,4 @@
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
 import { getCatalogReferences } from '@/app/admin/biblioteca/cadastros/actions';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
@@ -25,13 +25,14 @@ export async function GET(request: Request) {
     const metrics = parseBibliotecaReportMetrics(search.get('metrics'));
     const formulas = parseBibliotecaReportFormulas(search.get('formulas'));
     const breakdown = parseBibliotecaReportBreakdown(search.get('breakdown'));
-    const [report, references, aggregatedRows, trendRows, associationRows, financial, loans] = await Promise.all([
+    const [report, references, aggregatedRows, trendRows, associationRows, financial, inventoryRows, loans] = await Promise.all([
       getBibliotecaRelatorio(period),
       getCatalogReferences(),
       breakdown ? getBibliotecaRelatorioAgregado(breakdown, period) : Promise.resolve([]),
       datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(period) : Promise.resolve([]),
       datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(period) : Promise.resolve([]),
       datasets.includes('financeiro') ? getBibliotecaRelatorioFinanceiro(period) : Promise.resolve(null),
+      datasets.includes('inventario') ? getBibliotecaRelatorioInventario(period) : Promise.resolve([]),
       datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
         ? getBibliotecaEmprestimosParaExportacao(period)
         : Promise.resolve([]),
@@ -76,6 +77,11 @@ export async function GET(request: Request) {
         ['Multas pendentes', financial.multasPendentes, financial.valorMultasPendentes],
         ['Recebimentos conciliados', financial.recebimentos, financial.valorRecebido],
       ],
+    });
+    if (datasets.includes('inventario')) sections.push({
+      title: 'Inventário do acervo',
+      columns: ['Estado', 'Sessões', 'Esperados', 'Localizados', 'Não localizados', 'Extras', 'Pendentes'],
+      rows: inventoryRows.map((row) => [row.estado, row.sessoes, row.exemplares_esperados, row.localizados, row.nao_localizados, row.extras, row.pendentes]),
     });
     const today = new Date().toISOString().slice(0, 10);
     const loanColumns = ['Obra', 'Exemplar', 'Leitor', 'Retirada', 'Prazo'];

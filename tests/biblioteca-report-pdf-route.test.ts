@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getBibliotecaRelatorioAgregado: vi.fn(),
   getBibliotecaRelatorioAssociacao: vi.fn(),
   getBibliotecaRelatorioFinanceiro: vi.fn(),
+  getBibliotecaRelatorioInventario: vi.fn(),
   getBibliotecaRelatorioTendencia: vi.fn(),
   getCatalogReferences: vi.fn(),
 }));
@@ -16,6 +17,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaRelatorioAgregado: mocks.getBibliotecaRelatorioAgregado,
   getBibliotecaRelatorioAssociacao: mocks.getBibliotecaRelatorioAssociacao,
   getBibliotecaRelatorioFinanceiro: mocks.getBibliotecaRelatorioFinanceiro,
+  getBibliotecaRelatorioInventario: mocks.getBibliotecaRelatorioInventario,
   getBibliotecaRelatorioTendencia: mocks.getBibliotecaRelatorioTendencia,
 }));
 vi.mock('@/app/admin/biblioteca/cadastros/actions', () => ({ getCatalogReferences: mocks.getCatalogReferences }));
@@ -30,6 +32,7 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     mocks.getBibliotecaRelatorioTendencia.mockResolvedValue([]);
     mocks.getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
     mocks.getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 0, valorMultasGeradas: 0, multasPendentes: 0, valorMultasPendentes: 0, recebimentos: 0, valorRecebido: 0 });
+    mocks.getBibliotecaRelatorioInventario.mockResolvedValue([]);
     mocks.getBibliotecaEmprestimosParaExportacao.mockResolvedValue([]);
     mocks.getCatalogReferences.mockResolvedValue({ localizacoes: [], assuntos: [] });
   });
@@ -45,6 +48,18 @@ describe('exportação PDF dos relatórios da Biblioteca', () => {
     expect(response.headers.get('content-disposition')).toContain('relatorio-biblioteca.pdf');
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
     expect(mocks.getBibliotecaRelatorio).toHaveBeenCalledWith({ from: '2026-12-01', to: undefined, locationId: undefined, subjectId: undefined });
+  });
+
+  it('inclui o conjunto agregado de inventário quando selecionado', async () => {
+    mocks.getBibliotecaRelatorioInventario.mockResolvedValueOnce([{
+      estado: 'concluido', sessoes: 1, exemplares_esperados: 4, localizados: 3,
+      nao_localizados: 1, extras: 2, pendentes: 0,
+    }]);
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios/pdf?datasets=inventario&metrics='));
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(response.status).toBe(200);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    expect(mocks.getBibliotecaRelatorioInventario).toHaveBeenCalledWith({ from: undefined, to: undefined, locationId: undefined, subjectId: undefined });
   });
 
   it('respeita a permissão da ação e responde 403', async () => {

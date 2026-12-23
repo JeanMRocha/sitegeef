@@ -187,6 +187,8 @@
     ,{ "file": "20261223130000_biblioteca_fornecedor_assinaturas_seriados.sql", "state": "prepared_local" }
     ,{ "file": "20261223140000_biblioteca_status_exemplares_configuraveis.sql", "state": "prepared_local" }
     ,{ "file": "20261223150000_biblioteca_periodicidades_seriados_configuraveis.sql", "state": "prepared_local" }
+    ,{ "file": "20261225020000_biblioteca_inventario_importar_lista_codigos.sql", "state": "prepared_local" }
+    ,{ "file": "20261225030000_biblioteca_relatorio_inventario.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },

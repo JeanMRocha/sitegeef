@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
+const { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioTendencia } = vi.hoisted(() => ({
   getBibliotecaEmprestimosParaExportacao: vi.fn(),
   getBibliotecaRelatorio: vi.fn(),
   getBibliotecaRelatorioAgregado: vi.fn(),
   getBibliotecaRelatorioAssociacao: vi.fn(),
   getBibliotecaRelatorioFinanceiro: vi.fn(),
+  getBibliotecaRelatorioInventario: vi.fn(),
   getBibliotecaRelatorioTendencia: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
   getBibliotecaRelatorioAgregado,
   getBibliotecaRelatorioAssociacao,
   getBibliotecaRelatorioFinanceiro,
+  getBibliotecaRelatorioInventario,
   getBibliotecaRelatorioTendencia,
 }));
 
@@ -28,6 +30,7 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     getBibliotecaRelatorioTendencia.mockResolvedValue([]);
     getBibliotecaRelatorioAssociacao.mockResolvedValue([]);
     getBibliotecaRelatorioFinanceiro.mockResolvedValue({ multasGeradas: 2, valorMultasGeradas: 15, multasPendentes: 1, valorMultasPendentes: 10, recebimentos: 1, valorRecebido: 5 });
+    getBibliotecaRelatorioInventario.mockResolvedValue([]);
   });
 
   it('exporta empréstimos completos com escape de CSV e neutralização de fórmulas', async () => {
@@ -169,6 +172,23 @@ describe('exportação CSV dos relatórios da Biblioteca', () => {
     expect(getBibliotecaRelatorioTendencia).toHaveBeenCalledWith({});
     expect(body).toContain('"tendencia","emprestimos","7"');
     expect(body).toContain('devoluções: 4');
+  });
+
+  it('exporta o resumo agregado de inventário sem título, código ou pessoa', async () => {
+    getBibliotecaRelatorio.mockResolvedValue({});
+    getBibliotecaRelatorioInventario.mockResolvedValue([{
+      estado: 'concluido', sessoes: 2, exemplares_esperados: 15, localizados: 11,
+      nao_localizados: 2, extras: 3, pendentes: 0,
+    }]);
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/relatorios?datasets=inventario&from=2026-12-01'));
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(getBibliotecaRelatorioInventario).toHaveBeenCalledWith({ from: '2026-12-01' });
+    expect(body).toContain('"inventario","concluido","2"');
+    expect(body).toContain('esperados: 15; localizados: 11; não localizados: 2; extras: 3; pendentes: 0');
+    expect(body).not.toContain('codigo_exemplar');
+    expect(body).not.toContain('operador');
   });
 
   it('restringe linhas ao conjunto de empréstimos atrasados', async () => {

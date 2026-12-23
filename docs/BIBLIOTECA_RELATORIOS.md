@@ -70,8 +70,8 @@ agregação, datasets, métricas e fórmulas pessoais.
 O construtor permite escolher quais conjuntos entram na visualização, impressão
 e exportação CSV: **Acervo e circulação**, **Indicadores gerais atuais**,
 **Empréstimos atrasados**, **Empréstimos em aberto**, **Tendências mensais de
-circulação**, **Circulação conforme estado da associação** e **Financeiro da
-circulação**. O conjunto de associação usa o último estado e as datas de
+circulação**, **Circulação conforme estado da associação**, **Financeiro da
+circulação** e **Inventário do acervo**. O conjunto de associação usa o último estado e as datas de
 vigência auditadas até a retirada, e detalha empréstimos, pessoas, devolvidos,
 abertos e atrasados. Movimentos anteriores ao marco de ativação da captura de
 estados aparecem como histórico indisponível; o relatório não substitui a regra
@@ -81,7 +81,7 @@ recebimentos pela data do movimento no razão. Período, localização e assunto
 seguem os vínculos de origem descritos na seção financeira. A seleção acompanha os
 filtros na URL e pode ser guardada na definição pessoal. Definições anteriores,
 sem a chave `datasets`, continuam exibindo todos os conjuntos. O banco aceita
-somente os sete identificadores previstos, e o CSV inclui apenas as métricas
+somente os oito identificadores previstos, e o CSV inclui apenas as métricas
 e linhas dos conjuntos escolhidos.
 
 ## Financeiro da circulação
@@ -100,6 +100,22 @@ permissão da Biblioteca e a definição salva permite esse conjunto. A
 classificação contábil continua sob
 responsabilidade do módulo Financeiro, em **Integração financeira da
 Biblioteca**.
+
+## Inventário do acervo
+
+Selecione **Inventário do acervo** para consultar, por estado da sessão, a
+quantidade de inventários e de exemplares esperados, localizados, não
+localizados, extras e pendentes. O filtro de período usa a data de início da
+sessão. Os filtros de localização e assunto/categoria selecionam sessões pelo
+escopo gravado quando o inventário foi iniciado; eles não reclassificam uma
+sessão global por dados atuais do exemplar. Sessões em andamento mantêm códigos
+pendentes no resumo. Uma ausência continua sendo apenas uma divergência a
+revisar: o relatório nunca apaga nem muda a situação de um exemplar.
+
+O resumo não inclui título livre, operador, pessoa, código ou observação da
+sessão. O mesmo conjunto agregado aparece na tela, CSV, PDF e impressão, sob a
+permissão de consulta da Biblioteca. A RPC valida a permissão e o período; as
+definições salvas aceitam o identificador `inventario`.
 
 Dentro dos conjuntos de acervo e indicadores gerais, cada métrica numérica
 também pode ser selecionada. A definição salva guarda essa seleção; o CSV e a

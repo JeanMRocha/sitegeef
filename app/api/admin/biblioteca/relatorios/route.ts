@@ -1,4 +1,4 @@
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioTendencia } from '@/app/admin/biblioteca/actions';
 import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     const trendRows = datasets.includes('tendencias') ? await getBibliotecaRelatorioTendencia(period) : [];
     const associationRows = datasets.includes('associacao') ? await getBibliotecaRelatorioAssociacao(period) : [];
     const financial = datasets.includes('financeiro') ? await getBibliotecaRelatorioFinanceiro(period) : null;
+    const inventoryRows = datasets.includes('inventario') ? await getBibliotecaRelatorioInventario(period) : [];
     const requestedLoans = datasets.some((dataset) => dataset === 'abertos' || dataset === 'atrasados')
       ? await getBibliotecaEmprestimosParaExportacao(period)
       : [];
@@ -60,6 +61,7 @@ export async function GET(request: Request) {
         ['financeiro', 'multas_pendentes', financial.multasPendentes, '', '', '', '', '', '', `valor: ${financial.valorMultasPendentes}`],
         ['financeiro', 'recebimentos', financial.recebimentos, '', '', '', '', '', '', `valor: ${financial.valorRecebido}`],
       ] : []),
+      ...inventoryRows.map((row) => ['inventario', row.estado, row.sessoes, '', '', '', '', '', '', `esperados: ${row.exemplares_esperados}; localizados: ${row.localizados}; não localizados: ${row.nao_localizados}; extras: ${row.extras}; pendentes: ${row.pendentes}`]),
       ...((datasets.includes('abertos') || datasets.includes('atrasados')) ? loans.map((loan) => [
         'emprestimo', '', '', loan.exemplares?.obra?.titulo, loan.exemplares?.codigo,
         loan.data_retirada, loan.pessoas?.nome, loan.prazo_devolucao,

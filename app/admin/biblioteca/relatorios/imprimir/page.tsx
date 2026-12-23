@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
+import { getBibliotecaEmprestimosParaExportacao, getBibliotecaRelatorio, getBibliotecaRelatorioAgregado, getBibliotecaRelatorioAssociacao, getBibliotecaRelatorioFinanceiro, getBibliotecaRelatorioInventario, getBibliotecaRelatorioTendencia, type BibliotecaReportPeriod } from '../../actions';
 import { getCatalogReferences } from '../../cadastros/actions';
 import { PrintReportButton } from './print-button';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics } from '@/lib/biblioteca/report-datasets';
@@ -45,7 +45,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
   const metrics = parseBibliotecaReportMetrics(filters.metrics);
   const formulas = parseBibliotecaReportFormulas(filters.formulas);
   const breakdown = parseBibliotecaReportBreakdown(filters.breakdown);
-  const [report, loans, references, aggregatedRows, trendRows, associationRows, financialSummary] = await Promise.all([
+  const [report, loans, references, aggregatedRows, trendRows, associationRows, financialSummary, inventoryRows] = await Promise.all([
     getBibliotecaRelatorio(filters),
     getBibliotecaEmprestimosParaExportacao(filters),
     getCatalogReferences(),
@@ -53,6 +53,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
     datasets.includes('tendencias') ? getBibliotecaRelatorioTendencia(filters) : Promise.resolve([]),
     datasets.includes('associacao') ? getBibliotecaRelatorioAssociacao(filters) : Promise.resolve([]),
     datasets.includes('financeiro') ? getBibliotecaRelatorioFinanceiro(filters) : Promise.resolve(null),
+    datasets.includes('inventario') ? getBibliotecaRelatorioInventario(filters) : Promise.resolve([]),
   ]);
   const locationName = references.localizacoes.find((item) => item.id === filters.locationId)?.nome ?? 'Todas';
   const subjectName = references.assuntos.find((item) => item.id === filters.subjectId)?.nome ?? 'Todos';
@@ -79,7 +80,7 @@ export default async function BibliotecaRelatorioImprimivelPage({
       <p className="admin-dashboard-kicker">GEEF · Biblioteca</p>
       <h1 className="admin-page-title">Relatório de acervo e circulação</h1>
       <p>Gerado em {new Date(report.geradoEm).toLocaleString('pt-BR')}</p>
-      <p>Período de retirada: {dateLabel(filters.from)} a {dateLabel(filters.to)} · Localização: {locationName} · Assunto: {subjectName}</p>
+      <p>Período de referência: {dateLabel(filters.from)} a {dateLabel(filters.to)} · Localização: {locationName} · Assunto: {subjectName}</p>
     </header>
     {datasets.includes('acervo') && <section className="area-section"><h2>Acervo e circulação</h2><div className="module-grid">
       {bibliotecaReportMetrics.filter((metric) => metric.dataset === 'acervo' && metrics.includes(metric.id)).map((metric) => <Metric key={metric.id} label={metric.label} value={report[metric.id]} />)}
@@ -99,6 +100,10 @@ export default async function BibliotecaRelatorioImprimivelPage({
     {breakdown && <section className="area-section"><h2>Agregação: {bibliotecaReportBreakdowns.find((item) => item.id === breakdown)?.label}</h2>{aggregatedRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Grupo</th><th>Obras</th><th>Exemplares</th></tr></thead><tbody>{aggregatedRows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.obras}</td><td>{row.exemplares}</td></tr>)}</tbody></table></div> : <p>Nenhum registro corresponde aos filtros selecionados.</p>}</section>}
     {datasets.includes('tendencias') && <section className="area-section"><h2>Tendências mensais de circulação</h2><div className="table-surface"><table className="admin-table"><thead><tr><th>Mês</th><th>Empréstimos</th><th>Devoluções</th></tr></thead><tbody>{trendRows.map((row) => <tr key={row.mes}><td>{new Date(`${row.mes}T00:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</td><td>{row.emprestimos}</td><td>{row.devolucoes}</td></tr>)}</tbody></table></div></section>}
     {datasets.includes('associacao') && <section className="area-section"><h2>Circulação conforme estado da associação</h2><p>Usa o último estado e vigência auditados até a data da retirada. Para movimentos anteriores à ativação dessa trilha, a situação aparece como indisponível; esta visão não substitui a regra de elegibilidade.</p><div className="table-surface"><table className="admin-table"><thead><tr><th>Estado na retirada</th><th>Empréstimos</th><th>Pessoas</th><th>Devolvidos</th><th>Em aberto</th><th>Atrasados</th></tr></thead><tbody>{associationRows.map((row) => <tr key={row.grupo}><td>{row.grupo}</td><td>{row.emprestimos}</td><td>{row.pessoas}</td><td>{row.devolvidos}</td><td>{row.em_aberto}</td><td>{row.atrasados}</td></tr>)}</tbody></table></div></section>}
+    {datasets.includes('inventario') && <section className="area-section"><h2>Inventário do acervo</h2>
+      {inventoryRows.length ? <div className="table-surface"><table className="admin-table"><thead><tr><th>Estado</th><th>Sessões</th><th>Exemplares esperados</th><th>Localizados</th><th>Não localizados</th><th>Extras</th><th>Pendentes</th></tr></thead><tbody>{inventoryRows.map((row) => <tr key={row.estado}><td>{row.estado === 'em_andamento' ? 'Em andamento' : row.estado === 'concluido' ? 'Concluído' : 'Cancelado'}</td><td>{row.sessoes}</td><td>{row.exemplares_esperados}</td><td>{row.localizados}</td><td>{row.nao_localizados}</td><td>{row.extras}</td><td>{row.pendentes}</td></tr>)}</tbody></table></div> : <p>Nenhuma sessão de inventário para os filtros selecionados.</p>}
+      <p>Localização e assunto selecionam sessões pelo escopo gravado ao iniciar o inventário. Ausências não alteram nem removem exemplares.</p>
+    </section>}
     {datasets.includes('atrasados') && <LoanTable title="Empréstimos atrasados" loans={overdueLoans} />}
     {datasets.includes('abertos') && <LoanTable title="Empréstimos em aberto" loans={loans} />}
   </main>;

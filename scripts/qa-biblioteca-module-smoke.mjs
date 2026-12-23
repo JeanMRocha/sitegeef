@@ -485,6 +485,23 @@ try {
     throw new Error(`A exportação PDF protegida falhou (${pdfResponse.status()}).`);
   }
   results.push({ route: "/api/admin/biblioteca/relatorios/pdf", title: "PDF paginado privado com sessão autenticada" });
+  const inventoryReportResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=inventario&metrics=`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const inventoryReportText = await page.locator("main").innerText();
+  if (inventoryReportResponse?.status() !== 200 || !inventoryReportText.includes("Inventário do acervo")) {
+    throw new Error("O relatório não exibiu o conjunto de inventário para a sessão autorizada.");
+  }
+  const inventoryCsvResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios?datasets=inventario&metrics=`);
+  const inventoryCsv = await inventoryCsvResponse.text();
+  if (inventoryCsvResponse.status() !== 200 || !inventoryCsv.includes("tipo,indicador,valor") || !inventoryCsv.includes("inventario")) {
+    throw new Error(`A exportação CSV do inventário falhou (${inventoryCsvResponse.status()}).`);
+  }
+  const inventoryPdfResponse = await page.request.get(`${baseUrl}/api/admin/biblioteca/relatorios/pdf?datasets=inventario&metrics=`);
+  const inventoryPdfBytes = await inventoryPdfResponse.body();
+  if (inventoryPdfResponse.status() !== 200 || inventoryPdfBytes.subarray(0, 5).toString("ascii") !== "%PDF-"
+    || !inventoryPdfResponse.headers()["cache-control"]?.includes("no-store")) {
+    throw new Error(`A exportação PDF do inventário falhou (${inventoryPdfResponse.status()}).`);
+  }
+  results.push({ route: "/admin/biblioteca/relatorios?datasets=inventario", title: "Resumo operacional de inventário em tela, CSV e PDF" });
   const hiddenAdminResponse = await page.goto(`${baseUrl}/admin/biblioteca?search=${encodeURIComponent(opacVisibilityFixture.prefix)}&visibility=ocultas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (hiddenAdminResponse?.status() !== 200
     || await page.getByText(`${opacVisibilityFixture.prefix} oculta`, { exact: true }).count() !== 1

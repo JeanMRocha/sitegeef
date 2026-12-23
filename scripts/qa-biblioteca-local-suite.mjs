@@ -41,6 +41,7 @@ const steps = [
   "db:local:test-opac-visibility",
   "db:local:test-opac-cql",
   "db:local:test-marc-subjects",
+  "db:local:test-report-inventory",
   "test",
   "type-check",
   "qa:local:library-module",
