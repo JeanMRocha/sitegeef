@@ -201,6 +201,38 @@ corrigido antes da próxima rodada.
    página e 3 na segunda, verifica a contagem e a preservação do filtro e
    remove as obras mesmo quando ocorre uma falha.
 
+## Consulta CQL do OPAC
+
+1. Abra `/biblioteca/livros`, expanda **Busca avançada** e informe uma
+   expressão por vez. Os índices `edition`, `publication_year`,
+   `classification` e `publication_place` consultam os valores mantidos no
+   registro bibliográfico. `resource_type` e `dc.type` consultam o tipo de
+   recurso.
+2. Para testar os aliases bibliográficos, use
+   `>bib="info:srw/cql-context-set/1/bib-v1" bib.edition = "2a edição"`,
+   `bib.dateIssued = 1984`, `bib.classification = 133.9` ou
+   `bib.originPlace = Londres`. O prefixo atribuído no início vale para os
+   índices explicitados depois dele.
+3. A relação `=` procura um trecho do valor do campo; `==` e `exact` comparam o
+   campo inteiro, ignorando caixa e espaços externos. Combine filtros com
+   `AND`, `OR`, `NOT` e parênteses. Uma consulta válida sem resultado mostra a
+   lista vazia, sem erro de CQL.
+4. `bib.genre` continua fora da allowlist e deve mostrar aviso de campo não
+   suportado. O modelo local não tem um campo de gênero independente; não use
+   tipo de material ou assunto para simular esse significado.
+5. Para validar a implementação sem alterar registros do catálogo, execute
+   `npm run db:local:test-opac-cql`. As fixtures sintéticas são revertidas na
+   transação. Rode também os testes do parser e da ordenação:
+
+   ```powershell
+   npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts
+   npm run type-check
+   ```
+
+Os índices refletem o campo local disponível e respeitam obras ativas e
+visíveis. A allowlist, a gramática e as comparações estão em
+`docs/QA_BIBLIOTECA_OPAC_CQL_2026-12-23.md`.
+
 ## Testes automatizados
 
 O teste SQL usa transaction/rollback e as contas locais importadas:
