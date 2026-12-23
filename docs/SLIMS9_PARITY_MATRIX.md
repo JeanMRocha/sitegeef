@@ -10,6 +10,9 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
   descreve gestão de recursos, circulação, membership e stock taking e organiza
   as áreas administrativas de Bibliography, Circulation, Membership, Stock
   Take, Serial Control, Reporting, Master File e System.
+- [Lista de capacidades do SLiMS](https://github.com/slims/slims9_bulian/blob/master/install/Upgrade.inc.php)
+  registra também a consulta OPAC por lógica booleana e CQL; essa fonte é
+  usada para acompanhar a paridade de busca além da lista de módulos.
 - [Stocktake atual](https://slims.web.id/docs/user-guide/Modules/Stocktake/initialize/current/) —
   registro de exemplares por código e colaboração entre operadores.
 - [Histórico de inventários](https://slims.web.id/docs/user-guide/Modules/Stocktake/stocktakehistory/) —
@@ -54,6 +57,7 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 | Capacidade upstream | Estado e adaptação no GEEF |
 |---|---|
 | Busca Fuzzy e Sphinx | Busca aproximada por trigram e índice PostgreSQL já cobre a tolerância a erros sem manter um segundo índice externo. Não há seletor Sphinx; há benchmark local repetível com 20 mil obras sintéticas e mediana/p95 (`docs/QA_BIBLIOTECA_BUSCA_ESCALA.md`), mas escala e latência do acervo real ainda precisam de medição com volume representativo. |
+| Busca booleana e CQL | A busca avançada do GEEF combina campos explícitos, e a busca aproximada aceita um termo geral. Não há parser público para expressões CQL com `AND`, `OR` e `NOT`; a capacidade aparece na lista oficial do SLiMS e permanece pendente de adaptação. |
 | Exportação de relatórios em PDF | A tela de impressão permite imprimir ou salvar como PDF pelo navegador. Não há geração de arquivo PDF no servidor nem teste automatizado do resultado visual de um PDF. |
 | Image Maintenance Tool (cleanup, rebuild, backup e sync) | A tela de integridade do acervo digital lista referências sem objeto, objetos órfãos e divergências disponíveis de tamanho/MIME em paginação, sob permissão da Biblioteca, sem expor downloads. Operadores podem sincronizar tamanho e MIME do cadastro com os metadados allowlisted do objeto; cada mudança fica em histórico paginado e idempotente. A lista de anexos verifica SHA-256 e tamanho no próprio servidor, limitado a 50 MB, e sinaliza conteúdo divergente sem revelar bytes. Operadores podem restaurar uma cópia original somente quando seu formato e SHA-256 correspondem ao cadastro; a gravação usa caminho novo, comparação concorrente e auditoria, mantendo o objeto anterior para revisão. A remoção de órfão é individual, confirmada pelo operador, revalidada no banco e registrada antes de remover e verificar o Storage. Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. O PostgreSQL local tem dump com manifesto SHA-256 e restauração ensaiada em banco Docker descartável (`docs/LOCAL_GEEF_DATABASE.md`); retenção e recuperação de produção e reconstrução de miniaturas seguem pendentes. |
 | Reserva round-robin | Adaptado: a confirmação seleciona o próximo código disponível em ordem circular por obra e grava o último exemplar atribuído; uma trava na obra serializa confirmações concorrentes. O fluxo administrativo mantém FIFO entre pessoas e rejeita a seleção de uma cópia fora do rodízio. O teste de banco em `tests/sql/biblioteca-reserva-rodizio.sql` cobre início, avanço, wrap-around e tentativa de desvio manual. |
