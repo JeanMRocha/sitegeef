@@ -1,4 +1,4 @@
-import { listPublicLibraryBooks, type PublicLibrarySearch } from "@/lib/biblioteca/public-biblioteca";
+import { listPublicLibraryBooks, listPublicLibraryBooksPage, type PublicLibrarySearch } from "@/lib/biblioteca/public-biblioteca";
 import { findSlimsP2pBook, serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
 
 export const dynamic = "force-dynamic";
@@ -40,11 +40,10 @@ export async function GET(request: Request) {
       : field === "author" ? { autor: query }
         : field === "isbn" ? { isbn: query }
           : { busca: query };
-    const results = await listPublicLibraryBooks(search);
     const pageValue = Number(params.get("page") ?? "1");
     const page = Number.isInteger(pageValue) && pageValue > 0 ? Math.min(pageValue, 10_000) : 1;
-    const start = (page - 1) * 20;
-    return xmlResponse(serializeSlimsP2pResults(results.slice(start, start + 20), results.length, page));
+    const results = await listPublicLibraryBooksPage(search, page, 20);
+    return xmlResponse(serializeSlimsP2pResults(results.books, results.total, results.page));
   } catch {
     return publicError(503, "O catálogo P2P está temporariamente indisponível.");
   }

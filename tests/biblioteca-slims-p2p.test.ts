@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
-const { listPublicLibraryBooks } = vi.hoisted(() => ({ listPublicLibraryBooks: vi.fn() }));
-vi.mock("@/lib/biblioteca/public-biblioteca", () => ({ listPublicLibraryBooks }));
+const { listPublicLibraryBooks, listPublicLibraryBooksPage } = vi.hoisted(() => ({ listPublicLibraryBooks: vi.fn(), listPublicLibraryBooksPage: vi.fn() }));
+vi.mock("@/lib/biblioteca/public-biblioteca", () => ({ listPublicLibraryBooks, listPublicLibraryBooksPage }));
 
 import { GET } from "@/app/index.php/route";
 import { findSlimsP2pBook, slimsP2pId, serializeSlimsP2pDetail, serializeSlimsP2pResults } from "@/lib/biblioteca/slims-p2p";
@@ -50,14 +50,16 @@ describe("compatibilidade pública SLiMS P2P", () => {
   });
 
   it("atende a consulta index.php?resultXML e filtra o campo recebido do SLiMS", async () => {
-    listPublicLibraryBooks.mockResolvedValue([book]);
-    const request = new Request("https://geef.example/index.php?resultXML=true&search=Search&page=1&title=A%C3%A7%C3%A3o");
+    listPublicLibraryBooksPage.mockResolvedValue({ books: [book], total: 21, page: 2, pageSize: 20, totalPages: 2 });
+    const request = new Request("https://geef.example/index.php?resultXML=true&search=Search&page=2&title=A%C3%A7%C3%A3o");
     const response = await GET(request);
     const xml = await response.text();
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/xml");
-    expect(listPublicLibraryBooks).toHaveBeenCalledWith({ titulo: "Ação" });
+    expect(listPublicLibraryBooksPage).toHaveBeenCalledWith({ titulo: "Ação" }, 2, 20);
     expect(parse(xml).modsCollection.mods["@_ID"]).toBe(slimsP2pId(book.id));
+    expect(parse(xml).modsCollection.resultInfo.modsResultNum).toBe("21");
+    expect(parse(xml).modsCollection.resultInfo.modsResultPage).toBe("2");
   });
 
   it("atende o detalhe inXML pelo ID opaco numérico e recusa IDs inválidos", async () => {
@@ -71,7 +73,7 @@ describe("compatibilidade pública SLiMS P2P", () => {
   });
 
   it("não revela metadata privada quando o catálogo público está indisponível", async () => {
-    listPublicLibraryBooks.mockRejectedValue(new Error("private database detail"));
+    listPublicLibraryBooksPage.mockRejectedValue(new Error("private database detail"));
     const response = await GET(new Request("https://geef.example/index.php?resultXML=true&keywords=obra"));
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("private database detail");
