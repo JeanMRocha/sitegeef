@@ -1,50 +1,45 @@
+import { createHash } from 'node:crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { requireModuleAccess } from '@/lib/auth/permissions';
 
 const BUCKET = 'biblioteca-digital';
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
-const RATE_LIMIT_MAX_CLIENTS = 5_000;
-const requestBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function getClientKey(request: Request) {
   const realIp = request.headers.get('x-real-ip')?.trim();
-  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',').map((value) => value.trim()).filter(Boolean).at(-1);
+  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',').map((value) => value.trim()).filter(Boolean)[0];
   const userAgent = request.headers.get('user-agent')?.trim();
   return (realIp || forwardedFor || userAgent || 'anonymous').slice(0, 128);
 }
 
-function takeDownloadSlot(clientKey: string) {
-  const now = Date.now();
-  const current = requestBuckets.get(clientKey);
-  if (!current || current.resetAt <= now) {
-    requestBuckets.delete(clientKey);
-    if (requestBuckets.size >= RATE_LIMIT_MAX_CLIENTS) {
-      const oldestKey = requestBuckets.keys().next().value;
-      if (oldestKey) requestBuckets.delete(oldestKey);
-    }
-    requestBuckets.set(clientKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true as const };
-  }
-  if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return { allowed: false as const, retryAfter: Math.max(1, Math.ceil((current.resetAt - now) / 1_000)) };
-  }
-  requestBuckets.delete(clientKey);
-  requestBuckets.set(clientKey, { count: current.count + 1, resetAt: current.resetAt });
-  return { allowed: true as const };
-}
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const rateLimit = takeDownloadSlot(getClientKey(request));
-  if (!rateLimit.allowed) {
+  let admin: ReturnType<typeof createServiceRoleClient>;
+  let rateLimit = { permitido: false, retry_after_segundos: 0 };
+  try {
+    admin = createServiceRoleClient();
+    const clientHash = createHash('sha256').update(getClientKey(request)).digest('hex');
+    const { data, error } = await admin.rpc('biblioteca_tomar_cota_url_assinada', {
+      p_chave_cliente_hash: clientHash,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row || typeof row.permitido !== 'boolean' || !Number.isInteger(row.retry_after_segundos)) {
+      throw error ?? new Error('Resposta inválida do limitador de URLs assinadas.');
+    }
+    rateLimit = row;
+  } catch (error) {
+    console.error('[biblioteca/acervo-digital] Limitador de URLs indisponível:', error);
+    return Response.json({ error: 'Não foi possível validar a solicitação de download.' }, {
+      status: 503,
+      headers: { 'Cache-Control': 'private, no-store, max-age=0' },
+    });
+  }
+  if (!rateLimit.permitido) {
     return Response.json({ error: 'Muitas solicitações de download. Tente novamente em instantes.' }, {
       status: 429,
-      headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Retry-After': String(rateLimit.retryAfter) },
+      headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Retry-After': String(rateLimit.retry_after_segundos) },
     });
   }
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: 'Documento não encontrado.' }, { status: 404 });
-  const admin = createServiceRoleClient();
   const { data: document, error } = await admin.from('biblioteca_acervo_digital')
     .select('storage_path,nome_arquivo,visibilidade,publicado,ativo')
     .eq('id', id).maybeSingle();

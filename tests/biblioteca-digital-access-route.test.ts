@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   createServiceRoleClient: vi.fn(),
   maybeSingle: vi.fn(),
   createSignedUrl: vi.fn(),
+  rateLimit: vi.fn(),
   memberAccess: vi.fn(),
 }));
 
@@ -24,6 +25,7 @@ function setDocument(document: { storage_path: string; nome_arquivo: string; vis
     maybeSingle: mocks.maybeSingle,
   };
   mocks.createServiceRoleClient.mockReturnValue({
+    rpc: mocks.rateLimit,
     from: vi.fn(() => query),
     storage: { from: vi.fn(() => ({ createSignedUrl: mocks.createSignedUrl })) },
   });
@@ -35,6 +37,7 @@ describe('download de anexos digitais da Biblioteca', () => {
     vi.clearAllMocks();
     mocks.requireModuleAccess.mockRejectedValue(new Error('Access denied'));
     mocks.createClient.mockResolvedValue({ rpc: mocks.memberAccess });
+    mocks.rateLimit.mockResolvedValue({ data: [{ permitido: true, retry_after_segundos: 0 }], error: null });
     mocks.memberAccess.mockResolvedValue({ data: false, error: null });
     mocks.createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://storage.example/signed.pdf' }, error: null });
     setDocument({ storage_path: 'book/file.pdf', nome_arquivo: 'arquivo.pdf', visibilidade: 'publico', publicado: true, ativo: true });
@@ -75,6 +78,10 @@ describe('download de anexos digitais da Biblioteca', () => {
   });
 
   it('limita a emissão de links assinados a vinte por minuto por cliente', async () => {
+    mocks.rateLimit.mockImplementation(async (_name, args) => {
+      const requestCount = mocks.rateLimit.mock.calls.filter(([, callArgs]) => callArgs.p_chave_cliente_hash === args.p_chave_cliente_hash).length;
+      return { data: [{ permitido: requestCount <= 20, retry_after_segundos: 37 }], error: null };
+    });
     const responses = [];
     for (let requestNumber = 0; requestNumber < 21; requestNumber += 1) {
       responses.push(await GET(new Request('http://localhost/api/biblioteca/documentos/test', {
@@ -87,5 +94,19 @@ describe('download de anexos digitais da Biblioteca', () => {
     expect(Number(responses[20].headers.get('retry-after'))).toBeGreaterThan(0);
     expect(responses[20].headers.get('cache-control')).toContain('no-store');
     expect(mocks.createSignedUrl).toHaveBeenCalledTimes(20);
+    const submittedHash = mocks.rateLimit.mock.calls[0][1].p_chave_cliente_hash;
+    expect(submittedHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(submittedHash).not.toContain('203.0.113.250');
+  });
+
+  it('falha fechada e não cria URL quando o limitador distribuído está indisponível', async () => {
+    mocks.rateLimit.mockResolvedValue({ data: null, error: new Error('database unavailable') });
+
+    const response = await GET(new Request('http://localhost/api/biblioteca/documentos/test'), { params: Promise.resolve({ id: documentId }) });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.maybeSingle).not.toHaveBeenCalled();
+    expect(mocks.createSignedUrl).not.toHaveBeenCalled();
   });
 });

@@ -11,10 +11,14 @@ suíte executou `npm run qa:local:library-suite` sem acesso ao Supabase remoto.
 
 ## Resultado
 
-- 40/40 comandos da suíte concluídos com sucesso.
-- 71 arquivos Vitest e 493 testes aprovados na reexecução após a inclusão do
-  otimizador de capas públicas.
+- 41/41 comandos da suíte concluídos com sucesso.
+- 71 arquivos Vitest e 494 testes aprovados após a inclusão do limitador
+  distribuído para URLs assinadas.
 - `npm run type-check` aprovado.
+- `npm run build` aprovado após a inclusão da RPC e da rota distribuída;
+  gerou as 57 páginas estáticas e os assets standalone. Permanecem avisos de
+  lint preexistentes sobre estilos inline e cores literais; não houve falha
+  de compilação.
 - `npm run build` aprovado, com geração das 57 páginas estáticas e sincronização
   de assets standalone. A revisão corrigiu 24 alinhamentos `start/end` no CSS
   global e a recompilação não reportou avisos Autoprefixer. Permanecem avisos
@@ -34,6 +38,10 @@ suíte executou `npm run qa:local:library-suite` sem acesso ao Supabase remoto.
 - A configuração de `next/image` foi validada com allowlist de hosts HTTPS para
   capas. A home pública servida na porta 3500 carregou CSS e JavaScript, com
   cabeçalho, tipografia e cartões aplicados no navegador automatizado.
+- A emissão de URLs assinadas foi testada com 32 chamadas PostgreSQL paralelas:
+  20 permitidas e 12 bloqueadas. A suíte verifica RBAC da RPC, expiração da
+  janela, isolamento entre clientes e falha fechada da rota quando o
+  limitador não responde.
 
 O smoke autenticado informa `Smoke Biblioteca aprovado: 51 grupos de
 verificação`. O smoke de relatórios verificou resumo 200/205, listagem paginada

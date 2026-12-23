@@ -11,9 +11,19 @@
 - `GetRecord` consulta diretamente o UUID validado do identificador OAI; host de repositório diferente não aciona consulta de dados.
 - `tests/biblioteca-digital-access-route.test.ts` confirma autorização por tipo/vigência e bloqueio da 21ª emissão de URL assinada no mesmo minuto, com HTTP 429, `Retry-After` e `no-store`.
 - `npx tsc --noEmit` — aprovado.
+- `npm run db:local:test-signed-url-rate-limit` — teste SQL e 32 chamadas
+  PostgreSQL simultâneas aprovados: 20 permitidas e 12 bloqueadas.
+- `npx vitest run tests/biblioteca-digital-access-route.test.ts` — 5 testes
+  aprovados, incluindo limite, hash da chave anônima e falha fechada.
+- `npm run type-check` — aprovado.
+- O limite de 20 emissões usa RPC transacional PostgreSQL e armazena somente o
+  SHA-256 da chave anônima do cliente.
+- Falha de conexão ou resposta inválida do limitador impede a consulta do
+  documento e a emissão da URL assinada, com HTTP 503 e `no-store`.
 
 ## Limites conhecidos
 
-- A cota de 20 emissões por cliente/minuto é mantida por processo neste checkout; réplicas do Next.js não compartilham o contador. Não há um limitador distribuído implementado para esse endpoint.
 - O `Identify` ainda prepara o conjunto limitado de até 10.000 obras para calcular o primeiro datestamp disponível.
 - A auditoria de saídas e scraping ainda precisa cobrir outros módulos e rotas além da Biblioteca.
+- A migration e a RPC do limitador foram adicionadas ao checkout; ativação no
+  Supabase de produção permanece pendente e não foi executada.

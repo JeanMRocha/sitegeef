@@ -10,7 +10,16 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
+    { "file": "20261225010000_biblioteca_rate_limit_links_assinados.sql", "state": "prepared_local" },
     { "file": "20261225000000_biblioteca_importar_marc_assuntos.sql", "state": "prepared_local" },
+    { "file": "20261224490000_biblioteca_opac_busca_cql.sql", "state": "prepared_local" },
+    { "file": "20261224480000_biblioteca_busca_opac_candidatos.sql", "state": "prepared_local" },
+    { "file": "20261224470000_biblioteca_auditoria_exclusao_anexo.sql", "state": "prepared_local" },
+    { "file": "20261224460000_biblioteca_reconciliar_historico_emprestimo.sql", "state": "prepared_local" },
+    { "file": "20261224450000_biblioteca_limpeza_orfaos_auditada.sql", "state": "prepared_local" },
+    { "file": "20261224440000_biblioteca_auditoria_restauracao_conteudo.sql", "state": "prepared_local" },
+    { "file": "20261224430000_biblioteca_historico_reparos_metadados_storage.sql", "state": "prepared_local" },
+    { "file": "20261224420000_biblioteca_reparar_metadados_storage.sql", "state": "prepared_local" },
     { "file": "20261224410000_biblioteca_indice_slims_p2p.sql", "state": "prepared_local" },
     { "file": "20261224400000_biblioteca_limitar_contador_visitas.sql", "state": "prepared_local" },
     { "file": "20261224390000_biblioteca_visitas_idempotencia.sql", "state": "prepared_local" },
