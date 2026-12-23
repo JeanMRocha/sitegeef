@@ -25,6 +25,7 @@ vi.mock('@/app/admin/biblioteca/actions', () => ({
 vi.mock('@/app/admin/biblioteca/cadastros/actions', () => ({ getCatalogReferences }));
 
 import BibliotecaRegrasPage from '@/app/admin/biblioteca/regras/page';
+import { BibliotecaConfigTabs } from '@/app/admin/biblioteca/regras/biblioteca-config-tabs';
 
 function elements(node: unknown): Array<{ type: unknown; props: Record<string, unknown> }> {
   if (!node || typeof node !== 'object') return [];
@@ -58,9 +59,13 @@ describe('permissões das regras da Biblioteca', () => {
     expect(tree.filter(({ type }) => type === 'form')).toHaveLength(1);
     expect(buttons).toHaveLength(0);
     expect(tree.some(({ props }) => props.children === 'Consulta somente. Alterações exigem permissão de operação da Biblioteca.')).toBe(true);
-    expect(tree.some(({ type, props }) => type === 'nav' && props['aria-label'] === 'Configurações da Biblioteca')).toBe(true);
-    expect(tree.filter(({ type }) => type === 'a').map(({ props }) => props.href)).toEqual([
-      '#circulacao', '#multas', '#lembretes', '#regras-especificas', '#fechamentos',
+    const tabs = tree.find(({ type }) => type === BibliotecaConfigTabs);
+    expect(tabs?.props.tabs).toEqual([
+      { id: 'circulacao', label: 'Circulação' },
+      { id: 'multas', label: 'Multas' },
+      { id: 'lembretes', label: 'Lembretes' },
+      { id: 'regras-especificas', label: 'Regras por associação e acervo' },
+      { id: 'fechamentos', label: 'Calendário de fechamentos' },
     ]);
     expect(tree.some(({ props }) => props.href === '/admin/biblioteca/associados/tipos')).toBe(true);
     expect(tree.some(({ props }) => props.href === '/admin/financeiro/configuracoes/biblioteca')).toBe(true);

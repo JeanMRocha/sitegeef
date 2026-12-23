@@ -81,6 +81,12 @@
   transition: all 160ms ease;
 }
 
+button.admin-context-menu-item {
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .admin-context-menu-item:hover,
 .admin-context-menu-item:focus-visible,
 .admin-context-menu-item.active {

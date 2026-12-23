@@ -24,7 +24,7 @@ try {
 
   const response = await page.goto(`${baseUrl}/admin/biblioteca/regras`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (response?.status() !== 200) throw new Error(`Regras da Biblioteca responderam HTTP ${response?.status() ?? "sem resposta"}.`);
-  const navigation = page.getByRole("navigation", { name: "Configurações da Biblioteca", exact: true });
+  const navigation = page.getByRole("tablist", { name: "Configurações da Biblioteca", exact: true });
   if (await navigation.count() !== 1) throw new Error("A tela não apresenta a navegação das configurações da Biblioteca.");
 
   const sections = [
@@ -35,13 +35,14 @@ try {
     ["Calendário de fechamentos", "fechamentos"],
   ];
   for (const [label, id] of sections) {
-    const tab = navigation.getByRole("link", { name: label, exact: true });
-    if (await tab.count() !== 1 || await tab.getAttribute("href") !== `#${id}`) {
-      throw new Error(`A aba ${label} não aponta para a seção esperada.`);
-    }
+    const tab = navigation.getByRole("tab", { name: label, exact: true });
+    if (await tab.count() !== 1 || await tab.getAttribute("aria-controls") !== id) throw new Error(`A aba ${label} não aponta para o painel esperado.`);
     await tab.click();
-    if (new URL(page.url()).hash !== `#${id}` || !(await page.locator(`#${id}`).isVisible())) {
+    if (await tab.getAttribute("aria-selected") !== "true" || !(await page.locator(`#${id}`).isVisible())) {
       throw new Error(`A aba ${label} não abriu sua seção.`);
+    }
+    for (const [, otherId] of sections.filter(([, otherId]) => otherId !== id)) {
+      if (await page.locator(`#${otherId}`).isVisible()) throw new Error(`O painel ${otherId} permaneceu visível ao abrir ${label}.`);
     }
   }
 
@@ -114,7 +115,7 @@ try {
   await financePage.setViewportSize({ width: 390, height: 844 });
   const financeWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   if (financeWidth.content > financeWidth.viewport + 1) throw new Error(`As configurações financeiras excedem a tela móvel: ${financeWidth.content}/${financeWidth.viewport}px.`);
-  console.log("Configurações aprovadas: cinco abas da Biblioteca, destinos específicos, perfil Biblioteca negado no Financeiro, abas Biblioteca/Livraria com perfil Financeiro e sem overflow em 390px.");
+  console.log("Configurações aprovadas: cinco abas acessíveis da Biblioteca com painéis exclusivos, destinos específicos, perfil Biblioteca negado no Financeiro, abas Biblioteca/Livraria com perfil Financeiro e sem overflow em 390px.");
 } finally {
   await browser.close();
 }

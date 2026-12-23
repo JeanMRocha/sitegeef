@@ -267,6 +267,16 @@ standalone isolada na porta 3517. Concluiu **46/46 comandos**, **828 testes em
 relatório volumétrico de 205 linhas. O PostgreSQL Docker local foi usado sem
 reset ou importação; o Supabase remoto não foi acessado.
 
+## Abas administrativas de configuração da Biblioteca (23/12)
+
+A tela de regras passou a usar cinco abas acessíveis com painéis exclusivos e
+teclado; os links de tipos de associação e financeiro continuam levando às
+telas específicas. `npm run type-check` e `npm test` passaram, com **829 testes
+em 82 arquivos**. A tentativa de QA Playwright em uma porta isolada chegou à
+tela de login, mas a fixture existente `fixture-biblioteca@geef.local` não
+autenticou; a inspeção confirmou que o usuário existe no Supabase Docker local,
+mas a interação visual das abas permanece sem confirmação nesta execução.
+
 ## Gravação das configurações financeiras da Biblioteca (23/12)
 
 O teste `tests/admin-library-actions-security.test.ts` comprova os dois lados

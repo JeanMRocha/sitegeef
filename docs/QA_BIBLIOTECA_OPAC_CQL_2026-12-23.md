@@ -122,7 +122,7 @@ sintéticas; os testes Vitest cobrem aliases, direções e repetição de chave.
 
 Após a migration `20261225070000_biblioteca_opac_cql_sort_language_series.sql`,
 `npm run db:local:test-opac-cql` passou no Docker local e os testes direcionados
-passaram com **59 casos**. A suíte completa concluiu **46/46 comandos**,
-**828 testes em 82 arquivos**, type-check, smoke autenticado, consulta-only e
+passaram com **60 casos**, incluindo o contrato entre a Server Action e a RPC.
+A suíte completa concluiu **829 testes em 82 arquivos**, type-check, smoke autenticado, consulta-only e
 QA de volume. O mapa de migrations local foi atualizado; nenhuma migration foi
 aplicada ao Supabase remoto.
