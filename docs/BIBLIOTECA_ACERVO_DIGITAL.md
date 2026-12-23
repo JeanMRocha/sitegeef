@@ -53,6 +53,13 @@ sem escrita direta pelos perfis do app; **Histórico de reparos** exibe os event
 em páginas de 25. Repetir a ação após a correção é idempotente e não duplica o
 histórico.
 
+Na lista de documentos, **Verificar SHA-256** baixa o objeto pelo canal interno
+da equipe (nunca para o navegador) e compara o hash calculado com o registrado
+no upload. A API verifica o tamanho informado pelo Storage antes do download e
+recusa qualquer objeto acima de 50 MB. O resultado informa se hash e tamanho
+conferem, mas não revela bytes nem link assinado; conteúdo diferente exige
+reenvio autorizado do arquivo original.
+
 `npm run db:local:test-digital-storage-integrity` cria as três divergências em
 uma transação no Docker local, verifica o isolamento por perfil e reverte tudo
 ao terminar.
