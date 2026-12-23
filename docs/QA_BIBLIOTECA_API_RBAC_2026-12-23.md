@@ -17,13 +17,17 @@
 A migration local `20261225060000_rbac_papeis_permissoes_por_modulo.sql` faz
 as RPCs de criação e edição recusarem permissões de outro módulo em papéis de
 área. O módulo `geef` permanece disponível para papéis intencionalmente
-multimódulo. A tela explica essa regra, e a RPC repete a validação no banco.
+multimódulo. A tela seleciona o módulo e exibe suas permissões; escolher uma
+área remove seleções de outras áreas. Papéis antigos com permissões cruzadas
+abrem como `geef`, mantendo as seleções visíveis para revisão. A RPC repete a
+validação no banco.
 
 - `npm run db:local:test-rbac-roles` — aprovado após aplicar a migration no
   Docker local. Verificou recusa em criação e edição de papéis de área, criação
   de papel multimódulo `geef`, proteção dos papéis de sistema e trilha de
   auditoria; a transação terminou com `ROLLBACK`.
 - `npm run type-check` — aprovado.
+- `npx eslint app/admin/usuarios/papeis/page.tsx components/admin/rbac/permission-selector.tsx` — aprovado.
 
 O banco local não tinha papéis personalizados com permissões de outro módulo.
 Nenhuma migration foi enviada ao Supabase remoto.

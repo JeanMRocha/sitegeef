@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { PermissionSelector } from '@/components/admin/rbac/permission-selector';
 import { createRbacRole, deleteRbacRole, getRbacRoleManagement, updateRbacRole } from '../actions';
 
 export const metadata = { title: 'Papéis e permissões - Admin GEEF' };
@@ -8,15 +9,12 @@ export const metadata = { title: 'Papéis e permissões - Admin GEEF' };
 type Permission = { id: string; permission_key: string; nome: string; modulo: string };
 type Role = { id: string; role_key: string; nome: string; modulo: string; descricao: string | null; sistema: boolean };
 
-const permissionGroups = (permissions: Permission[]) => {
-  const groups = new Map<string, Permission[]>();
-  for (const permission of permissions) groups.set(permission.modulo, [...(groups.get(permission.modulo) ?? []), permission]);
-  return [...groups.entries()];
-};
-
 export default async function RbacRolesPage() {
   const { roles, permissions, rolePermissions, assignmentCounts } = await getRbacRoleManagement();
-  const permissionGroupsList = permissionGroups(permissions as Permission[]);
+  const permissionList = permissions as Permission[];
+  const defaultModule = permissionList.some((permission) => permission.modulo === 'biblioteca')
+    ? 'biblioteca'
+    : permissionList[0]?.modulo ?? 'geef';
   const permissionIdsByRole = new Map<string, Set<string>>();
   for (const relation of rolePermissions as Array<{ role_id: string; permission_id: string }>) {
     const ids = permissionIdsByRole.get(relation.role_id) ?? new Set<string>();
@@ -64,23 +62,9 @@ export default async function RbacRolesPage() {
         <form action={createRole} className="admin-form">
           <div className="profile-form-grid">
             <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={120} className="profile-form-input" /></label>
-            <label className="profile-form-field"><span>Módulo</span><input name="modulo" required pattern="[a-z][a-z0-9_-]{0,63}" maxLength={64} placeholder="biblioteca" className="profile-form-input" /></label>
             <label className="profile-form-field profile-form-field-wide"><span>Descrição</span><textarea name="descricao" maxLength={500} rows={2} className="profile-form-input" /></label>
           </div>
-          <fieldset className="profile-form-fieldset">
-            <legend>Permissões</legend>
-            {permissionGroupsList.map(([module, items]) => (
-              <div key={module} className="area-section">
-                <h3>{module}</h3>
-                <div className="tag-list">{items.map((permission) => (
-                  <label key={permission.id} className="tag tag-check">
-                    <input type="checkbox" name="permission_ids" value={permission.id} />
-                    <span>{permission.nome}</span>
-                  </label>
-                ))}</div>
-              </div>
-            ))}
-          </fieldset>
+          <PermissionSelector permissions={permissionList} initialModule={defaultModule} />
           <button type="submit" className="profile-form-btn profile-form-btn-primary">Criar papel</button>
         </form>
       </section>
@@ -100,20 +84,9 @@ export default async function RbacRolesPage() {
                 <form action={saveRole.bind(null, role.id)} className="admin-form">
                   <div className="profile-form-grid">
                     <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={120} defaultValue={role.nome} className="profile-form-input" /></label>
-                    <label className="profile-form-field"><span>Módulo</span><input name="modulo" required pattern="[a-z][a-z0-9_-]{0,63}" maxLength={64} defaultValue={role.modulo} className="profile-form-input" /></label>
                     <label className="profile-form-field profile-form-field-wide"><span>Descrição</span><textarea name="descricao" maxLength={500} rows={2} defaultValue={role.descricao ?? ''} className="profile-form-input" /></label>
                   </div>
-                  {permissionGroupsList.map(([module, items]) => (
-                    <div key={module} className="area-section">
-                      <h4>{module}</h4>
-                      <div className="tag-list">{items.map((permission) => (
-                        <label key={permission.id} className="tag tag-check">
-                          <input type="checkbox" name="permission_ids" value={permission.id} defaultChecked={selected.has(permission.id)} />
-                          <span>{permission.nome}</span>
-                        </label>
-                      ))}</div>
-                    </div>
-                  ))}
+                  <PermissionSelector permissions={permissionList} initialModule={role.modulo} initialPermissionIds={[...selected]} />
                   <div className="area-panel-grid">
                     <button type="submit" className="profile-form-btn profile-form-btn-primary">Salvar papel</button>
                     {assignedCount === 0 ? <button type="submit" formAction={removeRole.bind(null, role.id)} className="profile-form-btn profile-form-btn-secondary">Excluir papel sem usuários</button> : null}
