@@ -13,6 +13,13 @@ import {
   saveMusicaSessao,
 } from "@/lib/musicas";
 import { invalidateMusicasCache } from "@/lib/admin/cache";
+import { requireModuleAccess } from "@/lib/auth/permissions";
+
+const MUSICA_MANAGEMENT_PROFILES = ["diretoria", "secretaria", "comunicacao"];
+
+async function requireMusicaManagementAccess() {
+  await requireModuleAccess("pode_publicar", MUSICA_MANAGEMENT_PROFILES);
+}
 
 function readString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -25,6 +32,7 @@ function readOptionalString(formData: FormData, key: string) {
 }
 
 export async function saveMusicaAction(formData: FormData) {
+  await requireMusicaManagementAccess();
   const id = readOptionalString(formData, "id") ?? undefined;
   const titulo = readString(formData, "titulo").trim();
   const autor = readOptionalString(formData, "autor") ?? "";
@@ -65,6 +73,7 @@ export async function saveMusicaAction(formData: FormData) {
 }
 
 export async function deleteMusicaAction(formData: FormData) {
+  await requireMusicaManagementAccess();
   const id = readOptionalString(formData, "id");
   if (!id) {
     redirect("/admin/reuniao-publica/musica/catalogo?erro=musica-sem-id");
@@ -76,6 +85,7 @@ export async function deleteMusicaAction(formData: FormData) {
 }
 
 export async function saveMusicaSessaoAction(formData: FormData) {
+  await requireMusicaManagementAccess();
   const codigo = readString(formData, "codigo_pareamento").trim();
   const nomeTela = readOptionalString(formData, "nome_tela");
   const musicaId = readOptionalString(formData, "musica_id");
@@ -100,12 +110,14 @@ export async function saveMusicaSessaoAction(formData: FormData) {
 }
 
 export async function createMusicaSessaoAction() {
+  await requireMusicaManagementAccess();
   const sessao = await createMusicaSessao();
   invalidateMusicasCache();
   redirect(`/admin/reuniao-publica/musica/sessoes?codigo=${encodeURIComponent(sessao.codigo_pareamento)}&nova=1`);
 }
 
 export async function setMusicaExibicaoPublicaAction(musicaId: string) {
+  await requireMusicaManagementAccess();
   if (!musicaId || typeof musicaId !== "string") {
     throw new Error("Música inválida");
   }
@@ -121,6 +133,7 @@ export async function setMusicaExibicaoPublicaAction(musicaId: string) {
 }
 
 export async function setMusicaSessaoAtivaAction(codigo: string, ativo: boolean) {
+  await requireMusicaManagementAccess();
   if (!codigo || typeof codigo !== "string") {
     throw new Error("Código de pareamento inválido");
   }
@@ -139,6 +152,7 @@ export async function setMusicaSessaoAtivaAction(codigo: string, ativo: boolean)
 }
 
 export async function encerrarTodasMusicaSessoesAction() {
+  await requireMusicaManagementAccess();
   const sessoes = await listMusicaSessoes();
   const ativas = sessoes.filter((sessao) => sessao.ativo);
 
@@ -160,6 +174,7 @@ export async function encerrarTodasMusicaSessoesAction() {
 }
 
 export async function deleteMusicaSessaoAction(codigo: string) {
+  await requireMusicaManagementAccess();
   if (!codigo || typeof codigo !== "string") {
     throw new Error("Código de pareamento inválido");
   }

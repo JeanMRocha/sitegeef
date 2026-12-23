@@ -2,11 +2,11 @@
 
 **Data:** 23/12/2026  
 **Escopo:** APIs e Server Actions de cadastro/edição/exclusão de autores e
-versões musicais.
+versões, músicas e sessões de exibição.
 
 ## Regra aplicada
 
-Todas as operações exigem `pode_publicar` e aceitam os perfis administrativos
+Todas as operações de escrita exigem `pode_publicar` e aceitam os perfis administrativos
 `diretoria`, `secretaria` e `comunicacao`, seguindo a regra já aplicada às
 telas de cadastro. A autorização ocorre antes da leitura do corpo ou de
 qualquer gravação. Nas APIs, falta de permissão retorna HTTP 403; JSON inválido,
@@ -15,10 +15,10 @@ Actions aplicam a mesma validação de RBAC antes de validar ou gravar dados.
 
 ## Evidência local
 
-- `npx vitest run tests/musica-lookup-api-security.test.ts tests/musica-lookup-server-actions-security.test.ts` —
-  2 arquivos e 13 testes aprovados. Cobre ambos os endpoints, bloqueio das
-  chamadas diretas às Server Actions, validação de payload e gravação do nome
-  normalizado após autorização.
+- `npx vitest run tests/musica-lookup-api-security.test.ts tests/musica-lookup-server-actions-security.test.ts tests/musicas-server-actions-security.test.ts` —
+  3 arquivos e 22 testes aprovados. Cobre endpoints, cadastro de autoridades,
+  CRUD de músicas e mutações de sessões, bloqueio de chamadas diretas,
+  validação de payload e gravação autorizada.
 - `npm run type-check` — aprovado.
 
 ## Limites
