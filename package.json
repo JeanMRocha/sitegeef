@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3500",
     "dev:local:qa": "node scripts/start-local-biblioteca-qa.mjs",
+    "start:local:qa": "node scripts/start-local-biblioteca-qa.mjs --production",
     "autoreflex:serve": "node scripts/autoreflex-local.mjs",
     "autoreflex:up": "node scripts/autoreflex-up.mjs",
     "autoreflex:start": "node scripts/autoreflex-lifecycle.mjs start",

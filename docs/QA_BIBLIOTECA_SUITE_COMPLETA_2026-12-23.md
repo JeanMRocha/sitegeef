@@ -66,3 +66,22 @@ executar o mesmo smoke em runtime de produção local.
 Nenhuma fixture permanente foi criada pelos fluxos de navegador; as fixtures
 sintéticas foram removidas no encerramento dos smokes. O servidor público da
 porta 3500 e o Supabase remoto não foram alterados.
+
+## Revalidação integrada em standalone local
+
+Após ajustar o launcher QA para compilar e servir o standalone local, a suíte
+integrada concluiu 41/41 comandos em 23/12. A execução incluiu build de
+produção local, 792 testes em 78 arquivos, type-check, smoke completo com 51
+grupos, RBAC consulta-only e os relatórios de volume com 205 registros. O
+smoke confirmou 51 páginas administrativas redirecionando usuários anônimos
+para login e 21 handlers administrativos retornando HTTP 403.
+
+O launcher copia também os dados e fontes usados dinamicamente pelo PDFKit para
+o standalone. O fluxo de visibilidade do OPAC agora espera a resposta real da
+ação autenticada antes de validar a home atualizada, evitando uma espera de
+navegação que não representa o término da Server Action nesse runtime.
+
+A página pública em `localhost:3500` foi verificada separadamente: home HTTP
+200 e CSS global HTTP 200 (289871 bytes), com estilos computados carregados no
+navegador. Essa evidência cobre apenas o runtime local e o banco Docker de QA;
+não valida Supabase remoto, homelab ou produção.

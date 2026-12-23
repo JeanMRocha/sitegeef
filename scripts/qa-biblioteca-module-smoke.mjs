@@ -493,8 +493,13 @@ try {
   await page.goto(`${baseUrl}/admin/biblioteca/${opacVisibilityFixture.hiddenId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.locator('input[name="opac_visivel"]').check();
   await page.locator('input[name="destaque_opac"]').check();
+  const opacSettingsResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+      && new URL(response.url()).pathname === `/admin/biblioteca/${opacVisibilityFixture.hiddenId}`,
+  { timeout: 15_000 });
   await page.getByRole("button", { name: "Salvar exibição pública", exact: true }).click();
-  await page.waitForURL(new RegExp(`/admin/biblioteca/${opacVisibilityFixture.hiddenId}\\?`), { timeout: 15_000 });
+  const opacSettingsResult = await opacSettingsResponse;
+  if (opacSettingsResult.status() !== 303) throw new Error(`A atualização da visibilidade não redirecionou com sucesso (${opacSettingsResult.status()}).`);
   const updatedPublicPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const updatedHomeResponse = await updatedPublicPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (updatedHomeResponse?.status() !== 200
@@ -511,9 +516,6 @@ try {
     let response = await page.goto(routeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
     if (!response) {
       response = await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
-    }
-    if (route === "/admin/biblioteca/acervo-digital") {
-      await page.waitForLoadState("networkidle", { timeout: 15_000 });
     }
     const headings = page.locator("main h1, [role=main] h1, h1");
     await headings.first().waitFor({ state: "visible", timeout: 10_000 });
@@ -647,7 +649,6 @@ try {
       throw new Error("A operação de fontes SLiMS P2P não foi exibida ao bibliotecário.");
     }
     if (route === "/admin/biblioteca/catalogo-remoto") {
-      await page.waitForLoadState("networkidle", { timeout: 15_000 });
       marcImportFixture = {
         title: `Obra MARC importada QA ${randomUUID()}`,
         author: `Autor MARC QA ${randomUUID()}`,

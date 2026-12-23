@@ -33,6 +33,19 @@ diretórios separados evitam que a compilação de QA substitua os artefatos da
 página pública em `3500`. Evidência da suíte completa está em
 [`QA_BIBLIOTECA_SUITE_2026-12-22.md`](QA_BIBLIOTECA_SUITE_2026-12-22.md).
 
+Para executar a suíte longa sem o compilador incremental de desenvolvimento,
+use o build de produção local no mesmo diretório QA:
+
+```powershell
+npm run start:local:qa -- --port 3501
+```
+
+Esse comando consulta novamente as credenciais do Supabase Docker local, gera
+`.next-local-qa`, prepara assets do standalone e inicia o servidor standalone
+em `3501`. Pare antes qualquer servidor que já esteja usando essa porta. O
+comando não vincula nem migra o Supabase remoto. Para iteração rápida de
+interface, `npm run dev:local:qa` continua disponível.
+
 As credenciais de QA ficam em `.local-geef/QA_ACCOUNTS.md`, arquivo ignorado
 pelo Git. O perfil `fixture-leitura` está vinculado a uma pessoa ativa sintética.
 Não copie credenciais do arquivo local para Issues, commits ou documentação.
