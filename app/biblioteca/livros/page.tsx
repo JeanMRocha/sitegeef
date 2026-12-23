@@ -146,7 +146,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
               <summary>Busca avançada</summary>
               <div className="biblioteca-books-search-fields">
                 <label className="biblioteca-books-cql-field">Consulta CQL<input name="cql" maxLength={500} defaultValue={cql} placeholder={'title = "Kardec" AND subject = espiritismo'} aria-describedby="biblioteca-books-cql-help" /></label>
-                <p id="biblioteca-books-cql-help" className="text-sm-muted">Use title, author, publisher, subject, isbn, language, series ou anywhere com =, ==, any, all, all/windowSize=N, adj, exact, AND, OR, NOT, prox e parênteses. Ex.: title = Kardec prox/unit=word/distance&lt;=2/ordered title = obra; title adj "Kardec obra". sortBy aceita título, autor e editora. Quando preenchida, esta consulta substitui os demais campos de busca.</p>
+                <p id="biblioteca-books-cql-help" className="text-sm-muted">Use title, author, publisher, subject, isbn, language, series ou anywhere com =, ==, =/string, any, all, all/windowSize=N, adj, exact, AND, OR, NOT, prox e parênteses. Ex.: title = Kardec prox/unit=word/distance&lt;=2/ordered title = obra; title adj "Kardec obra". sortBy aceita título, autor e editora. Quando preenchida, esta consulta substitui os demais campos de busca.</p>
                 <label>Título<input name="titulo" maxLength={120} defaultValue={filters.titulo} /></label>
                 <label>Autor<input name="autor" maxLength={120} defaultValue={filters.autor} /></label>
                 <label>Editora<input name="editora" maxLength={120} defaultValue={filters.editora} /></label>

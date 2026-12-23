@@ -86,6 +86,17 @@ describe('ordenação CQL do catálogo público', () => {
     }));
   });
 
+  it('mapeia =/string para comparação integral exata na RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });
+
+    await listPublicLibraryBooksPage({ cql: 'title =/string "O Livro"' }, 1, 24);
+
+    expect(rpc).toHaveBeenCalledWith('library_public_catalog_cql_page', expect.objectContaining({
+      p_ast: { type: 'term', field: 'title', value: 'O Livro', relation: 'exact' },
+    }));
+  });
+
   it('envia todas as chaves sortBy em ordem para a RPC de catálogo', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
     createServiceRoleClient.mockReturnValue({ rpc, from: () => queryBuilder([]) });

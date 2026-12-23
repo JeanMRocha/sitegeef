@@ -20,10 +20,10 @@ testes de segurança da busca.
 - CQL aceita termos sem índice nem relação; eles usam `cql.serverChoice` e
   `=`. Os booleanos `AND`, `OR` e `NOT` binário têm precedência igual e são
   avaliados da esquerda para a direita; parênteses alteram a ordem.
-- Relações suportadas: `=`, `==`, `any`/`cql.any`, `all`/`cql.all`,
+- Relações suportadas: `=`, `==`, `=/string`, `any`/`cql.any`, `all`/`cql.all`,
   `adj`/`cql.adj` e `exact`/`cql.exact`; `any` expande palavras com OR e `all` com AND no índice
   escolhido. `exact` compara o campo completo sem diferenciar maiúsculas e
-  minúsculas, removendo espaços externos; `==` usa a mesma comparação e
+  minúsculas, removendo espaços externos; `==` e `=/string` usam a mesma comparação e
   curingas são literais.
 - `all/windowSize=N` e `cql.all/windowSize=N` aceitam de duas a oito palavras
   simples e exigem que todas ocorram no mesmo valor do índice, dentro de uma

@@ -83,6 +83,12 @@ describe('consulta CQL do catálogo público', () => {
     expect(parsePublicCatalogCql('dc.title == "O Livro"')).toEqual({
       type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
     });
+    expect(parsePublicCatalogCql('dc.title =/string "O Livro"')).toEqual({
+      type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
+    });
+    expect(parsePublicCatalogCql('dc.title = / string "O Livro"')).toEqual({
+      type: 'term', field: 'title', value: 'O Livro', relation: 'exact',
+    });
   });
 
   it('interpreta proximidade de palavras com distância, ordem e defaults CQL', () => {
@@ -130,6 +136,7 @@ describe('consulta CQL do catálogo público', () => {
     'title = a prox/ title = b', 'title = a prox//ordered title = b',
     'title = a prox title = "two words"', 'title = a prox author = b', 'title exact a prox title = b',
     'title = a-b prox title = c',
+    'title =/word "a b"',
     'title any/windowSize=3 "a b"', 'title all/windowSize "a b"',
     'title all/windowSize=x "a b"', 'title all/windowSize=0 "a b"',
     'title all/windowSize=21 "a b"', 'title all/windowSize=2 "single"',

@@ -170,6 +170,23 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
       const consumedRelation = consume();
       if (consumedRelation.type === "exactEquals") {
         relation = "exact";
+      } else if (consumedRelation.type === "equals") {
+        const modifierToken = peek();
+        if (modifierToken?.type === "word" && modifierToken.value.startsWith("/")) {
+          consume();
+          let modifier = modifierToken.value.slice(1).toLowerCase();
+          if (!modifier) {
+            const spacedModifier = consume();
+            if (!spacedModifier || spacedModifier.type !== "word") {
+              throw new PublicCatalogCqlError("Informe um modificador após a barra da relação.");
+            }
+            modifier = spacedModifier.value.toLowerCase();
+          }
+          if (modifier !== "string") {
+            throw new PublicCatalogCqlError(`Modificador de igualdade CQL não suportado: ${modifier}.`);
+          }
+          relation = "exact";
+        }
       } else if (consumedRelation.type === "word") {
         const normalizedRelation = consumedRelation.value.toLowerCase();
         const [baseRelation, ...modifiers] = normalizedRelation.split("/");
