@@ -329,8 +329,9 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     individual, classifica desconhecidos como extras e ignora duplicatas dentro
     do arquivo. A RPC aplica a permissão de operação e não altera a situação do
     exemplar. QA browser, SQL, Vitest e type-check estão em
-    `docs/QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`; a aplicação
-    por reset limpo aguarda reconciliação do histórico local de migrations.
+    `docs/QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`; a cadeia
+    integral de 178 migrations também passou em projeto Docker temporário
+    isolado. O ledger antigo do banco QA principal permanece divergente.
 
 ## Próximas etapas de implementação
 

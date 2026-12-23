@@ -28,11 +28,18 @@
 
 ## Limite do banco local
 
-`npm run db:local:prepare` concluiu, mas `npx supabase migration up --local`
-tentou reaplicar migrations antigas e parou porque
-`biblioteca_limite_urls_assinadas` já existia. O banco Docker local tem
-histórico de migrations divergente do manifesto reconstruído, portanto não foi
-resetado. A migration nova foi aplicada diretamente ao Docker local com `psql`
-e validada pelo teste SQL. Isso prova a execução da migration e do fluxo nessa
-base local; a aplicação ainda precisa ser confirmada em uma reconstrução limpa
-quando o histórico local for reconciliado. Nada foi aplicado ao Supabase remoto.
+O banco QA principal tem histórico de migrations divergente do manifesto
+reconstruído. `npx supabase migration up --local` tentou reaplicar
+`biblioteca_limite_urls_assinadas`; esse banco não foi resetado. A migration
+nova foi aplicada a ele com `psql` e validada pelo teste SQL.
+
+Para verificar a cadeia limpa sem tocar no banco QA principal, foi criado um
+projeto Supabase Docker temporário em `.local-geef/validation`, com portas
+isoladas. O boot aplicou as 178 migrations, registrou a versão local
+`20261220000257`, encontrou a RPC em lote e confirmou RLS no inventário. A
+instância temporária foi parada após a checagem.
+
+Assim, a migration nova isolada no banco QA e a sequência completa em banco
+Docker vazio foram verificadas. O histórico divergente do banco QA principal
+permanece uma pendência operacional separada. Nada foi aplicado ao Supabase
+remoto.

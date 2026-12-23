@@ -97,5 +97,7 @@ Vitest passou com 79 arquivos e 798 testes, e o type-check passou.
 O banco Docker existente possui divergência no histórico CLI: `migration up`
 parou ao tentar recriar `biblioteca_limite_urls_assinadas`. A nova migration
 foi aplicada com `psql` somente no Docker local; não houve reset ou aplicação
-remota. O detalhe está em
+remota. Uma instância Docker temporária e isolada aplicou as 178 migrations em
+sequência limpa e confirmou a RPC e o RLS da tabela de inventário. O ledger
+divergente do banco QA principal continua sem reset. O detalhe está em
 [`QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md`](QA_BIBLIOTECA_INVENTARIO_IMPORTACAO_LISTA_2026-12-23.md).
