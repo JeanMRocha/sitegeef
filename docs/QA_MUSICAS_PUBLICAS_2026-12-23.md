@@ -17,8 +17,10 @@
 
 ## Evidência local
 
-- `npx vitest run tests/musicas-public-visibility.test.ts` — 1 arquivo e 5
-  testes aprovados.
+- `npx vitest run tests/musicas-public-visibility.test.ts` — 1 arquivo e 6
+- `npm test` — 76 arquivos e 530 testes aprovados após a correção da busca.
 - `npm run type-check` — aprovado.
+- `npm run test:visual-musicas` — 23 músicas verificadas em desktop e mobile;
+  tela de projeção 1920×1080 sem overflow.
 
 Os testes usam fixtures em memória e não acessam o Supabase remoto.
