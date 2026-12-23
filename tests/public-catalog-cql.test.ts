@@ -121,6 +121,13 @@ describe('consulta CQL do catálogo público', () => {
         { field: 'title', direction: 'asc' },
       ],
     });
+    expect(parsePublicCatalogCqlQuery('kardec sortBy dc.language/sort.descending,series/sort.ascending')).toEqual({
+      ast: { type: 'term', field: 'anywhere', value: 'kardec' },
+      sort: [
+        { field: 'language', direction: 'desc' },
+        { field: 'series', direction: 'asc' },
+      ],
+    });
   });
 
   it('preserva aspas escapadas e valores com pontuação', () => {
@@ -154,6 +161,7 @@ describe('consulta CQL do catálogo público', () => {
     'title adj "a b-c"',
     'title = kardec sortBy issued', 'title = kardec sortBy title/sort.random',
     'title = kardec sortBy title,dc.title', 'title = kardec sortBy title,author,publisher,subject',
+    'title = kardec sortBy language,dc.language',
     'sortBy',
     'title = ' + 'x'.repeat(121), 'title = ' + 'x'.repeat(501),
     Array.from({ length: 9 }, (_, i) => `title = t${i}`).join(' AND '),

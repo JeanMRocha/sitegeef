@@ -38,8 +38,9 @@ testes de segurança da busca.
   modificadores adicionais de proximidade e atribuições de context set não são
   suportados.
 - `sortBy` aceita de um a três índices distintos entre `title`/`dc.title`,
-  `author`/`creator`/`dc.creator` e `publisher`/`dc.publisher`; cada chave pode
-  usar `/sort.ascending` ou `/sort.descending`. Valores ausentes ficam no fim;
+  `author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
+  `language`/`dc.language` e `series`/`dc.series`; cada chave pode usar
+  `/sort.ascending` ou `/sort.descending`. Valores ausentes ficam no fim;
   título e UUID resolvem empates. O PostgreSQL aplica as chaves antes da
   paginação global.
 - As migrations `20261224490000_biblioteca_opac_busca_cql.sql`,
@@ -47,7 +48,8 @@ testes de segurança da busca.
   `20261224492000_biblioteca_opac_cql_sort_multi.sql` e
   `20261224493000_biblioteca_opac_cql_prox_word.sql` e
   `20261224494000_biblioteca_opac_cql_all_window.sql` e
-  `20261224495000_biblioteca_opac_cql_adj.sql` validam AST, nós, campos,
+  `20261224495000_biblioteca_opac_cql_adj.sql` e
+  `20261225070000_biblioteca_opac_cql_sort_language_series.sql` validam AST, nós, campos,
   relações, sort keys, proximidade, limites e profundidade. A RPC paginada só
   concede execução a `service_role`, chamada pelo servidor da aplicação.
 - Reutilizar `biblioteca_buscar_catalogo_visivel_avancada` para termos e sempre

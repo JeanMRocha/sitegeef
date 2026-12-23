@@ -49,8 +49,9 @@ exige a sequência da consulta. Valores entre campos distintos, frases e outras
 unidades ficam fora do dialeto GEEF. Outros modificadores de relação e
 atribuições de prefixos de context set também seguem fora. `sortBy` aceita de
 uma a três chaves distintas entre `title`/`dc.title`,
-`author`/`creator`/`dc.creator` e `publisher`/`dc.publisher`. Cada chave aceita `sort.ascending` ou
-`sort.descending`, ascendente por padrão. A ordem é executada no PostgreSQL
+`author`/`creator`/`dc.creator`, `publisher`/`dc.publisher`,
+`language`/`dc.language` e `series`/`dc.series`. Cada chave aceita
+`sort.ascending` ou `sort.descending`, ascendente por padrão. A ordem é executada no PostgreSQL
 antes da paginação; valores vazios ficam no final e título/UUID resolvem
 empates de forma estável.
 
@@ -110,3 +111,18 @@ consulta é rejeitada. `npx vitest run tests/public-catalog-cql.test.ts` passou
 com **50 testes**, `npm run db:local:test-opac-cql` passou no PostgreSQL Docker
 local e `npm run type-check` passou. Nenhuma migration foi necessária e o
 Supabase remoto não foi acessado.
+
+## Ordenação CQL por idioma e série (23/12)
+
+`sortBy` inclui os índices `language`/`dc.language` e `series`/`dc.series`,
+além de título, autor e editora. O PostgreSQL ordena os valores antes da
+paginação global, conserva até três chaves distintas e mantém valores ausentes
+no fim. O teste SQL confirma série crescente e idioma decrescente com obras
+sintéticas; os testes Vitest cobrem aliases, direções e repetição de chave.
+
+Após a migration `20261225070000_biblioteca_opac_cql_sort_language_series.sql`,
+`npm run db:local:test-opac-cql` passou no Docker local e os testes direcionados
+passaram com **59 casos**. A suíte completa concluiu **46/46 comandos**,
+**828 testes em 82 arquivos**, type-check, smoke autenticado, consulta-only e
+QA de volume. O mapa de migrations local foi atualizado; nenhuma migration foi
+aplicada ao Supabase remoto.

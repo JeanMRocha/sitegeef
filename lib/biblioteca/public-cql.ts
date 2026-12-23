@@ -16,7 +16,7 @@ export type PublicCatalogCqlAst =
   | { type: "prox"; left: PublicCatalogCqlAst; right: PublicCatalogCqlAst; distance: { comparison: "<" | "<=" | "=" | ">=" | ">" | "<>"; value: number }; ordered: boolean }
   | { type: "not"; expression: PublicCatalogCqlAst };
 export type PublicCatalogCqlSort = {
-  field: "title" | "author" | "publisher";
+  field: "title" | "author" | "publisher" | "language" | "series";
   direction: "asc" | "desc";
 };
 export type PublicCatalogCqlQuery = { ast: PublicCatalogCqlAst; sort: PublicCatalogCqlSort[] | null };
@@ -326,7 +326,7 @@ export function parsePublicCatalogCqlQuery(input: string): PublicCatalogCqlQuery
     for (const sortKey of sortKeys) {
       const [index, modifier, ...extraModifiers] = sortKey.split("/");
       const normalizedIndex = index.toLowerCase();
-      const field = new Map([["title", "title"], ["dc.title", "title"], ["author", "author"], ["creator", "author"], ["dc.creator", "author"], ["publisher", "publisher"], ["dc.publisher", "publisher"]]).get(normalizedIndex);
+      const field = new Map([["title", "title"], ["dc.title", "title"], ["author", "author"], ["creator", "author"], ["dc.creator", "author"], ["publisher", "publisher"], ["dc.publisher", "publisher"], ["language", "language"], ["dc.language", "language"], ["series", "series"], ["dc.series", "series"]]).get(normalizedIndex);
       if (!field) throw new PublicCatalogCqlError(`Índice CQL não suportado para ordenação: ${index}.`);
       if (normalizedSort.some((item) => item.field === field)) throw new PublicCatalogCqlError(`O índice ${index} aparece mais de uma vez em sortBy.`);
       if (extraModifiers.length || (modifier && !["sort.ascending", "sort.descending"].includes(modifier.toLowerCase()))) {

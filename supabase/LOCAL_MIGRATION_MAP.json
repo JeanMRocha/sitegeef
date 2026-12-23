@@ -728,6 +728,10 @@
     {
       "source_file": "20261225060000_rbac_papeis_permissoes_por_modulo.sql",
       "local_version": "20261220000261"
+    },
+    {
+      "source_file": "20261225070000_biblioteca_opac_cql_sort_language_series.sql",
+      "local_version": "20261220000262"
     }
   ]
 }

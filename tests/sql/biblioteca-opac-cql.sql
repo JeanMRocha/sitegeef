@@ -12,6 +12,13 @@ with livros as (
 insert into public.obras (livro_id, titulo, autor, ativo)
 select id, titulo, autor, true from livros;
 
+update public.catalogo_livros
+set idioma = 'QA CQL E2E 4917Z Idioma Z', serie = 'QA CQL E2E 4917Z Série Z'
+where titulo = 'QA CQL E2E 4917Z Obra Um';
+update public.catalogo_livros
+set idioma = 'QA CQL E2E 4917Z Idioma A', serie = 'QA CQL E2E 4917Z Série A'
+where titulo = 'QA CQL E2E 4917Z Obra Dois';
+
 insert into public.catalogo_autores (nome)
 values ('QA CQL E2E 4917Z Autor Alternativo')
 on conflict (nome_normalizado) do nothing;
@@ -42,6 +49,8 @@ declare
   v_total bigint;
   v_unavailable_total bigint;
   v_sorted_first uuid;
+  v_sorted_series_first uuid;
+  v_sorted_language_first uuid;
   v_prox_ordered integer;
   v_prox_unordered integer;
   v_prox_reversed integer;
@@ -130,12 +139,28 @@ begin
     '[{"field":"publisher","direction":"asc"},{"field":"author","direction":"asc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
+  select obra_id into v_sorted_series_first
+  from public.library_public_catalog_cql_page(
+    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '[{"field":"series","direction":"asc"}]'::jsonb,
+    1, 1, false
+  ) where obra_id is not null;
+  select obra_id into v_sorted_language_first
+  from public.library_public_catalog_cql_page(
+    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '[{"field":"language","direction":"desc"}]'::jsonb,
+    1, 1, false
+  ) where obra_id is not null;
   if v_and <> 1 or v_or <> 2 or v_not <> 1 or v_subject <> 2 or v_exact <> 1 or v_exact_subject <> 2 or v_exact_alt_author <> 1 or v_exact_issn_as_isbn <> 0 or v_exact_prefix <> 0 or v_hidden <> 0 or v_total <> 0
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
     raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
   end if;
   if v_sorted_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
     raise exception 'A segunda chave sortBy não foi aplicada antes da paginação.';
+  end if;
+  if v_sorted_series_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Dois')
+    or v_sorted_language_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
+    raise exception 'sortBy por série ou idioma não aplicou índice/direção antes da paginação.';
   end if;
   if v_prox_ordered <> 2 or v_prox_unordered <> 2 or v_prox_reversed <> 0 or v_prox_distance <> 2 then
     raise exception 'Resultado prox inesperado: ordered %, unordered %, invertido %, distância %.', v_prox_ordered, v_prox_unordered, v_prox_reversed, v_prox_distance;
