@@ -49,11 +49,12 @@ impressão e pode ser incluída ou removida das definições salvas.
 
 ## Impressão e PDF
 
-Use **Versão para impressão** para abrir uma página consolidada com os filtros
-ativos, horário de geração, indicadores e todas as linhas de empréstimos em
-aberto encontradas pelos filtros. A impressão usa o CSS de impressão do GEEF,
-remove controles de tela e ajusta tabelas e cartões para papel. No diálogo do
-navegador, escolha a impressora ou **Salvar como PDF**. O CSV continua
+Use **Baixar PDF** para gerar um arquivo paginado no servidor com os filtros,
+indicadores e conjuntos selecionados. A exportação mantém a permissão de
+consulta da Biblioteca, limita a 10 mil linhas e 25 MB e envia o arquivo como
+privado e sem cache. **Versão para impressão** continua disponível para abrir
+uma página consolidada com todas as linhas de empréstimo; no diálogo do
+navegador, escolha uma impressora ou **Salvar como PDF**. O CSV continua
 disponível para processamento dos dados.
 
 ## Definições salvas
@@ -120,8 +121,7 @@ Datas inválidas, períodos invertidos e IDs que não sejam UUIDs são recusados
 pelo servidor. Consultas de dimensão usam junções internas com autoridades
 normalizadas e a consulta continua protegida pela permissão efetiva
 `pode_biblioteca`. A validade dos filtros é confirmada em teste automatizado e
-no Supabase Docker local; nenhuma alteração remota é aplicada. O arquivo PDF
-depende do mecanismo de impressão do navegador e não é gravado pelo servidor.
+no Supabase Docker local; nenhuma alteração remota é aplicada.
 
 O total de associações ativas considera também a data de início e a data final
 inclusiva. Registros com status ativo, mas ainda futuros ou vencidos, não entram

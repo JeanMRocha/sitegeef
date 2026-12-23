@@ -75,6 +75,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
   if (formulas.length) printParams.set('formulas', formulasParam);
   if (breakdown) printParams.set('breakdown', breakdown);
   const printHref = `/admin/biblioteca/relatorios/imprimir${printParams.size ? `?${printParams.toString()}` : ''}`;
+  const pdfHref = `/api/admin/biblioteca/relatorios/pdf${printParams.size ? `?${printParams.toString()}` : ''}`;
   const savedParams = new URLSearchParams(printParams);
   const savedReportsHref = `/admin/biblioteca/relatorios/salvos${savedParams.size ? `?${savedParams.toString()}` : ''}`;
   const openLoans = report.emprestimosAbertos as LoanRow[];
@@ -92,6 +93,7 @@ export default async function BibliotecaRelatoriosPage({ searchParams }: { searc
         <div><h1 className="admin-page-title">Relatórios da Biblioteca</h1><p className="admin-page-subtitle">Situação do acervo e circulação · atualizado a cada minuto</p></div>
         <div className="module-grid align-start">
           <form action="/api/admin/biblioteca/relatorios" method="get"><input type="hidden" name="from" value={period.from ?? ''} /><input type="hidden" name="to" value={period.to ?? ''} /><input type="hidden" name="locationId" value={period.locationId ?? ''} /><input type="hidden" name="subjectId" value={period.subjectId ?? ''} /><input type="hidden" name="datasets" value={datasets.join(',')} /><input type="hidden" name="metrics" value={metrics.join(',')} /><input type="hidden" name="formulas" value={formulasParam} /><input type="hidden" name="breakdown" value={breakdown ?? ''} /><button type="submit" className="profile-form-btn profile-form-btn-primary">Exportar CSV</button></form>
+          <a href={pdfHref} className="profile-form-btn profile-form-btn-primary">Baixar PDF</a>
           <Link href={printHref} className="profile-form-btn profile-form-btn-secondary">Versão para impressão</Link>
           <Link href={savedReportsHref} className="profile-form-btn profile-form-btn-secondary">Relatórios salvos</Link>
           <Link href="/admin/biblioteca" className="profile-form-btn profile-form-btn-secondary">Voltar à Biblioteca</Link>

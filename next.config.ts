@@ -102,7 +102,7 @@ const nextConfig: NextConfig = {
   distDir,
   poweredByHeader: false,
   output: "standalone",
-  serverExternalPackages: ["@supabase/supabase-js", "@supabase/ssr"],
+  serverExternalPackages: ["@supabase/supabase-js", "@supabase/ssr", "pdfkit"],
   experimental: {
     devtoolSegmentExplorer: false,
     middlewareClientMaxBodySize: "50mb",

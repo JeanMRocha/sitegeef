@@ -465,6 +465,18 @@ try {
   await page.locator("#password").fill(password);
   await page.locator("button.login-submit").click();
   await page.waitForURL("**/admin/biblioteca", { timeout: 15_000 });
+  const reportPageResponse = await page.goto(`${baseUrl}/admin/biblioteca/relatorios?datasets=acervo&metrics=obrasAtivas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const pdfLink = page.getByRole("link", { name: "Baixar PDF", exact: true });
+  const pdfHref = await pdfLink.getAttribute("href");
+  if (reportPageResponse?.status() !== 200 || !pdfHref) throw new Error("O relatório não mostrou a exportação PDF com a sessão autorizada.");
+  const pdfResponse = await page.request.get(new URL(pdfHref, baseUrl).toString());
+  const pdfBytes = await pdfResponse.body();
+  if (pdfResponse.status() !== 200 || pdfResponse.headers()["content-type"] !== "application/pdf"
+    || pdfResponse.headers()["cache-control"] !== "private, no-store"
+    || pdfBytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    throw new Error(`A exportação PDF protegida falhou (${pdfResponse.status()}).`);
+  }
+  results.push({ route: "/api/admin/biblioteca/relatorios/pdf", title: "PDF paginado privado com sessão autenticada" });
   const hiddenAdminResponse = await page.goto(`${baseUrl}/admin/biblioteca?search=${encodeURIComponent(opacVisibilityFixture.prefix)}&visibility=ocultas`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (hiddenAdminResponse?.status() !== 200
     || await page.getByText(`${opacVisibilityFixture.prefix} oculta`, { exact: true }).count() !== 1
