@@ -35,12 +35,13 @@ validação no banco.
 O banco local não tinha papéis personalizados com permissões de outro módulo.
 Nenhuma migration foi enviada ao Supabase remoto.
 
-## Validação visual autenticada pendente
+## Validação visual autenticada
 
-Em 23/12, o login da fixture administrativa foi tentado nos runtimes QA local
-de desenvolvimento (porta 3505) e de produção (porta 3506). Ambos retornaram à
-tela de login com “Este email não está autorizado para acessar o GEEF”. A
-fixture aparece ativa na allowlist do Docker, e uma consulta local com a chave
-service role retornou o registro. A interação visual autenticada do seletor
-permanece sem verificação até esclarecer a diferença no fluxo de allowlist.
-Nenhum registro foi gravado pelas tentativas.
+`npm run qa:local:rbac-role-selector` passou autenticado no runtime QA local de
+desenvolvimento (porta 3505). O smoke confirmou dez grupos visíveis ao escolher
+`geef`, somente o grupo Biblioteca ao escolher `biblioteca`, remoção de uma
+permissão de Escalas ao trocar para Biblioteca e seleção válida de uma permissão
+da própria Biblioteca. O teste não submeteu os formulários nem gravou dados.
+Na primeira execução, o atributo nativo `hidden` foi sobreposto pelo estilo de
+`.area-section`; a renderização foi alterada para montar apenas os grupos do
+módulo ativo e o smoke passou após a correção.

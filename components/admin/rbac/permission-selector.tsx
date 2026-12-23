@@ -43,8 +43,10 @@ export function PermissionSelector({
       <fieldset className="profile-form-fieldset">
         <legend>Permissões</legend>
         {hasLegacyCrossModulePermissions ? <p className="text-sm-muted">Este papel já reúne permissões de módulos diferentes. Ele foi aberto como papel GEEF multimódulo para preservar as permissões existentes.</p> : null}
-        {[...groups.entries()].map(([group, items]) => (
-          <div key={group} className="area-section" hidden={module !== 'geef' && module !== group}>
+        {[...groups.entries()]
+          .filter(([group]) => module === 'geef' || module === group)
+          .map(([group, items]) => (
+          <div key={group} className="area-section">
             <h3>{group}</h3>
             <div className="tag-list">{items.map((permission) => (
               <label key={permission.id} className="tag tag-check">

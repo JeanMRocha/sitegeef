@@ -350,9 +350,10 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     negou vínculos cruzados, aprovou papel multimódulo, preservou papéis de
     sistema e auditoria; type-check passou. Migration
     `20261225060000_rbac_papeis_permissoes_por_modulo.sql`, aplicada somente ao
-    Docker local. Quatro testes Vitest cobrem a lógica do seletor; a validação
-    visual autenticada permanece pendente por falha no login da fixture QA.
-    Ver `docs/QA_BIBLIOTECA_API_RBAC_2026-12-23.md`.
+    Docker local. Quatro testes Vitest e o smoke Playwright autenticado cobrem
+    a lógica e a interação do seletor; o smoke verificou os dez grupos GEEF e o
+    filtro da Biblioteca sem submeter alterações. Ver
+    `docs/QA_BIBLIOTECA_API_RBAC_2026-12-23.md`.
 
 ## Próximas etapas de implementação
 
