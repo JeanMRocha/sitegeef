@@ -414,3 +414,5 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
   apenas leitura até uma etapa explícita de implantação.
 - Toda gravação financeira deve ter teste de atomicidade, idempotência e
   permissão positiva/negativa.
+
+56. A tela de regras da Biblioteca organiza parâmetros de circulação, multas, lembretes, regras específicas e fechamentos em abas de navegação. Tipos de associação e parametrização financeira abrem suas telas próprias, com controles de acesso independentes. O operador autorizado decide os valores; nenhuma conta ou política institucional é presumida. O teste de permissões valida abas e links para as telas específicas.

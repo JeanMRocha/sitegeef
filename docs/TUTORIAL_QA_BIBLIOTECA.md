@@ -707,3 +707,6 @@ operacional da Biblioteca segue sem preços, pagamentos ou saldo financeiro.
 
 Uma ausência no relatório continua sendo uma divergência a revisar. Não apaga
 exemplar nem altera sua situação.
+
+
+Na tela /admin/biblioteca/regras, use as abas de navegação para abrir Circulação, Multas, Lembretes, regras específicas ou calendário. O administrador com pode_biblioteca_operar define os valores e salva as regras; o perfil de consulta pode visualizar os valores, mas não os altera. Tipos de associação e financeiro ficam em suas telas específicas e mantêm as permissões próprias.

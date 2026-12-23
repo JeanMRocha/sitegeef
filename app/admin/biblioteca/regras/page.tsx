@@ -47,9 +47,20 @@ export default async function BibliotecaRegrasPage() {
           {!canOperate && <p className="text-sm-muted">Consulta somente. Alterações exigem permissão de operação da Biblioteca.</p>}
         </div>
       </div>
+      <nav aria-label="Configurações da Biblioteca" className="admin-page-actions">
+        <a className="profile-form-btn profile-form-btn-secondary" href="#circulacao">Circulação</a>
+        <a className="profile-form-btn profile-form-btn-secondary" href="#multas">Multas</a>
+        <a className="profile-form-btn profile-form-btn-secondary" href="#lembretes">Lembretes</a>
+        <a className="profile-form-btn profile-form-btn-secondary" href="#regras-especificas">Regras por associação e acervo</a>
+        <a className="profile-form-btn profile-form-btn-secondary" href="#fechamentos">Calendário de fechamentos</a>
+        <Link className="profile-form-btn profile-form-btn-secondary" href="/admin/biblioteca/associados/tipos">Tipos de associação</Link>
+        <Link className="profile-form-btn profile-form-btn-secondary" href="/admin/financeiro/configuracoes/biblioteca">Financeiro</Link>
+      </nav>
       <section className="admin-card form-panel-centered-sm">
         <form action={saveRules}>
           <fieldset disabled={!canOperate}>
+          <section id="circulacao" className="area-section">
+          <h2>Circulação</h2>
           <div className="admin-form-group">
             <label htmlFor="prazo_padrao_dias">Prazo padrão (dias)</label>
             <input id="prazo_padrao_dias" name="prazo_padrao_dias" type="number" min="1" max="365" required defaultValue={settings.prazo_padrao_dias} />
@@ -66,6 +77,9 @@ export default async function BibliotecaRegrasPage() {
             <input name="exige_associacao_ativa" type="checkbox" defaultChecked={settings.exige_associacao_ativa} />
             Exigir associação ativa à Biblioteca para novos empréstimos e renovações
           </label>
+          </section>
+          <section id="multas" className="area-section">
+          <h2>Multas</h2>
           <div className="admin-form-group">
             <label htmlFor="multa_atraso_dia">Multa por dia de atraso (R$)</label>
             <input id="multa_atraso_dia" name="multa_atraso_dia" type="number" min="0" step="0.01" required defaultValue={settings.multa_atraso_dia} />
@@ -79,6 +93,8 @@ export default async function BibliotecaRegrasPage() {
             <input id="multa_carencia_dias" name="multa_carencia_dias" type="number" min="0" max="365" required defaultValue={settings.multa_carencia_dias ?? 0} />
             <p className="text-sm-muted">O empréstimo continua atrasado desde o vencimento. A tolerância altera somente os dias cobrados na multa.</p>
           </div>
+          </section>
+          <section id="lembretes" className="area-section">
           <fieldset className="admin-form-group">
             <legend>Lembretes por e-mail</legend>
             <label>
@@ -91,6 +107,7 @@ export default async function BibliotecaRegrasPage() {
             <label htmlFor="lembrete_associacao_dias_antecedencia">Avisar sobre vencimento da associação até quantos dias antes (0 = no vencimento)</label>
             <input id="lembrete_associacao_dias_antecedencia" name="lembrete_associacao_dias_antecedencia" type="number" min="0" max="90" required defaultValue={settings.lembrete_associacao_dias_antecedencia ?? 7} />
           </fieldset>
+          </section>
           <p className="text-sm-muted">Padrões iniciais: prazo de 14 dias, uma renovação, sem teto de empréstimos simultâneos e associação não obrigatória. Confirme os valores com a instituição antes de aplicar sua política definitiva.</p>
           <div className="form-actions-row">
             {canOperate && <button type="submit" className="admin-btn admin-btn-primary">Salvar regras</button>}
@@ -100,7 +117,7 @@ export default async function BibliotecaRegrasPage() {
         </form>
       </section>
       <section className="area-section">
-        <h2>Regras por associação e acervo</h2>
+        <h2 id="regras-especificas">Regras por associação e acervo</h2>
         <p className="text-sm-muted">As regras específicas substituem os padrões gerais. Quando mais de uma corresponder, vale primeiro a combinação com mais critérios; em empate, associação, material e coleção, nesta ordem.</p>
         {canOperate && <form action={saveSpecificRule} className="admin-card module-grid align-start">
           <label className="profile-form-field"><span>Tipo de associação</span><select name="tipo_associacao_id" defaultValue=""><option value="">Qualquer tipo</option>{associationTypes.map((type: { id: string; nome: string }) => <option key={type.id} value={type.id}>{type.nome}</option>)}</select></label>
@@ -122,7 +139,7 @@ export default async function BibliotecaRegrasPage() {
         </div>
       </section>
       <section className="area-section">
-        <h2>Calendário de fechamentos</h2>
+        <h2 id="fechamentos">Calendário de fechamentos</h2>
         <p className="text-sm-muted">Registre datas em que a Biblioteca não recebe devoluções. Se um empréstimo vencer em uma data registrada, o prazo será prorrogado para o próximo dia sem fechamento. Fins de semana não são presumidos.</p>
         {canOperate && <form action={addClosure} className="admin-form module-grid align-start">
           <label className="profile-form-field"><span>Data</span><input type="date" name="data" min={today} required /></label>

@@ -58,6 +58,12 @@ describe('permissões das regras da Biblioteca', () => {
     expect(tree.filter(({ type }) => type === 'form')).toHaveLength(1);
     expect(buttons).toHaveLength(0);
     expect(tree.some(({ props }) => props.children === 'Consulta somente. Alterações exigem permissão de operação da Biblioteca.')).toBe(true);
+    expect(tree.some(({ type, props }) => type === 'nav' && props['aria-label'] === 'Configurações da Biblioteca')).toBe(true);
+    expect(tree.filter(({ type }) => type === 'a').map(({ props }) => props.href)).toEqual([
+      '#circulacao', '#multas', '#lembretes', '#regras-especificas', '#fechamentos',
+    ]);
+    expect(tree.some(({ props }) => props.href === '/admin/biblioteca/associados/tipos')).toBe(true);
+    expect(tree.some(({ props }) => props.href === '/admin/financeiro/configuracoes/biblioteca')).toBe(true);
   });
 
   it('mostra gravações de regras somente ao perfil operador', async () => {
