@@ -1134,6 +1134,15 @@ try {
   }
   const invalidFinanceAcquisitionPeriod = await financePage.request.get(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio?from=2027-02-30`);
   if (invalidFinanceAcquisitionPeriod.status() !== 400) throw new Error("O relatório financeiro aceitou uma data inválida.");
+  const invalidFinanceAcquisitionPage = await financePage.goto(`${baseUrl}/admin/financeiro/aquisicoes-biblioteca/relatorio?from=2027-02-30`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  if (invalidFinanceAcquisitionPage?.status() !== 200
+    || await financePage.getByRole("alert").count() !== 1
+    || await financePage.getByRole("link", { name: "Exportar CSV", exact: true }).count() !== 0) {
+    throw new Error("A tela de relatório não tratou o período inválido com mensagem e bloqueio da exportação.");
+  }
   const anonymousFinanceAcquisitionReport = await fetch(`${baseUrl}/api/admin/financeiro/aquisicoes-biblioteca/relatorio`);
   if (anonymousFinanceAcquisitionReport.status !== 403) throw new Error("A sessão anônima acessou o relatório financeiro de aquisições.");
   results.push({ route: "/admin/financeiro/aquisicoes-biblioteca/relatorio", title: "Relatório financeiro restrito e CSV privado de aquisições" });

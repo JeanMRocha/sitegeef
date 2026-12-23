@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getBibliotecaAcquisitionsFinance } from '../../actions';
 import {
   buildBibliotecaAcquisitionFinanceReport,
+  validateBibliotecaAcquisitionFinancePeriod,
   type BibliotecaAcquisitionFinanceOrder,
 } from '@/lib/financeiro/biblioteca-acquisition-report';
 
@@ -19,8 +20,17 @@ export default async function BibliotecaAcquisitionFinanceReportPage({
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
   const params = await searchParams;
-  const rawOrders = await getBibliotecaAcquisitionsFinance();
-  const report = buildBibliotecaAcquisitionFinanceReport(rawOrders as BibliotecaAcquisitionFinanceOrder[], params);
+  let periodError = false;
+  try {
+    validateBibliotecaAcquisitionFinancePeriod(params);
+  } catch {
+    periodError = true;
+  }
+  const rawOrders = periodError ? [] : await getBibliotecaAcquisitionsFinance();
+  const report = buildBibliotecaAcquisitionFinanceReport(
+    rawOrders as BibliotecaAcquisitionFinanceOrder[],
+    periodError ? {} : params,
+  );
   const query = new URLSearchParams();
   if (report.from) query.set('from', report.from);
   if (report.to) query.set('to', report.to);
@@ -36,14 +46,15 @@ export default async function BibliotecaAcquisitionFinanceReportPage({
         </div>
         <div className="module-grid align-start">
           <Link href="/admin/financeiro/aquisicoes-biblioteca" className="admin-btn admin-btn-secondary">Pagamentos de aquisições</Link>
-          <Link href={`/api/admin/financeiro/aquisicoes-biblioteca/relatorio${periodQuery ? `?${periodQuery}` : ''}`} className="admin-btn admin-btn-secondary">Exportar CSV</Link>
+          {!periodError && <Link href={`/api/admin/financeiro/aquisicoes-biblioteca/relatorio${periodQuery ? `?${periodQuery}` : ''}`} className="admin-btn admin-btn-secondary">Exportar CSV</Link>}
         </div>
       </div>
 
       <section className="admin-card">
+        {periodError && <p role="alert" className="text-sm-muted">O período informado não é válido. Corrija as datas para carregar ou exportar o relatório.</p>}
         <form method="get" className="module-grid align-start" aria-label="Filtrar período dos pagamentos">
-          <label className="profile-form-field"><span>Data inicial do pagamento</span><input className="profile-form-input" type="date" name="from" defaultValue={report.from ?? ''} /></label>
-          <label className="profile-form-field"><span>Data final do pagamento</span><input className="profile-form-input" type="date" name="to" defaultValue={report.to ?? ''} /></label>
+          <label className="profile-form-field"><span>Data inicial do pagamento</span><input className="profile-form-input" type="date" name="from" defaultValue={periodError ? params.from ?? '' : report.from ?? ''} /></label>
+          <label className="profile-form-field"><span>Data final do pagamento</span><input className="profile-form-input" type="date" name="to" defaultValue={periodError ? params.to ?? '' : report.to ?? ''} /></label>
           <div className="form-actions-row"><button className="admin-btn admin-btn-primary" type="submit">Aplicar período</button><Link className="admin-btn admin-btn-secondary" href="/admin/financeiro/aquisicoes-biblioteca/relatorio">Limpar</Link></div>
         </form>
       </section>

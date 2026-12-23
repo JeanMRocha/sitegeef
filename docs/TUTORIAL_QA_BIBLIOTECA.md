@@ -659,7 +659,8 @@ criado como política institucional padrão.
    tente chamar `/api/admin/financeiro/aquisicoes-biblioteca/relatorio`; a API
    deve negar o acesso com HTTP 403.
 5. Envie uma data impossível, como `from=2027-02-30`, ao endpoint; a exportação
-   deve retornar HTTP 400. O teste unitário
+   deve retornar HTTP 400. Na página, confirme o alerta de validação e a ausência
+   do link **Exportar CSV** enquanto o período estiver inválido. O teste unitário
    `tests/biblioteca-acquisition-finance-report.test.ts` cobre soma em centavos,
    filtros inclusivos, agrupamento e cancelamento.
 

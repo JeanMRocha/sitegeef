@@ -7,6 +7,8 @@
 - Exclusão de pedidos cancelados da posição aprovada/em aberto, preservando
   suas parcelas históricas nos totais pagos do período.
 - Período inclusivo, data impossível e intervalo invertido.
+- Página mantém HTTP 200 para consulta inválida, exibe alerta e oculta o CSV;
+  endpoint de exportação retorna HTTP 400.
 - Página e CSV protegidos pelo gate Financeiro.
 - CSV privado com `Cache-Control: private, no-store` e cabeçalho de prevenção a
   sniffing de conteúdo.
