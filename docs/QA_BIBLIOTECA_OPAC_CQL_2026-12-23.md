@@ -63,6 +63,12 @@ npm run db:local:test-opac-cql
 npm run type-check
 ```
 
+Fluxo browser local: Playwright abriu `/biblioteca/livros` contra Next.js e
+Supabase Docker locais. Uma obra sintética apareceu com `title adj` na ordem
+pedida. Para `all/windowSize`, os mesmos termos retornaram na janela 3 e foram
+excluídos na janela 2. A ajuda da consulta lista as duas relações. As fixtures
+foram removidas; a consulta de conferência retornou zero linhas.
+
 `npx vitest run tests/public-catalog-cql.test.ts tests/biblioteca-public-cql-sort.test.ts` — 53 testes aprovados, incluindo CQL `adj`, `all/windowSize`, `exact`, `prox`, `sortBy` e envio da AST à RPC. `npm test` — 78 arquivos e 789 testes aprovados; `npm run type-check` — aprovado.
 
 O teste SQL insere dados sintéticos em uma transação revertida e cobre AND,
