@@ -45,5 +45,7 @@ describe('permissões do contador de visitas da Biblioteca', () => {
 
     expect(tree.filter(({ type }) => type === 'form')).toHaveLength(2);
     expect(tree.some(({ props }) => props.children === 'Registrar')).toBe(true);
+    const keyInput = tree.find(({ type, props }) => type === 'input' && props.name === 'chave_idempotencia');
+    expect(keyInput?.props.value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   });
 });

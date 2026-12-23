@@ -41,9 +41,11 @@ export async function registrarVisitaBiblioteca(formData: FormData) {
   const data = String(formData.get('data_visita') ?? '').trim();
   const tipo = String(formData.get('tipo') ?? '').trim();
   const rawQuantity = String(formData.get('quantidade') ?? '').trim();
+  const idempotencyKey = String(formData.get('chave_idempotencia') ?? '').trim();
   const quantity = Number(rawQuantity);
   const reason = String(formData.get('motivo_ajuste') ?? '').trim();
   if (!validDate(data) || !['associado', 'visitante'].includes(tipo)
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)
     || !/^-?\d+$/.test(rawQuantity) || !Number.isInteger(quantity)
     || quantity === 0 || quantity < -500 || quantity > 500
     || (quantity < 0 && (reason.length < 8 || reason.length > 200))) {
@@ -56,6 +58,7 @@ export async function registrarVisitaBiblioteca(formData: FormData) {
     p_tipo: tipo,
     p_quantidade: quantity,
     p_motivo_ajuste: quantity < 0 ? reason : null,
+    p_chave_idempotencia: idempotencyKey,
   });
   if (error) {
     const message = error.message.includes('excede a quantidade')

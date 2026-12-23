@@ -33,6 +33,7 @@ const ids = {
   book: randomUUID(), work: randomUUID(), person: randomUUID(), personTwo: randomUUID(), allowlist: randomUUID(), allowlistTwo: randomUUID(),
   copies: [randomUUID(), randomUUID(), randomUUID()],
   codes: [randomUUID(), randomUUID(), randomUUID()].map((value) => `QA-CONC-${value.slice(0, 12)}`),
+  visitKey: randomUUID(),
 };
 let claim = "";
 let previousConfig = null;
@@ -151,7 +152,32 @@ try {
     throw new Error("Devoluções concorrentes não mantiveram o despacho FIFO da fila.");
   }
 
-  console.log("Concorrência local aprovada: exemplar único, limite por pessoa, posições FIFO e devolução idempotente preservados em sessões PostgreSQL paralelas.");
+  const visitDate = new Date().toISOString().slice(0, 10);
+  await beginAsLibrary(first);
+  const firstVisit = await first.query(
+    "select public.biblioteca_registrar_visitas($1::date, 'visitante', 1, null, $2::uuid) as id",
+    [visitDate, ids.visitKey],
+  );
+  await beginAsLibrary(second);
+  const duplicateVisit = await assertBlockedUntilCommit(
+    second,
+    { text: "select public.biblioteca_registrar_visitas($1::date, 'visitante', 1, null, $2::uuid) as id", values: [visitDate, ids.visitKey] },
+    "Submissão repetida do contador",
+  );
+  await first.query("commit");
+  await duplicateVisit.pending;
+  const duplicateResult = duplicateVisit.readResult();
+  if (duplicateResult?.error || duplicateResult?.value?.rows[0]?.id !== firstVisit.rows[0]?.id) {
+    throw new Error("Contador de visitas: requisições concorrentes com a mesma chave não retornaram o evento original.");
+  }
+  await second.query("commit");
+  const visitCount = await admin.query(
+    "select count(*)::int as count from public.biblioteca_visitas where chave_idempotencia = $1::uuid",
+    [ids.visitKey],
+  );
+  if (visitCount.rows[0]?.count !== 1) throw new Error("Contador de visitas: a chave repetida criou mais de um evento.");
+
+  console.log("Concorrência local aprovada: exemplar único, limite por pessoa, posições FIFO, devolução e contagem de visitas idempotentes preservados em sessões PostgreSQL paralelas.");
 } finally {
   for (const client of [first, second]) {
     try { await client.query("rollback"); } catch {}
@@ -159,6 +185,7 @@ try {
   try {
     try { await admin.query("rollback"); } catch {}
     await admin.query("begin");
+    await admin.query("delete from public.biblioteca_visitas where chave_idempotencia = $1::uuid", [ids.visitKey]);
     await admin.query("delete from public.biblioteca_emprestimo_eventos where emprestimo_id in (select id from public.emprestimos where exemplar_id = any($1::uuid[]))", [ids.copies]);
     await admin.query("delete from public.biblioteca_multas where emprestimo_id in (select id from public.emprestimos where exemplar_id = any($1::uuid[]))", [ids.copies]);
     await admin.query("delete from public.emprestimos where exemplar_id = any($1::uuid[])", [ids.copies]);

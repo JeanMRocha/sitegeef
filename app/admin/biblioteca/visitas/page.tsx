@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { randomUUID } from 'node:crypto';
 import { getBibliotecaResumoVisitas, submitBibliotecaVisita } from './actions';
 import { checkModuleAccess } from '@/lib/auth/permissions';
 
@@ -41,6 +42,7 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
     visitantes: result.visitantes + Number(row.visitantes),
     total: result.total + Number(row.total),
   }), { associados: 0, visitantes: 0, total: 0 });
+  const submissionKey = randomUUID();
 
   return <div className="area-page">
     <div className="admin-page-header">
@@ -52,6 +54,7 @@ export default async function BibliotecaVisitasPage({ searchParams }: {
       <h2 id="biblioteca-registrar-visita-title">Registrar contagem</h2>
       <div className="table-surface">
         <form action={submitBibliotecaVisita} className="admin-form module-grid align-start">
+          <input type="hidden" name="chave_idempotencia" value={submissionKey} />
           <input type="hidden" name="de" value={from} />
           <input type="hidden" name="ate" value={to} />
           <label className="profile-form-field"><span>Data</span><input className="profile-form-input" type="date" name="data_visita" defaultValue={today} max={today} required /></label>
