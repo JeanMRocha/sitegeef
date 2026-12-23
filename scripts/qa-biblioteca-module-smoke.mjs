@@ -116,6 +116,12 @@ function removeCatalogImportFixture(fixture) {
   runLocalSql(`begin; delete from public.obras where titulo = '${fixture.title}'; delete from public.catalogo_livros where titulo = '${fixture.title}' and autor = 'Equipe QA'; commit;`, "Não foi possível remover a obra sintética da importação CSV");
 }
 
+function removeMarcImportFixture(fixture) {
+  const title = fixture.title.replaceAll("'", "''");
+  const author = fixture.author.replaceAll("'", "''");
+  runLocalSql(`begin; delete from public.catalogo_livro_autores where livro_id in (select id from public.catalogo_livros where titulo = '${title}' and autor = '${author}'); delete from public.obras where titulo = '${title}' and autor = '${author}'; delete from public.catalogo_livros where titulo = '${title}' and autor = '${author}'; commit;`, "Não foi possível remover a obra sintética da importação MARC");
+}
+
 function createOpacPaginationFixture(runId) {
   const prefix = `QA OPAC navegação ${runId}`;
   runLocalSql(`begin;
@@ -351,6 +357,7 @@ let financeSourceFixture;
 let financeMappingFixture;
 let budgetFixtureTitle;
 let catalogImportFixture;
+let marcImportFixture;
 let opacPaginationFixture;
 let opacVisibilityFixture;
 let quickReturnFixture;
@@ -641,11 +648,16 @@ try {
     }
     if (route === "/admin/biblioteca/catalogo-remoto") {
       await page.waitForLoadState("networkidle", { timeout: 15_000 });
+      marcImportFixture = {
+        title: `Obra MARC importada QA ${randomUUID()}`,
+        author: `Autor MARC QA ${randomUUID()}`,
+        isbn: `978${randomUUID().replaceAll("-", "").slice(0, 10).replace(/[a-f]/g, (character) => String(Number.parseInt(character, 16) % 10))}`,
+      };
       const marcXml = `<collection xmlns="http://www.loc.gov/MARC21/slim"><record>
         <controlfield tag="001">qa-browser-marc-001</controlfield>
-        <datafield tag="020"><subfield code="a">9780631141907</subfield></datafield>
-        <datafield tag="100"><subfield code="a">Autor MARC de QA</subfield></datafield>
-        <datafield tag="245"><subfield code="a">Obra MARC de revisão autenticada</subfield></datafield>
+        <datafield tag="020"><subfield code="a">${marcImportFixture.isbn}</subfield></datafield>
+        <datafield tag="100"><subfield code="a">${marcImportFixture.author}</subfield></datafield>
+        <datafield tag="245"><subfield code="a">${marcImportFixture.title}</subfield></datafield>
         <datafield tag="260"><subfield code="b">Editora MARC QA</subfield><subfield code="c">2026</subfield></datafield>
       </record></collection>`;
       await page.locator('input[type="file"][name="arquivo"]').setInputFiles({
@@ -653,27 +665,35 @@ try {
         mimeType: "application/xml",
         buffer: Buffer.from(marcXml, "utf8"),
       });
-      await page.getByRole("button", { name: "Ler registros", exact: true }).click();
-      const reviewLink = page.getByRole("link", { name: "Revisar e criar obra", exact: true });
+      await page.getByRole("button", { name: "Validar prévia", exact: true }).click();
+      const reviewLink = page.getByRole("link", { name: "Revisar individualmente", exact: true });
       await reviewLink.waitFor({ state: "visible", timeout: 10_000 });
       const reviewUrl = new URL(await reviewLink.getAttribute("href") ?? "", baseUrl);
       if (reviewUrl.pathname !== "/admin/biblioteca/nova-obra"
         || reviewUrl.searchParams.get("origem") !== "marcxml"
-        || reviewUrl.searchParams.get("titulo") !== "Obra MARC de revisão autenticada"
-        || reviewUrl.searchParams.get("autor") !== "Autor MARC de QA"
-        || reviewUrl.searchParams.get("isbn") !== "9780631141907") {
+        || reviewUrl.searchParams.get("titulo") !== marcImportFixture.title
+        || reviewUrl.searchParams.get("autor") !== marcImportFixture.author
+        || reviewUrl.searchParams.get("isbn") !== marcImportFixture.isbn) {
         throw new Error("A prévia MARC não preservou os campos bibliográficos no link de revisão.");
       }
+      const reviewedPagesText = await page.locator("main").innerText();
+      if (!reviewedPagesText.includes("1 novo(s), 0 já existente(s)")) throw new Error("A prévia MARC não calculou os totais de obras novas e existentes.");
+      await page.getByRole("checkbox", { name: new RegExp("Revisei os 1 registros da prévia") }).check();
+      await page.getByRole("button", { name: "Importar 1 obra(s) nova(s)", exact: true }).click();
+      await page.getByRole("status").filter({ hasText: "Importação concluída: 1 obra(s) criada(s)" }).waitFor({ state: "visible", timeout: 15_000 });
+      const persisted = runLocalSql(`select count(*) from public.obras where titulo = '${marcImportFixture.title}' and autor = '${marcImportFixture.author}'`, "Não foi possível confirmar a gravação transacional MARC").trim();
+      if (persisted !== "1") throw new Error("A importação autenticada MARC não criou exatamente uma obra no banco local.");
+
       const reviewResponse = await page.goto(reviewUrl.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
       if (reviewResponse?.status() !== 200
-        || await page.locator('input[name="titulo"]').inputValue() !== "Obra MARC de revisão autenticada"
-        || await page.locator('input[name="autor"]').inputValue() !== "Autor MARC de QA"
-        || await page.locator('input[name="isbn"]').inputValue() !== "9780631141907"
+        || await page.locator('input[name="titulo"]').inputValue() !== marcImportFixture.title
+        || await page.locator('input[name="autor"]').inputValue() !== marcImportFixture.author
+        || await page.locator('input[name="isbn"]').inputValue() !== marcImportFixture.isbn
         || await page.locator('input[name="editora"]').inputValue() !== "Editora MARC QA"
         || await page.locator('input[name="ano_publicacao"]').inputValue() !== "2026") {
-        throw new Error("A revisão MARC autenticada não pré-preencheu os campos sem salvar a obra.");
+        throw new Error("A revisão individual MARC não pré-preencheu os campos da prévia.");
       }
-      results.push({ route: "/admin/biblioteca/catalogo-remoto → /admin/biblioteca/nova-obra", title: "Prévia MARCXML sintética e revisão sem gravação" });
+      results.push({ route: "/admin/biblioteca/catalogo-remoto → importação MARC", title: "Prévia autenticada, confirmação e gravação transacional verificadas" });
     }
     if (route === "/admin/biblioteca/acervo-digital"
       && await page.getByRole("button", { name: "Adicionar anexo", exact: true }).count() !== 1) {
@@ -1219,6 +1239,7 @@ try {
     () => financeMappingFixture && removeFinanceMappingFixture(financeMappingFixture),
     () => budgetFixtureTitle && removeAcquisitionBudgetFixture(budgetFixtureTitle),
     () => catalogImportFixture && removeCatalogImportFixture(catalogImportFixture),
+    () => marcImportFixture && removeMarcImportFixture(marcImportFixture),
     () => opacPaginationFixture && removeOpacPaginationFixture(opacPaginationFixture),
     () => opacVisibilityFixture && removeOpacVisibilityFixture(opacVisibilityFixture),
     () => quickReturnFixture && removeQuickReturnFixture(quickReturnFixture),

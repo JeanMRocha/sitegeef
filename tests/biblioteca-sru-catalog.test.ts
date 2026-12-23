@@ -95,6 +95,13 @@ describe("catálogo remoto SRU/MARCXML", () => {
     expect(() => parseMarcXmlFile("<collection/>" )).toThrow("não contém registros");
   });
 
+  it("permite elevar explicitamente o limite de registros de uma importação em lote", () => {
+    const file = `<collection xmlns="http://www.loc.gov/MARC21/slim">${Array.from({ length: 24 }, (_, index) => marcRecord(String(index + 1))).join("")}</collection>`;
+    const parsed = parseMarcXmlFile(file, 25);
+    expect(parsed.total).toBe(24);
+    expect(parsed.records).toHaveLength(24);
+  });
+
   it("faz requisição com timeout e sem seguir redirecionamentos", async () => {
     const fetcher = vi.fn<typeof fetch>(async () => new Response(responseXml(), {
       status: 200,

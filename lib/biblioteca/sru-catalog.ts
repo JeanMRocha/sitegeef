@@ -163,14 +163,14 @@ function parseXml(xml: string) {
   }).parse(xml) as XmlObject;
 }
 
-export function parseMarcXmlFile(xml: string) {
+export function parseMarcXmlFile(xml: string, recordLimit = RESULT_LIMIT) {
   const parsed = parseXml(xml);
   const documentRoot = Object.entries(parsed).find(([key]) => !key.startsWith("?"))?.[1];
   const root = asObject(documentRoot);
   const rawRecords = Array.isArray(documentRoot)
     ? documentRoot as XmlObject[]
     : asArray(root?.record as XmlObject[] | XmlObject | undefined);
-  const records = rawRecords.slice(0, RESULT_LIMIT).map(mapMarcRecord)
+  const records = rawRecords.slice(0, recordLimit).map(mapMarcRecord)
     .filter((record): record is RemoteCatalogRecord => Boolean(record));
   if (!records.length) throw new Error("O MARCXML não contém registros bibliográficos reconhecidos.");
   return { total: rawRecords.length, records };
@@ -243,7 +243,7 @@ function readIso2709Record(bytes: Uint8Array): XmlObject {
   return { leader, controlfield, datafield };
 }
 
-export function parseIso2709File(bytes: Uint8Array) {
+export function parseIso2709File(bytes: Uint8Array, recordLimit = RESULT_LIMIT) {
   const rawRecords: XmlObject[] = [];
   let offset = 0;
   while (offset < bytes.length) {
@@ -260,21 +260,21 @@ export function parseIso2709File(bytes: Uint8Array) {
     offset += length;
   }
   if (!rawRecords.length) throw new Error("O arquivo não contém registros ISO 2709.");
-  const records = rawRecords.slice(0, RESULT_LIMIT).map(mapMarcRecord)
+  const records = rawRecords.slice(0, recordLimit).map(mapMarcRecord)
     .filter((record): record is RemoteCatalogRecord => Boolean(record));
   if (!records.length) throw new Error("O arquivo ISO 2709 não contém registros bibliográficos com título.");
   return { total: rawRecords.length, records };
 }
 
-export function parseBibliographicImportFile(bytes: Uint8Array) {
+export function parseBibliographicImportFile(bytes: Uint8Array, recordLimit = RESULT_LIMIT) {
   let offset = 0;
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) offset = 3;
   while (offset < bytes.length && [0x09, 0x0a, 0x0d, 0x20].includes(bytes[offset])) offset += 1;
   if (bytes[offset] === 0x3c) {
     const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    return { format: "marcxml" as const, ...parseMarcXmlFile(xml) };
+    return { format: "marcxml" as const, ...parseMarcXmlFile(xml, recordLimit) };
   }
-  return { format: "iso2709" as const, ...parseIso2709File(bytes) };
+  return { format: "iso2709" as const, ...parseIso2709File(bytes, recordLimit) };
 }
 
 async function readLimitedBody(response: Response) {

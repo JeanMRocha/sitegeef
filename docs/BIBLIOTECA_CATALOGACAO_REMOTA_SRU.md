@@ -18,11 +18,17 @@ obra, mantendo a confirmação com o operador.
    confirmar a criação.
 
 Também é possível enviar um arquivo MARCXML ou MARC21 ISO 2709 (`.mrc`), com até
-1 MB. O arquivo é lido em memória, não é armazenado e a tela mostra até dez
-registros para revisão. O parser verifica o líder, tamanho em bytes, diretório,
-terminadores e limites de cada campo antes de converter o registro. MARC-8 e
-UTF-8 são identificados pela posição 9 do líder; os campos MARC-8 são convertidos
-para Unicode normalizado e a saída MARCXML permanece UTF-8.
+1 MB e 500 registros bibliográficos válidos. O arquivo é lido em memória e não
+é armazenado. A prévia mostra vinte registros por página, conta obras novas e
+existentes e rejeita identificadores repetidos dentro do próprio arquivo. O
+operador precisa percorrer todas as páginas e confirmar a criação antes da
+gravação. O perfil de consulta pode abrir a prévia; somente `pode_biblioteca_operar`
+pode confirmar a importação. A gravação usa a RPC transacional autenticada
+compartilhada com o CSV, ignora obras existentes sem substituir seus metadados e
+revalida duplicatas no banco. O parser verifica o líder, tamanho em bytes,
+diretório, terminadores e limites de cada campo antes de converter o registro.
+MARC-8 e UTF-8 são identificados pela posição 9 do líder; os campos MARC-8 são
+convertidos para Unicode normalizado.
 
 Os botões de exportação geram MARCXML ou MARC21 ISO 2709 (`.mrc`, UTF-8) para
 os registros ativos do GEEF. Ambos incluem autores, editoras, assuntos ativos e
@@ -68,11 +74,12 @@ não importa sinopse, capa, disponibilidade ou exemplares.
   resposta a 1 MB, a leitura a 8 segundos e os resultados a dez registros.
 - DTD e XML inválido são recusados. Mensagens técnicas da fonte não são
   repassadas ao usuário.
-- A leitura de arquivo usa o mesmo limite de 1 MB e aceita MARCXML direto ou
-  uma coleção MARCXML, ou registros concatenados em ISO 2709. Não executa
-  transformações nem consulta endereços contidos no arquivo. O preview está
-  limitado a dez obras e a 10.000 registros por arquivo ISO 2709.
-- A rota e a busca exigem a permissão `pode_biblioteca` e o perfil
+- A leitura de arquivo usa o limite de 1 MB e aceita MARCXML direto, coleção
+  MARCXML ou registros concatenados em ISO 2709. A importação é limitada a 500
+  registros; arquivos ISO 2709 com mais de 10.000 registros são recusados pelo
+  parser. O conteúdo não executa transformações nem consulta endereços externos.
+- A busca e prévia exigem `pode_biblioteca_consultar`; a gravação exige
+  `pode_biblioteca_operar`. Todas as operações também exigem o perfil
   `bibliotecario`.
 - A consulta transmite título ou ISBN à Library of Congress. Não envia dados
   pessoais do GEEF.
@@ -89,8 +96,10 @@ não importa sinopse, capa, disponibilidade ou exemplares.
 `tests/biblioteca-sru-catalog.test.ts` cobre a construção do CQL, o endpoint
 fixo, o mapeamento MARC, o limite de resultados e XML inválido. Também cobre
 líder/diretório ISO 2709, campos UTF-8 e conversão MARC-8.
-`tests/biblioteca-catalog-import-route.test.ts` cobre a permissão, o limite de tamanho
-e a leitura temporária de arquivos sem gravação.
+`tests/biblioteca-catalog-import-route.test.ts` cobre a separação de permissões,
+o limite de tamanho, a prévia, duplicatas no arquivo, confirmação explícita e
+gravação pela RPC autenticada. `tests/biblioteca-marc-import.test.ts` cobre a
+identidade de catálogo e a conversão dos metadados MARC para o contrato da RPC.
 `tests/biblioteca-marcxml-export.test.ts` e
 `tests/biblioteca-marcxml-export-route.test.ts` cobrem serialização XML e ISO
 2709, escape de conteúdo, comprimentos em bytes, round-trip dos dados principais

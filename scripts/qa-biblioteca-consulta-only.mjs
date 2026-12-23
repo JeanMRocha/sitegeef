@@ -92,9 +92,19 @@ try {
     throw new Error(`Perfil de consulta não abriu a catalogação remota (${response?.status() ?? "sem resposta"}; ${page.url()}).`);
   }
   if (await page.getByRole("button", { name: "Adicionar fonte", exact: true }).count() !== 0
-    || await page.getByRole("link", { name: "Revisar e criar obra", exact: true }).count() !== 0) {
+    || await page.getByRole("link", { name: "Revisar e criar obra", exact: true }).count() !== 0
+    || await page.getByRole("link", { name: "Revisar individualmente", exact: true }).count() !== 0
+    || await page.getByRole("button", { name: "Validar prévia", exact: true }).count() !== 1) {
     throw new Error("Perfil de consulta recebeu controles de escrita na catalogação remota.");
   }
+  const marcImportStatus = await page.evaluate(async () => {
+    const form = new FormData();
+    form.set("acao", "importar");
+    form.set("confirmacao", "sim");
+    form.set("arquivo", new Blob([`<collection><record><datafield tag="245"><subfield code="a">Obra MARC consulta-only QA</subfield></datafield></record></collection>`], { type: "application/xml" }), "qa.marcxml");
+    return (await fetch("/api/admin/biblioteca/catalogo/importar-marc", { method: "POST", body: form })).status;
+  });
+  if (marcImportStatus !== 403) throw new Error(`API de importação MARC aceitou perfil somente de consulta (HTTP ${marcImportStatus}).`);
 
   response = await page.goto(`${baseUrl}/admin/biblioteca/acervo-digital`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   if (response?.status() !== 200 || await page.getByRole("heading", { name: "Acervo digital", exact: true }).count() !== 1) {
@@ -122,7 +132,7 @@ try {
     throw new Error("Perfil de consulta recebeu controles de escrita no intercâmbio interbibliotecas.");
   }
   if (pageErrors.length) throw new Error(`Exceções no navegador: ${pageErrors.join("; ")}`);
-  console.log("QA RBAC consulta-only aprovado: catálogo remoto, acervo digital e intercâmbio consultáveis; escrita oculta; POST de upload negado com HTTP 403.");
+  console.log("QA RBAC consulta-only aprovado: prévia MARC consultável; gravação MARC e escrita de acervo/intercâmbio negadas com HTTP 403.");
 } finally {
   try {
     if (browser) await browser.close();

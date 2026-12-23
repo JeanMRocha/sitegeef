@@ -1,27 +1,43 @@
-# QA local — revisão autenticada de MARCXML
+# QA local — catalogação e importação MARC
 
 **Data:** 23/12/2026
 
-## Cenário
+**Ambiente:** Next.js local em `127.0.0.1:3501` e Supabase local isolado em Docker.
 
-Com a conta sintética de operador, a suíte envia um registro MARCXML local de
-QA pela seção **Importar arquivo bibliográfico**. A resposta aparece como
-prévia, e **Revisar e criar obra** abre a tela de revisão com título, autor,
-ISBN, editora e ano preenchidos. O teste não envia o formulário de criação e
-não consulta provedores externos.
+## Fluxo autenticado
 
-## Evidência
+O operador sintético `fixture-biblioteca` enviou um MARCXML gerado para esta
+execução. A prévia classificou uma obra nova, preservou os campos no caminho de
+revisão individual e pediu confirmação antes de importar. A RPC autenticada
+criou a obra e seus metadados; uma consulta somente leitura ao banco confirmou
+uma obra, o ISBN enviado e a autoridade autoral. A fixture foi removida ao fim.
+
+Uma chamada anônima sem corpo ao endpoint MARC retornou HTTP 403. A gravação
+usa a mesma RPC transacional de importação CSV, que verifica permissão no banco
+e ignora registros existentes sem substituir seus metadados. A suíte também
+cobre recusa de duplicatas dentro do arquivo e a confirmação explícita. O smoke
+RBAC de consulta-only mantém a prévia e confirma que o perfil sem
+`pode_biblioteca_operar` recebe HTTP 403 ao tentar importar.
+
+## Execução reproduzível
 
 ```powershell
-$env:GEEF_LOCAL_QA_PORT = '3500'
-npm run qa:local:library-module
+npm run db:local:start
+npm run dev:local:qa -- --port 3501
+$env:GEEF_LOCAL_QA_PORT = '3501'
+npm run qa:local:library-marc-import
 ```
 
-Resultado: 51 grupos de verificação aprovados, sem exceções autenticadas; 51
-páginas administrativas redirecionam a sessão anônima e 21 handlers de API
-administrativos negam a sessão anônima com HTTP 403. O grupo de MARCXML sintético
-confirma os campos pré-preenchidos e a não gravação.
+Resultado observado: `QA MARC autenticado aprovado: prévia, deduplicação,
+permissão anônima, confirmação, RPC transacional e metadados verificados.`
 
-O parser, a rota, o ISO 2709, a codificação MARC-8, as consultas SRU/Z39.50 e a
-exportação MARC têm testes unitários/integração separados listados em
-[`BIBLIOTECA_CATALOGACAO_REMOTA_SRU.md`](BIBLIOTECA_CATALOGACAO_REMOTA_SRU.md).
+## Verificações automatizadas
+
+- `npx vitest run tests/biblioteca-catalog-import-route.test.ts tests/biblioteca-marc-import.test.ts tests/biblioteca-sru-catalog.test.ts` — 19 testes aprovados.
+- `npm run type-check` — aprovado.
+- `npm run qa:local:library-consult-only` — aprovado; perfil de consulta viu a
+  prévia e recebeu HTTP 403 na importação MARC.
+- O smoke integrado completo da Biblioteca foi iniciado na porta 3500 e
+  interrompeu durante uma navegação da home, antes de alcançar a etapa MARC,
+  quando o servidor Next reiniciou por pressão de memória. Por isso a evidência
+  autenticada acima vem do smoke MARC focado na instância local correta.
