@@ -34,13 +34,16 @@ function escapeXml(value: unknown) {
 export function buildLibraryRssFeed(books: PublicLibraryBook[], origin: string) {
   const base = new URL('/', origin).origin;
   const catalogUrl = new URL('/biblioteca/livros', base).toString();
-  const items = books.map((book) => {
+  const items = books.slice(0, 50).map((book) => {
     const url = new URL(`/biblioteca/livros/${encodeURIComponent(book.id)}`, base).toString();
-    const categories = book.assuntos.map((subject) => `<category>${escapeXml(subject.nome)}</category>`).join('');
+    const categories = book.assuntos.slice(0, 20).map((subject) => `<category>${escapeXml(subject.nome.slice(0, 200))}</category>`).join('');
     const date = book.livro[0]?.atualizado_em;
     const parsedDate = date ? new Date(date) : null;
     const pubDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? `<pubDate>${parsedDate.toUTCString()}</pubDate>` : '';
-    return `<item><title>${escapeXml(book.titulo)}</title><link>${escapeXml(url)}</link><guid isPermaLink="true">${escapeXml(url)}</guid>${book.autor ? `<author>${escapeXml(book.autor)}</author>` : ''}${book.sinopse ? `<description>${escapeXml(book.sinopse)}</description>` : ''}${categories}${pubDate}</item>`;
+    const title = book.titulo.slice(0, 500);
+    const author = book.autor?.slice(0, 200);
+    const description = book.sinopse?.slice(0, 2_000);
+    return `<item><title>${escapeXml(title)}</title><link>${escapeXml(url)}</link><guid isPermaLink="true">${escapeXml(url)}</guid>${author ? `<author>${escapeXml(author)}</author>` : ''}${description ? `<description>${escapeXml(description)}</description>` : ''}${categories}${pubDate}</item>`;
   }).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Biblioteca GEEF — Novidades do acervo</title><link>${escapeXml(catalogUrl)}</link><description>Registros públicos do catálogo da Biblioteca GEEF.</description><language>pt-BR</language>${items}</channel></rss>`;
 }

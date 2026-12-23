@@ -60,4 +60,36 @@ describe('contagem pública de exemplares disponíveis', () => {
     expect(selectedRelations[0]).toContain('catalogo_livros!inner');
     expect(filters).toContainEqual(['livro.ativo', true]);
   });
+
+  it('interrompe a carga do OAI-PMH após 10.000 obras', async () => {
+    const rows = Array.from({ length: 10_001 }, (_, index) => ({
+      id: `work-${String(index).padStart(5, '0')}`,
+      livro_id: `catalog-${String(index).padStart(5, '0')}`,
+      titulo: `Obra ${index}`,
+      autor: null, editora: null, categoria: null, sinopse: null, capa_url: null, publico: null,
+      livro: { isbn: null, idioma: null, serie: null, edicao: null, ano_publicacao: null, descricao_fisica: null, local_publicacao: null, classificacao: null, numero_chamada: null, atualizado_em: null },
+      exemplares: [],
+    }));
+    let cursor: string | null = null;
+    let requestedLimit = 0;
+    const client = {
+      from: () => {
+        const query: any = {
+          select: () => query,
+          eq: () => query,
+          order: () => query,
+          limit: (value: number) => { requestedLimit = value; return query; },
+          gt: (_field: string, value: string) => { cursor = value; return query; },
+          in: () => query,
+          then: (resolve: (result: { data: unknown[]; error: null }) => unknown) => Promise.resolve({
+            data: rows.filter((row) => !cursor || row.id > cursor).slice(0, requestedLimit), error: null,
+          }).then(resolve),
+        };
+        return query;
+      },
+    };
+    createServiceRoleClient.mockReturnValue(client);
+
+    await expect(listPublicLibraryBooksForOaiPmh()).rejects.toThrow('10.000 obras');
+  });
 });

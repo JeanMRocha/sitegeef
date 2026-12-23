@@ -47,6 +47,17 @@ describe('metadados públicos do catálogo', () => {
     expect(feed).not.toContain('Documento interno');
   });
 
+  it('limita o RSS a 50 itens e limita os campos expansíveis por item', () => {
+    const expandedBook = { ...book, titulo: 'T'.repeat(1000), sinopse: 'D'.repeat(3000) };
+    const feed = buildLibraryRssFeed(Array.from({ length: 60 }, () => expandedBook), 'https://geef.example');
+
+    expect(feed.match(/<item>/g)).toHaveLength(50);
+    expect(feed).toContain(`<title>${'T'.repeat(500)}</title>`);
+    expect(feed).not.toContain('T'.repeat(501));
+    expect(feed).toContain(`<description>${'D'.repeat(2000)}</description>`);
+    expect(feed).not.toContain('D'.repeat(2001));
+  });
+
   it('permite somente origens públicas conhecidas para capas', () => {
     expect(getPublicBookCoverUrl('/brand/capa.png')).toBe('/brand/capa.png');
     expect(getPublicBookCoverUrl('https://covers.openlibrary.org/b/isbn/9780000000001-M.jpg')).toContain('covers.openlibrary.org');

@@ -5,6 +5,34 @@ import { respondOaiPmh } from '@/lib/biblioteca/oai-pmh';
 export const dynamic = 'force-dynamic';
 const MAX_POST_BODY_BYTES = 8_192;
 const MAX_REQUEST_URL_BYTES = 8_192;
+const MAX_RESPONSE_BYTES = 5_000_000;
+const allowedArguments: Record<string, ReadonlySet<string>> = {
+  Identify: new Set(),
+  ListMetadataFormats: new Set(['identifier']),
+  ListSets: new Set(),
+  GetRecord: new Set(['identifier', 'metadataPrefix']),
+  ListIdentifiers: new Set(['from', 'until', 'set', 'metadataPrefix']),
+  ListRecords: new Set(['from', 'until', 'set', 'metadataPrefix']),
+};
+
+function requestNeedsCatalog(params: URLSearchParams) {
+  const verbs = params.getAll('verb');
+  if (verbs.length !== 1 || !allowedArguments[verbs[0]]) return false;
+  const verb = verbs[0];
+  const names = [...new Set(params.keys())];
+  if (names.some((name) => params.getAll(name).length > 1)) return false;
+  if (names.some((name) => name !== 'verb' && !allowedArguments[verb].has(name)
+    && !(name === 'resumptionToken' && ['ListRecords', 'ListIdentifiers'].includes(verb)))) return false;
+  if (params.has('resumptionToken') && names.some((name) => name !== 'verb' && name !== 'resumptionToken')) return false;
+  if (verb === 'ListSets') return false;
+  if (verb === 'ListMetadataFormats') return params.has('identifier');
+  if (['GetRecord', 'ListRecords', 'ListIdentifiers'].includes(verb)) {
+    if (!params.has('resumptionToken') && !params.has('metadataPrefix')) return false;
+    if (params.has('metadataPrefix') && params.get('metadataPrefix') !== 'oai_dc') return false;
+  }
+  if (verb === 'GetRecord' && !params.has('identifier')) return false;
+  return true;
+}
 
 function requestUrlTooLarge(request: Request) {
   return new TextEncoder().encode(request.url).byteLength > MAX_REQUEST_URL_BYTES;
@@ -18,6 +46,12 @@ function requestUrlTooLargeResponse() {
 }
 
 function xmlResponse(xml: string) {
+  if (Buffer.byteLength(xml, 'utf8') > MAX_RESPONSE_BYTES) {
+    return new Response('A resposta OAI-PMH excedeu o limite de 5 MB.', {
+      status: 413,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
@@ -81,8 +115,9 @@ async function readPostParams(request: Request): Promise<URLSearchParams | Respo
 export async function GET(request: Request) {
   if (requestUrlTooLarge(request)) return requestUrlTooLargeResponse();
   try {
-    const books = await listPublicLibraryBooksForOaiPmh();
-    return xmlResponse(respondOaiPmh(new URL(request.url).searchParams, request.url, books, site.email));
+    const params = new URL(request.url).searchParams;
+    const books = requestNeedsCatalog(params) ? await listPublicLibraryBooksForOaiPmh() : [];
+    return xmlResponse(respondOaiPmh(params, request.url, books, site.email));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {
       status: 503,
@@ -96,7 +131,7 @@ export async function POST(request: Request) {
   const parsed = await readPostParams(request);
   if (parsed instanceof Response) return parsed;
   try {
-    const books = await listPublicLibraryBooksForOaiPmh();
+    const books = requestNeedsCatalog(parsed) ? await listPublicLibraryBooksForOaiPmh() : [];
     return xmlResponse(respondOaiPmh(parsed, request.url, books, site.email));
   } catch {
     return new Response('Serviço OAI-PMH temporariamente indisponível.', {

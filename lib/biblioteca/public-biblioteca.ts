@@ -30,6 +30,8 @@ export type PublicLibrarySearch = {
 };
 
 export type PublicLibrarySort = 'titulo_asc' | 'titulo_desc';
+const MAX_PUBLIC_LIBRARY_RECORDS = 10_000;
+const RSS_FEED_ITEMS = 50;
 
 export function getPublicLibrarySourcePage(page: number, totalPages: number, sort: PublicLibrarySort) {
   return sort === 'titulo_desc' ? totalPages - page + 1 : page;
@@ -39,7 +41,7 @@ export function orderPublicLibraryWorkIds(workIds: string[], sort: PublicLibrary
   return sort === 'titulo_desc' ? [...workIds].reverse() : workIds;
 }
 
-async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false) {
+async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict = false, workId?: string, workIds?: string[], includeHidden = false, maxRecords = MAX_PUBLIC_LIBRARY_RECORDS) {
   if (workIds && workIds.length === 0) return [];
   const supabase = createServiceRoleClient();
   let bookIds: string[] | null = null;
@@ -71,9 +73,10 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
   const books: PublicBookRow[] = [];
   let cursor: string | null = null;
   for (;;) {
+    const pageLimit = Math.min(1000, maxRecords - books.length + 1);
     let query = supabase.from('obras')
       .select('id,livro_id,titulo,autor,editora,categoria,sinopse,capa_url,publico,livro:catalogo_livros!inner(isbn,idioma,serie,edicao,ano_publicacao,descricao_fisica,local_publicacao,classificacao,numero_chamada,atualizado_em,ativo),exemplares(id,situacao)')
-      .eq('ativo', true).eq('livro.ativo', true).order('id').limit(1000);
+      .eq('ativo', true).eq('livro.ativo', true).order('id').limit(pageLimit);
     if (!includeHidden) query = query.eq('livro.opac_visivel', true);
     if (workId) query = query.eq('id', workId);
     if (workIds) query = query.in('id', workIds);
@@ -85,8 +88,11 @@ async function loadPublicLibraryBooks(search: PublicLibrarySearch = {}, strict =
       return [];
     }
     const page = (data ?? []) as unknown as PublicBookRow[];
+    if (books.length + page.length > maxRecords) {
+      throw new Error(`O catálogo público excedeu o limite operacional de ${maxRecords.toLocaleString('pt-BR')} obras.`);
+    }
     books.push(...page);
-    if (page.length < 1000) break;
+    if (page.length < pageLimit) break;
     const nextCursor = page[page.length - 1]?.id;
     if (!nextCursor || nextCursor === cursor) {
       if (strict) throw new Error('Paginação do catálogo público não avançou.');
@@ -209,6 +215,20 @@ const getCachedOaiPmhBooks = unstable_cache(() => loadPublicLibraryBooks({}, tru
   revalidate: 60,
   tags: ["public-library-books"],
 });
+const getCachedRssBooks = unstable_cache(async () => {
+  const supabase = createServiceRoleClient();
+  const { data, error } = await (supabase as any).from('obras')
+    .select('id,livro:catalogo_livros!inner(ativo,opac_visivel,atualizado_em)')
+    .eq('ativo', true)
+    .eq('livro.ativo', true)
+    .eq('livro.opac_visivel', true)
+    .order('atualizado_em', { referencedTable: 'livro', ascending: false })
+    .order('id', { ascending: true })
+    .limit(RSS_FEED_ITEMS);
+  if (error) throw new Error('Falha ao carregar novidades do catálogo público.');
+  const workIds = (data ?? []).map((row: { id: string }) => row.id);
+  return workIds.length ? loadPublicLibraryBooks({}, true, undefined, workIds, false, RSS_FEED_ITEMS) : [];
+}, ['public-library-rss-books'], { revalidate: 300, tags: ['public-library-books'] });
 
 export async function listPublicLibraryBooks(search?: string | PublicLibrarySearch) {
   const filters = typeof search === 'string' ? { busca: search } : search;
@@ -278,7 +298,7 @@ export async function listPublicLibraryBooksForOaiPmh() {
 }
 
 export async function listPublicLibraryBooksForRss() {
-  return getCachedPublicLibraryBooks();
+  return getCachedRssBooks();
 }
 
 export type FeaturedPublicLibraryBook = Pick<PublicLibraryBook, 'id' | 'titulo' | 'autor' | 'capa_url'>;

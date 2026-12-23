@@ -28,6 +28,7 @@ describe('rota OAI-PMH pública', () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<setSpec>biblioteca-publica</setSpec>');
+    expect(listPublicLibraryBooksForOaiPmh).not.toHaveBeenCalled();
   });
 
   it('recusa multipart e outros tipos antes de consultar o catálogo', async () => {
@@ -75,5 +76,18 @@ describe('rota OAI-PMH pública', () => {
     const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc'));
 
     expect(response.status).toBe(503);
+  });
+
+  it('recusa uma resposta OAI-PMH maior que 5 MB', async () => {
+    listPublicLibraryBooksForOaiPmh.mockResolvedValue([{
+      id: '11111111-1111-4111-8111-111111111111', titulo: 'Obra QA', autor: null, editora: null,
+      categoria: null, sinopse: 'x'.repeat(5_000_001), capa_url: null, publico: null,
+      livro: [{ isbn: null, idioma: null, serie: null, edicao: null, ano_publicacao: null, descricao_fisica: null, local_publicacao: null, classificacao: null, numero_chamada: null }],
+      exemplares: [], documentos_digitais: [], assuntos: [], marcadores: [], campos_personalizados: [],
+    }]);
+    const response = await GET(new Request('https://geef.org.br/api/biblioteca/oai-pmh?verb=ListRecords&metadataPrefix=oai_dc'));
+
+    expect(response.status).toBe(413);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });
