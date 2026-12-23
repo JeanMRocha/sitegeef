@@ -32,6 +32,9 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
   OAI-PMH em Dublin Core para coleta de metadados; a [especificação OAI-PMH
   2.0](https://www.openarchives.org/OAI/2.0/openarchivesprotocol.htm) define
   seis verbos e os filtros por data/conjunto.
+- [Releases oficiais do SLiMS 9 Bulian](https://github.com/slims/slims9_bulian/releases)
+  — versão 9.8.0 consultada para comparar busca, exportação PDF, manutenção de
+  imagens, reserva round-robin, histórico de empréstimos e segurança.
 
 ## Estado no GEEF
 
@@ -43,8 +46,20 @@ uma rota ou migration isolada não conta como paridade de um módulo inteiro.
 | Stock Take | Implementado (base operacional) | Sessões com snapshot completo ou filtrado por localização, qualquer assunto vinculado à obra e situação do exemplar, escopo preservado, registro idempotente de conhecidos e extras, operadores concorrentes via RPC, relatório/CSV de reconciliação e histórico com filtros e paginação; encerramento não exclui exemplares. |
 | Serial Control | Implementado (base operacional) | Assinaturas com edição controlada e auditada, periodicidades mantidas no Master File (dias, semanas, meses e anos), previsões idempotentes, recebimento transacional com operador/data e exemplar no acervo, encerramento/cancelamento justificados e relatórios por assinatura/fornecedor de volumes, atrasos, taxa de recebimento e atraso médio/mediano. O histórico de fascículos usa paginação real de 50 itens e contagem exata, sem truncar silenciosamente após 500; filtros por situação, atraso e assinatura são aplicados no PostgreSQL antes da paginação. |
 | Reporting | Parcial | Contadores, três proporções fixas e até cinco fórmulas pessoais em DSL aritmética; agregação por assunto, tipo, coleção, idioma, série, classificação bibliográfica, localização ou situação; série mensal de retiradas/devoluções; cruzamento com snapshots de associação; resumo financeiro de multas e recebimentos no razão; contagem diária agregada de associados e visitantes. Os relatórios de empréstimos mantêm resumo de 200 linhas e consulta completa paginada em blocos de 25, busca por pessoa/e-mail/título/código, filtros de retirada/localização/assunto e CSV integral até 100 mil linhas, com controle de acesso da Biblioteca. Definições pessoais de filtros e datasets, impressão/PDF e CSV geral permanecem disponíveis. |
-| Master File | Parcial | Autores múltiplos, editoras, assuntos, locais de publicação, localizações, tipos de material, coleções, idiomas, séries, marcadores, campos personalizados, identificadores bibliográficos e situações de exemplares têm entidades normalizadas e manutenção administrativa. Assuntos podem se relacionar por hierarquia de termo mais amplo, termo relacionado, ver também e termo equivalente; referências cruzadas são bidirecionais e ciclos hierárquicos são bloqueados. A busca OPAC considera termos equivalentes vinculados aos assuntos atribuídos. Cada obra pode ter até 50 assuntos, com um assunto principal preservado para compatibilidade; o OPAC exibe e pesquisa os assuntos secundários. Situações configuráveis incluem código, nome, bloqueio de empréstimo e exclusão do inventário; estados emprestado/reservado são controlados pela circulação. Formulários de empréstimo, importação, OPAC e inventário consultam as regras ativas. Marcadores aceitam nome e URL HTTP(S) opcional e vinculam-se a várias obras. Campos editoriais armazenam edição, ano de publicação e descrição física; campos próprios aceitam texto, número, data, URL, lista de opções e sim/não; valores públicos podem ser buscados quando o campo ativo permite exibição pública. Etiquetas Code 39 imprimíveis estão disponíveis. |
+| Master File | Parcial | Autores múltiplos, editoras, assuntos, locais de publicação, localizações, tipos de material, coleções, idiomas, séries, marcadores, campos personalizados, identificadores bibliográficos e situações de exemplares têm entidades normalizadas e manutenção administrativa. Assuntos podem se relacionar por hierarquia de termo mais amplo, termo relacionado, ver também e termo equivalente; referências cruzadas são bidirecionais e ciclos hierárquicos são bloqueados. A busca OPAC considera termos equivalentes vinculados aos assuntos atribuídos. Cada obra pode ter até 50 assuntos, com um assunto principal preservado para compatibilidade; o OPAC exibe e pesquisa os assuntos secundários. Situações configuráveis incluem código, nome, bloqueio de empréstimo e exclusão do inventário; estados emprestado/reservado são controlados pela circulação. Formulários de empréstimo, importação, OPAC e inventário consultam as regras ativas. Marcadores aceitam nome e URL HTTP(S) opcional e vinculam-se a várias obras. Campos editoriais armazenam edição, ano de publicação e descrição física; campos próprios aceitam texto, número, data, URL, lista de opções e sim/não; valores públicos podem ser buscados quando o campo ativo permite exibição pública. Etiquetas Code 39 imprimíveis estão disponíveis. Ainda não há gerador de códigos de exemplar em lote com padrões configuráveis; o cadastro aceita código manual e importação CSV. |
 | System | Parcial | Hub administrativo da Biblioteca com regras ativas e atalhos para operação, catálogo, inventário, relatórios e visitas; busca catalográfica indexada automaticamente. O contador guarda somente quantidade por dia e categoria, identifica o operador e exige justificativa em ajustes negativos; não armazena dados pessoais dos visitantes. Associações vencidas são encerradas pelo dispatcher agendado com evento auditável. Lembretes idempotentes de vencimento/atraso e fim de associação são configuráveis pela Biblioteca, enfileirados pelo dispatcher agendado e enviados somente a pessoas com e-mail válido e autorização ativa. Backup/recuperação continuam no Supabase e faltam controles próprios para políticas institucionais ainda não definidas. |
+
+## Comparação com SLiMS 9.8.0
+
+| Capacidade upstream | Estado e adaptação no GEEF |
+|---|---|
+| Busca Fuzzy e Sphinx | Busca aproximada por trigram e índice PostgreSQL já cobre a tolerância a erros sem manter um segundo índice externo. Não há seletor Sphinx; escala e latência da busca ainda precisam de benchmark com volume representativo do acervo GEEF. |
+| Exportação de relatórios em PDF | A tela de impressão permite imprimir ou salvar como PDF pelo navegador. Não há geração de arquivo PDF no servidor nem teste automatizado do resultado visual de um PDF. |
+| Image Maintenance Tool (cleanup, rebuild, backup e sync) | Capas usam `/brand`, fontes externas permitidas e Storage do Supabase; o GEEF não mantém miniaturas geradas em diretório local. Não há painel para inventariar objetos órfãos, sincronizar metadados nem reparar imagens quebradas. É uma lacuna operacional que deve ser adaptada ao Storage, sem copiar operações de filesystem do SLiMS. |
+| Reserva round-robin | A seleção do SLiMS distribui pedidos de um título entre códigos de exemplares disponíveis. O GEEF mantém fila FIFO por obra e a equipe seleciona a cópia na confirmação; rotação automática entre cópias ainda não existe. A unidade única não elimina esse caso de uso; a política de distribuição precisa ser adaptada sem alterar a ordem FIFO das pessoas. |
+| Manutenção do histórico de empréstimos | O GEEF guarda eventos com ator e horário e protege a transição no banco. Edição direta de histórico não é oferecida; uma correção deve ser uma nova ação auditada que preserve o estado anterior. Não há tela de reconciliação administrativa de empréstimos históricos. Essa adaptação evita reproduzir uma ferramenta destrutiva sem controles equivalentes. |
+| Configuração de temas OPAC e uploads para repositórios externos | O OPAC usa a identidade visual pública do GEEF, sem seletor de temas. O intercâmbio adaptado usa OAI-PMH, SRU/Z39.50 e P2P; compatibilidade de upload com repositórios adicionais não foi validada. |
+| Segurança de uploads, scraping, anexos, visitor counter e saída | Há allowlists, armazenamento privado, URL assinada e testes de autorização/RLS locais. Ainda falta uma revisão de segurança orientada por ameaças que cubra estes fluxos conjuntamente; os smokes atuais não equivalem a uma auditoria de segurança completa. |
 
 ## Ordem de implementação
 
@@ -77,6 +92,14 @@ para o teste de permissão e roteiro visual.
    integrá-la ao Financeiro; mensalidade não está presumida.
 3. System: definir políticas institucionais restantes e revisar a orientação de
    backup/recuperação conforme o ambiente Supabase contratado.
+4. Master File: implementar geração de códigos de exemplar por padrão, em
+   lote e com reserva concorrente de códigos, sem remover cadastro manual ou
+   importação CSV.
+5. Circulation: automatizar distribuição circular das cópias ao confirmar
+   reservas, preservando a fila FIFO e validando concorrência no banco.
+6. System: inventariar referências de anexos e objetos no Storage, listar
+   órfãos e falhas sem apagar arquivos automaticamente; toda limpeza futura
+   deve exigir seleção e confirmação auditada.
 
 ## Evidências e limites
 

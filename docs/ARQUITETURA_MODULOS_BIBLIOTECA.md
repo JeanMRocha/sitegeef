@@ -265,8 +265,8 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     Financeiro. Confirma a conta/centro da venda e grava as classificações de
     multas e aquisições; os cadastros sintéticos e configurações anteriores são
     restaurados no `finally`.
-36. O smoke enumera as 46 páginas administrativas da Biblioteca e confirma que
-    sessões anônimas são redirecionadas ao login. Também chama os 15 métodos de
+36. O smoke enumera as 48 páginas administrativas da Biblioteca e confirma que
+    sessões anônimas são redirecionadas ao login. Também chama os 16 métodos de
     API administrativa com sessão anônima e exige resposta HTTP 403.
 37. Páginas de importação bibliográfica e de exemplares exigem permissão de
     operação; o catálogo só mostra atalhos de inclusão/importação/exportação a
@@ -317,8 +317,14 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     em tabelas próprias. A tela permite cadastro, vínculo de exemplar e
     transições; RPCs transacionais validam RBAC, reserva o exemplar ao aprovar e
     o libera no cancelamento pré-envio ou na devolução. O empréstimo local é
-    bloqueado enquanto a custódia está aberta. O intercâmbio ainda não cria uma
-    cópia local temporária para obras recebidas de instituições externas.
+    bloqueado enquanto a custódia está aberta. Quando uma cópia é recebida da
+    parceira, o sistema cria exemplar local temporário, registra custódia e
+    permite circulação local até a devolução; impede reempréstimo ou devolução
+    à parceira enquanto houver empréstimo ou reserva pendente.
+50. A confirmação de reserva vincula exemplar e titular; o fluxo de retirada
+    reaproveita esses vínculos e cria empréstimo. RPC e teste SQL confirmam
+    titularidade, reserva `retirado` e exemplar `emprestado` na mesma
+    transação. O smoke browser cobre confirmação e retirada pelo fluxo real.
 
 ## Próximas etapas de implementação
 
