@@ -31,6 +31,48 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
+  it('interrompe a exportação bibliográfica ao ultrapassar 100 mil registros', async () => {
+    const page = Array.from({ length: 1000 }, (_, index) => ({
+      id: `work-${index}`,
+      livro: [{ id: `book-${index}`, titulo: `Obra ${index}` }],
+    }));
+    const offsets: number[] = [];
+    const from = vi.fn(() => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async (start: number) => {
+          offsets.push(start);
+          return { data: start < 100_000 ? page : [page[0]], error: null };
+        },
+      };
+      return query;
+    });
+    createServiceRoleClient.mockReturnValue({ from });
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=bibliografia'));
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: 'A exportação ultrapassou o limite de 100.000 registros; refine o catálogo antes de exportar.' });
+    expect(offsets).toHaveLength(101);
+    expect(offsets.at(-1)).toBe(100_000);
+  });
+
+  it('interrompe a exportação CSV que ultrapassa 25 MB', async () => {
+    const exemplar = {
+      codigo: 'x'.repeat(25_000_001),
+      situacao: 'disponivel',
+      obra: [{ id: 'work-1', titulo: 'Obra QA', livro: [{ titulo: 'Obra QA' }] }],
+    };
+    const from = vi.fn(() => ({ select: () => ({ order: () => ({ range: async () => ({ data: [exemplar], error: null }) }) }) }));
+    createServiceRoleClient.mockReturnValue({ from });
+
+    const response = await GET(new Request('http://localhost/api/admin/biblioteca/catalogo/exportar?tipo=exemplares'));
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: 'A exportação ultrapassou o limite de 25 MB; divida o catálogo antes de exportar.' });
+  });
+
   it('exporta valores personalizados públicos e internos na coluna de intercâmbio', async () => {
     const work = { id: 'work-1', capa_url: 'https://covers.openlibrary.org/b/id/12345-M.jpg', livro: [{ id: 'book-1', titulo: 'Obra QA', autor: 'Equipe QA', editora: null, isbn: null, categoria: null, sinopse: null, publico: null, tipo_material: null, colecao: null, idioma: null, serie: null, edicao: '2ª edição', ano_publicacao: 1984, descricao_fisica: '256 páginas; 21 cm', local_publicacao: 'Rio de Janeiro', classificacao: '133.9', numero_chamada: 'K18 e.2' }] };
     const from = vi.fn((table: string) => {
@@ -63,6 +105,7 @@ describe('exportação administrativa do catálogo da Biblioteca', () => {
     expect(JSON.parse(rows[1][customColumn])).toEqual({ Acervo: 'Público QA', 'Nota privada': 'Interno QA' });
     expect(rows[0].slice(-6)).toEqual(['edicao', 'ano_publicacao', 'descricao_fisica', 'local_publicacao', 'classificacao', 'numero_chamada']);
     expect(rows[1].slice(-6)).toEqual(['2ª edição', '1984', '256 páginas; 21 cm', 'Rio de Janeiro', '133.9', 'K18 e.2']);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('exporta dados de aquisição junto aos exemplares', async () => {

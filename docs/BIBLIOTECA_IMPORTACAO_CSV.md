@@ -16,6 +16,8 @@ A prévia e a gravação exigem a permissão RBAC `pode_biblioteca_operar`; o pe
 
 A prévia é informativa e pode ficar desatualizada se outro operador editar o catálogo antes da gravação; a verificação transacional continua sendo a decisão final.
 
+As exportações administrativas de bibliografia e exemplares aceitam até 100.000 registros por arquivo e limitam a resposta a 25 MB. Acima de qualquer limite, a rota interrompe a geração e retorna HTTP 413. A interface ainda exporta o catálogo integral e não oferece filtros ou lotes para dividir um arquivo que exceda esses limites.
+
 ## Importação de exemplares
 
 Use **Biblioteca → Importar exemplares CSV** com o CSV exportado pelo GEEF. O `obra_id` local é ignorado; a obra precisa existir e é identificada por ISBN ou pelo par título/autor. Código de exemplar já cadastrado é ignorado sem alteração de situação, conservação, localização, origem ou dados de aquisição.

@@ -3,23 +3,36 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
 
 const PAGE_SIZE = 1000;
+const MAX_EXPORT_RECORDS = 100_000;
+const MAX_OUTPUT_BYTES = 25_000_000;
+
+class ExportLimitError extends Error {}
 
 async function fetchAll(queryFactory: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) {
   const rows: unknown[] = [];
   for (let start = 0; ; start += PAGE_SIZE) {
     const { data, error } = await queryFactory(start, start + PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
-    rows.push(...(data ?? []));
+    const batch = data ?? [];
+    if (rows.length + batch.length > MAX_EXPORT_RECORDS) {
+      throw new ExportLimitError('A exportação ultrapassou o limite de 100.000 registros; refine o catálogo antes de exportar.');
+    }
+    rows.push(...batch);
     if (!data || data.length < PAGE_SIZE) return rows;
   }
 }
 
 function csvResponse(rows: unknown[][], filename: string) {
-  return new Response(serializeBibliotecaCsv(rows), {
+  const output = serializeBibliotecaCsv(rows);
+  if (Buffer.byteLength(output, 'utf8') > MAX_OUTPUT_BYTES) {
+    throw new ExportLimitError('A exportação ultrapassou o limite de 25 MB; divida o catálogo antes de exportar.');
+  }
+  return new Response(output, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }
@@ -110,6 +123,9 @@ export async function GET(request: Request) {
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Access denied')) {
       return Response.json({ error: 'Acesso negado ao catálogo da Biblioteca.' }, { status: 403 });
+    }
+    if (error instanceof ExportLimitError) {
+      return Response.json({ error: error.message }, { status: 413 });
     }
     console.error('[biblioteca/catalogo] Falha na exportação:', error);
     return Response.json({ error: 'Não foi possível exportar o catálogo da Biblioteca.' }, { status: 500 });
