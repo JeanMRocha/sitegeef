@@ -756,14 +756,15 @@ try {
     "Não foi possível localizar a reserva criada pela interface",
   ).trim();
   if (!/^[0-9a-f-]{36}$/i.test(reservationCheckoutFixture.reservationId)) throw new Error("A interface não criou a reserva de QA.");
-  await page.goto(`${baseUrl}/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  const reservationDetailResponse = await page.goto(`${baseUrl}/admin/biblioteca/reservas/${reservationCheckoutFixture.reservationId}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
   const confirmReservation = page.locator('form button[type="submit"]').filter({ hasText: "Confirmar" });
   if (await confirmReservation.count() !== 1) {
     const reservationState = runLocalSql(
       `select reserva.status || '|' || exemplar.situacao || '|' || coalesce((select string_agg(status.codigo || ':' || status.ativo || ':' || status.impede_emprestimo || ':' || status.controlado_circulacao, ',') from public.biblioteca_situacoes_exemplares status where status.codigo = exemplar.situacao), 'missing') from public.reservas reserva join public.exemplares exemplar on exemplar.id = '${reservationCheckoutFixture.copyId}'::uuid where reserva.id = '${reservationCheckoutFixture.reservationId}'::uuid`,
       "Não foi possível inspecionar a reserva antes da confirmação",
     ).trim();
-    throw new Error(`O detalhe da reserva não mostrou a confirmação automática (${reservationState}); página: ${(await page.locator('main').innerText()).slice(0, 500)}`);
+    const pageText = await page.locator("body").innerText({ timeout: 5_000 }).catch(() => "<body sem texto renderizado>");
+    throw new Error(`O detalhe da reserva não mostrou a confirmação automática (${reservationState}); HTTP ${reservationDetailResponse?.status() ?? "sem resposta"}; URL ${page.url()}; título ${await page.title()}; página: ${pageText.slice(0, 700)}`);
   }
   await confirmReservation.click();
   await page.waitForURL((url) => url.pathname === "/admin/biblioteca/reservas", { timeout: 15_000 });
@@ -809,8 +810,12 @@ try {
 
   const unmatchedImportEmail = `qa-import-sem-pessoa-${randomUUID()}@example.org`;
   const associationImportFile = `email,inicio_em,fim_em\r\n${unmatchedImportEmail},${new Date().toISOString().slice(0, 10)},`;
-  await page.goto(`${baseUrl}/admin/biblioteca/associados/importar`, { waitUntil: "load", timeout: 30_000 });
-  await page.locator('input[type="file"][accept=".csv,text/csv"]').waitFor({ state: "visible", timeout: 15_000 });
+  const associationImportResponse = await page.goto(`${baseUrl}/admin/biblioteca/associados/importar`, { waitUntil: "load", timeout: 30_000 });
+  const associationFileInput = page.locator('input[type="file"][accept=".csv,text/csv"]');
+  if (associationImportResponse?.status() !== 200 || await associationFileInput.count() !== 1) {
+    const pageText = await page.locator("body").innerText({ timeout: 5_000 }).catch(() => "<body sem texto renderizado>");
+    throw new Error(`A tela de importação não carregou o seletor CSV; HTTP ${associationImportResponse?.status() ?? "sem resposta"}; URL ${page.url()}; título ${await page.title()}; página: ${pageText.slice(0, 700)}`);
+  }
   await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({
     name: "associados-qa.csv",
     mimeType: "text/csv",
