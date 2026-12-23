@@ -509,14 +509,20 @@ try {
       for (const label of [
         "Adicionar obra",
         "Intercâmbio entre bibliotecas",
-        "Exportar bibliografia CSV",
         "Importar bibliografia CSV",
         "Importar exemplares CSV",
-        "Exportar exemplares CSV",
       ]) {
         if (await page.getByRole("link", { name: label, exact: true }).count() !== 1) {
           throw new Error(`O operador da Biblioteca não recebeu o atalho protegido ${label}.`);
         }
+      }
+      const exportForm = page.locator('form[action="/api/admin/biblioteca/catalogo/exportar"]');
+      if (await page.getByRole("heading", { name: "Exportar catálogo em CSV", exact: true }).count() !== 1
+        || await exportForm.count() !== 1
+        || await exportForm.locator('select[name="tipo"] option').count() !== 2
+        || await exportForm.locator('input[name="inicio"]').getAttribute("max") !== "1000000"
+        || await exportForm.locator('input[name="limite"]').getAttribute("max") !== "100000") {
+        throw new Error("A exportação CSV não exibiu seleção de catálogo e limites de lote para operadores.");
       }
       if (await page.locator('select[name="sort"] option').count() !== 4
         || await page.locator('select[name="direction"] option').count() !== 2
