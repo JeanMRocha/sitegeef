@@ -1,20 +1,38 @@
-# QA local integrado da Biblioteca
+# QA local integrado — Biblioteca GEEF
 
 **Data:** 23/12/2026
-**Comando:** `npm run qa:local:library-suite`
+**Ambiente:** Supabase PostgreSQL local em Docker, fixture sanitizada e Next.js QA em `127.0.0.1:3501`.
+
+## Execução
+
+O banco foi preparado e reconstruído no workdir isolado `.local-geef/`, com as
+migrations locais, e recebeu o snapshot sanitizado e as contas sintéticas. A
+suíte executou `npm run qa:local:library-suite` sem acesso ao Supabase remoto.
 
 ## Resultado
 
-- 32 de 32 etapas concluídas com código zero no Supabase local em Docker. A suíte não importou nem reinicializou o banco e não acessou Supabase remoto.
-- Bloco Vitest: 60 arquivos e 416 testes aprovados.
-- `npm run type-check`: aprovado.
-- Smoke da Biblioteca: 49 grupos aprovados; 51 páginas administrativas redirecionaram sessões anônimas e 16 handlers administrativos retornaram HTTP 403 sem sessão.
-- RBAC de consulta: consulta ao catálogo remoto, acervo digital e intercâmbio permitida; gravações e upload negados com HTTP 403.
-- Volume dos relatórios: resumo 200/205; lista completa 25 + 25/205; CSV detalhado e geral 205/205; atrasados 2 e CSV 2/2; consulta móvel a 390 px sem overflow.
-- A tela de catálogo confirmou o formulário de exportação por lotes, os campos de posição inicial e quantidade e seus limites máximos.
+- 40/40 comandos da suíte concluídos com sucesso.
+- 71 arquivos Vitest e 491 testes aprovados.
+- `npm run type-check` aprovado.
+- O smoke do módulo navegou fluxos autenticados da Biblioteca, Livraria,
+  Financeiro e área do leitor; confirmou 51 páginas administrativas protegidas
+  contra sessão anônima e 21 handlers de API com HTTP 403.
+- A verificação de importação MARC cobriu prévia, confirmação, autores e papéis,
+  dois assuntos controlados, assunto principal, gravação transacional e RBAC.
+- O perfil de consulta acessou a prévia MARC, sem permissão para importar ou
+  alterar o acervo. O teste SQL também negou chamada direta à RPC sem permissão
+  de operação.
+- Os testes de concorrência de aquisições, reservas e códigos de exemplar
+  passaram; a suíte também cobriu circulação, inventário, OPAC, relatórios,
+  intercâmbio, Storage, exportações e integração financeira.
 
-## Estado dos serviços
+O smoke autenticado informa `Smoke Biblioteca aprovado: 51 grupos de
+verificação`. O smoke de relatórios verificou resumo 200/205, listagem paginada
+25 + 25/205, CSV integral 205/205, filtro de atrasados 2/2 e viewport móvel de
+390 px sem overflow.
 
-- QA em `3501`: encerrado após a suíte.
-- GEEF público em `3500`: HTTP 200 após o encerramento do QA.
-- `next-env.d.ts`: restaurado para `.next-dev/types/routes.d.ts`; `tsconfig.tsbuildinfo` preservado por ser uma alteração preexistente.
+## Limites
+
+Esta execução comprova o checkout e o Supabase local. Não comprova implantação
+de migrations, configuração de Storage/RLS no projeto remoto nem aceite
+financeiro institucional.

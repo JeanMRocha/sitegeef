@@ -51,7 +51,10 @@ contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
 type-check e três smokes de navegador, incluindo resumo, lista paginada e
 exportação da circulação com 205 registros sintéticos. A execução aprovada em
-22/12/2026 cobre 27 comandos; consulte a evidência ligada acima.
+23/12/2026 cobre 40 comandos; consulte a
+[`evidência integrada mais recente`](QA_BIBLIOTECA_SUITE_2026-12-23.md). O
+relatório de 22/12 continua disponível como evidência histórica da versão com
+27 comandos.
 Ele não reseta nem reimporta o banco e não acessa o Supabase remoto. Se algum
 passo falhar, a execução para nesse passo e mostra o comando que precisa ser
 corrigido antes da próxima rodada.
