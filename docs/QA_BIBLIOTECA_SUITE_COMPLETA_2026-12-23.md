@@ -173,3 +173,12 @@ testes em 80 arquivos**, type-check, smoke autenticado com **55 grupos**, 51
 páginas administrativas protegidas, 21 APIs negadas para anônimos, consulta-only
 e relatório de volume. O smoke validou tela, CSV e PDF do conjunto operacional
 de aquisições. Não houve alterações remotas.
+
+## Revalidação da vigência de associações por tipo (23/12)
+
+`npm run db:local:test-association-expiry` foi executado novamente no Docker
+local saudável. O teste confirmou o último dia inclusivo da vigência, preservação
+de associações suspensas e encerradas manualmente, execução restrita ao papel
+`service_role`, encerramento idempotente com evento auditável e aplicação do
+prazo padrão do tipo ao renovar. O teste terminou com `ROLLBACK`; não deixou
+fixtures no banco. Nenhum dado ou migration foi enviado ao Supabase remoto.
