@@ -16,10 +16,24 @@ select public.rbac_criar_papel(
 )::text as qa_role_id \gset
 select set_config('qa.role_id', :'qa_role_id', true);
 select set_config('qa.library_permission_id', :'biblioteca_permission_id', true);
+select set_config('qa.escalas_permission_id', :'escalas_permission_id', true);
 select set_config('qa.system_role_id', :'system_role_id', true);
 select set_config('qa.audit_before', (
   select count(*)::text from public.rbac_audit_log where recurso in ('rbac_roles','rbac_user_roles')
 ), true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.rbac_criar_papel(
+      'custom:qa-invalid-cross-module', 'Papel QA inválido', 'biblioteca', null,
+      array[current_setting('qa.escalas_permission_id')::uuid]
+    );
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'papel de Biblioteca aceitou permissão de Escalas'; end if;
+end;
+$$;
 do $$
 begin
   if not exists (
@@ -32,8 +46,21 @@ end;
 $$;
 
 select public.rbac_set_user_role(:'qa_user_id'::uuid, :'qa_role_id'::uuid, true);
+do $$
+declare v_denied boolean := false;
+begin
+  begin
+    perform public.rbac_atualizar_papel(
+      current_setting('qa.role_id')::uuid, 'Operador QA Revisado', 'biblioteca',
+      'Papel temporário atualizado', array[current_setting('qa.escalas_permission_id')::uuid]
+    );
+  exception when check_violation then v_denied := true;
+  end;
+  if not v_denied then raise exception 'edição permitiu permissão de outro módulo'; end if;
+end;
+$$;
 select public.rbac_atualizar_papel(
-  :'qa_role_id'::uuid, 'Operador QA Revisado', 'biblioteca', 'Papel temporário atualizado',
+  :'qa_role_id'::uuid, 'Operador QA Revisado', 'geef', 'Papel QA multimódulo',
   array[:'escalas_permission_id'::uuid]
 );
 
@@ -48,6 +75,9 @@ begin
     where role_id = current_setting('qa.role_id')::uuid
       and permission_id = current_setting('qa.library_permission_id')::uuid
   ) then raise exception 'a edição não substituiu as permissões do papel'; end if;
+  if (select modulo from public.rbac_roles where id = current_setting('qa.role_id')::uuid) <> 'geef' then
+    raise exception 'papel global com permissões de módulos distintos não foi preservado';
+  end if;
   begin
     perform public.rbac_excluir_papel(current_setting('qa.role_id')::uuid);
   exception when check_violation then v_denied := true;

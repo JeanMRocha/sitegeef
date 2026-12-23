@@ -343,6 +343,13 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     RPC. Migrations 180 e 181, testes SQL, Vitest e smoke foram aplicados no
     Docker local; a suíte passou 44/44 comandos com 816 testes em 80 arquivos,
     type-check e 55 grupos autenticados. Commits: `d3b47c6`, `cad8a40`.
+53. Papéis RBAC personalizados de uma área só aceitam permissões do mesmo
+    módulo; `geef` identifica papéis intencionalmente multimódulo. As RPCs
+    validam criação e edição no banco, e a tela explica a regra. O teste SQL
+    negou vínculos cruzados, aprovou papel multimódulo, preservou papéis de
+    sistema e auditoria; type-check passou. Migration
+    `20261225060000_rbac_papeis_permissoes_por_modulo.sql`, aplicada somente ao
+    Docker local. Ver `docs/QA_BIBLIOTECA_API_RBAC_2026-12-23.md`.
 
 ## Próximas etapas de implementação
 

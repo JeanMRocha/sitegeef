@@ -54,13 +54,13 @@ export default async function RbacRolesPage() {
         <div>
           <span className="admin-dashboard-kicker">Administração</span>
           <h1 className="admin-page-title">Papéis e permissões</h1>
-          <p className="admin-page-subtitle">Crie papéis próprios e reúna permissões nomeadas por módulo. Papéis de sistema ficam protegidos.</p>
+          <p className="admin-page-subtitle">Crie papéis próprios. Papéis de uma área aceitam permissões do mesmo módulo; use <code>geef</code> para reunir permissões de mais de uma área. Papéis de sistema ficam protegidos.</p>
         </div>
         <Link href="/admin/usuarios" className="profile-form-btn profile-form-btn-secondary">Voltar a usuários</Link>
       </div>
 
       <section className="area-section">
-        <div className="area-section-title"><h2>Novo papel</h2><p>As permissões são escolhidas do catálogo RBAC cadastrado.</p></div>
+        <div className="area-section-title"><h2>Novo papel</h2><p>As permissões são escolhidas do catálogo cadastrado. O banco valida o módulo do papel ao salvar.</p></div>
         <form action={createRole} className="admin-form">
           <div className="profile-form-grid">
             <label className="profile-form-field"><span>Nome</span><input name="nome" required minLength={2} maxLength={120} className="profile-form-input" /></label>

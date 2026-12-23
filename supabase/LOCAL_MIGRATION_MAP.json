@@ -724,6 +724,10 @@
     {
       "source_file": "20261225050000_biblioteca_relatorios_aquisicoes.sql",
       "local_version": "20261220000260"
+    },
+    {
+      "source_file": "20261225060000_rbac_papeis_permissoes_por_modulo.sql",
+      "local_version": "20261220000261"
     }
   ]
 }

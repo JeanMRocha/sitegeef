@@ -11,3 +11,19 @@
 - Upload, publicação e remoção de documentos digitais e importação de bibliografia/exemplares exigem `pode_biblioteca_operar`.
 - Exportação MARC e relatório de desempenho de periódicos exigem `pode_biblioteca_consultar`.
 - As rotas negam a solicitação antes de ler o formulário ou consultar os dados quando a permissão está ausente.
+
+## Escopo dos papéis personalizados (23/12)
+
+A migration local `20261225060000_rbac_papeis_permissoes_por_modulo.sql` faz
+as RPCs de criação e edição recusarem permissões de outro módulo em papéis de
+área. O módulo `geef` permanece disponível para papéis intencionalmente
+multimódulo. A tela explica essa regra, e a RPC repete a validação no banco.
+
+- `npm run db:local:test-rbac-roles` — aprovado após aplicar a migration no
+  Docker local. Verificou recusa em criação e edição de papéis de área, criação
+  de papel multimódulo `geef`, proteção dos papéis de sistema e trilha de
+  auditoria; a transação terminou com `ROLLBACK`.
+- `npm run type-check` — aprovado.
+
+O banco local não tinha papéis personalizados com permissões de outro módulo.
+Nenhuma migration foi enviada ao Supabase remoto.

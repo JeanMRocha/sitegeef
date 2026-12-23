@@ -189,6 +189,9 @@
     ,{ "file": "20261223150000_biblioteca_periodicidades_seriados_configuraveis.sql", "state": "prepared_local" }
     ,{ "file": "20261225020000_biblioteca_inventario_importar_lista_codigos.sql", "state": "prepared_local" }
     ,{ "file": "20261225030000_biblioteca_relatorio_inventario.sql", "state": "prepared_local" }
+    ,{ "file": "20261225040000_biblioteca_relatorios_seriados.sql", "state": "prepared_local" }
+    ,{ "file": "20261225050000_biblioteca_relatorios_aquisicoes.sql", "state": "prepared_local" }
+    ,{ "file": "20261225060000_rbac_papeis_permissoes_por_modulo.sql", "state": "prepared_local" }
   ],
   "remote_checkpoints": [
     { "version": "20260527024607", "name": "20260526_musica_versoes", "local_file": "20260526_musica_versoes.sql", "state": "mapped_remote" },
