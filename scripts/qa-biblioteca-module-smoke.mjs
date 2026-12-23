@@ -1257,8 +1257,11 @@ try {
     || await financeSourceRow.getByRole("link", { name: "Editar" }).count() !== 0) {
     throw new Error(`O razão financeiro não exibiu a venda classificada pela origem (${financeLedgerResponse?.status() ?? "sem resposta"}; origem ${sourceLedgerCount}; classificação ${sourceMappingCount}; ${financeLedgerTitle}; linhas ${sourceRowCount}; ${sourceRowText}).`);
   }
-  for (const origin of ["manual", "biblioteca", "livraria", "eventos", "tarefeiros", "institucional"]) {
+  for (const origin of ["manual", "biblioteca", "livraria"]) {
     if (!originOptions.includes(origin)) throw new Error(`O filtro do razão não oferece a origem ${origin}.`);
+  }
+  for (const origin of ["eventos", "tarefeiros", "institucional"]) {
+    if (originOptions.includes(origin)) throw new Error(`O filtro do razão anuncia a origem ${origin} sem produtor financeiro implementado.`);
   }
   await financePage.setViewportSize({ width: 390, height: 844 });
   const financeMobileWidth = await financePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));

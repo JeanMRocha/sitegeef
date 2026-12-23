@@ -205,3 +205,17 @@ volume. Não houve gravação no Supabase remoto.
 A tela /admin/biblioteca/regras e os links às configurações específicas foram incluídos no smoke autenticado de 56 grupos. O primeiro smoke sobre servidor QA antigo foi interrompido por HTTP 404; com build standalone isolado e atualizado na porta 3507, o fluxo foi validado. O teste de período inválido agora localiza o alerta pelo texto da mensagem para não contar alertas globais da aplicação; confirmou resposta 200, mensagem apresentada e exportação CSV oculta.
 
 A suíte agregada no mesmo standalone concluiu 46/46 comandos, 823 testes em 82 arquivos, type-check, RBAC, o smoke autenticado de 56 grupos, consulta-only e relatório de volume. A etapa `qa:local:library-config-tabs` percorreu as cinco abas e conferiu os destinos específicos em viewport móvel de 390 px, sem submeter alterações. Os testes usam o Supabase PostgreSQL em Docker local; nenhum reset/import foi executado nesta rodada e nenhum ambiente remoto foi acessado.
+
+## Revalidação após limitar origens financeiras disponíveis (23/12)
+
+Depois que o razão deixou de anunciar Eventos, Tarefeiros e Institucional como
+integrações disponíveis sem produtores transacionais, o smoke ainda esperava
+esses filtros antigos e interrompia a suíte. A asserção foi atualizada para
+exigir `manual`, `biblioteca` e `livraria` e rejeitar origens sem produtor.
+Também foi usada uma instância standalone isolada e atualizada na porta 3512;
+o servidor antigo da porta 3501 permaneceu intacto.
+
+A repetição concluiu os **46/46 comandos**, incluindo **823 testes em 82
+arquivos**, type-check, abas de configuração, smoke autenticado com 56 grupos,
+consulta-only e relatório com 205 registros. Nenhuma migration foi aplicada e
+nenhum serviço Supabase remoto foi acessado.
