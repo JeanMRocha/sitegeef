@@ -53,7 +53,7 @@ Fontes: [repositório oficial SLiMS 9 Bulian](https://github.com/slims/slims9_bu
 ## Validação local mais recente
 
 Em 23/12/2026, `npm run qa:local:library-suite` concluiu **47/47 comandos**,
-**852 testes em 85 arquivos**, type-check, smoke autenticado de 57 grupos,
+**854 testes em 86 arquivos**, type-check, smoke autenticado de 57 grupos,
 consulta-only e relatórios de volume. O teste específico percorreu as cinco
 abas de configuração e verificou os destinos próprios em viewport móvel. Os
 smokes exercitam gravação financeira sintética, integração da Livraria ao razão,

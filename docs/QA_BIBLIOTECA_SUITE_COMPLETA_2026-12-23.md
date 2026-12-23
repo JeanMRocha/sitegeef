@@ -286,3 +286,21 @@ abrir o cliente do banco; chamadas autorizadas enviam conta e centro de custo
 **100 testes** nesse arquivo. Isso valida o contrato entre os formulários de
 configuração e suas Server Actions, sem gravar valores no banco local nem no
 Supabase remoto.
+
+## Revalidação integral no runtime de produção local (23/12)
+
+Em uma instância standalone QA isolada na porta 3521, a suíte concluiu
+**47/47 comandos**, **854 testes em 86 arquivos**, type-check, RBAC autenticado,
+abas de configuração, smoke do módulo com **57 grupos**, consulta-only e
+relatórios com 205 registros. O banco Docker não foi resetado e nenhuma chamada
+ao Supabase remoto foi feita.
+
+Durante a repetição, a suíte encontrou três fragilidades nas próprias fixtures:
+o limite por hora de visitas usava uma conta com eventos recentes; consultas
+CQL genéricas colidiam com uma obra sintética MARC persistida; e a expectativa
+do RSS exigia um título fora dos 50 itens mais recentes. As fixtures agora
+usam conta isolada e termos CQL próprios; o RSS valida o contrato do feed e seu
+limite. O smoke financeiro captura e restaura as classificações preexistentes
+dos lançamentos, remove contas e centros sintéticos e confirma que não restou
+nenhuma dessas classificações. As correções passaram na suíte e no smoke
+standalone posterior.

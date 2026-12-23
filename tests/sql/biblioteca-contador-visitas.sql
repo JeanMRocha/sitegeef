@@ -54,7 +54,7 @@ $$;
 set local role authenticated;
 select set_config('request.jwt.claims', jsonb_build_object(
   'role', 'authenticated',
-  'sub', :'biblioteca_user_id',
+  'sub', :'admin_user_id',
   'app_metadata', jsonb_build_object('site_role', 'administrador')
 )::text, true);
 

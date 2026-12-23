@@ -258,7 +258,7 @@ function createFinanceMappingFixture(runId) {
   const expenseAccountName = `QA Aquisição Biblioteca ${runId}`;
   const centerName = `QA Centro financeiro ${runId}`;
   const previousOutput = runLocalSql(
-    "select jsonb_build_object('livraria', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id) from public.livraria_financeiro_configuracoes where id is true), 'biblioteca', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id, 'conta_despesa_aquisicao_id', conta_despesa_aquisicao_id, 'centro_custo_aquisicao_id', centro_custo_aquisicao_id) from public.biblioteca_financeiro_configuracoes where id is true))::text",
+    "select jsonb_build_object('livraria', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id) from public.livraria_financeiro_configuracoes where id is true), 'biblioteca', (select jsonb_build_object('conta_receita_id', conta_receita_id, 'centro_custo_id', centro_custo_id, 'conta_despesa_aquisicao_id', conta_despesa_aquisicao_id, 'centro_custo_aquisicao_id', centro_custo_aquisicao_id) from public.biblioteca_financeiro_configuracoes where id is true), 'livraria_movements', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'conta_id', conta_id, 'centro_custo_id', centro_custo_id)) from public.movimentos_financeiros where origem_modulo = 'livraria' and origem_tipo = 'movimento_livraria'), '[]'::jsonb), 'biblioteca_fines', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'conta_id', conta_id, 'centro_custo_id', centro_custo_id)) from public.movimentos_financeiros where origem_modulo = 'biblioteca' and origem_tipo = 'multa_biblioteca'), '[]'::jsonb), 'biblioteca_acquisitions', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'conta_id', conta_id, 'centro_custo_id', centro_custo_id)) from public.movimentos_financeiros where origem_modulo = 'biblioteca' and origem_tipo = 'pagamento_aquisicao_biblioteca'), '[]'::jsonb))::text",
     "Não foi possível ler as configurações financeiras locais",
   ).trim();
   const previous = JSON.parse(previousOutput);
@@ -273,13 +273,26 @@ function createFinanceMappingFixture(runId) {
 
 function removeFinanceMappingFixture(fixture) {
   const sqlUuid = (value) => value ? `'${value}'::uuid` : "null";
+  const restoreMovements = (rows = []) => rows.map((movement) =>
+    `update public.movimentos_financeiros set conta_id = ${sqlUuid(movement.conta_id)}, centro_custo_id = ${sqlUuid(movement.centro_custo_id)} where id = '${movement.id}'::uuid;`,
+  ).join(" ");
   const restoreLivraria = fixture.previous.livraria
     ? `update public.livraria_financeiro_configuracoes set conta_receita_id = ${sqlUuid(fixture.previous.livraria.conta_receita_id)}, centro_custo_id = ${sqlUuid(fixture.previous.livraria.centro_custo_id)} where id is true;`
     : `delete from public.livraria_financeiro_configuracoes where id is true and conta_receita_id = '${fixture.accountId}'::uuid;`;
   const restoreBiblioteca = fixture.previous.biblioteca
     ? `update public.biblioteca_financeiro_configuracoes set conta_receita_id = ${sqlUuid(fixture.previous.biblioteca.conta_receita_id)}, centro_custo_id = ${sqlUuid(fixture.previous.biblioteca.centro_custo_id)}, conta_despesa_aquisicao_id = ${sqlUuid(fixture.previous.biblioteca.conta_despesa_aquisicao_id)}, centro_custo_aquisicao_id = ${sqlUuid(fixture.previous.biblioteca.centro_custo_aquisicao_id)} where id is true;`
     : `delete from public.biblioteca_financeiro_configuracoes where id is true and (conta_receita_id = '${fixture.fineAccountId}'::uuid or conta_despesa_aquisicao_id = '${fixture.expenseAccountId}'::uuid);`;
-  runLocalSql(`begin; ${restoreLivraria} ${restoreBiblioteca} delete from public.plano_contas where id in ('${fixture.accountId}'::uuid, '${fixture.fineAccountId}'::uuid, '${fixture.expenseAccountId}'::uuid); delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar as configurações financeiras anteriores");
+  const restoreAllMovementMappings = [
+    ...restoreMovements(fixture.previous.livraria_movements),
+    ...restoreMovements(fixture.previous.biblioteca_fines),
+    ...restoreMovements(fixture.previous.biblioteca_acquisitions),
+  ].join(" ");
+  runLocalSql(`begin; ${restoreLivraria} ${restoreBiblioteca} ${restoreAllMovementMappings} delete from public.plano_contas where id in ('${fixture.accountId}'::uuid, '${fixture.fineAccountId}'::uuid, '${fixture.expenseAccountId}'::uuid); delete from public.centros_custo where id = '${fixture.centerId}'::uuid; commit;`, "Não foi possível restaurar as configurações financeiras anteriores");
+  const remaining = runLocalSql(
+    `select (select count(*) from public.plano_contas where id in ('${fixture.accountId}'::uuid, '${fixture.fineAccountId}'::uuid, '${fixture.expenseAccountId}'::uuid)) + (select count(*) from public.centros_custo where id = '${fixture.centerId}'::uuid)`,
+    "Não foi possível confirmar a limpeza das classificações financeiras sintéticas",
+  ).trim();
+  if (remaining !== "0") throw new Error(`A limpeza deixou ${remaining} classificações financeiras sintéticas.`);
 }
 
 function removeAcquisitionBudgetFixture(title) {
@@ -410,10 +423,12 @@ try {
   results.push({ route: new URL(publicPage.url()).pathname, title: "Detalhe do livro com JSON-LD" });
   const feedResponse = await fetch(`${baseUrl}/api/biblioteca/rss`);
   const feedBody = await feedResponse.text();
+  const feedItems = (feedBody.match(/<item>/g) ?? []).length;
   if (feedResponse.status !== 200
     || !feedResponse.headers.get("content-type")?.includes("application/rss+xml")
-    || !feedBody.includes("Acervo sintético de QA")) {
-    throw new Error("O feed RSS público da Biblioteca não incluiu o catálogo sintético.");
+    || !feedBody.includes("Biblioteca GEEF — Novidades do acervo")
+    || feedItems < 1 || feedItems > 50) {
+    throw new Error(`O feed RSS público da Biblioteca não retornou de 1 a 50 obras públicas recentes (itens=${feedItems}).`);
   }
   results.push({ route: "/api/biblioteca/rss", title: "Feed RSS do catálogo público" });
   opacPaginationFixture = createOpacPaginationFixture(randomUUID());

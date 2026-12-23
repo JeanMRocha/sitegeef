@@ -4,34 +4,34 @@ begin;
 with livros as (
   insert into public.catalogo_livros (titulo, autor, editora, categoria, ativo, opac_visivel)
   values
-    ('QA CQL E2E 4917Z Obra Um', 'QA CQL E2E 4917Z Autora', 'QA CQL E2E 4917Z Editora', 'QA CQL E2E 4917Z Categoria', true, true),
-    ('QA CQL E2E 4917Z Obra Dois', 'QA CQL E2E 4917Z Excluir', 'QA CQL E2E 4917Z Editora', 'QA CQL E2E 4917Z Categoria', true, true),
-    ('QA CQL E2E 4917Z Obra Oculta', 'QA CQL E2E 4917Z Autora', 'QA CQL E2E 4917Z Editora', 'QA CQL E2E 4917Z Categoria', true, false)
+    ('GEEFQA CQL E2E 4917Z Obra Um', 'GEEFQA CQL E2E 4917Z Autora', 'GEEFQA CQL E2E 4917Z Editora', 'GEEFQA CQL E2E 4917Z Categoria', true, true),
+    ('GEEFQA CQL E2E 4917Z Obra Dois', 'GEEFQA CQL E2E 4917Z Excluir', 'GEEFQA CQL E2E 4917Z Editora', 'GEEFQA CQL E2E 4917Z Categoria', true, true),
+    ('GEEFQA CQL E2E 4917Z Obra Oculta', 'GEEFQA CQL E2E 4917Z Autora', 'GEEFQA CQL E2E 4917Z Editora', 'GEEFQA CQL E2E 4917Z Categoria', true, false)
   returning id, titulo, autor
 )
 insert into public.obras (livro_id, titulo, autor, ativo)
 select id, titulo, autor, true from livros;
 
 update public.catalogo_livros
-set idioma = 'QA CQL E2E 4917Z Idioma Z', serie = 'QA CQL E2E 4917Z Série Z'
-where titulo = 'QA CQL E2E 4917Z Obra Um';
+set idioma = 'GEEFQA CQL E2E 4917Z Idioma Z', serie = 'GEEFQA CQL E2E 4917Z Série Z'
+where titulo = 'GEEFQA CQL E2E 4917Z Obra Um';
 update public.catalogo_livros
-set idioma = 'QA CQL E2E 4917Z Idioma A', serie = 'QA CQL E2E 4917Z Série A'
-where titulo = 'QA CQL E2E 4917Z Obra Dois';
+set idioma = 'GEEFQA CQL E2E 4917Z Idioma A', serie = 'GEEFQA CQL E2E 4917Z Série A'
+where titulo = 'GEEFQA CQL E2E 4917Z Obra Dois';
 
 insert into public.catalogo_autores (nome)
-values ('QA CQL E2E 4917Z Autor Alternativo')
+values ('GEEFQA CQL E2E 4917Z Autor Alternativo')
 on conflict (nome_normalizado) do nothing;
 insert into public.catalogo_livro_autores (livro_id, autor_id, ordem, papel)
 select livro.id, autor.id, 2, 'organizador'
 from public.catalogo_livros livro
-join public.catalogo_autores autor on autor.nome_normalizado = lower('QA CQL E2E 4917Z Autor Alternativo')
-where livro.titulo = 'QA CQL E2E 4917Z Obra Dois'
+join public.catalogo_autores autor on autor.nome_normalizado = lower('GEEFQA CQL E2E 4917Z Autor Alternativo')
+where livro.titulo = 'GEEFQA CQL E2E 4917Z Obra Dois'
 on conflict do nothing;
 insert into public.catalogo_identificadores (livro_id, tipo, valor)
 select livro.id, 'issn', 'QA-ISSN-4917Z'
 from public.catalogo_livros livro
-where livro.titulo = 'QA CQL E2E 4917Z Obra Dois';
+where livro.titulo = 'GEEFQA CQL E2E 4917Z Obra Dois';
 
 do $$
 declare
@@ -75,79 +75,79 @@ begin
   end if;
 
   select count(*) into v_and from public.library_public_catalog_cql_ids(
-    '{"type":"and","left":{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Um"},"right":{"type":"term","field":"author","value":"QA CQL E2E 4917Z Autora"}}'::jsonb
+    '{"type":"and","left":{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra Um"},"right":{"type":"term","field":"author","value":"GEEFQA CQL E2E 4917Z Autora"}}'::jsonb
   );
   select count(*) into v_or from public.library_public_catalog_cql_ids(
-    '{"type":"or","left":{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Um"},"right":{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Dois"}}'::jsonb
+    '{"type":"or","left":{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra Um"},"right":{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra Dois"}}'::jsonb
   );
   select count(*) into v_not from public.library_public_catalog_cql_ids(
-    '{"type":"and","left":{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"},"right":{"type":"not","expression":{"type":"term","field":"author","value":"QA CQL E2E 4917Z Excluir"}}}'::jsonb
+    '{"type":"and","left":{"type":"term","field":"anywhere","value":"GEEFQA CQL E2E 4917Z"},"right":{"type":"not","expression":{"type":"term","field":"author","value":"GEEFQA CQL E2E 4917Z Excluir"}}}'::jsonb
   );
   select count(*) into v_subject from public.library_public_catalog_cql_ids(
-    '{"type":"term","field":"subject","value":"QA CQL E2E 4917Z Categoria"}'::jsonb
+    '{"type":"term","field":"subject","value":"GEEFQA CQL E2E 4917Z Categoria"}'::jsonb
   );
   select count(*) into v_exact from public.library_public_catalog_cql_ids(
-    '{"type":"term","field":"title","value":"qa cql e2e 4917z obra um","relation":"exact"}'::jsonb
+    '{"type":"term","field":"title","value":"geefqa cql e2e 4917z obra um","relation":"exact"}'::jsonb
   );
   select count(*) into v_exact_subject from public.library_public_catalog_cql_ids(
-    '{"type":"term","field":"subject","value":"qa cql e2e 4917z categoria","relation":"exact"}'::jsonb
+    '{"type":"term","field":"subject","value":"geefqa cql e2e 4917z categoria","relation":"exact"}'::jsonb
   );
   select count(*) into v_exact_alt_author from public.library_public_catalog_cql_ids(
-    '{"type":"term","field":"author","value":"qa cql e2e 4917z autor alternativo","relation":"exact"}'::jsonb
+    '{"type":"term","field":"author","value":"geefqa cql e2e 4917z autor alternativo","relation":"exact"}'::jsonb
   );
   select count(*) into v_exact_issn_as_isbn from public.library_public_catalog_cql_ids(
     '{"type":"term","field":"isbn","value":"QA-ISSN-4917Z","relation":"exact"}'::jsonb
   );
   select count(*) into v_exact_prefix from public.library_public_catalog_cql_ids(
-    '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra","relation":"exact"}'::jsonb
+    '{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra","relation":"exact"}'::jsonb
   );
   select count(*) into v_prox_ordered from public.library_public_catalog_cql_ids(
-    '{"type":"prox","left":{"type":"term","field":"title","value":"QA"},"right":{"type":"term","field":"title","value":"CQL"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
+    '{"type":"prox","left":{"type":"term","field":"title","value":"GEEFQA"},"right":{"type":"term","field":"title","value":"CQL"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
   );
   select count(*) into v_prox_unordered from public.library_public_catalog_cql_ids(
-    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"QA"},"distance":{"comparison":"<=","value":1},"ordered":false}'::jsonb
+    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"GEEFQA"},"distance":{"comparison":"<=","value":1},"ordered":false}'::jsonb
   );
   select count(*) into v_prox_reversed from public.library_public_catalog_cql_ids(
-    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"QA"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
+    '{"type":"prox","left":{"type":"term","field":"title","value":"CQL"},"right":{"type":"term","field":"title","value":"GEEFQA"},"distance":{"comparison":"<=","value":1},"ordered":true}'::jsonb
   );
   select count(*) into v_prox_distance from public.library_public_catalog_cql_ids(
-    '{"type":"prox","left":{"type":"term","field":"title","value":"QA"},"right":{"type":"term","field":"title","value":"Obra"},"distance":{"comparison":">","value":3},"ordered":true}'::jsonb
+    '{"type":"prox","left":{"type":"term","field":"title","value":"GEEFQA"},"right":{"type":"term","field":"title","value":"Obra"},"distance":{"comparison":">","value":3},"ordered":true}'::jsonb
   );
   select count(*) into v_all_window from public.library_public_catalog_cql_ids(
-    '{"type":"allWindow","field":"title","values":["QA","Obra"],"windowSize":5}'::jsonb
+    '{"type":"allWindow","field":"title","values":["GEEFQA","Obra"],"windowSize":5}'::jsonb
   );
   select count(*) into v_all_window_too_small from public.library_public_catalog_cql_ids(
-    '{"type":"allWindow","field":"title","values":["QA","Obra"],"windowSize":4}'::jsonb
+    '{"type":"allWindow","field":"title","values":["GEEFQA","Obra"],"windowSize":4}'::jsonb
   );
   select count(*) into v_adjacent from public.library_public_catalog_cql_ids(
-    '{"type":"adjacent","field":"title","values":["QA","CQL"]}'::jsonb
+    '{"type":"adjacent","field":"title","values":["GEEFQA","CQL"]}'::jsonb
   );
   select count(*) into v_adjacent_reversed from public.library_public_catalog_cql_ids(
-    '{"type":"adjacent","field":"title","values":["CQL","QA"]}'::jsonb
+    '{"type":"adjacent","field":"title","values":["CQL","GEEFQA"]}'::jsonb
   );
   select count(obra_id)::integer, max(total_count) into v_hidden, v_total
   from public.library_public_catalog_cql_page(
-    '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Oculta"}'::jsonb, 1, 24, false
+    '{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra Oculta"}'::jsonb, 1, 24, false
   );
   select count(obra_id)::integer, max(total_count) into v_unavailable, v_unavailable_total
   from public.library_public_catalog_cql_page(
-    '{"type":"term","field":"title","value":"QA CQL E2E 4917Z Obra Um"}'::jsonb, 1, 24, true
+    '{"type":"term","field":"title","value":"GEEFQA CQL E2E 4917Z Obra Um"}'::jsonb, 1, 24, true
   );
   select obra_id into v_sorted_first
   from public.library_public_catalog_cql_page(
-    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '{"type":"term","field":"anywhere","value":"GEEFQA CQL E2E 4917Z"}'::jsonb,
     '[{"field":"publisher","direction":"asc"},{"field":"author","direction":"asc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
   select obra_id into v_sorted_series_first
   from public.library_public_catalog_cql_page(
-    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '{"type":"term","field":"anywhere","value":"GEEFQA CQL E2E 4917Z"}'::jsonb,
     '[{"field":"series","direction":"asc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
   select obra_id into v_sorted_language_first
   from public.library_public_catalog_cql_page(
-    '{"type":"term","field":"anywhere","value":"QA CQL E2E 4917Z"}'::jsonb,
+    '{"type":"term","field":"anywhere","value":"GEEFQA CQL E2E 4917Z"}'::jsonb,
     '[{"field":"language","direction":"desc"}]'::jsonb,
     1, 1, false
   ) where obra_id is not null;
@@ -155,11 +155,11 @@ begin
     or v_unavailable <> 0 or v_unavailable_total <> 0 then
     raise exception 'Resultado inesperado CQL: AND %, OR %, NOT %, assunto %, exact título %, exact assunto %, exact autor %, ISSN como ISBN %, exact prefixo %, oculta %/% e indisponível %/%.', v_and, v_or, v_not, v_subject, v_exact, v_exact_subject, v_exact_alt_author, v_exact_issn_as_isbn, v_exact_prefix, v_hidden, v_total, v_unavailable, v_unavailable_total;
   end if;
-  if v_sorted_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
+  if v_sorted_first is distinct from (select id from public.obras where titulo = 'GEEFQA CQL E2E 4917Z Obra Um') then
     raise exception 'A segunda chave sortBy não foi aplicada antes da paginação.';
   end if;
-  if v_sorted_series_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Dois')
-    or v_sorted_language_first is distinct from (select id from public.obras where titulo = 'QA CQL E2E 4917Z Obra Um') then
+  if v_sorted_series_first is distinct from (select id from public.obras where titulo = 'GEEFQA CQL E2E 4917Z Obra Dois')
+    or v_sorted_language_first is distinct from (select id from public.obras where titulo = 'GEEFQA CQL E2E 4917Z Obra Um') then
     raise exception 'sortBy por série ou idioma não aplicou índice/direção antes da paginação.';
   end if;
   if v_prox_ordered <> 2 or v_prox_unordered <> 2 or v_prox_reversed <> 0 or v_prox_distance <> 2 then
