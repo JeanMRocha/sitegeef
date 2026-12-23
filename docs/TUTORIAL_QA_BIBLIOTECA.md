@@ -62,11 +62,11 @@ npm run qa:local:library-suite
 O comando confirma que o container Docker local está ativo, que o arquivo de
 contas sintéticas existe e que o catálogo QA responde em `GEEF_LOCAL_QA_PORT`
 (padrão `3501`). Em seguida executa os testes SQL/RLS, concorrência, Vitest,
-type-check e três smokes de navegador, incluindo resumo, lista paginada e
+type-check e quatro smokes de navegador, incluindo resumo, lista paginada e
 exportação da circulação com 205 registros sintéticos, além de relatórios
 agregados de inventário, seriados e aquisições. A validação mais recente em
-23/12/2026 passou 44 comandos, 816 testes em 80 arquivos, type-check e 55
-grupos de smoke; consulte a
+23/12/2026 passou 45 comandos, 823 testes em 82 arquivos, type-check e 56
+grupos autenticados de smoke; consulte a
 [`evidência integrada mais recente`](QA_BIBLIOTECA_SUITE_COMPLETA_2026-12-23.md).
 O
 relatório de 22/12 continua disponível como evidência histórica da versão com
@@ -133,6 +133,9 @@ corrigido antes da próxima rodada.
    em duas parcelas. Confirme que a primeira mantém o saldo pendente, que a
    segunda quita a multa, que cada parcela aparece no histórico e no razão e
    que repetir a mesma submissão não duplica o movimento.
+   Use as abas **Biblioteca** e **Livraria** no topo da área de configurações;
+   a tela mostra quando a integração ainda aguarda uma conta oficial. Em QA,
+   use somente as contas e os centros sintéticos existentes no banco local.
 8. Como `fixture-biblioteca`, abra `/admin/biblioteca/relatorios`, adicione a
    fórmula `Disponibilidade calculada` com expressão
    `(exemplaresDisponiveis / exemplaresTotal) * 100`. Confirme o valor, exporte
@@ -640,6 +643,28 @@ instituição e não são pré-configurados pelo módulo.
 
 O banco local reverte os registros de QA. Nenhum orçamento, limite ou período é
 criado como política institucional padrão.
+
+## Relatório financeiro de aquisições da Biblioteca
+
+1. Entre como `fixture-financeiro@geef.local` e abra
+   `/admin/financeiro/aquisicoes-biblioteca/relatorio`.
+2. Escolha data inicial/final para filtrar pagamentos pela data efetiva. O total
+   pago, parcelas e pedidos pagos respeitam o período; valor aprovado e saldo em
+   aberto são a posição atual de pedidos não cancelados, sem filtro de data.
+3. Compare a tabela por mês e forma de pagamento. Pedidos cancelados não entram
+   no saldo atual, mas seus pagamentos anteriores continuam no total pago do
+   período.
+4. Use **Exportar CSV** e confira o cabeçalho, a linha de posição atual e o
+   cabeçalho HTTP `private, no-store`. Como perfil Biblioteca ou sem sessão,
+   tente chamar `/api/admin/financeiro/aquisicoes-biblioteca/relatorio`; a API
+   deve negar o acesso com HTTP 403.
+5. Envie uma data impossível, como `from=2027-02-30`, ao endpoint; a exportação
+   deve retornar HTTP 400. O teste unitário
+   `tests/biblioteca-acquisition-finance-report.test.ts` cobre soma em centavos,
+   filtros inclusivos, agrupamento e cancelamento.
+
+O resumo usa pagamentos conciliados do subledger de aquisições. O relatório
+operacional da Biblioteca segue sem preços, pagamentos ou saldo financeiro.
 
 ## Padrões de código de exemplar em lote
 
