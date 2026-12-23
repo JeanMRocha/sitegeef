@@ -67,11 +67,11 @@
 }
 
 .align-start {
-  align-items: start;
+  align-items: flex-start;
 }
 
 .align-end {
-  align-items: end;
+  align-items: flex-end;
 }
 
 .details-summary {
@@ -1044,7 +1044,7 @@ body.reuniao-publica-display-route .site-shell-main {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .musica-reader-panel {
@@ -1499,7 +1499,7 @@ body.reuniao-publica-display-route .site-shell-main {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 0.3rem;
   width: 100%;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .musica-passes-player {
@@ -4006,7 +4006,7 @@ a.button.musica-icon-button {
 }
 
 .biblioteca-books-hero .content-hero-body {
-  align-items: end;
+  align-items: flex-end;
   display: flex;
   gap: 1rem;
   justify-content: space-between;
@@ -4024,7 +4024,7 @@ a.button.musica-icon-button {
 }
 
 .biblioteca-books-section-heading {
-  align-items: end;
+  align-items: flex-end;
   display: flex;
   gap: 1rem;
   justify-content: space-between;
@@ -4246,7 +4246,7 @@ a.button.musica-icon-button {
 }
 
 .biblioteca-book-card-header {
-  align-items: start;
+  align-items: flex-start;
   display: flex;
   gap: 0.75rem;
   justify-content: space-between;
@@ -4655,7 +4655,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .area-hero {
@@ -4871,7 +4871,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 280px;
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .governance-doc-index,
@@ -5297,7 +5297,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--spacing-md);
-  align-items: end;
+  align-items: flex-end;
 }
 
 .form-actions-row {
@@ -5425,7 +5425,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .reader-meta-right {
@@ -5465,7 +5465,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .profile-copy h1 {
@@ -5578,7 +5578,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.7rem;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .profile-flow-step {
@@ -5700,7 +5700,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .content-copy {
@@ -5808,7 +5808,7 @@ a.button.musica-icon-button {
 
 .evangelho-guide-intro {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem;
@@ -6419,7 +6419,7 @@ a.button.musica-icon-button {
 
 /* Agenda pública */
 .agenda-page { --agenda-accent: #8a005a; --agenda-soft: rgba(138, 0, 90, 0.09); display: grid; gap: 1rem; max-width: 92rem; margin: 0 auto; padding: clamp(0.75rem, 2vw, 1.4rem); color: var(--text); }
-.agenda-header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.agenda-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .agenda-eyebrow { color: var(--agenda-accent); font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
 .agenda-header h1 { margin: .15rem 0 0; font-size: clamp(1.8rem, 4vw, 3rem); }
 .agenda-header p { margin: .25rem 0 0; color: var(--muted); }
@@ -6439,7 +6439,7 @@ a.button.musica-icon-button {
 .agenda-programming-item strong { font-size: .9rem; }
 .agenda-programming-item time { color: var(--agenda-accent); font-size: .76rem; font-weight: 800; }
 .agenda-programming-item p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
-.agenda-layout { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; align-items: start; }
+.agenda-layout { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; align-items: flex-start; }
 .agenda-board, .agenda-next { border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .agenda-week-grid { display: grid; grid-template-columns: repeat(7, minmax(7.5rem, 1fr)); overflow-x: auto; }
 .agenda-day { min-height: 23rem; border-right: 1px solid var(--border); }
@@ -6561,7 +6561,7 @@ a.button.musica-icon-button {
   grid-template-columns: 1fr;
   grid-auto-rows: 4rem;
   gap: 0.65rem;
-  align-items: start;
+  align-items: flex-start;
   justify-items: end;
   width: 3.95rem;
   padding-top: 0.15rem;
@@ -6933,7 +6933,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.2rem;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .contact-message-panel-body {
@@ -7010,7 +7010,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .contact-message-form-column {
@@ -7033,7 +7033,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(5rem, 6rem) minmax(0, 1fr);
   gap: 0.75rem;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .contact-phone-part {
@@ -7746,7 +7746,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
-  align-items: start;
+  align-items: flex-start;
   padding-top: 0.85rem;
   border-top: 1px solid var(--border-light);
 }
@@ -8616,7 +8616,7 @@ a.button.musica-icon-button {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.75fr);
   gap: var(--spacing-md);
-  align-items: start;
+  align-items: flex-start;
 }
 
 .profile-shell-main,
@@ -8759,7 +8759,7 @@ a.button.musica-icon-button {
   gap: 2rem;
   margin-bottom: var(--spacing-xl);
   padding: 2rem;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .profile-avatar-section {
