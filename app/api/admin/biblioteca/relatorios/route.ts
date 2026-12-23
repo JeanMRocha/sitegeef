@@ -3,12 +3,7 @@ import { BibliotecaReportFilterError } from '@/lib/biblioteca/report-filters';
 import { bibliotecaReportMetrics, parseBibliotecaReportDatasets, parseBibliotecaReportMetrics, type BibliotecaReportMetric } from '@/lib/biblioteca/report-datasets';
 import { calculateBibliotecaReportFormulas, parseBibliotecaReportFormulas } from '@/lib/biblioteca/report-formulas';
 import { parseBibliotecaReportBreakdown } from '@/lib/biblioteca/report-breakdowns';
-
-function csvCell(value: unknown) {
-  const raw = String(value ?? '');
-  const text = /^[\t\r=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${text.replaceAll('"', '""')}"`;
-}
+import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
 
 export async function GET(request: Request) {
   try {
@@ -71,8 +66,7 @@ export async function GET(request: Request) {
         loan.prazo_devolucao < today ? 'atrasado' : 'em_aberto', '',
       ]) : []),
     ];
-    const body = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
-    return new Response(`\uFEFF${body}`, {
+    return new Response(serializeBibliotecaCsv(rows), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="relatorio-biblioteca.csv"',

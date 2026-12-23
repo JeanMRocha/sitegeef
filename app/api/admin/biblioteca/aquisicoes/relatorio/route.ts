@@ -1,12 +1,7 @@
 import { getAcquisitionReport } from '@/app/admin/biblioteca/aquisicoes/actions';
+import { escapeBibliotecaCsvCell } from '@/lib/biblioteca/csv';
 
 export const dynamic = 'force-dynamic';
-
-function csvCell(value: unknown) {
-  let text = String(value ?? '');
-  if (/^[\s\u0000-\u001f]*[=+@-]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
 
 function relationship<T>(value: T | T[] | null | undefined): T | undefined {
   return Array.isArray(value) ? value[0] : value ?? undefined;
@@ -33,7 +28,7 @@ export async function GET(request: Request) {
         return [order.numero, relationship(order.biblioteca_fornecedores)?.nome, order.criado_em, order.status, requested, received, total === null ? '' : total.toFixed(2)];
       }),
     ];
-    const csv = `\uFEFF${lines.map((line) => line.map(csvCell).join(';')).join('\r\n')}`;
+    const csv = `\uFEFF${lines.map((line) => line.map(escapeBibliotecaCsvCell).join(';')).join('\r\n')}`;
     return new Response(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

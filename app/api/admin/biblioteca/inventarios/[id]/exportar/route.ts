@@ -1,10 +1,5 @@
 import { getInventarioParaExportacao } from '@/app/admin/biblioteca/inventarios/actions';
-
-function csvCell(value: unknown) {
-  const raw = String(value ?? '');
-  const text = /^[\t\r=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${text.replaceAll('"', '""')}"`;
-}
+import { serializeBibliotecaCsv } from '@/lib/biblioteca/csv';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -28,8 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         item.observacao,
       ]),
     ];
-    const body = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
-    return new Response(`\uFEFF${body}`, {
+    return new Response(serializeBibliotecaCsv(rows), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="inventario-biblioteca-${id}.csv"`,

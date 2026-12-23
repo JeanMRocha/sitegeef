@@ -2,7 +2,7 @@ import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 
 export function escapeBibliotecaCsvCell(value: unknown) {
   const raw = String(value ?? '');
-  const safe = /^[\t\r=+\-@]/.test(raw) ? `'${raw}` : raw;
+  const safe = /^[\u0000-\u001f]/.test(raw) || /^[\s]*[=+\-@]/u.test(raw) ? `'${raw}` : raw;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 

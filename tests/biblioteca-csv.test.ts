@@ -10,6 +10,10 @@ describe('exportação CSV do catálogo', () => {
     expect(escapeBibliotecaCsvCell(value)).toBe(`"'${value}"`);
   });
 
+  it.each(['  =1+1', '\u00a0+SUM(A1:A2)', '\u0000@command', '\n-1+2'])('neutraliza fórmula precedida por espaços ou controles', (value) => {
+    expect(escapeBibliotecaCsvCell(value)).toBe(`"'${value}"`);
+  });
+
   it('gera CSV UTF-8 com BOM e finais de linha CRLF', () => {
     expect(serializeBibliotecaCsv([['titulo', 'autor'], ['Livro', 'Equipe QA']]))
       .toBe('\uFEFF"titulo","autor"\r\n"Livro","Equipe QA"');

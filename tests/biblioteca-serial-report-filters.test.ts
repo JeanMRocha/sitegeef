@@ -18,4 +18,9 @@ describe('filtros do relatório de periódicos', () => {
     expect(csv).toContain("'=IMPORTXML(\"\"url\"\")");
     expect(csv.split('\r\n')).toHaveLength(2);
   });
+
+  it('neutraliza fórmulas precedidas por espaços Unicode', () => {
+    const csv = serializeSerialSupplierCsv([{ fornecedor: '  =IMPORTXML("url")' }]);
+    expect(csv).toContain('"\'  =IMPORTXML(""url"")"');
+  });
 });

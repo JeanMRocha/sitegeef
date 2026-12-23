@@ -1,3 +1,5 @@
+import { escapeBibliotecaCsvCell } from '@/lib/biblioteca/csv';
+
 export type SerialReportFilters = { start?: string | null; end?: string | null };
 
 export class SerialReportFilterError extends Error {}
@@ -22,12 +24,7 @@ export function parseSerialReportFilters(filters: SerialReportFilters = {}) {
 
 export function serializeSerialSupplierCsv(rows: Array<Record<string, unknown>>) {
   const headers = ['fornecedor', 'assinaturas', 'fasciculos_esperados', 'recebidos', 'pendentes', 'atrasados', 'taxa_recebimento', 'atraso_medio_dias', 'atraso_mediano_dias'];
-  const cell = (value: unknown) => {
-    const raw = String(value ?? '');
-    const safe = /^[\t\r=+\-@]/.test(raw) ? `'${raw}` : raw;
-    return `"${safe.replaceAll('"', '""')}"`;
-  };
   return [headers, ...rows.map((row) => headers.map((header) => row[header]))]
-    .map((row) => row.map(cell).join(','))
+    .map((row) => row.map(escapeBibliotecaCsvCell).join(','))
     .join('\r\n');
 }
