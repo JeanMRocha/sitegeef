@@ -394,6 +394,63 @@ describe('lib/auth/permissions', () => {
       const result = await checkPermission('pode_escalas');
       expect(result).toBe(false);
     });
+
+    it('honors an explicit RBAC denial for the administrator profile', async () => {
+      const user = { id: 'user-admin', app_metadata: { site_role: 'administrador' } };
+      const permissions = {
+        id: user.id,
+        pessoa_id: null,
+        perfil: 'administrador',
+        pode_atendimento: false,
+      };
+      const effectiveClient = {
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: permissions }),
+            }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValue({ data: { pode_atendimento: false }, error: null }),
+      };
+      const accessClient = {
+        rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
+      };
+      mockCreateClient
+        .mockResolvedValueOnce(effectiveClient as any)
+        .mockResolvedValueOnce(accessClient as any);
+
+      await expect(checkPermission('pode_atendimento')).resolves.toBe(false);
+      expect(accessClient.rpc).toHaveBeenCalledWith('has_system_permission', {
+        p_permission: 'pode_atendimento',
+      });
+    });
+
+    it('keeps legacy administrator access when the RBAC RPC is unavailable', async () => {
+      const user = { id: 'user-admin', app_metadata: { site_role: 'administrador' } };
+      const effectiveClient = {
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { id: user.id, pessoa_id: null, perfil: 'administrador', pode_atendimento: false },
+              }),
+            }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'function missing' } }),
+      };
+      const accessClient = {
+        rpc: vi.fn().mockResolvedValue({ data: null, error: { message: 'function missing' } }),
+      };
+      mockCreateClient
+        .mockResolvedValueOnce(effectiveClient as any)
+        .mockResolvedValueOnce(accessClient as any);
+
+      await expect(checkPermission('pode_atendimento')).resolves.toBe(true);
+    });
   });
 
   describe('checkModuleAccess', () => {

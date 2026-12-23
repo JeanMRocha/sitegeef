@@ -109,11 +109,17 @@ export async function requirePermission(permission: PermissionFlag, _redirectPat
 export async function checkPermission(permission: PermissionFlag): Promise<boolean> {
   const permissions = await getUserPermissions();
   if (!permissions) return false;
-  if (permissions[permission] === true || permissions.perfil === 'administrador') return true;
+  if (permissions[permission] === true) return true;
   const supabase = await createClient();
-  if (!supabase || typeof supabase.rpc !== 'function') return false;
-  const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
-  return !error && data === true;
+  if (supabase && typeof supabase.rpc === 'function') {
+    try {
+      const { data, error } = await supabase.rpc('has_system_permission', { p_permission: permission });
+      if (!error && typeof data === 'boolean') return data;
+    } catch {
+      // Keep the legacy administrator fallback available until the RBAC RPC is deployed.
+    }
+  }
+  return permissions.perfil === 'administrador';
 }
 
 export async function checkModuleAccess(permission: PermissionFlag, profiles: string[] = []): Promise<boolean> {
