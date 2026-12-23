@@ -322,3 +322,20 @@ limite. O smoke financeiro captura e restaura as classificações preexistentes
 dos lançamentos, remove contas e centros sintéticos e confirma que não restou
 nenhuma dessas classificações. As correções passaram na suíte e no smoke
 standalone posterior.
+
+## Campos editoriais CQL e revalidação integrada (23/12)
+
+A busca do OPAC passou a aceitar edição, ano de publicação e classificação
+pelos índices CQL locais e aliases `bib.edition`, `bib.dateIssued` e
+`bib.classification`. A migration
+`20261225090000_biblioteca_opac_cql_campos_editoriais.sql` foi aplicada ao
+PostgreSQL Docker local. Testes SQL sintéticos confirmaram busca parcial por
+ano, igualdade por edição e comparação integral da classificação; Vitest
+validou os três aliases.
+
+`npm run qa:local:library-suite` concluiu **47/47 comandos**, **860 testes em
+86 arquivos**, type-check, smoke autenticado de 57 grupos, cinco abas gerais e
+duas financeiras, consulta-only e relatórios volumétricos. O primeiro intento
+usou por engano um servidor antigo na porta 3501 e falhou ao não encontrar as
+abas; a repetição com runtime isolado atualizado na porta 3522 passou. O banco
+Docker não foi resetado/importado e o Supabase remoto não foi acessado.
