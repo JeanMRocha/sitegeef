@@ -21,14 +21,19 @@
 ## Bloqueios observados na QA integrada
 
 - `npm run qa:local:library-suite` confirmou o Docker local e o servidor QA,
-  mas parou no passo 34/45 (`db:local:test-opac-visibility`). O teste esperava
-  uma obra visível para o filtro `QA OPAC`, mas a função retornou 24 linhas e
-  total 29. Os comandos seguintes não rodaram.
+  inicialmente parou no passo 34/45 (`db:local:test-opac-visibility`) porque
+  o filtro genérico `QA OPAC` colidiu com fixtures persistidas de outra rodada.
+  A fixture agora usa identificador por execução e o teste isolado passou.
+- Na nova rodada, a suíte passou pelo teste de OPAC e parou no passo 37/45
+  (`db:local:test-report-inventory`): inventários QA antigos da data corrente
+  contaminavam o total esperado. A fixture agora usa data sintética distante e
+  aleatória; o teste isolado passou. A suíte integral ainda precisa ser rodada
+  novamente.
 - A execução direta de `npm run qa:local:library-module` parou antes das telas
   financeiras em `scripts/qa-biblioteca-module-smoke.mjs:380`: o Playwright não
   conseguiu decodificar a imagem de capa sintética da obra usada no catálogo.
 
 Assim, a navegação foi compilada e revisada estaticamente, mas o smoke visual das
-abas ainda não foi alcançado nesta execução. As falhas acima são prévias às
-asserções financeiras adicionadas nesta etapa e precisam de uma rodada própria
-de correção para a suíte integral prosseguir.
+abas ainda não foi alcançado. Os dois testes SQL de isolamento foram corrigidos
+e passaram isoladamente; o bloqueio do smoke visual permanece antes das
+asserções financeiras adicionadas nesta etapa.

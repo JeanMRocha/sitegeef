@@ -359,10 +359,11 @@ venda e exemplar de empréstimo continuam sendo unidades operacionais distintas.
     aquisições e vendas. Usuários autorizados do Financeiro continuam definindo
     os valores nas telas específicas; enquanto faltar conta institucional, a
     tela informa que a integração correspondente permanece bloqueada. O smoke
-    autenticado foi ampliado para conferir a aba ativa. Nesta revisão, a suíte
-    integrada parou antes desse smoke por falha de isolamento de dados do OPAC;
-    a execução direta do smoke parou antes do Financeiro por falha ao decodificar
-    a capa sintética. Os bloqueios estão registrados em
+    autenticado foi ampliado para conferir a aba ativa. Duas fixtures antigas
+    que contaminavam contagens do OPAC e do relatório de inventário foram
+    isoladas por execução; a rodada integral seguinte ainda parou no relatório
+    de inventário antes do smoke visual. A execução direta do smoke parou antes
+    do Financeiro por falha ao decodificar a capa sintética. Os bloqueios estão registrados em
     `docs/QA_CONFIGURACOES_FINANCEIRAS_BIBLIOTECA_2026-12-23.md`.
 
 ## Próximas etapas de implementação
