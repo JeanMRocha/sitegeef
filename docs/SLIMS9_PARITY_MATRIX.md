@@ -92,9 +92,10 @@ para o teste de permissão e roteiro visual.
    integrá-la ao Financeiro; mensalidade não está presumida.
 3. System: definir políticas institucionais restantes e revisar a orientação de
    backup/recuperação conforme o ambiente Supabase contratado.
-4. Circulation: automatizar distribuição circular das cópias ao confirmar
-   reservas, preservando a fila FIFO e validando concorrência no banco.
-6. System: inventariar referências de anexos e objetos no Storage, listar
+4. Circulation: rodízio circular de exemplares ao confirmar reservas está
+   implementado e coberto por testes SQL e de duas sessões concorrentes. Veja
+   `docs/BIBLIOTECA_CIRCULACAO.md`.
+5. System: inventariar referências de anexos e objetos no Storage, listar
    órfãos e falhas sem apagar arquivos automaticamente; toda limpeza futura
    deve exigir seleção e confirmação auditada.
 
