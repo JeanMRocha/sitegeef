@@ -8,6 +8,9 @@ duplicar identidade ou misturar regras institucionais.
 
 Este documento é o mapa vivo das próximas etapas. As migrations novas são
 validadas no banco local; nenhuma delas foi aplicada ao Supabase remoto.
+Para acompanhar a cobertura funcional do SLiMS 9 Bulian por módulo e as
+adaptações intencionais do GEEF, consulte
+[`SLIMS9_CAPACIDADES_GEEF.md`](SLIMS9_CAPACIDADES_GEEF.md).
 
 ## Limites de domínio
 
