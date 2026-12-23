@@ -117,6 +117,15 @@ para o teste de permissão e roteiro visual.
 
 ## Evidências e limites
 
+- A auditoria das exportações administrativas da Biblioteca está registrada em
+  [`QA_EXPORTACOES_ADMIN_2026-12-23.md`](QA_EXPORTACOES_ADMIN_2026-12-23.md).
+  A autorização e os limites técnicos têm cobertura local; o padrão atual de
+  datasets inclui empréstimos, associação e valores financeiros sem filtro, e
+  a revisão institucional para definir a exposição mínima segue pendente.
+- A revisão da observabilidade e da retenção de eventos está em
+  [`QA_PRIVACIDADE_OBSERVABILIDADE_2026-12-23.md`](QA_PRIVACIDADE_OBSERVABILIDADE_2026-12-23.md);
+  o expurgo de 180 dias existe como função SQL, mas não há agendamento no
+  checkout.
 - O inventário tem migration, RPCs com permissão da Biblioteca, teste SQL de
   RLS e documentação em `docs/BIBLIOTECA_INVENTARIO_ACERVO.md`.
 - O catálogo normalizado e a manutenção administrativa estão documentados em
