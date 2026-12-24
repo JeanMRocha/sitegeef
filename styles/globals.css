@@ -8484,64 +8484,83 @@ a.button.musica-icon-button {
 }
 
 .site-footer {
-  margin-top: 3rem;
-  padding: 1.5rem 0 0;
+  margin-top: 2.5rem;
+  padding: 1.15rem 0 0.9rem;
   border-top: 1px solid var(--border);
   color: var(--muted);
   display: block;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .site-footer-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-md);
-  margin-bottom: 0;
-  padding: 0.25rem 0 1.25rem;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.site-footer-main {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 0.65rem;
   flex-wrap: wrap;
-  min-width: 0;
-  line-height: 1.6;
+  gap: 0.75rem 1.25rem;
+  max-width: 100%;
 }
 
-.site-footer-main strong {
+.site-footer-brand {
   font-family: var(--font-heading);
-  font-size: 0.98rem;
+  font-size: 1.05rem;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
-}
-
-.site-footer-main span {
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.site-footer-separator {
-  color: rgba(92, 85, 78, 0.35);
-}
-
-.footer-link {
-  color: var(--uva);
   text-decoration: none;
-  font-weight: 600;
+  letter-spacing: -0.015em;
   transition: color 160ms ease;
-  white-space: nowrap;
 }
 
-.footer-link:hover {
-  color: var(--uva-strong);
+.site-footer-brand:hover,
+.site-footer-brand:focus-visible {
+  color: var(--uva);
+  outline: none;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+
+.site-footer-icons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.site-footer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.site-footer-icon-btn:hover,
+.site-footer-icon-btn:focus-visible {
+  transform: translateY(-2px);
+  background: var(--uva);
+  border-color: var(--uva);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(110, 18, 73, 0.22);
+  outline: none;
+}
+
+:root.dark .site-footer-icon-btn {
+  background: rgba(34, 31, 29, 0.9);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e8dfd4;
+}
+
+:root.dark .site-footer-icon-btn:hover,
+:root.dark .site-footer-icon-btn:focus-visible {
+  background: #8f1d62;
+  border-color: #c45c9b;
+  color: #ffffff;
 }
 
 .site-footer-badges {
