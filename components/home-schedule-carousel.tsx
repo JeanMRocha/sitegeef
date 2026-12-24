@@ -98,14 +98,6 @@ export function HomeScheduleCarousel({ locale }: Readonly<{ locale: Locale }>) {
     return () => window.clearInterval(timer);
   }, [paused]);
 
-  function prev() {
-    setIndex((i) => (i - 1 + ITEMS.length) % ITEMS.length);
-  }
-
-  function next() {
-    setIndex((i) => (i + 1) % ITEMS.length);
-  }
-
   return (
     <aside
       className="hero-carousel"
@@ -116,32 +108,6 @@ export function HomeScheduleCarousel({ locale }: Readonly<{ locale: Locale }>) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="hero-carousel-top">
-        <span className="hero-carousel-label">
-          {String(index + 1).padStart(2, "0")} / {String(ITEMS.length).padStart(2, "0")} ·{" "}
-          {isEn ? current.tagEn : current.tagPt}
-        </span>
-
-        <div className="hero-carousel-nav">
-          <button
-            type="button"
-            className="hero-carousel-arrow"
-            onClick={prev}
-            aria-label={isEn ? "Previous gathering" : "Encontro anterior"}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="hero-carousel-arrow"
-            onClick={next}
-            aria-label={isEn ? "Next gathering" : "Próximo encontro"}
-          >
-            ›
-          </button>
-        </div>
-      </div>
-
       <Link key={current.href} href={current.href} className="hero-carousel-link">
         <strong className="hero-carousel-title">
           {isEn ? current.titleEn : current.titlePt}
