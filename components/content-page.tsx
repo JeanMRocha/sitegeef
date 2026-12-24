@@ -4,6 +4,7 @@ import Link from "next/link";
 import { IconMusic } from "@/components/icons";
 import { BookIcon, GroupIcon, HeartIcon, MailIcon } from "@/components/site-icons";
 import { EvangelhoLarGuide } from "@/components/evangelho-lar-guide";
+import { ContentShowcase } from "@/components/content-showcase";
 
 type ContentPageViewProps = {
   page: ContentPage;
@@ -31,11 +32,19 @@ export function ContentPageView({
   sequenceDiagram = false,
 }: Readonly<ContentPageViewProps>) {
   const isAgenda = slug === "agenda";
+  const useInteractiveShowcase =
+    slug !== "evangelho-no-lar" &&
+    !sequenceDiagram &&
+    !isAgenda &&
+    page.sections.length >= 2 &&
+    page.sections.length <= 5;
   const highlightFirstCard = !sequenceDiagram && !isAgenda && page.sections.length >= 3;
 
   return (
     <main className={`content-page${isAgenda ? " content-page--compact" : ""}`}>
-      <section className="content-hero">
+      <section className="content-hero content-hero--editorial">
+        <span className="content-hero-orb content-hero-orb--one" aria-hidden="true" />
+        <span className="content-hero-orb content-hero-orb--two" aria-hidden="true" />
         <div className="content-hero-body">
           <nav className="content-breadcrumb" aria-label={locale === "en" ? "Breadcrumb" : "Navegação estrutural"}>
             <Link href="/">{locale === "en" ? "Home" : "Início"}</Link>
@@ -67,6 +76,8 @@ export function ContentPageView({
 
       {slug === "evangelho-no-lar" ? (
         <EvangelhoLarGuide locale={locale} />
+      ) : useInteractiveShowcase ? (
+        <ContentShowcase sections={page.sections} locale={locale} />
       ) : (
         <section
           className="content-grid"
