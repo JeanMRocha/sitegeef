@@ -282,14 +282,6 @@ export function SiteHeader({
         </nav>
 
         <div className="site-header-end">
-          <SiteHeaderActions
-            locale={locale}
-            userEmail={userEmail}
-            nomeCompleto={nomeCompleto}
-            avatarUrl={avatarUrl}
-            hasAdminAccess={hasAdminAccess}
-          />
-
           <button
             type="button"
             className="site-mobile-menu-toggle"
@@ -300,6 +292,14 @@ export function SiteHeader({
           >
             <span aria-hidden="true">{mobileMenuOpen ? "×" : "☰"}</span>
           </button>
+
+          <SiteHeaderActions
+            locale={locale}
+            userEmail={userEmail}
+            nomeCompleto={nomeCompleto}
+            avatarUrl={avatarUrl}
+            hasAdminAccess={hasAdminAccess}
+          />
         </div>
       </div>
 

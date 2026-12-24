@@ -62,7 +62,7 @@ export function UserMenu({
           aria-expanded={menuOpen}
         >
           <div className="site-header-user-initial" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 21a8 8 0 0 0-16 0" />
               <circle cx="12" cy="8" r="4" />
             </svg>
@@ -144,15 +144,15 @@ export function UserMenu({
           <Image
             src={avatarUrl}
             alt="Avatar"
-            width={44}
-            height={44}
+            width={34}
+            height={34}
             className="site-header-user-avatar"
             unoptimized
             onError={() => setAvatarLoadFailed(true)}
           />
         ) : (
           <div className="site-header-user-initial" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 21a8 8 0 0 0-16 0" />
               <circle cx="12" cy="8" r="4" />
             </svg>
