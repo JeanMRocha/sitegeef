@@ -52,8 +52,8 @@ function GroupIcon({ groupKey }: { groupKey: PublicNavGroupKey }) {
 
 function SublinkIcon({ href }: { href: string }) {
   const props = {
-    width: 19,
-    height: 19,
+    width: 15,
+    height: 15,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
