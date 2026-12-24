@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import { cadastrarTarefeiro, getOpcoesCadastroTarefeiro } from './actions';
+import { enviarSolicitacaoVoluntariado, getOpcoesCadastroTarefeiro } from './actions';
 
 export const metadata = {
-  title: 'Cadastro de Tarefeiro | GEEF',
-  description: 'Autocadastro de trabalhadores e tarefeiros do GEEF.',
+  title: 'Manifestação de Interesse em Voluntariado | GEEF',
+  description: 'Envie seu interesse para atuar como voluntário/tarefeiro no GEEF.',
 };
 
-export default async function CadastroTarefeiroPage() {
+export default async function ManifestacaoVoluntariadoPage() {
   const { departamentos, funcoes } = await getOpcoesCadastroTarefeiro();
 
   return (
@@ -14,39 +14,27 @@ export default async function CadastroTarefeiroPage() {
       <div className="login-modal" style={{ maxWidth: '640px' }}>
         <div className="login-modal-head">
           <div>
-            <p className="eyebrow">GEEF • Tarefeiros</p>
-            <h1>Cadastro de Tarefeiro</h1>
+            <p className="eyebrow">GEEF • Voluntariado</p>
+            <h1>Manifestação de Interesse em Voluntariado</h1>
             <p className="login-modal-lead">
-              Crie sua conta, indique as funções em que deseja colaborar e sua disponibilidade. A habilitação final é feita pela coordenação de cada departamento.
+              Este formulário <strong>não cria conta de tarefeiro</strong>. Sua solicitação será analisada pela Presidência ou Diretoria; somente após aprovação institucional o papel de tarefeiro é atribuído.
             </p>
           </div>
-          <Link href="/login" className="login-close-link" aria-label="Voltar ao login">
+          <Link href="/participe/voluntariado" className="login-close-link" aria-label="Voltar para Voluntariado">
             ×
           </Link>
         </div>
 
         <div className="login-form-container">
-          <form action={cadastrarTarefeiro} className="login-form">
+          <form action={enviarSolicitacaoVoluntariado} className="login-form">
             <div className="form-group">
               <label htmlFor="nome">Nome completo</label>
               <input id="nome" name="nome" type="text" required minLength={3} placeholder="Seu nome completo" />
             </div>
 
             <div className="form-group">
-              <label htmlFor="email">E-mail</label>
+              <label htmlFor="email">E-mail para contato</label>
               <input id="email" name="email" type="email" required placeholder="voce@exemplo.com" />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="password">Senha</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                minLength={8}
-                placeholder="Mínimo 8 caracteres"
-              />
             </div>
 
             <div className="form-group">
@@ -92,19 +80,19 @@ export default async function CadastroTarefeiroPage() {
             <label className="lgpd-consent-check">
               <input type="checkbox" name="aceite_conduta" required />
               <span>
-                Declaro ciência da <Link href="/privacidade">Política de Privacidade (LGPD)</Link> e das normas de conduta e voluntariado do GEEF.
+                Declaro ciência da <Link href="/privacidade">Política de Privacidade (LGPD)</Link> e compreendo que o vínculo de tarefeiro depende de aprovação da Presidência ou Diretoria.
               </span>
             </label>
 
             <button type="submit" className="button button-primary login-submit">
-              Criar conta de tarefeiro
+              Enviar manifestação de interesse
             </button>
           </form>
         </div>
 
         <div className="login-footer">
           <p>
-            Já possui conta? <Link href="/login">Entrar no GEEF</Link>
+            Já possui conta aprovada? <Link href="/login">Entrar no GEEF</Link>
           </p>
         </div>
       </div>

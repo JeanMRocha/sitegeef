@@ -768,6 +768,10 @@
     {
       "source_file": "20261225160000_normas_departamentos_funcoes_geef.sql",
       "local_version": "20261220000271"
+    },
+    {
+      "source_file": "20261225170000_solicitacoes_voluntariado_aprovacao_diretoria.sql",
+      "local_version": "20261220000272"
     }
   ]
 }

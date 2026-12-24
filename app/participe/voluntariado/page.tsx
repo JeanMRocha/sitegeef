@@ -21,7 +21,7 @@ export default async function ParticipeVoluntariadoPage() {
         title: english ? "Volunteering" : "Voluntariado",
         summary: english ? "Offer your time, care and skills to the house." : "Ofereça seu tempo, cuidado e habilidades à casa.",
         intro: english ? "Find a respectful way to collaborate with the activities and needs of GEEF." : "Encontre uma forma respeitosa de colaborar com as atividades e necessidades do GEEF.",
-        ctaLabel: english ? "Register as a volunteer worker" : "Cadastrar-se como tarefeiro",
+        ctaLabel: english ? "Submit volunteer interest" : "Manifestar interesse em voluntariado",
         ctaHref: "/cadastro-tarefeiro",
         sections: [{
           heading: english ? "Ways to help" : "Formas de ajudar",
