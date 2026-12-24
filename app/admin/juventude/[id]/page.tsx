@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getGrupoById, updateGrupo, toggleGrupoStatus, getPessoasDisponiveis } from '../actions';
@@ -13,15 +16,16 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateGrupo(id, {
+    assertMutationSucceeded(await updateGrupo(id, {
       nome: formData.get('nome') as string,
       coordenador_id: formData.get('coordenador_id') as string,
       descricao: (formData.get('descricao') as string) || undefined,
       status: formData.get('status') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/juventude/${id}`, { variant: 'success', message: 'Grupo salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/juventude/${id}`, { variant: 'error', message: 'Não foi possível salvar o grupo.' }));
     return;
@@ -32,9 +36,10 @@ async function handleToggle(id: string, ativo: boolean) {
   'use server';
 
   try {
-    await toggleGrupoStatus(id, ativo);
+    assertMutationSucceeded(await toggleGrupoStatus(id, ativo));
     redirect(buildFlashNoticeUrl(`/admin/juventude/${id}`, { variant: 'success', message: 'Status do grupo atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/juventude/${id}`, { variant: 'error', message: 'Não foi possível atualizar o status.' }));
     return;
@@ -43,6 +48,7 @@ async function handleToggle(id: string, ativo: boolean) {
 
 async function GrupoContent({ id }: { id: string }) {
   const grupo = await getGrupoById(id);
+  if (!grupo) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   return (
@@ -52,7 +58,7 @@ async function GrupoContent({ id }: { id: string }) {
           <h1 className="admin-page-title">{grupo.nome}</h1>
           <p className="admin-page-subtitle">Coordenador: {grupo.coordenador?.nome}</p>
         </div>
-        <form action={() => handleToggle(id, grupo.status === 'ativo')} style={{ display: 'inline' }}>
+        <form action={handleToggle.bind(null, id, grupo.status === 'ativo')} style={{ display: 'inline' }}>
           <button
             type="submit"
             className="admin-btn"
@@ -68,7 +74,7 @@ async function GrupoContent({ id }: { id: string }) {
       </div>
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para manter o grupo, a coordenação e a participação registradas." />
           <div className="admin-form-group">
             <label>Nome do Grupo *</label>

@@ -1,3 +1,5 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
@@ -68,10 +70,11 @@ async function handleSubmit(formData: FormData) {
       pode_apse: formData.get('pode_apse') === 'on',
     };
 
-    await grantLogin(userId, pessoaId, perfil, permissoes);
+    assertMutationSucceeded(await grantLogin(userId, pessoaId, perfil, permissoes));
 
     redirect(buildFlashNoticeUrl('/admin/usuarios', { variant: 'success', message: 'Usuário criado com sucesso.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar usuário:', error);
     redirect(buildFlashNoticeUrl('/admin/usuarios/novo', { variant: 'error', message: 'Não foi possível criar o usuário.' }));
     return;

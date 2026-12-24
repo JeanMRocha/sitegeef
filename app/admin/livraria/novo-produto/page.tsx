@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createProduto } from '../actions';
@@ -25,6 +26,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/livraria/${produto.id}`, { variant: 'success', message: 'Produto criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar produto:', error);
     redirect(buildFlashNoticeUrl('/admin/livraria', { variant: 'error', message: 'Não foi possível criar o produto.' }));
     return;

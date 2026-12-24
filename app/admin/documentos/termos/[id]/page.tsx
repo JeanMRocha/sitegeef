@@ -1,3 +1,6 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTermoById, updateTermo, revogaTermo } from '../../actions';
@@ -28,14 +31,15 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateTermo(id, {
+    assertMutationSucceeded(await updateTermo(id, {
       data_assinatura: (formData.get('data_assinatura') as string) || undefined,
       validade: (formData.get('validade') as string) || undefined,
       arquivo_url: (formData.get('arquivo_url') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/documentos/termos/${id}`, { variant: 'success', message: 'Termo salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar termo:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/termos/${id}`, { variant: 'error', message: 'Não foi possível salvar o termo.' }));
     return;
@@ -46,9 +50,10 @@ async function handleRevoke(id: string) {
   'use server';
 
   try {
-    await revogaTermo(id);
+    assertMutationSucceeded(await revogaTermo(id));
     redirect(buildFlashNoticeUrl(`/admin/documentos/termos/${id}`, { variant: 'success', message: 'Termo revogado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao revogar termo:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/termos/${id}`, { variant: 'error', message: 'Não foi possível revogar o termo.' }));
     return;
@@ -85,18 +90,10 @@ async function EditTermoContent({ id }: { id: string }) {
           <p className="admin-page-subtitle">{termo.pessoas?.nome}</p>
         </div>
         {termo.status === 'ativo' && (
-          <form action={() => handleRevoke(id)} className="inline-form">
-            <button
-              type="submit"
-              className="admin-btn admin-btn-secondary admin-btn-danger"
-              onClick={(e) => {
-                if (!confirm('Tem certeza que deseja revogar este termo?')) {
-                  e.preventDefault();
-                }
-              }}
-            >
+          <form action={handleRevoke.bind(null, id)} className="inline-form">
+            <ConfirmSubmitButton className="admin-btn admin-btn-secondary admin-btn-danger" message={'Tem certeza que deseja revogar este termo?'}>
               ✕ Revogar
-            </button>
+            </ConfirmSubmitButton>
           </form>
         )}
       </div>
@@ -137,7 +134,7 @@ async function EditTermoContent({ id }: { id: string }) {
         <div className="admin-card form-panel-centered">
           <h2 className="form-card-title">Editar Informações</h2>
 
-          <form action={(formData) => handleUpdate(id, formData)}>
+          <form action={handleUpdate.bind(null, id)}>
             <div className="admin-form-group">
               <label>Pessoa</label>
               <input

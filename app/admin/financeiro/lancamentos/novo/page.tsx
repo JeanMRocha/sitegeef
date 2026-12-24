@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createMovimento, getPlanoContas, getCentrosCusto } from '../../actions';
@@ -43,6 +44,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/lancamentos/${movimento.id}`, { variant: 'success', message: 'Lançamento criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar lançamento:', error);
     redirect(buildFlashNoticeUrl('/admin/financeiro/lancamentos', { variant: 'error', message: 'Não foi possível criar o lançamento.' }));
     return;

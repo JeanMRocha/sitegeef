@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createEvangelhoNoLar, getPessoasDisponiveis } from '../../actions';
@@ -28,6 +29,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/evangelhos-lar/${ev.id}`, { variant: 'success', message: 'Evangelho no Lar criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/evangelhos-lar', { variant: 'error', message: 'Não foi possível criar o Evangelho no Lar.' }));
     return;

@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getModeloById, updateModelo, toggleModeloStatus } from '../actions';
@@ -16,15 +19,16 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateModelo(id, {
+    assertMutationSucceeded(await updateModelo(id, {
       tipo: (formData.get('tipo') as string) || undefined,
       titulo: (formData.get('titulo') as string) || undefined,
       versao: (formData.get('versao') as string) || undefined,
       conteudo: (formData.get('conteudo') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/documentos/${id}`, { variant: 'success', message: 'Documento salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar modelo:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/${id}`, { variant: 'error', message: 'Não foi possível salvar o documento.' }));
     return;
@@ -35,9 +39,10 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
   'use server';
 
   try {
-    await toggleModeloStatus(id, novoStatus);
+    assertMutationSucceeded(await toggleModeloStatus(id, novoStatus));
     redirect(buildFlashNoticeUrl(`/admin/documentos/${id}`, { variant: 'success', message: 'Status atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar status:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/${id}`, { variant: 'error', message: 'Não foi possível atualizar o status.' }));
     return;
@@ -46,6 +51,7 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
 
 async function EditModeloContent({ id }: { id: string }) {
   const modelo = await getModeloById(id);
+  if (!modelo) notFound();
 
   const tipos = [
     'termo_imagem_adulto',
@@ -65,7 +71,7 @@ async function EditModeloContent({ id }: { id: string }) {
           <p className="admin-page-subtitle">{modelo.titulo}</p>
         </div>
         <div className="table-actions-inline">
-          <form action={() => handleToggleStatus(id, !modelo.ativo)}>
+          <form action={handleToggleStatus.bind(null, id, !modelo.ativo)}>
             <button
               type="submit"
               className={`admin-btn status-toggle-btn ${modelo.ativo ? 'status-toggle-btn--active' : 'status-toggle-btn--inactive'}`}
@@ -78,7 +84,7 @@ async function EditModeloContent({ id }: { id: string }) {
 
       {/* Form */}
       <div className="admin-card form-panel-centered">
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate.bind(null, id)}>
           <div className="admin-form-group">
             <label>Tipo de Documento *</label>
             <select name="tipo" defaultValue={modelo.tipo} required>

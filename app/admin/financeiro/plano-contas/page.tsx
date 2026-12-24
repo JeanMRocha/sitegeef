@@ -85,7 +85,7 @@ async function PlanoContasPage() {
                           <Link href={`/admin/financeiro/plano-contas/${conta.id}`} className="admin-btn admin-btn-small">
                             ✏️ Editar
                           </Link>
-                          <form action={() => handleToggle(conta.id, conta.status === 'ativo')}>
+                          <form action={handleToggle.bind(null, conta.id, conta.status === 'ativo')}>
                             <button type="submit" className="admin-btn admin-btn-small" style={{
                               backgroundColor: conta.status === 'ativo' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
                               color: conta.status === 'ativo' ? '#dc2626' : '#16a34a',

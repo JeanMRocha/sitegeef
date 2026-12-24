@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createAtendimentoFraterno, getPessoasDisponiveis } from '../../actions';
@@ -31,6 +32,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/fraterno/${atend.id}`, { variant: 'success', message: 'Atendimento fraterno criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar atendimento:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/fraterno', { variant: 'error', message: 'Não foi possível criar o atendimento.' }));
     return;

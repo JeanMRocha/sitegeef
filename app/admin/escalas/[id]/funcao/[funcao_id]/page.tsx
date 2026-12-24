@@ -1,3 +1,7 @@
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getEscalaFuncaoById, updateFuncao, removeFuncao, getPessoasDisponiveis, getFuncoes } from '../../../actions';
@@ -12,15 +16,16 @@ async function handleUpdate(formData: FormData, escalaId: string, funcaoId: stri
   'use server';
 
   try {
-    await updateFuncao(
+    assertMutationSucceeded(await updateFuncao(
       funcaoId,
       formData.get('pessoa_id') as string,
       (formData.get('substituto_id') as string) || undefined,
       (formData.get('motivo') as string) || undefined,
-    );
+    ));
 
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'success', message: 'Função salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }
@@ -34,9 +39,10 @@ async function handleRemove(escalaId: string, funcaoId: string) {
   'use server';
 
   try {
-    await removeFuncao(funcaoId);
+    assertMutationSucceeded(await removeFuncao(funcaoId));
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'success', message: 'Função removida.' }));
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }
@@ -52,6 +58,7 @@ async function EditFuncaoContent({
   params: { id: string; funcao_id: string };
 }) {
   const funcaoData = await getEscalaFuncaoById(params.funcao_id);
+  if (!funcaoData) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   return (
@@ -62,29 +69,20 @@ async function EditFuncaoContent({
           <h1 className="admin-page-title">Editar Função</h1>
           <p className="admin-page-subtitle">{funcaoData.funcoes?.nome}</p>
         </div>
-        <form action={() => handleRemove(params.id, params.funcao_id)} style={{ display: 'inline' }}>
-          <button
-            type="submit"
-            className="admin-btn"
-            style={{
+        <form action={handleRemove.bind(null, params.id, params.funcao_id)} style={{ display: 'inline' }}>
+          <ConfirmSubmitButton className="admin-btn" style={{
               backgroundColor: 'rgba(239, 68, 68, 0.1)',
               color: '#ef4444',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-            }}
-            onClick={(e) => {
-              if (!confirm('Tem certeza que deseja remover esta função?')) {
-                e.preventDefault();
-              }
-            }}
-          >
+            }} message={'Tem certeza que deseja remover esta função?'}>
             ✕ Remover
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <form action={(formData) => handleUpdate(formData, params.id, params.funcao_id)}>
+        <form action={async (formData: FormData) => { 'use server'; await handleUpdate(formData, params.id, params.funcao_id); }}>
           <div className="admin-form-group">
             <label>Função</label>
             <input

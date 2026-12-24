@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getFuncaoById, updateFuncao, toggleFuncaoStatus } from '../actions';
@@ -12,14 +15,15 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateFuncao(id, {
+    assertMutationSucceeded(await updateFuncao(id, {
       nome: (formData.get('nome') as string) || undefined,
       descricao: (formData.get('descricao') as string) || undefined,
       escalavel: formData.get('escalavel') === 'on',
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/pessoas/funcoes/${id}`, { variant: 'success', message: 'Função salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }
@@ -33,9 +37,10 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
   'use server';
 
   try {
-    await toggleFuncaoStatus(id, novoStatus);
+    assertMutationSucceeded(await toggleFuncaoStatus(id, novoStatus));
     redirect(buildFlashNoticeUrl(`/admin/pessoas/funcoes/${id}`, { variant: 'success', message: 'Status atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }
@@ -47,6 +52,7 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
 
 async function EditFuncaoContent({ id }: { id: string }) {
   const funcao = await getFuncaoById(id);
+  if (!funcao) notFound();
 
   return (
     <div>
@@ -56,7 +62,7 @@ async function EditFuncaoContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Editar Função</h1>
           <p className="admin-page-subtitle">{funcao.nome}</p>
         </div>
-        <form action={() => handleToggleStatus(id, !funcao.ativo)}>
+        <form action={handleToggleStatus.bind(null, id, !funcao.ativo)}>
           <button
             type="submit"
             className="admin-btn"
@@ -73,7 +79,7 @@ async function EditFuncaoContent({ id }: { id: string }) {
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome da Função *</label>
             <input

@@ -84,7 +84,7 @@ async function IrradiacaoContent() {
                       <Link href={`/admin/atendimento/irradiacao/${irr.id}`} className="admin-btn admin-btn-small">
                         ✏️ Editar
                       </Link>
-                      <form action={() => handleToggle(irr.id, irr.status === 'ativa')}>
+                      <form action={handleToggle.bind(null, irr.id, irr.status === 'ativa')}>
                         <button
                           type="submit"
                           className={`admin-btn admin-btn-small status-toggle-btn ${irr.status === 'ativa' ? 'status-toggle-btn--active' : 'status-toggle-btn--inactive'}`}

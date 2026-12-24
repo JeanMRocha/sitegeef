@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createFuncao } from '../actions';
@@ -23,6 +24,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/pessoas/funcoes/${funcao.id}`, { variant: 'success', message: 'Função criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }

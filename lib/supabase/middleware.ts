@@ -47,14 +47,13 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (error && isInvalidRefreshTokenError(error)) {
-    clearAuthCookies(response, request);
-
     if (request.nextUrl.pathname.startsWith("/admin")) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.search = `?error=session_expired&next=${encodeURIComponent(request.nextUrl.pathname)}`;
-      return NextResponse.redirect(loginUrl);
+      response = NextResponse.redirect(loginUrl);
     }
+    clearAuthCookies(response, request);
   }
 
   response.headers.set("Cache-Control", "private, no-store");

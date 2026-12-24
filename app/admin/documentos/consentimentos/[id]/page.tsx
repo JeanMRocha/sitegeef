@@ -1,3 +1,6 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { unstable_rethrow } from 'next/navigation';
 import Link from 'next/link';
 import { getConsentimentoById, revogaConsentimento } from '../../actions';
 import { Suspense } from 'react';
@@ -16,9 +19,10 @@ async function handleRevoke(id: string) {
   'use server';
 
   try {
-    await revogaConsentimento(id);
+    assertMutationSucceeded(await revogaConsentimento(id));
     redirect(buildFlashNoticeUrl(`/admin/documentos/consentimentos/${id}`, { variant: 'success', message: 'Consentimento revogado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao revogar consentimento:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/consentimentos/${id}`, { variant: 'error', message: 'Não foi possível revogar o consentimento.' }));
     return;
@@ -55,18 +59,10 @@ async function ConsentimentoContent({ id }: { id: string }) {
           <p className="admin-page-subtitle">{consentimento.pessoas?.nome}</p>
         </div>
         {consentimento.status === 'ativo' && (
-          <form action={() => handleRevoke(id)}>
-            <button
-              type="submit"
-              className="admin-btn status-toggle-btn status-toggle-btn--active"
-              onClick={(e) => {
-                if (!confirm('Tem certeza que deseja revogar este consentimento?')) {
-                  e.preventDefault();
-                }
-              }}
-            >
+          <form action={handleRevoke.bind(null, id)}>
+            <ConfirmSubmitButton className="admin-btn status-toggle-btn status-toggle-btn--active" message={'Tem certeza que deseja revogar este consentimento?'}>
               ✕ Revogar
-            </button>
+            </ConfirmSubmitButton>
           </form>
         )}
       </div>

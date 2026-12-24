@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createIrradiacao, getPessoasDisponiveis } from '../../actions';
@@ -27,6 +28,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/irradiacao/${irr.id}`, { variant: 'success', message: 'Irradiação criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/irradiacao', { variant: 'error', message: 'Não foi possível criar a irradiação.' }));
     return;

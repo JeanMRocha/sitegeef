@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCursoById, updateCurso, getTurmas } from '../../actions';
@@ -25,14 +28,15 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateCurso(id, {
+    assertMutationSucceeded(await updateCurso(id, {
       nome: formData.get('nome') as string,
       descricao: (formData.get('descricao') as string) || undefined,
       ativo: formData.get('ativo') === 'on',
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/estudos/cursos/${id}`, { variant: 'success', message: 'Curso salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/estudos/cursos/${id}`, { variant: 'error', message: 'Não foi possível salvar o curso.' }));
     return;
@@ -41,6 +45,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
 async function CursoContent({ id }: { id: string }) {
   const curso = await getCursoById(id);
+  if (!curso) notFound();
   const turmas = (await getTurmas(id)) as TurmaCursoItem[];
 
   return (
@@ -56,7 +61,7 @@ async function CursoContent({ id }: { id: string }) {
       </div>
 
       <div className="admin-card form-panel-centered mb-2">
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome do Curso *</label>
             <input

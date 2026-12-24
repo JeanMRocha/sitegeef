@@ -1,3 +1,4 @@
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -269,7 +270,7 @@ async function DepartamentoContent({ id }: { id: string }) {
           <h1 className="admin-page-title">{departamento.nome}</h1>
           <p className="admin-page-subtitle">Gestão de membros e responsáveis</p>
         </div>
-        <form action={() => handleToggle(id, !departamento.ativo)} className="inline-form">
+        <form action={handleToggle.bind(null, id, !departamento.ativo)} className="inline-form">
           <button
             type="submit"
             className={`admin-btn status-toggle-btn ${departamento.ativo ? 'status-toggle-btn--active' : 'status-toggle-btn--inactive'}`}
@@ -305,7 +306,7 @@ async function DepartamentoContent({ id }: { id: string }) {
       <div className="admin-card form-panel-centered-lg">
         <h2 className="form-card-title">Dados do Departamento</h2>
 
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input type="text" name="nome" defaultValue={departamento.nome} className="profile-form-input" required />
@@ -367,7 +368,7 @@ async function DepartamentoContent({ id }: { id: string }) {
           <h2 className="form-card-title">Adicionar membro</h2>
         </div>
 
-        <form action={(formData) => handleAddMember(id, formData)}>
+        <form action={handleAddMember.bind(null, id)}>
           <div className="form-grid-2">
             <div className="admin-form-group">
               <label>Pessoa *</label>
@@ -421,18 +422,10 @@ async function DepartamentoContent({ id }: { id: string }) {
                       {membro.pessoas?.email ? ` • ${membro.pessoas.email}` : ''}
                     </p>
                   </div>
-                  <form action={() => handleRemoveMember(id, membro.id)} className="inline-form">
-                    <button
-                      type="submit"
-                      className="admin-btn admin-btn-secondary admin-btn-danger admin-btn-small"
-                      onClick={(event) => {
-                        if (!confirm('Remover este membro do departamento?')) {
-                          event.preventDefault();
-                        }
-                      }}
-                    >
+                  <form action={handleRemoveMember.bind(null, id, membro.id)} className="inline-form">
+                    <ConfirmSubmitButton className="admin-btn admin-btn-secondary admin-btn-danger admin-btn-small" message={'Remover este membro do departamento?'}>
                       Remover
-                    </button>
+                    </ConfirmSubmitButton>
                   </form>
                 </div>
               );
@@ -451,7 +444,7 @@ async function DepartamentoContent({ id }: { id: string }) {
           <span className="page-pagination-label">{funcoes.length} cadastrada(s)</span>
         </div>
 
-        <form action={(formData) => handleSaveFuncao(id, formData)}>
+        <form action={handleSaveFuncao.bind(null, id)}>
           <div className="form-grid-2">
             <div className="admin-form-group">
               <label htmlFor="funcao_nome">Nome da função *</label>
@@ -492,7 +485,7 @@ async function DepartamentoContent({ id }: { id: string }) {
                     {funcao.ativo ? ' • Ativa' : ' • Inativa'}
                   </p>
                 </div>
-                <form action={() => handleToggleFuncao(id, funcao.id, !funcao.ativo)} className="inline-form">
+                <form action={handleToggleFuncao.bind(null, id, funcao.id, !funcao.ativo)} className="inline-form">
                   <button type="submit" className="admin-btn admin-btn-secondary admin-btn-small">
                     {funcao.ativo ? 'Desativar' : 'Ativar'}
                   </button>
@@ -513,7 +506,7 @@ async function DepartamentoContent({ id }: { id: string }) {
           <span className="page-pagination-label">{normas.length} norma(s)</span>
         </div>
 
-        <form action={(formData) => handleSaveNorma(id, formData)}>
+        <form action={handleSaveNorma.bind(null, id)}>
           <div className="form-grid-2">
             <div className="admin-form-group">
               <label htmlFor="norma_titulo">Título *</label>
@@ -555,7 +548,7 @@ async function DepartamentoContent({ id }: { id: string }) {
                   </p>
                   <p className="text-sm-muted">{norma.conteudo}</p>
                 </div>
-                <form action={() => handleToggleNorma(id, norma.id, !norma.ativo)} className="inline-form">
+                <form action={handleToggleNorma.bind(null, id, norma.id, !norma.ativo)} className="inline-form">
                   <button type="submit" className="admin-btn admin-btn-secondary admin-btn-small">
                     {norma.ativo ? 'Desativar' : 'Ativar'}
                   </button>

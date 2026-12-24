@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createPublicacao, getPessoasDisponiveis } from '../actions';
@@ -23,8 +24,10 @@ async function handleSubmit(formData: FormData) {
       autor_id: formData.get('autor_id') as string,
     });
 
+    if (!publicacao) throw new Error("Falha ao criar publicação");
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${publicacao.id}`, { variant: 'success', message: 'Publicação criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/comunicacao', { variant: 'error', message: 'Não foi possível criar a publicação.' }));
     return;

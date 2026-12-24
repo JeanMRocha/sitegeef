@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createDiretoria } from '../../actions';
@@ -19,6 +20,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/diretorias/${diretoria.id}`, { variant: 'success', message: 'Diretoria criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/governanca/diretorias', { variant: 'error', message: 'Não foi possível criar a diretoria.' }));
     return;

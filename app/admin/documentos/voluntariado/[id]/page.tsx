@@ -1,3 +1,6 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getServicoById, updateServico, encerraServico } from '../../actions';
@@ -12,16 +15,17 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateServico(id, {
+    assertMutationSucceeded(await updateServico(id, {
       servico: (formData.get('servico') as string) || undefined,
       horarios: (formData.get('horarios') as string) || undefined,
       termo_url: (formData.get('termo_url') as string) || undefined,
       data_inicio: (formData.get('data_inicio') as string) || undefined,
       data_fim: (formData.get('data_fim') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/documentos/voluntariado/${id}`, { variant: 'success', message: 'Serviço salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar serviço:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/voluntariado/${id}`, { variant: 'error', message: 'Não foi possível salvar o serviço.' }));
     return;
@@ -33,9 +37,10 @@ async function handleEncerrar(id: string, formData: FormData) {
 
   try {
     const data_fim = formData.get('data_fim') as string;
-    await encerraServico(id, data_fim || new Date().toISOString().split('T')[0]);
+    assertMutationSucceeded(await encerraServico(id, data_fim || new Date().toISOString().split('T')[0]));
     redirect(buildFlashNoticeUrl(`/admin/documentos/voluntariado/${id}`, { variant: 'success', message: 'Serviço encerrado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao encerrar serviço:', error);
     redirect(buildFlashNoticeUrl(`/admin/documentos/voluntariado/${id}`, { variant: 'error', message: 'Não foi possível encerrar o serviço.' }));
     return;
@@ -74,19 +79,11 @@ async function EditServicoContent({ id }: { id: string }) {
         </div>
         <div className="admin-header-actions">
           {servico.status === 'ativo' && (
-            <form action={(formData) => handleEncerrar(id, formData)} className="admin-inline-form-reset">
+            <form action={handleEncerrar.bind(null, id)} className="admin-inline-form-reset">
               <input type="hidden" name="data_fim" value={new Date().toISOString().split('T')[0]} />
-              <button
-                type="submit"
-                className="admin-btn admin-btn-danger"
-                onClick={(e) => {
-                  if (!confirm('Tem certeza que deseja encerrar este serviço?')) {
-                    e.preventDefault();
-                  }
-                }}
-              >
+              <ConfirmSubmitButton className="admin-btn admin-btn-danger" message={'Tem certeza que deseja encerrar este serviço?'}>
                 ✕ Encerrar
-              </button>
+              </ConfirmSubmitButton>
             </form>
           )}
         </div>
@@ -122,7 +119,7 @@ async function EditServicoContent({ id }: { id: string }) {
         <div className="admin-card admin-detail-card admin-detail-card-narrow">
           <h2 className="admin-section-title">Editar Informações</h2>
 
-          <form action={(formData) => handleUpdate(id, formData)}>
+          <form action={handleUpdate.bind(null, id)}>
             <div className="admin-form-group">
               <label>Descrição do Serviço</label>
               <input

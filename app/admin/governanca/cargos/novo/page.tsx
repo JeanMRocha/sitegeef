@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createCargo } from '../../actions';
@@ -19,6 +20,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/cargos/${cargo.id}`, { variant: 'success', message: 'Cargo criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/governanca/cargos', { variant: 'error', message: 'Não foi possível criar o cargo.' }));
     return;

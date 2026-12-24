@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getAssembleiaById, updateAssembleia } from '../../actions';
@@ -16,15 +19,16 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateAssembleia(id, {
+    assertMutationSucceeded(await updateAssembleia(id, {
       pauta: (formData.get('pauta') as string) || undefined,
       decisoes: (formData.get('decisoes') as string) || undefined,
       ata_url: (formData.get('ata_url') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/assembleias/${id}`, { variant: 'success', message: 'Assembleia salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/governanca/assembleias/${id}`, { variant: 'error', message: 'Não foi possível salvar a assembleia.' }));
     return;
@@ -33,6 +37,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
 async function AssembleiaContent({ id }: { id: string }) {
   const assembleia = await getAssembleiaById(id);
+  if (!assembleia) notFound();
 
   return (
     <div>
@@ -50,7 +55,7 @@ async function AssembleiaContent({ id }: { id: string }) {
 
       <div className="admin-card form-panel-centered-lg">
         <h2 className="form-card-title">Editar Assembleia</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Pauta</label>
             <textarea

@@ -61,7 +61,7 @@ export default async function EditarPalestrantePage({ params }: { params: Promis
         title="Dados e currículo do palestrante"
         pessoas={pessoas}
         values={currentPalestrante}
-        action={(formData) => handleUpdate(id, formData)}
+        action={handleUpdate.bind(null, id)}
       />
 
       <section className="area-section">

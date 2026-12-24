@@ -177,7 +177,6 @@ export async function getTemaDoutrinarioById(id: string) {
 
   if (error) return null;
 
-  invalidateAdminDashboardCache();
   return data;
 }
 
@@ -201,6 +200,7 @@ export async function createTemaDoutrinario(formData: {
 
   if (error) return null;
 
+  invalidateAdminDashboardCache();
   return data;
 }
 

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createFamilia, getPessoasDisponiveis } from '../../actions';
@@ -21,6 +22,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/apse/familias/${familia.id}`, { variant: 'success', message: 'Família criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/apse/familias', { variant: 'error', message: 'Não foi possível criar a família.' }));
     return;

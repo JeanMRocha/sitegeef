@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { registrarMovimento, getProdutoById, getPessoasDisponiveis } from '../../actions';
@@ -42,6 +43,7 @@ async function handleSubmit(produto_id: string, formData: FormData) {
 
 async function MovimentoContent({ produto_id }: { produto_id: string }) {
   const produto = await getProdutoById(produto_id);
+  if (!produto) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   const tiposMovimento = [
@@ -81,7 +83,7 @@ async function MovimentoContent({ produto_id }: { produto_id: string }) {
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(produto_id, formData)}>
+        <form action={handleSubmit.bind(null, produto_id)}>
           <div className="admin-form-group">
             <label>Tipo de Movimento *</label>
             <select
