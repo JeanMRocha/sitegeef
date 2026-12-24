@@ -10,6 +10,9 @@ type HandwrittenMottoProps = {
 type Phase = "typing-phrase" | "typing-sig" | "hold" | "evaporating" | "pause";
 
 export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMottoProps>) {
+  const cleaned = text.trim().replace(/^[“"]+|[”"]+$/g, "");
+  const punctuated = /[.!?…]$/.test(cleaned) ? cleaned : `${cleaned}.`;
+  const formattedText = `“${punctuated}”`;
   const sigText = `— ${attribution}`;
   const [phase, setPhase] = useState<Phase>("typing-phrase");
   const [phraseCount, setPhraseCount] = useState(0);
@@ -24,11 +27,11 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
 
     if (prefersReduced) {
       setReducedMotion(true);
-      setPhraseCount(text.length);
+      setPhraseCount(formattedText.length);
       setSigCount(sigText.length);
       setPhase("hold");
     }
-  }, [text.length, sigText.length]);
+  }, [formattedText.length, sigText.length]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -36,7 +39,7 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
     let timer: number;
 
     if (phase === "typing-phrase") {
-      if (phraseCount < text.length) {
+      if (phraseCount < formattedText.length) {
         timer = window.setTimeout(() => setPhraseCount((c) => c + 1), 115);
       } else {
         timer = window.setTimeout(() => setPhase("typing-sig"), 650);
@@ -60,7 +63,7 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
     }
 
     return () => window.clearTimeout(timer);
-  }, [phase, phraseCount, sigCount, text.length, sigText.length, reducedMotion]);
+  }, [phase, phraseCount, sigCount, formattedText.length, sigText.length, reducedMotion]);
 
   const showPhraseCursor = !reducedMotion && phase === "typing-phrase";
   const showSigCursor = !reducedMotion && phase === "typing-sig";
@@ -68,10 +71,10 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
   return (
     <blockquote
       className={`story-motto handwritten-motto${phase === "evaporating" ? " is-evaporating" : ""}`}
-      aria-label={`${text} — ${attribution}`}
+      aria-label={`${formattedText} — ${attribution}`}
     >
       <span className="handwritten-phrase" aria-hidden="true">
-        {text.slice(0, phraseCount)}
+        {formattedText.slice(0, phraseCount)}
         {showPhraseCursor && <span className="handwritten-cursor" />}
       </span>
 
