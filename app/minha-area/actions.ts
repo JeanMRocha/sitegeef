@@ -187,3 +187,49 @@ export async function atualizarMinhaTarefaStatus(formData: FormData) {
     }),
   );
 }
+
+export async function assinarTermoDigital(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const modeloId = String(formData.get("modelo_id") ?? "").trim();
+  const finalidade = String(formData.get("finalidade") ?? "").trim() || null;
+  const ciencia = formData.get("ciencia") === "on";
+
+  if (!modeloId || !ciencia) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Marque a ciência do termo antes de assinar digitalmente.",
+      }),
+    );
+  }
+
+  const { data, error } = await supabase.rpc("titular_assinar_termo", {
+    p_modelo_id: modeloId,
+    p_finalidade_consentimento: finalidade,
+    p_canal_autorizado: "site",
+  });
+
+  if (error || !data) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Não foi possível registrar sua assinatura digital.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area", {
+      variant: "success",
+      message: "Termo assinado digitalmente e registrado no histórico LGPD.",
+    }),
+  );
+}

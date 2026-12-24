@@ -149,6 +149,7 @@ describe('lib/auth/permissions', () => {
         pode_administrar_usuarios: false,
         pode_gerenciar_tarefas: false,
         pode_gerenciar_departamentos: false,
+        pode_auditar_antecedentes: false,
       });
     });
 

@@ -15,12 +15,13 @@ export type PermissionFlag =
   | 'pode_apse'
   | 'pode_administrar_usuarios'
   | 'pode_gerenciar_tarefas'
-  | 'pode_gerenciar_departamentos';
+  | 'pode_gerenciar_departamentos'
+  | 'pode_auditar_antecedentes';
 
 const permissionFlags: PermissionFlag[] = [
   'pode_escalas', 'pode_biblioteca', 'pode_biblioteca_consultar', 'pode_biblioteca_operar', 'pode_aprovar_aquisicoes_biblioteca', 'pode_livraria', 'pode_financeiro', 'pode_pessoas',
   'pode_publicar', 'pode_mediunidade', 'pode_atendimento', 'pode_apse', 'pode_administrar_usuarios',
-  'pode_gerenciar_tarefas', 'pode_gerenciar_departamentos',
+  'pode_gerenciar_tarefas', 'pode_gerenciar_departamentos', 'pode_auditar_antecedentes',
 ];
 
 async function applyEffectiveRbacPermissions<T extends Record<string, unknown>>(
@@ -71,6 +72,7 @@ export async function getUserPermissions() {
         pode_aprovar_aquisicoes_biblioteca?: boolean;
         pode_gerenciar_tarefas?: boolean;
         pode_gerenciar_departamentos?: boolean;
+        pode_auditar_antecedentes?: boolean;
       };
       return applyEffectiveRbacPermissions(supabase, userPermissions);
     }
@@ -100,6 +102,7 @@ export async function getUserPermissions() {
     pode_administrar_usuarios: appMetadata.pode_administrar_usuarios === true,
     pode_gerenciar_tarefas: appMetadata.pode_gerenciar_tarefas === true,
     pode_gerenciar_departamentos: appMetadata.pode_gerenciar_departamentos === true,
+    pode_auditar_antecedentes: appMetadata.pode_auditar_antecedentes === true,
   });
 }
 

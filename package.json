@@ -96,6 +96,7 @@
     "db:local:test-stone-conciliacao": "docker cp tests/sql/financeiro-stone-conciliacao.sql supabase_db_geef-biblioteca-local:/tmp/financeiro-stone-conciliacao.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/financeiro-stone-conciliacao.sql",
     "db:local:sync-qa-accounts": "node scripts/sync-qa-accounts.mjs",
     "db:local:test-governanca-tarefas": "docker cp tests/sql/governanca-feb-tarefas-rbac.sql supabase_db_geef-biblioteca-local:/tmp/governanca-feb-tarefas-rbac.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/governanca-feb-tarefas-rbac.sql",
+    "db:local:test-termos-antecedentes": "docker cp tests/sql/termos-antecedentes-lgpd.sql supabase_db_geef-biblioteca-local:/tmp/termos-antecedentes-lgpd.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/termos-antecedentes-lgpd.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-marc-import": "node scripts/qa-biblioteca-marc-import.mjs",

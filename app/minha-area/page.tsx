@@ -6,7 +6,7 @@ import { LgpdRequestModal } from "@/components/lgpd/lgpd-request-modal";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
-import { atualizarMinhaTarefaStatus, submitTitularRequest } from "./actions";
+import { assinarTermoDigital, atualizarMinhaTarefaStatus, submitTitularRequest } from "./actions";
 
 type EmprestimoArea = {
   id: string;
@@ -107,6 +107,43 @@ async function MinhaAreaContent() {
       .order("criado_em", { ascending: false })
       .limit(20);
     minhasTarefas = (tarefasData ?? []) as TarefaAtribuida[];
+  }
+
+  type DocumentoModelo = {
+    id: string;
+    codigo?: string | null;
+    tipo: string;
+    titulo: string;
+    versao?: string | null;
+    conteudo?: string | null;
+  };
+  type TermoAssinadoRow = {
+    id: string;
+    modelo_id?: string | null;
+    data_assinatura?: string | null;
+    validade?: string | null;
+    versao_modelo?: string | null;
+    status?: string | null;
+  };
+  let modelosTermos: DocumentoModelo[] = [];
+  let meusTermosAssinados: TermoAssinadoRow[] = [];
+  if (pessoa?.id) {
+    const [modelosRes, assinadosRes] = await Promise.all([
+      supabase
+        .from("documentos_modelo")
+        .select("id, codigo, tipo, titulo, versao, conteudo")
+        .eq("ativo", true)
+        .eq("exige_assinatura", true)
+        .order("titulo"),
+      supabase
+        .from("termos_assinados")
+        .select("id, modelo_id, data_assinatura, validade, versao_modelo, status")
+        .eq("pessoa_id", pessoa.id)
+        .eq("status", "ativo")
+        .order("criado_em", { ascending: false }),
+    ]);
+    modelosTermos = (modelosRes.data ?? []) as DocumentoModelo[];
+    meusTermosAssinados = (assinadosRes.data ?? []) as TermoAssinadoRow[];
   }
   const emprestimosTyped = emprestimos as EmprestimoArea[];
   const reservasTyped = reservas as ReservaArea[];
@@ -561,6 +598,60 @@ async function MinhaAreaContent() {
                       <p>{v.horarios}</p>
                     </div>
                   ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {modelosTermos.length > 0 && (
+            <section className="area-section" id="termos">
+              <h2 className="area-section-title">
+                {locale === "en" ? "Terms & Authorizations" : "Termos e Autorizações (Assinatura Digital)"}
+              </h2>
+              <div className="admin-card">
+                <div className="area-panel-grid">
+                  {modelosTermos.map((modelo) => {
+                    const assinatura = meusTermosAssinados.find((t) => t.modelo_id === modelo.id);
+                    const finalidade =
+                      modelo.tipo === "autorizacao_imagem"
+                        ? "uso_imagem_voz_adulto"
+                        : modelo.tipo === "autorizacao_imagem_menor"
+                          ? "uso_imagem_voz_menor"
+                          : modelo.tipo === "termo_voluntariado"
+                            ? "servico_voluntario"
+                            : "";
+                    return (
+                      <div key={modelo.id} className="area-panel-item">
+                        <strong>
+                          {modelo.titulo} {modelo.versao ? `(v${modelo.versao})` : ""}
+                        </strong>
+                        {modelo.conteudo && <p>{modelo.conteudo}</p>}
+                        {assinatura ? (
+                          <p>
+                            ✅ Assinado em{" "}
+                            {assinatura.data_assinatura
+                              ? new Date(`${assinatura.data_assinatura}T00:00:00`).toLocaleDateString("pt-BR")
+                              : "—"}
+                            {assinatura.validade
+                              ? ` · Válido até ${new Date(`${assinatura.validade}T00:00:00`).toLocaleDateString("pt-BR")}`
+                              : ""}
+                          </p>
+                        ) : (
+                          <form action={assinarTermoDigital} className="module-grid align-start">
+                            <input type="hidden" name="modelo_id" value={modelo.id} />
+                            <input type="hidden" name="finalidade" value={finalidade} />
+                            <label className="lgpd-consent-check">
+                              <input type="checkbox" name="ciencia" required />
+                              <span>Li e concordo com este termo.</span>
+                            </label>
+                            <button type="submit" className="admin-btn admin-btn-small admin-btn-primary">
+                              Assinar digitalmente
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </section>

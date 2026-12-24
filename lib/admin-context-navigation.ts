@@ -60,7 +60,7 @@ export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextI
     { label: "Irradiação", href: "/admin/atendimento/irradiacao" }, { label: "Biblioteca", href: "/admin/operacao/biblioteca" }, { label: "Empréstimos", href: "/admin/biblioteca/emprestimos" },
     { label: "Livraria", href: "/admin/operacao/livraria" }, { label: "Comunicação", href: "/admin/operacao/comunicacao" }, { label: "Estudos", href: "/admin/operacao/estudos" },
     { label: "Cursos", href: "/admin/estudos/cursos" }, { label: "Turmas", href: "/admin/estudos/turmas" }, { label: "Evangelização", href: "/admin/operacao/evangelizacao" },
-    { label: "Crianças", href: "/admin/evangelizacao/criancas" }, { label: "Financeiro", href: "/admin/operacao/financeiro" }, { label: "Plano de contas", href: "/admin/financeiro/plano-contas" },
+    { label: "Crianças", href: "/admin/evangelizacao/criancas" }, { label: "Antecedentes", href: "/admin/evangelizacao/antecedentes" }, { label: "Financeiro", href: "/admin/operacao/financeiro" }, { label: "Plano de contas", href: "/admin/financeiro/plano-contas" },
     { label: "Lançamentos", href: "/admin/financeiro/lancamentos" }, { label: "DRE", href: "/admin/financeiro/dre" }, { label: "Patrimônio", href: "/admin/operacao/patrimonio" },
     { label: "Planejamento", href: "/admin/operacao/planejamento" }, { label: "Notificações", href: "/admin/operacao/notificacoes" }, { label: "Relatórios", href: "/admin/operacao/relatorios" },
     { label: "APSE", href: "/admin/operacao/apse" }, { label: "Famílias", href: "/admin/apse/familias" }, { label: "Campanhas", href: "/admin/apse/campanhas" },
