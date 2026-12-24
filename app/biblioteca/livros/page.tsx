@@ -121,47 +121,96 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
       />
 
       <section className="biblioteca-books-catalog" aria-labelledby="biblioteca-books-title">
-        <div className="biblioteca-books-section-heading">
-          <div>
-            <h2 id="biblioteca-books-title">Acervo</h2>
-            <p>{pageResult.total} {pageResult.total === 1 ? "livro encontrado" : "livros encontrados"}</p>
-          </div>
-          <Link className="button button-secondary" href="/api/biblioteca/rss" type="application/rss+xml">Assinar atualizações (RSS)</Link>
-          <form method="get" className="biblioteca-books-search" role="search">
-            <label htmlFor="biblioteca-books-search-input">Buscar no catálogo</label>
-            <div>
-              <input id="biblioteca-books-search-input" name="busca" maxLength={120} defaultValue={filters.busca} placeholder="Buscar livros..." />
+        <form method="get" className="biblioteca-books-toolbar" role="search">
+          <div className="biblioteca-books-toolbar-row">
+            <div className="biblioteca-books-toolbar-title">
+              <h2 id="biblioteca-books-title">Acervo</h2>
+              <span className="biblioteca-books-count">
+                {pageResult.total} {pageResult.total === 1 ? "livro" : "livros"}
+              </span>
             </div>
-            <label htmlFor="biblioteca-books-sort">Ordenar por</label>
-            <select id="biblioteca-books-sort" name="ordem" defaultValue={sort}>
-              <option value="titulo_asc">Título: A a Z</option>
-              <option value="titulo_desc">Título: Z a A</option>
-            </select>
-            <label htmlFor="biblioteca-books-availability">Disponibilidade</label>
-            <select id="biblioteca-books-availability" name="disponibilidade" defaultValue={availabilityOnly ? 'disponiveis' : 'todos'}>
-              <option value="todos">Todos os livros</option>
-              <option value="disponiveis">Somente com exemplar disponível</option>
-            </select>
-            <details className="biblioteca-books-search-advanced" open={Boolean(cql) || hasAdvancedSearch || undefined}>
-              <summary>Busca avançada</summary>
-              <div className="biblioteca-books-search-fields">
-                <label className="biblioteca-books-cql-field">Consulta CQL<input name="cql" maxLength={500} defaultValue={cql} placeholder={'title = "Kardec" AND subject = espiritismo'} aria-describedby="biblioteca-books-cql-help" /></label>
-                <p id="biblioteca-books-cql-help" className="text-sm-muted">Use title, author, publisher, subject, isbn, language, series, edition, publication_year, classification, publication_place, resource_type ou anywhere com =, ==, =/string, any, all, all/windowSize=N, adj, exact, AND, OR, NOT, prox e parênteses. Prefixos atribuídos a Dublin Core, Bath e Bib são aceitos, por exemplo &gt;bib=&quot;info:srw/cql-context-set/1/bib-v1&quot; bib.dateIssued = 1984. Ex.: title = Kardec prox/unit=word/distance&lt;=2/ordered title = obra; title adj &quot;Kardec obra&quot;. sortBy aceita título, autor, editora, idioma e série. Quando preenchida, esta consulta substitui os demais campos de busca.</p>
-                <label>Título<input name="titulo" maxLength={120} defaultValue={filters.titulo} /></label>
-                <label>Autor<input name="autor" maxLength={120} defaultValue={filters.autor} /></label>
-                <label>Editora<input name="editora" maxLength={120} defaultValue={filters.editora} /></label>
-                <label>Categoria<input name="categoria" maxLength={120} defaultValue={filters.categoria} /></label>
-                <label>ISBN ou identificador<input name="isbn" maxLength={120} defaultValue={filters.isbn} /></label>
-                <label>Idioma<input name="idioma" maxLength={120} defaultValue={filters.idioma} /></label>
-                <label>Série<input name="serie" maxLength={120} defaultValue={filters.serie} /></label>
+
+            <div className="biblioteca-books-toolbar-controls">
+              <div className="biblioteca-search-bar">
+                <label htmlFor="biblioteca-books-search-input" className="sr-only">Buscar no catálogo</label>
+                <input
+                  id="biblioteca-books-search-input"
+                  name="busca"
+                  maxLength={120}
+                  defaultValue={filters.busca}
+                  placeholder="Buscar livros..."
+                />
+                <button type="submit" className="biblioteca-search-submit">Buscar</button>
               </div>
-            </details>
-            <div className="biblioteca-books-search-actions">
-              <button type="submit" className="button button-primary">Buscar</button>
-              {hasSearch && <Link href="/biblioteca/livros" className="button button-secondary">Limpar filtros</Link>}
+
+              <details
+                className="biblioteca-filters-disclosure"
+                open={Boolean(cql) || hasAdvancedSearch || availabilityOnly || sort !== 'titulo_asc' || undefined}
+              >
+                <summary className="biblioteca-filters-trigger">
+                  Filtros{hasSearch ? " ·" : ""}
+                </summary>
+
+                <div className="biblioteca-filters-panel">
+                  <div className="biblioteca-filters-grid">
+                    <label htmlFor="biblioteca-books-sort">
+                      Ordenar por
+                      <select id="biblioteca-books-sort" name="ordem" defaultValue={sort}>
+                        <option value="titulo_asc">Título: A a Z</option>
+                        <option value="titulo_desc">Título: Z a A</option>
+                      </select>
+                    </label>
+                    <label htmlFor="biblioteca-books-availability">
+                      Disponibilidade
+                      <select id="biblioteca-books-availability" name="disponibilidade" defaultValue={availabilityOnly ? 'disponiveis' : 'todos'}>
+                        <option value="todos">Todos os livros</option>
+                        <option value="disponiveis">Somente disponíveis</option>
+                      </select>
+                    </label>
+                    <label>Título<input name="titulo" maxLength={120} defaultValue={filters.titulo} /></label>
+                    <label>Autor<input name="autor" maxLength={120} defaultValue={filters.autor} /></label>
+                    <label>Editora<input name="editora" maxLength={120} defaultValue={filters.editora} /></label>
+                    <label>Categoria<input name="categoria" maxLength={120} defaultValue={filters.categoria} /></label>
+                    <label>ISBN<input name="isbn" maxLength={120} defaultValue={filters.isbn} /></label>
+                    <label>Idioma<input name="idioma" maxLength={120} defaultValue={filters.idioma} /></label>
+                    <label>Série<input name="serie" maxLength={120} defaultValue={filters.serie} /></label>
+                    <label className="biblioteca-books-cql-field">
+                      Consulta CQL
+                      <input name="cql" maxLength={500} defaultValue={cql} placeholder={'title = "Kardec" AND subject = espiritismo'} aria-describedby="biblioteca-books-cql-help" />
+                    </label>
+                  </div>
+                  <p id="biblioteca-books-cql-help" className="biblioteca-cql-hint">
+                    Aceita campos Dublin Core, Bath e Bib com AND, OR, NOT, prox e sortBy. Quando preenchida, a consulta CQL substitui os demais campos.
+                  </p>
+                  <div className="biblioteca-books-search-actions">
+                    <button type="submit" className="button button-primary">Aplicar filtros</button>
+                    {hasSearch && <Link href="/biblioteca/livros" className="button button-secondary">Limpar</Link>}
+                  </div>
+                </div>
+              </details>
+
+              {hasSearch && (
+                <Link href="/biblioteca/livros" className="biblioteca-clear-link" title="Limpar filtros" aria-label="Limpar filtros">
+                  ×
+                </Link>
+              )}
+
+              <Link
+                className="biblioteca-rss-icon"
+                href="/api/biblioteca/rss"
+                type="application/rss+xml"
+                title="Assinar atualizações (RSS)"
+                aria-label="Assinar atualizações (RSS)"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 11a9 9 0 0 1 9 9" />
+                  <path d="M4 4a16 16 0 0 1 16 16" />
+                  <circle cx="5" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                </svg>
+              </Link>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
 
         {cqlError ? <p className="form-error" role="alert">{cqlError}</p> : books.length === 0 ? (
           <div className="biblioteca-books-empty">
