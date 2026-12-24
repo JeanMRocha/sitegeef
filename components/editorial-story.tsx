@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { PageSection } from "@/lib/site-data";
 import type { Locale } from "@/lib/multilingual";
 
@@ -14,21 +14,25 @@ const STORY_IMAGES = [
     src: "/images/geef/reuniao-luz.jpg",
     altPt: "Frequentadores reunidos no salão iluminado do Grupo Espírita Elias Francis",
     altEn: "Visitors gathered in the sunlit hall of Grupo Espírita Elias Francis",
+    position: "center 24%",
   },
   {
     src: "/images/geef/pioneiros-geef.jpg",
     altPt: "Registro histórico dos pioneiros do Grupo Espírita Elias Francis",
     altEn: "Historical photograph of the pioneers of Grupo Espírita Elias Francis",
+    position: "center 22%",
   },
   {
     src: "/images/geef/acao-fraterna.jpg",
     altPt: "Ação fraterna e entrega de cestas básicas realizada pelo GEEF",
     altEn: "Fraternal charity action and food basket delivery by GEEF",
+    position: "center 28%",
   },
   {
     src: "/images/geef/reuniao-noite.jpg",
     altPt: "Reunião pública no salão do Grupo Espírita Elias Francis",
     altEn: "Public meeting inside Grupo Espírita Elias Francis hall",
+    position: "center 68%",
   },
 ];
 
@@ -39,8 +43,8 @@ export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProp
     const root = containerRef.current;
     if (!root) return;
 
-    const targets = Array.from(root.querySelectorAll<HTMLElement>(".story-reveal"));
-    if (targets.length === 0) return;
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>(".story-scene"));
+    if (scenes.length === 0) return;
 
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -48,7 +52,7 @@ export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProp
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced || typeof IntersectionObserver === "undefined") {
-      targets.forEach((el) => el.classList.add("is-visible"));
+      scenes.forEach((el) => el.classList.add("is-visible"));
       return;
     }
 
@@ -57,41 +61,72 @@ export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProp
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.16, rootMargin: "0px 0px -6% 0px" },
+      { threshold: 0.14, rootMargin: "0px 0px -4% 0px" },
     );
 
-    targets.forEach((el) => observer.observe(el));
+    scenes.forEach((el) => observer.observe(el));
 
-    return () => observer.disconnect();
+    // Smooth scroll parallax driving CSS --parallax (-1..1) on each scene
+    let rafId = 0;
+    const updateParallax = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 1;
+      scenes.forEach((scene) => {
+        const rect = scene.getBoundingClientRect();
+        const center = rect.top + rect.height * 0.5;
+        const normalized = Math.max(-1, Math.min(1, (center - vh * 0.5) / (vh * 0.85)));
+        scene.style.setProperty("--parallax", normalized.toFixed(3));
+      });
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateParallax);
+      }
+    };
+
+    updateParallax();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [sections.length]);
 
   return (
     <div ref={containerRef} className="story-stream">
       {sections.map((section, index) => {
-        const isReverse = index % 2 === 1;
-        const isDark = index % 2 === 1;
+        const isRight = index % 2 === 1;
+        const isDarkGlass = index % 2 === 1;
         const image = STORY_IMAGES[index % STORY_IMAGES.length];
         const num = String(index + 1).padStart(2, "0");
 
         return (
           <section
             key={section.heading}
-            className={`story-band${isDark ? " story-band--dark" : " story-band--light"}`}
+            className={`story-scene${isRight ? " story-scene--right" : " story-scene--left"}`}
           >
-            <div className={`story-band-inner${isReverse ? " story-band-inner--reverse" : ""}`}>
-              <div className="story-media story-reveal">
-                <img
-                  src={image.src}
-                  alt={locale === "en" ? image.altEn : image.altPt}
-                  loading={index === 0 ? "eager" : "lazy"}
-                />
-              </div>
+            <img
+              src={image.src}
+              alt={locale === "en" ? image.altEn : image.altPt}
+              className="story-scene-bg"
+              style={{ objectPosition: image.position }}
+              loading={index === 0 ? "eager" : "lazy"}
+            />
+            <div className="story-scene-scrim" aria-hidden="true" />
+            <div className="story-scene-glow" aria-hidden="true" />
 
-              <div className="story-copy story-reveal">
+            <div className="story-scene-inner">
+              <article
+                className={`story-glass${isDarkGlass ? " story-glass--dark" : " story-glass--light"}`}
+              >
                 <span className="story-kicker">
                   {num} · {section.heading}
                 </span>
@@ -100,12 +135,17 @@ export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProp
 
                 {section.bullets && section.bullets.length > 0 && (
                   <ul className="story-points">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>{bullet}</li>
+                    {section.bullets.map((bullet, bulletIndex) => (
+                      <li
+                        key={bullet}
+                        style={{ "--i": bulletIndex } as CSSProperties}
+                      >
+                        {bullet}
+                      </li>
                     ))}
                   </ul>
                 )}
-              </div>
+              </article>
             </div>
           </section>
         );
