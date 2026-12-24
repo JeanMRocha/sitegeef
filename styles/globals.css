@@ -3532,8 +3532,8 @@ img {
 .content-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.6rem;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
   align-items: center;
 }
 
@@ -3541,17 +3541,19 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.78rem 1.35rem;
+  gap: 0.42rem;
+  padding: 0.58rem 1.05rem;
   border-radius: 999px;
   border: 1px solid transparent;
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  font-size: 0.87rem;
   font-weight: 600;
+  line-height: 1.25;
   transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
   width: auto;
-  min-width: 10.5rem;
+  min-width: 0;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .button:hover,
@@ -8170,7 +8172,7 @@ a.button.musica-icon-button {
   }
 
   .button {
-    width: 100%;
+    width: auto;
     min-width: 0;
   }
 
