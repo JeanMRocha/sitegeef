@@ -178,8 +178,8 @@ export default async function EscalasPage() {
         </h1>
         <p style={{ margin: "0.65rem 0 0", color: "var(--muted)", maxWidth: "44rem", lineHeight: 1.6 }}>
           {locale === "en"
-            ? "The content comes from Supabase with local cache. When the ERP updates a schedule, the public page is invalidated and reloads the new version without losing performance."
-            : "O conteúdo vem do Supabase com cache local. Quando o ERP atualizar uma escala, a página pública é invalidada e recarrega a versão nova sem perder desempenho."}
+            ? "Check the updated schedule for public meetings, doctrinal studies, fraternal counseling, and youth education at Grupo Espírita Elias Francis."
+            : "Confira os horários atualizados das reuniões públicas, estudos doutrinários, atendimento fraterno e evangelização do Grupo Espírita Elias Francis."}
         </p>
       </section>
 

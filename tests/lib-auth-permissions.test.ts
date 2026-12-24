@@ -147,6 +147,8 @@ describe('lib/auth/permissions', () => {
         pode_atendimento: false,
         pode_apse: false,
         pode_administrar_usuarios: false,
+        pode_gerenciar_tarefas: false,
+        pode_gerenciar_departamentos: false,
       });
     });
 

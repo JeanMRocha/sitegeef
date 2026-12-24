@@ -173,7 +173,7 @@ export function generateDREHtml(
 
     <footer>
       <p>Relatório gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}</p>
-      <p>© 2026 GEEF - Grupo de Estudos Espíritas de Franquia</p>
+      <p>© 2026 GEEF - Grupo Espírita Elias Francis</p>
     </footer>
   </div>
 </body>

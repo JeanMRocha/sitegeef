@@ -128,7 +128,7 @@ function generateEmailTemplate(notif: EmailNotification): string {
   <div class="container">
     <div class="header">
       <div class="logo">🙏 GEEF</div>
-      <p style="color: #666; margin: 5px 0 0 0;">Grupo de Estudos Espíritas de Franquia</p>
+      <p style="color: #666; margin: 5px 0 0 0;">Grupo Espírita Elias Francis</p>
     </div>
 
     <div class="content">
@@ -149,7 +149,7 @@ function generateEmailTemplate(notif: EmailNotification): string {
     </div>
 
     <div class="footer">
-      <p>© 2026 Grupo de Estudos Espíritas de Franquia (GEEF)</p>
+      <p>© 2026 Grupo Espírita Elias Francis (GEEF)</p>
       <p>Não responda este e-mail. Para dúvidas, contate: contato@geef.org</p>
     </div>
   </div>

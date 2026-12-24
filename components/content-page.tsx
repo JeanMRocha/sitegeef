@@ -34,6 +34,11 @@ export function ContentPageView({ page, locale, slug, compactHero = false, seque
             <div className="content-copy-heading">
               <h1>{page.title}</h1>
               {slug === "evangelho-no-lar" && <Link className="content-hero-action" href="/evangelho-no-lar/guia">{locale === "en" ? "Let's do it together" : "Vamos fazer juntos"} <span aria-hidden="true">→</span></Link>}
+              {slug === "participe-voluntariado" && page.ctaHref && page.ctaLabel && (
+                <Link className="content-hero-action" href={page.ctaHref}>
+                  {page.ctaLabel} <span aria-hidden="true">→</span>
+                </Link>
+              )}
             </div>
             <div className="content-copy-body">
               {page.summary && <p className="content-summary">{page.summary}</p>}

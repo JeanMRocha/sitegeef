@@ -137,7 +137,7 @@ export function SiteHeader({
         <span className="site-header-brand-logo">
           <Image
             src="/brand/logo-oficial-transparent.png"
-            alt="GEEF - Grupo de Estudos Espíritas de Franquia"
+            alt="GEEF - Grupo Espírita Elias Francis"
             width={360}
             height={156}
             decoding="async"
