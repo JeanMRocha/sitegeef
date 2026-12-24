@@ -9,6 +9,7 @@ import { getPublicContactDataStatic } from "@/lib/site-contact-public";
 import { listFeaturedPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
+import { HomeScheduleCarousel } from "@/components/home-schedule-carousel";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -120,33 +121,7 @@ export default async function Home({ searchParams }: HomePageProps) {
             </div>
           </div>
 
-          <aside className="story-hero-schedule" aria-label={locale === "en" ? "Weekly gatherings" : "Encontros da casa"}>
-            <span className="story-kicker story-kicker--light">
-              {locale === "en" ? "Weekly rhythm" : "Encontros semanais"}
-            </span>
-            <ul className="story-schedule-list">
-              <li>
-                <strong>{locale === "en" ? "Public Meeting" : "Reunião Pública"}</strong>
-                <span>{locale === "en" ? "Thursdays · Lecture & passes" : "Quintas-feiras · Palestra e passes"}</span>
-              </li>
-              <li>
-                <strong>{locale === "en" ? "Doctrinal Study" : "Estudos Doutrinários"}</strong>
-                <span>{locale === "en" ? "Tuesdays · Open study groups" : "Terças-feiras · Grupos abertos"}</span>
-              </li>
-              <li>
-                <strong>{locale === "en" ? "Gospel at Home" : "Evangelho no Lar"}</strong>
-                <span>{locale === "en" ? "Guided online companion" : "Guia simples para fazer em casa"}</span>
-              </li>
-            </ul>
-            <div className="story-schedule-links">
-              <Link href="/reuniao-publica/escalas">
-                {locale === "en" ? "View schedule" : "Ver escalas"} →
-              </Link>
-              <Link href="/evangelho-no-lar">
-                {locale === "en" ? "Gospel guide" : "Evangelho no Lar"} →
-              </Link>
-            </div>
-          </aside>
+          <HomeScheduleCarousel locale={locale} />
         </div>
       </section>
 
