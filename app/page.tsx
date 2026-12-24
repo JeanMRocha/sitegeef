@@ -94,7 +94,7 @@ export default async function Home({ searchParams }: HomePageProps) {
     <main className="home-main">
       <section className="story-hero story-hero--home" aria-label={copy.home.title}>
         <img
-          src="/images/editorial/hero-casa.jpg"
+          src="/images/geef/reuniao-luz.jpg"
           alt=""
           className="story-hero-bg"
           aria-hidden="true"
@@ -156,7 +156,7 @@ export default async function Home({ searchParams }: HomePageProps) {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="home-quicklinks-title">
+      <section className="section home-discover" aria-labelledby="home-quicklinks-title">
         <div className="section-heading">
           <div>
             <p className="eyebrow">{locale === "en" ? "Explore" : "Explore o GEEF"}</p>
@@ -165,21 +165,42 @@ export default async function Home({ searchParams }: HomePageProps) {
             </h2>
           </div>
         </div>
-        <div className="feature-grid">
-          {copy.home.quickLinks.map((card, index) => {
-            const Icon = iconMap[card.icon];
-            return (
-              <Link
-                key={card.href}
-                href={card.href}
-                className={`feature-card${index === 0 ? " feature-card--accent" : ""}`}
-              >
-                <div className="feature-card-top">
-                  <Icon className="feature-icon" />
-                  <span className="feature-card-arrow" aria-hidden="true">→</span>
-                </div>
+
+        <div className="home-discover-visuals">
+          {copy.home.quickLinks.slice(0, 2).map((card, index) => (
+            <Link key={card.href} href={card.href} className="home-visual-tile">
+              <img
+                src={index === 0 ? "/images/geef/pioneiros-geef.jpg" : "/images/geef/reuniao-noite.jpg"}
+                alt=""
+                className="home-visual-tile-img"
+                style={index === 1 ? { objectPosition: "center 72%" } : undefined}
+                aria-hidden="true"
+              />
+              <div className="home-visual-tile-overlay" aria-hidden="true" />
+              <div className="home-visual-tile-body">
                 <h3>{card.title}</h3>
                 <p>{card.description}</p>
+                <span className="home-visual-tile-cta">
+                  {locale === "en" ? "Explore" : "Acessar"} <span aria-hidden="true">→</span>
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="home-discover-list">
+          {copy.home.quickLinks.slice(2).map((card) => {
+            const Icon = iconMap[card.icon];
+            return (
+              <Link key={card.href} href={card.href} className="home-compact-link">
+                <span className="home-compact-icon" aria-hidden="true">
+                  <Icon className="home-compact-svg" />
+                </span>
+                <span className="home-compact-copy">
+                  <strong>{card.title}</strong>
+                  <span>{card.description}</span>
+                </span>
+                <span className="feature-card-arrow" aria-hidden="true">→</span>
               </Link>
             );
           })}

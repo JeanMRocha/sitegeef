@@ -11,24 +11,24 @@ type EditorialStoryProps = {
 
 const STORY_IMAGES = [
   {
-    src: "/images/editorial/missao-luz.jpg",
-    altPt: "Luz natural atravessando folhas verdes sobre parede clara",
-    altEn: "Warm morning sunlight filtering through green leaves on a light wall",
+    src: "/images/geef/reuniao-luz.jpg",
+    altPt: "Frequentadores reunidos no salão iluminado do Grupo Espírita Elias Francis",
+    altEn: "Visitors gathered in the sunlit hall of Grupo Espírita Elias Francis",
   },
   {
-    src: "/images/editorial/historia-estudo.jpg",
-    altPt: "Mesa de estudo em madeira clara com livros, caderno e chá",
-    altEn: "Light oak study table with books, notebook, and warm tea",
+    src: "/images/geef/pioneiros-geef.jpg",
+    altPt: "Registro histórico dos pioneiros do Grupo Espírita Elias Francis",
+    altEn: "Historical photograph of the pioneers of Grupo Espírita Elias Francis",
   },
   {
-    src: "/images/editorial/valores-fraternidade.jpg",
-    altPt: "Velas suaves e arranjo botânico em tons uva e sálvia sobre linho",
-    altEn: "Soft candles and plum and sage botanical stems on natural linen",
+    src: "/images/geef/acao-fraterna.jpg",
+    altPt: "Ação fraterna e entrega de cestas básicas realizada pelo GEEF",
+    altEn: "Fraternal charity action and food basket delivery by GEEF",
   },
   {
-    src: "/images/editorial/hero-casa.jpg",
-    altPt: "Interior luminoso e acolhedor de casa de estudos com plantas verdes",
-    altEn: "Bright, welcoming interior of a study house with greenery",
+    src: "/images/geef/reuniao-noite.jpg",
+    altPt: "Reunião pública no salão do Grupo Espírita Elias Francis",
+    altEn: "Public meeting inside Grupo Espírita Elias Francis hall",
   },
 ];
 

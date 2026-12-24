@@ -44,7 +44,7 @@ export function ContentPageView({
       {useEditorialStory ? (
         <section className="story-hero" aria-label={page.title}>
           <img
-            src="/images/editorial/hero-casa.jpg"
+            src="/images/geef/reuniao-luz.jpg"
             alt=""
             className="story-hero-bg"
             aria-hidden="true"
