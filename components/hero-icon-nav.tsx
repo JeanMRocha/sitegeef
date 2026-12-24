@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { PUBLIC_NAV_GROUPS, type PublicNavGroup, type PublicNavGroupKey } from "@/lib/public-nav";
+
+type PopoverPos = {
+  top: number;
+  left: number;
+};
 
 function GroupIcon({ groupKey }: { groupKey: PublicNavGroupKey }) {
   switch (groupKey) {
@@ -46,6 +51,33 @@ function GroupIcon({ groupKey }: { groupKey: PublicNavGroupKey }) {
 
 export function HeroIconNav() {
   const [activeGroup, setActiveGroup] = useState<PublicNavGroup | null>(null);
+  const [popoverPos, setPopoverPos] = useState<PopoverPos>({ top: 0, left: 16 });
+  const navRef = useRef<HTMLElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const updatePosition = useCallback((groupKey: string) => {
+    const btn = triggerRefs.current[groupKey];
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const popoverWidth = 228;
+    const margin = 12;
+    const desiredLeft = rect.left + rect.width / 2 - popoverWidth / 2;
+    const clampedLeft = Math.max(margin, Math.min(window.innerWidth - popoverWidth - margin, desiredLeft));
+    setPopoverPos({
+      top: rect.bottom + 10,
+      left: clampedLeft,
+    });
+  }, []);
+
+  function toggleGroup(group: PublicNavGroup) {
+    if (activeGroup?.key === group.key) {
+      setActiveGroup(null);
+      return;
+    }
+    updatePosition(group.key);
+    setActiveGroup(group);
+  }
 
   useEffect(() => {
     if (!activeGroup) return;
@@ -56,29 +88,54 @@ export function HeroIconNav() {
       }
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    function handlePointerDown(event: MouseEvent | TouchEvent) {
+      const target = event.target as Node;
+      if (
+        navRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setActiveGroup(null);
+    }
+
+    function handleReposition() {
+      if (activeGroup) {
+        updatePosition(activeGroup.key);
+      }
+    }
+
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    window.addEventListener("scroll", handleReposition, { passive: true });
+    window.addEventListener("resize", handleReposition, { passive: true });
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      window.removeEventListener("scroll", handleReposition);
+      window.removeEventListener("resize", handleReposition);
     };
-  }, [activeGroup]);
+  }, [activeGroup, updatePosition]);
 
   return (
     <>
-      <nav className="hero-icon-nav" aria-label="Navegação rápida">
+      <nav ref={navRef} className="hero-icon-nav" aria-label="Navegação rápida">
         {PUBLIC_NAV_GROUPS.map((group) => {
           const isOpen = activeGroup?.key === group.key;
           return (
             <button
               key={group.key}
+              ref={(el) => {
+                triggerRefs.current[group.key] = el;
+              }}
               type="button"
               className={`hero-icon-btn${isOpen ? " is-active" : ""}`}
               aria-expanded={isOpen}
-              aria-haspopup="dialog"
-              onClick={() => setActiveGroup(group)}
+              aria-haspopup="menu"
+              onClick={() => toggleGroup(group)}
             >
               <span className="hero-icon-circle" aria-hidden="true">
                 <GroupIcon groupKey={group.key} />
@@ -91,44 +148,25 @@ export function HeroIconNav() {
 
       {activeGroup && typeof document !== "undefined" && createPortal(
         <div
-          className="nav-sheet-backdrop"
-          role="presentation"
-          onClick={() => setActiveGroup(null)}
+          ref={popoverRef}
+          className="hero-icon-popover"
+          role="menu"
+          aria-label={activeGroup.label}
+          style={{ top: `${popoverPos.top}px`, left: `${popoverPos.left}px` }}
         >
-          <div
-            className="nav-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeGroup.label}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="nav-sheet-handle" aria-hidden="true" />
-            <div className="nav-sheet-head">
-              <h2>{activeGroup.label}</h2>
-              <button
-                type="button"
-                className="nav-sheet-close"
-                aria-label="Fechar"
-                onClick={() => setActiveGroup(null)}
-              >
-                ×
-              </button>
-            </div>
-            <nav className="nav-sheet-links" aria-label={`Submenus de ${activeGroup.label}`}>
-              {activeGroup.links.map((item) => (
-                <Link
-                  key={`${activeGroup.key}-${item.href}`}
-                  href={item.href}
-                  className="nav-sheet-link"
-                  target={item.openInNewTab ? "_blank" : undefined}
-                  rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-                  onClick={() => setActiveGroup(null)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          {activeGroup.links.map((item) => (
+            <Link
+              key={`${activeGroup.key}-${item.href}`}
+              href={item.href}
+              role="menuitem"
+              className="hero-icon-popover-link"
+              target={item.openInNewTab ? "_blank" : undefined}
+              rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+              onClick={() => setActiveGroup(null)}
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>,
         document.body,
       )}
