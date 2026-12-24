@@ -27,7 +27,6 @@ type NavGroup = {
   href: string;
   label: string;
   shortLabel: string;
-  description: string;
   links: NavLinkItem[];
 };
 
@@ -52,8 +51,7 @@ export function SiteHeader({
       key: "quem-somos",
       href: "/quem-somos",
       label: "Quem somos",
-      shortLabel: "Quem somos",
-      description: "História, missão, estatuto e compromissos da casa.",
+      shortLabel: "A Casa",
       links: primaryLinks
         .filter((item) => item.href === "/quem-somos")
         .concat([
@@ -66,8 +64,7 @@ export function SiteHeader({
       key: "oferecemos",
       href: "/atividades",
       label: "O que oferecemos",
-      shortLabel: "Oferecemos",
-      description: "Atividades, acolhimento, estudos e formação fraterna.",
+      shortLabel: "Atividades",
       links: primaryLinks
         .filter((item) => ["/atividades", "/evangelizacao", "/atendimento-fraterno"].includes(item.href))
         .concat([
@@ -80,7 +77,6 @@ export function SiteHeader({
       href: "/reuniao-publica",
       label: "Reunião pública",
       shortLabel: "Reunião",
-      description: "Programação, músicas, leituras, escalas e transmissão.",
       links: [
         { href: "/reuniao-publica", label: "Visão geral" },
         { href: "/reuniao-publica/programacao", label: "Programação" },
@@ -96,7 +92,6 @@ export function SiteHeader({
       href: "/biblioteca",
       label: "Biblioteca",
       shortLabel: "Biblioteca",
-      description: "Acervo de livros e área do leitor do GEEF.",
       links: [
         { href: "/biblioteca/livros", label: "Catálogo de livros" },
         { href: "/biblioteca/leitor", label: "Área do leitor" },
@@ -107,7 +102,6 @@ export function SiteHeader({
       href: "/participe",
       label: "Participe",
       shortLabel: "Participe",
-      description: "Formas de apoio, voluntariado, notícias e eventos.",
       links: [
         { href: "/participe/voluntariado", label: "Voluntariado" },
         { href: "/participe/doacoes", label: "Doações" },
@@ -258,33 +252,20 @@ export function SiteHeader({
 
                 {isOpen && (
                   <div className="site-nav-group-dropdown" role="menu" aria-label={group.label}>
-                    <div className="site-nav-group-dropdown-head">
+                    {group.links.map((item) => (
                       <Link
-                        href={group.href}
-                        className="site-nav-group-dropdown-title"
+                        key={`${group.key}-${item.href}`}
+                        href={item.href}
+                        role="menuitem"
+                        className={`site-nav-dropdown-item${isLinkActive(item.href) ? " is-active" : ""}`}
+                        aria-current={isLinkActive(item.href) ? "page" : undefined}
+                        target={item.openInNewTab ? "_blank" : undefined}
+                        rel={item.openInNewTab ? "noopener noreferrer" : undefined}
                         onClick={() => setOpenGroup(null)}
                       >
-                        {group.label}
-                        <span aria-hidden="true"> →</span>
+                        {item.label}
                       </Link>
-                      <p>{group.description}</p>
-                    </div>
-                    <div className="site-nav-group-dropdown-links">
-                      {group.links.map((item) => (
-                        <Link
-                          key={`${group.key}-${item.href}`}
-                          href={item.href}
-                          role="menuitem"
-                          className={`site-nav-dropdown-item${isLinkActive(item.href) ? " is-active" : ""}`}
-                          aria-current={isLinkActive(item.href) ? "page" : undefined}
-                          target={item.openInNewTab ? "_blank" : undefined}
-                          rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-                          onClick={() => setOpenGroup(null)}
-                        >
-                          {item.label}
-                        </Link>
-                      ))}
-                    </div>
+                    ))}
                   </div>
                 )}
               </div>

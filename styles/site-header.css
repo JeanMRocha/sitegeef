@@ -1,38 +1,39 @@
-/* Site Header — Serenidade Editorial (barra única translúcida com dropdowns suaves) */
+/* Site Header — Barra superior aberta, slim e com dropdowns enxutos */
 
 .site-header {
   position: sticky;
-  top: 0.75rem;
+  top: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.5rem;
-  padding: 0.55rem 0.9rem;
-  margin-bottom: 1.75rem;
-  background: rgba(255, 255, 255, 0.86);
+  gap: 0.35rem;
+  padding: 0.45rem 0;
+  margin-bottom: 1.5rem;
+  background: rgba(250, 248, 245, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: 0 8px 28px rgba(30, 27, 24, 0.06);
-  transition: background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 :root.dark .site-header {
-  background: rgba(28, 25, 23, 0.86);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  background: rgba(17, 16, 15, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
 }
 
 .site-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
   width: 100%;
   min-width: 0;
-  min-height: 52px;
+  min-height: 46px;
 }
 
 /* Brand Logo */
@@ -41,8 +42,8 @@
   align-items: center;
   text-decoration: none;
   flex-shrink: 0;
-  padding: 0.1rem 0.25rem;
-  border-radius: 12px;
+  padding: 0.05rem 0.15rem;
+  border-radius: 8px;
 }
 
 .site-header-brand:focus-visible {
@@ -52,7 +53,7 @@
 
 .site-header-brand-logo {
   display: block;
-  height: 46px;
+  height: 40px;
   width: auto;
 }
 
@@ -143,20 +144,20 @@
 
 .site-nav-group-dropdown {
   position: absolute;
-  top: calc(100% + 0.6rem);
+  top: calc(100% + 0.5rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 3000;
-  display: grid;
-  grid-template-columns: minmax(11.5rem, 13rem) minmax(11.5rem, 14rem);
-  gap: 0.5rem;
-  min-width: 26rem;
-  padding: 0.6rem;
-  border: 1px solid var(--border-dark);
-  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 13rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
   background-color: #ffffff;
   isolation: isolate;
-  box-shadow: 0 24px 60px rgba(30, 27, 24, 0.16), 0 4px 14px rgba(30, 27, 24, 0.08);
+  box-shadow: 0 18px 44px rgba(30, 27, 24, 0.12), 0 4px 12px rgba(30, 27, 24, 0.05);
   animation: site-menu-reveal 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -175,52 +176,6 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
   }
-}
-
-.site-nav-group-dropdown-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.4rem;
-  padding: 0.9rem;
-  border-radius: 13px;
-  background: var(--bg);
-}
-
-:root.dark .site-nav-group-dropdown-head {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.site-nav-group-dropdown-title {
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--uva-700);
-  text-decoration: none;
-  letter-spacing: -0.015em;
-}
-
-:root.dark .site-nav-group-dropdown-title {
-  color: #f0b5de;
-}
-
-.site-nav-group-dropdown-title:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.site-nav-group-dropdown-head p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  line-height: 1.48;
-}
-
-.site-nav-group-dropdown-links {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.25rem;
 }
 
 .site-nav-dropdown-item {
@@ -319,11 +274,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
   color: var(--text-primary);
   font-size: 1.25rem;
   line-height: 1;
@@ -636,12 +591,8 @@
   height: 2.3rem;
 }
 
-/* Desktop breakpoint */
-@media (min-width: 1024px) {
-  .site-header {
-    padding: 0.55rem 1.15rem;
-  }
-
+/* Show horizontal nav from 720px+ so links never vanish on medium panes */
+@media (min-width: 720px) {
   .site-nav-primary {
     display: flex;
   }
@@ -652,11 +603,26 @@
   }
 }
 
-/* Compact desktop widths */
-@media (min-width: 1024px) and (max-width: 1180px) {
+/* Compact spacing for medium widths (720px–960px) */
+@media (min-width: 720px) and (max-width: 960px) {
+  .site-header-brand-logo {
+    height: 36px;
+  }
+
+  .site-nav-primary {
+    gap: 0.05rem;
+  }
+
   .site-nav-link,
   .site-nav-group-trigger {
-    padding: 0.45rem 0.62rem;
-    font-size: 0.85rem;
+    padding: 0.36rem 0.52rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* Balanced desktop spacing */
+@media (min-width: 961px) {
+  .site-header {
+    padding: 0.45rem 0;
   }
 }
