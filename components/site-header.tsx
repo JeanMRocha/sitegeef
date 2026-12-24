@@ -95,6 +95,7 @@ export function SiteHeader({
       links: [
         { href: "/participe/doacoes", label: "Doações" },
         { href: "/participe/voluntariado", label: "Voluntariado" },
+        { href: "/noticias", label: "Notícias e Eventos" },
       ],
     },
   ];

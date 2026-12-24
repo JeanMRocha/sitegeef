@@ -43,6 +43,7 @@ export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextI
   ],
   pessoas: [
     { label: "Início", href: "/admin/pessoas/inicio" }, { label: "Pessoas", href: "/admin/pessoas" },
+    { label: "Aniversariantes", href: "/admin/pessoas/aniversariantes" }, { label: "Histórico funções", href: "/admin/pessoas/historico-funcoes" },
     { label: "Funções", href: "/admin/pessoas/funcoes" }, { label: "Allowlist", href: "/admin/pessoas/allowlist" }, { label: "Usuários", href: "/admin/usuarios" }, { label: "Temas", href: "/admin/funcoes/temas" }, { label: "Relatório", href: "/admin/pessoas/relatorio" },
   ],
   governanca: [

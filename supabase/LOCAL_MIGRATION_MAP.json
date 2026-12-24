@@ -756,6 +756,10 @@
     {
       "source_file": "20261225130000_termos_assinatura_antecedentes_evangelizacao.sql",
       "local_version": "20261220000268"
+    },
+    {
+      "source_file": "20261225140000_historico_funcoes_aniversariantes_noticias.sql",
+      "local_version": "20261220000269"
     }
   ]
 }
