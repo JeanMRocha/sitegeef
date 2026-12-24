@@ -110,16 +110,6 @@ export default async function Home({ searchParams }: HomePageProps) {
               text={copy.home.motto.text}
               attribution={copy.home.motto.attribution}
             />
-
-            <div className="hero-actions">
-              <Link href="/reuniao-publica/programacao" className="button button-primary button--light">
-                {locale === "en" ? "Join the next meeting" : "Próxima reunião"}
-                <span aria-hidden="true">→</span>
-              </Link>
-              <Link href="/quem-somos" className="button button-secondary button--glass">
-                {locale === "en" ? "Meet GEEF" : "Conheça a casa"}
-              </Link>
-            </div>
           </div>
 
           <HomeScheduleCarousel locale={locale} />
