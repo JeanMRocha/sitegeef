@@ -48,16 +48,20 @@ export function SiteHeader({
     ? musicLinks
     : routeGroup
       ? [{ href: "/", label: "Início", shortLabel: "Início" }, ...routeGroup.links]
-      : pathname !== "/"
+      : pathname === "/contato" || pathname.startsWith("/contato/")
         ? [
             { href: "/", label: "Início", shortLabel: "Início" },
-            ...PUBLIC_NAV_GROUPS.map((group) => ({
-              href: group.href,
-              label: group.shortLabel,
-              shortLabel: group.shortLabel,
-            })),
+            { href: "/contato", label: "Contato", shortLabel: "Contato" },
           ]
-        : [];
+        : pathname !== "/"
+          ? [
+              { href: "/", label: "Início", shortLabel: "Início" },
+              { href: "/quem-somos", label: "A Casa", shortLabel: "A Casa" },
+              { href: "/reuniao-publica", label: "Reunião", shortLabel: "Reunião" },
+              { href: "/biblioteca/livros", label: "Biblioteca", shortLabel: "Livros" },
+              { href: "/noticias", label: "Notícias", shortLabel: "Notícias" },
+            ]
+          : [];
 
   function clearCloseTimer() {
     if (closeTimerRef.current !== null) {

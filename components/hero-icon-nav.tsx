@@ -200,9 +200,17 @@ export function HeroIconNav() {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const updatePosition = useCallback(() => {
+    if (window.innerWidth >= 720) {
+      setActiveGroup(null);
+      return;
+    }
     const navEl = navRef.current;
     if (!navEl) return;
     const rect = navEl.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      setActiveGroup(null);
+      return;
+    }
     const margin = 12;
     const maxWidth = Math.min(window.innerWidth - margin * 2, 380);
     const left = Math.max(margin, (window.innerWidth - maxWidth) / 2);

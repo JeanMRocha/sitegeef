@@ -4193,11 +4193,26 @@ a.button.musica-icon-button {
 
 .biblioteca-books-search input,
 .biblioteca-books-search select {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid var(--color-border, #cbdcc2);
+  background: var(--input-bg, rgba(255, 255, 255, 0.92));
+  color: var(--input-text, var(--text));
+  border: 1px solid var(--input-border, var(--border));
   border-radius: 0.7rem;
   min-width: min(18rem, 42vw);
   padding: 0.65rem 0.8rem;
+}
+
+:root.dark .biblioteca-books-search input,
+:root.dark .biblioteca-books-search select,
+:root.dark .biblioteca-books-search-fields input,
+:root.dark .biblioteca-books-search-fields select {
+  background: #2a2422;
+  color: #f6f1ea;
+  border-color: rgba(255, 224, 240, 0.2);
+}
+
+:root.dark .biblioteca-books-search option {
+  background: #221c1a;
+  color: #f6f1ea;
 }
 
 .biblioteca-books-search-advanced {
@@ -4205,7 +4220,7 @@ a.button.musica-icon-button {
 }
 
 .biblioteca-books-search-advanced summary {
-  color: var(--color-primary, #16451d);
+  color: var(--uva);
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 650;
@@ -4377,10 +4392,33 @@ a.button.musica-icon-button {
 
 .biblioteca-book-card {
   background: rgba(248, 252, 244, 0.86);
-  border: 1px solid var(--color-border, #cbdcc2);
+  border: 1px solid var(--border);
   border-radius: 0.95rem;
+  color: var(--text);
   min-width: 0;
   padding: 1rem;
+}
+
+:root.dark .biblioteca-books-catalog,
+:root.dark .biblioteca-book-card,
+:root.dark .biblioteca-books-empty {
+  background: rgba(34, 28, 30, 0.86);
+  border-color: rgba(255, 224, 240, 0.16);
+  color: #f6f1ea;
+}
+
+:root.dark .biblioteca-book-card h3,
+:root.dark .biblioteca-book-card h3 a,
+:root.dark .biblioteca-books-section-heading h2 {
+  color: #f6f1ea;
+  text-decoration-color: #f0a8d2;
+}
+
+:root.dark .biblioteca-books-section-heading p,
+:root.dark .biblioteca-book-card p,
+:root.dark .biblioteca-book-card span,
+:root.dark .biblioteca-books-search label {
+  color: #d6cec4;
 }
 
 .biblioteca-book-card-header {
@@ -6675,7 +6713,16 @@ a.button.musica-icon-button {
 
 .contact-details-band {
   display: grid;
+  grid-template-columns: 1fr;
   gap: 1rem;
+  width: 100%;
+}
+
+.contact-details-band .contact-card-grid,
+.contact-details-band .contact-card-grid--official {
+  grid-area: auto;
+  width: 100%;
+  grid-template-columns: 1fr;
 }
 
 .contact-details-band .contact-social-rail {
@@ -6683,9 +6730,10 @@ a.button.musica-icon-button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   justify-items: start;
   gap: 0.65rem;
-  width: auto;
+  width: 100%;
   padding-top: 0;
 }
 
@@ -6696,6 +6744,12 @@ a.button.musica-icon-button {
   border-radius: 999px;
   background: rgba(255, 252, 248, 0.82);
   border: 1px solid var(--border);
+}
+
+:root.dark .contact-details-band .contact-social-rail-link {
+  background: rgba(34, 28, 30, 0.88);
+  border-color: rgba(255, 224, 240, 0.18);
+  color: #f6cfe5;
 }
 
 /* Immersive glass Login page */
@@ -6916,7 +6970,8 @@ a.button.musica-icon-button {
 }
 
 @media (min-width: 720px) {
-  .hero-icon-nav {
+  .hero-icon-nav,
+  .hero-icon-popover {
     display: none;
   }
 }
