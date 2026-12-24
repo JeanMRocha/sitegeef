@@ -6507,23 +6507,6 @@ a.button.musica-icon-button {
   color: rgba(255, 248, 243, 0.85);
 }
 
-.hero-carousel-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.2rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #f4d1e4;
-  transition: gap 180ms ease, color 180ms ease;
-}
-
-.hero-carousel-link:hover .hero-carousel-cta,
-.hero-carousel-link:focus-visible .hero-carousel-cta {
-  gap: 0.6rem;
-  color: #ffffff;
-}
-
 .hero-carousel-bars {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

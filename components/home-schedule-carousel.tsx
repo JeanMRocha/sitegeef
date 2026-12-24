@@ -12,8 +12,6 @@ type CarouselItem = {
   titleEn: string;
   whenPt: string;
   whenEn: string;
-  ctaPt: string;
-  ctaEn: string;
 };
 
 const ITEMS: CarouselItem[] = [
@@ -25,8 +23,6 @@ const ITEMS: CarouselItem[] = [
     titleEn: "Public Meeting",
     whenPt: "Palestra, prece e passes · Entrada aberta",
     whenEn: "Lecture, prayer & passes · Open doors",
-    ctaPt: "Ver programação",
-    ctaEn: "View program",
   },
   {
     href: "/estudos",
@@ -36,8 +32,6 @@ const ITEMS: CarouselItem[] = [
     titleEn: "Doctrinal Study",
     whenPt: "Grupos de estudo e reflexão fraterna",
     whenEn: "Open study and reflection groups",
-    ctaPt: "Conhecer os estudos",
-    ctaEn: "Explore studies",
   },
   {
     href: "/evangelho-no-lar",
@@ -47,8 +41,6 @@ const ITEMS: CarouselItem[] = [
     titleEn: "Gospel at Home",
     whenPt: "Guia simples e interativo para fazer com a família",
     whenEn: "Simple interactive guide for your family",
-    ctaPt: "Fazer juntos",
-    ctaEn: "Start guide",
   },
   {
     href: "/atendimento-fraterno",
@@ -58,8 +50,6 @@ const ITEMS: CarouselItem[] = [
     titleEn: "Fraternal Support",
     whenPt: "Escuta respeitosa, orientação e diálogo",
     whenEn: "Respectful listening, guidance & care",
-    ctaPt: "Saiba como funciona",
-    ctaEn: "Learn more",
   },
   {
     href: "/evangelizacao",
@@ -69,8 +59,6 @@ const ITEMS: CarouselItem[] = [
     titleEn: "Youth & Child Study",
     whenPt: "Atividades para crianças, jovens e pais",
     whenEn: "Activities for children, youth & parents",
-    ctaPt: "Ver detalhes",
-    ctaEn: "See details",
   },
 ];
 
@@ -114,9 +102,6 @@ export function HomeScheduleCarousel({ locale }: Readonly<{ locale: Locale }>) {
         </strong>
         <span className="hero-carousel-desc">
           {isEn ? current.whenEn : current.whenPt}
-        </span>
-        <span className="hero-carousel-cta">
-          {isEn ? current.ctaEn : current.ctaPt} <span aria-hidden="true">→</span>
         </span>
       </Link>
 
