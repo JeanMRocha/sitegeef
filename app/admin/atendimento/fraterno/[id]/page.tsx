@@ -1,3 +1,7 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getAtendimentoFraternoById, updateAtendimentoFraterno, deleteAtendimentoFraterno, getPessoasDisponiveis } from '../../actions';
@@ -34,7 +38,7 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateAtendimentoFraterno(id, {
+    assertMutationSucceeded(await updateAtendimentoFraterno(id, {
       pessoa_id: formData.get('pessoa_id') as string,
       atendente_id: formData.get('atendente_id') as string,
       data: formData.get('data') as string,
@@ -43,10 +47,11 @@ async function handleSubmit(id: string, formData: FormData) {
       observacoes: (formData.get('observacoes') as string) || undefined,
       sigilo: formData.get('sigilo') === 'on',
       status: formData.get('status') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/fraterno/${id}`, { variant: 'success', message: 'Atendimento salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar:', error);
     redirect(buildFlashNoticeUrl(`/admin/atendimento/fraterno/${id}`, { variant: 'error', message: 'Não foi possível salvar o atendimento.' }));
     return;
@@ -57,9 +62,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteAtendimentoFraterno(id);
+    assertMutationSucceeded(await deleteAtendimentoFraterno(id));
     redirect(buildFlashNoticeUrl('/admin/atendimento/fraterno', { variant: 'success', message: 'Atendimento removido.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao deletar:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/fraterno', { variant: 'error', message: 'Não foi possível remover o atendimento.' }));
     return;
@@ -68,6 +74,7 @@ async function handleDelete(id: string) {
 
 async function AtendimentoContent({ id }: { id: string }) {
   const atend = (await getAtendimentoFraternoById(id)) as AtendimentoFraternoDetalhe;
+  if (!atend) notFound();
   const pessoas = (await getPessoasDisponiveis()) as PessoaDisponivel[];
   const tipos = ['consolo', 'esclarecimento', 'orientação espiritual', 'apoio emocional', 'outro'];
 
@@ -78,23 +85,15 @@ async function AtendimentoContent({ id }: { id: string }) {
           <h1 className="admin-page-title">{atend.pessoas?.nome}</h1>
           <p className="admin-page-subtitle">{new Date(atend.data).toLocaleDateString('pt-BR')}</p>
         </div>
-        <form action={() => handleDelete(id)}>
-          <button
-            type="submit"
-            className="admin-btn status-toggle-btn status-toggle-btn--active"
-            onClick={(e) => {
-              if (!confirm('Tem certeza que deseja deletar este atendimento?')) {
-                e.preventDefault();
-              }
-            }}
-          >
+        <form action={handleDelete.bind(null, id)}>
+          <ConfirmSubmitButton className="admin-btn status-toggle-btn status-toggle-btn--active" message={'Tem certeza que deseja deletar este atendimento?'}>
             ✕ Deletar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 
       <div className="admin-card form-panel-centered">
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para manter o registro do atendimento e o encaminhamento seguro." />
 
           <div className="form-grid-2">

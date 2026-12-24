@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { generateEscalaSugestao, getEscalaById, getEscalaConflitos, getEscalaFuncoesHistorico, getEscalaPasseHistorico, sortearAplicadoresPasse, updateEscalaStatus, updatePasseQuantidade } from '../actions';
@@ -15,9 +18,10 @@ async function handlePublish(id: string) {
   'use server';
 
   try {
-    await updateEscalaStatus(id, 'publicada');
+    assertMutationSucceeded(await updateEscalaStatus(id, 'publicada'));
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'success', message: 'Escala publicada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao publicar escala:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'error', message: 'Não foi possível publicar a escala.' }));
     return;
@@ -37,6 +41,7 @@ async function handleGenerate(id: string) {
       : `Sugestão criada: ${result.inserted} funções preenchidas.`;
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'success', message }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao gerar sugestão:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'error', message: 'Não foi possível gerar a sugestão.' }));
   }
@@ -49,6 +54,7 @@ async function handlePasseQuantity(formData: FormData, escalaId: string, reuniao
     const result = await updatePasseQuantidade(reuniaoId, quantidade);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: result.success ? 'success' : 'error', message: result.success ? 'Quantidade de passe salva.' : 'Não foi possível salvar a quantidade.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao salvar quantidade de passe:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível salvar a quantidade.' }));
   }
@@ -63,6 +69,7 @@ async function handleSortearPasse(escalaId: string, reuniaoId: string) {
       : `Sorteio concluído: ${result.inserted} aplicadores incluídos.`;
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: result.success ? 'success' : 'error', message }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao sortear passe:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível sortear os aplicadores.' }));
   }
@@ -70,6 +77,7 @@ async function handleSortearPasse(escalaId: string, reuniaoId: string) {
 
 async function EditEscalaContent({ id }: { id: string }) {
   const escala = await getEscalaById(id);
+  if (!escala) notFound();
   const conflitos = await getEscalaConflitos(id);
   const historico = await getEscalaFuncoesHistorico(id);
   const historicoPasse = await getEscalaPasseHistorico(id);
@@ -95,14 +103,14 @@ async function EditEscalaContent({ id }: { id: string }) {
         <p className="area-subtitle">Resumo e composição das funções do mês.</p>
           <div className="area-panel-grid">
             {escala.status !== 'publicada' && (
-              <form action={() => handleGenerate(id)}>
+              <form action={handleGenerate.bind(null, id)}>
                 <button type="submit" className="profile-form-btn profile-form-btn-secondary">
                   Gerar sugestão automática
                 </button>
               </form>
             )}
             {escala.status !== 'publicada' && (
-            <form action={() => handlePublish(id)}>
+            <form action={handlePublish.bind(null, id)}>
               <button type="submit" className="profile-form-btn profile-form-btn-primary">Publicar</button>
             </form>
           )}

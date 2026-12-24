@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTurmaById, updateTurma, getCriancas, getEvangelizadores, addEvangelizador, removeEvangelizador, getPessoasDisponiveis, getAulas } from '../../actions';
@@ -13,17 +16,18 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateTurma(id, {
+    assertMutationSucceeded(await updateTurma(id, {
       nome: formData.get('nome') as string,
       faixa_etaria: formData.get('faixa_etaria') as string,
       horario: formData.get('horario') as string,
       sala: formData.get('sala') as string,
       capacidade: parseInt(formData.get('capacidade') as string),
       status: formData.get('status') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${id}`, { variant: 'success', message: 'Turma salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${id}`, { variant: 'error', message: 'Não foi possível salvar a turma.' }));
     return;
@@ -34,9 +38,10 @@ async function handleAddEvangelizador(id: string, formData: FormData) {
   'use server';
 
   try {
-    await addEvangelizador(id, formData.get('pessoa_id') as string);
+    assertMutationSucceeded(await addEvangelizador(id, formData.get('pessoa_id') as string));
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${id}`, { variant: 'success', message: 'Evangelizador adicionado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${id}`, { variant: 'error', message: 'Não foi possível adicionar o evangelizador.' }));
     return;
@@ -47,9 +52,10 @@ async function handleRemoveEvangelizador(id: string) {
   'use server';
 
   try {
-    await removeEvangelizador(id);
+    assertMutationSucceeded(await removeEvangelizador(id));
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${(await getTurmaById(id)).id}`, { variant: 'success', message: 'Evangelizador removido.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/turmas/${(await getTurmaById(id)).id}`, { variant: 'error', message: 'Não foi possível remover o evangelizador.' }));
     return;
@@ -58,6 +64,7 @@ async function handleRemoveEvangelizador(id: string) {
 
 async function TurmaContent({ id }: { id: string }) {
   const turma = await getTurmaById(id);
+  if (!turma) notFound();
   const criancas = await getCriancas(id);
   const evangelizadores = await getEvangelizadores(id);
   const aulas = await getAulas(id);
@@ -102,7 +109,7 @@ async function TurmaContent({ id }: { id: string }) {
       {/* Edit Form */}
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem' }}>Editar Turma</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para manter a turma e os vínculos com responsáveis e evangelizadores." />
           <div className="admin-form-group">
             <label>Nome *</label>
@@ -188,7 +195,7 @@ async function TurmaContent({ id }: { id: string }) {
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1.1rem' }}>Evangelizadores</h2>
 
         <div style={{ marginBottom: '1.5rem' }}>
-          <form action={(formData) => handleAddEvangelizador(id, formData)}>
+          <form action={handleAddEvangelizador.bind(null, id)}>
             <LgpdFormNotice text="O vínculo do evangelizador é registrado apenas para a organização da turma." />
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <select
@@ -233,7 +240,7 @@ async function TurmaContent({ id }: { id: string }) {
                 }}
               >
                 <span style={{ fontWeight: 500 }}>{ev.pessoa?.nome}</span>
-                <form action={() => handleRemoveEvangelizador(ev.id)} style={{ display: 'inline' }}>
+                <form action={handleRemoveEvangelizador.bind(null, ev.id)} style={{ display: 'inline' }}>
                   <button type="submit" className="admin-btn admin-btn-small" style={{
                     backgroundColor: 'rgba(239, 68, 68, 0.1)',
                     color: '#ef4444',

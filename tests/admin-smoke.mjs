@@ -1,5 +1,8 @@
 const baseUrl = process.env.ADMIN_SMOKE_BASE_URL || 'http://localhost:3500';
 
+const cookie = process.env.ADMIN_SMOKE_COOKIE;
+if (!cookie) throw new Error('ADMIN_SMOKE_COOKIE deve conter uma sessão de teste autorizada.');
+
 const routes = [
   '/admin',
   '/admin/pessoas',
@@ -37,9 +40,10 @@ const errorPatterns = [
 ];
 
 async function checkRoute(route) {
-  const response = await fetch(`${baseUrl}${route}`);
+  const response = await fetch(`${baseUrl}${route}`, { headers: { Cookie: cookie } });
   const body = await response.text();
   const failures = [];
+  if (new URL(response.url).pathname === "/login") failures.push("redirecionou para login");
 
   if (response.status !== 200) {
     failures.push(`status ${response.status}`);

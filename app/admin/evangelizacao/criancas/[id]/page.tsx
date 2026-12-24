@@ -1,3 +1,7 @@
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCriancaById, updateCrianca, deleteCrianca, getTurmas } from '../../actions';
@@ -13,15 +17,16 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateCrianca(id, {
+    assertMutationSucceeded(await updateCrianca(id, {
       turma_id: formData.get('turma_id') as string,
       restricoes: (formData.get('restricoes') as string) || undefined,
       autorizacoes: (formData.get('autorizacoes') as string) || undefined,
       status: formData.get('status') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/criancas/${id}`, { variant: 'success', message: 'Criança salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/criancas/${id}`, { variant: 'error', message: 'Não foi possível salvar a criança.' }));
     return;
@@ -32,9 +37,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteCrianca(id);
+    assertMutationSucceeded(await deleteCrianca(id));
     redirect(buildFlashNoticeUrl('/admin/evangelizacao/criancas', { variant: 'success', message: 'Criança removida.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/evangelizacao/criancas', { variant: 'error', message: 'Não foi possível remover a criança.' }));
     return;
@@ -43,6 +49,7 @@ async function handleDelete(id: string) {
 
 async function CriancaContent({ id }: { id: string }) {
   const crianca = await getCriancaById(id);
+  if (!crianca) notFound();
   const turmas = await getTurmas();
 
   return (
@@ -52,26 +59,19 @@ async function CriancaContent({ id }: { id: string }) {
           <h1 className="admin-page-title">{crianca.pessoa?.nome}</h1>
           <p className="admin-page-subtitle">Responsável: {crianca.responsavel?.nome}</p>
         </div>
-        <form action={() => handleDelete(id)} style={{ display: 'inline' }}>
-          <button
-            type="submit"
-            className="admin-btn"
-            style={{
+        <form action={handleDelete.bind(null, id)} style={{ display: 'inline' }}>
+          <ConfirmSubmitButton className="admin-btn" style={{
               backgroundColor: 'rgba(239, 68, 68, 0.1)',
               color: '#ef4444',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-            }}
-            onClick={(e) => {
-              if (!confirm('Deletar?')) e.preventDefault();
-            }}
-          >
+            }} message={'Deletar?'}>
             ✕ Deletar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para acompanhar a turma e manter as autorizações registradas." />
           <div className="admin-form-group">
             <label>Turma *</label>

@@ -56,7 +56,7 @@ async function CentrosCustoPage() {
                       <Link href={`/admin/financeiro/centros-custo/${centro.id}`} className="admin-btn admin-btn-small">
                         ✏️ Editar
                       </Link>
-                      <form action={() => handleToggle(centro.id, centro.ativo)}>
+                      <form action={handleToggle.bind(null, centro.id, centro.ativo)}>
                         <button type="submit" className="admin-btn admin-btn-small" style={{
                           backgroundColor: centro.ativo ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)',
                           color: centro.ativo ? '#ef4444' : '#22c55e',

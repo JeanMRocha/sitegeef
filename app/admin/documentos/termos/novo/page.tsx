@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createTermo, getPessoasDisponiveis, getModelosDocumentos } from '../../actions';
@@ -34,6 +35,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/documentos/termos/${termo.id}`, { variant: 'success', message: 'Termo criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar termo:', error);
     redirect(buildFlashNoticeUrl('/admin/documentos/termos', { variant: 'error', message: 'Não foi possível criar o termo.' }));
     return;

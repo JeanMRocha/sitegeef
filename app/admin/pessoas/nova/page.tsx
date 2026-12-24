@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
@@ -297,6 +298,7 @@ async function savePessoaStep(formData: FormData) {
       );
     }
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }

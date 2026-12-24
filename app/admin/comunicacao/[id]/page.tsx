@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -25,15 +26,17 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updatePublicacao(id, {
+    const result = await updatePublicacao(id, {
       titulo: (formData.get('titulo') as string) || undefined,
       tipo: (formData.get('tipo') as string) || undefined,
       conteudo: (formData.get('conteudo') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
     });
 
+    if (!result.success) throw new Error("Falha ao salvar publicação");
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'success', message: 'Publicação salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'error', message: 'Não foi possível salvar a publicação.' }));
     return;
@@ -44,9 +47,11 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deletePublicacao(id);
+    const result = await deletePublicacao(id);
+    if (!result.success) throw new Error("Falha ao excluir publicação");
     redirect(buildFlashNoticeUrl('/admin/comunicacao', { variant: 'success', message: 'Publicação excluída.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'error', message: 'Não foi possível excluir a publicação.' }));
     return;
@@ -70,7 +75,7 @@ async function PublicacaoContent({ id }: { id: string }) {
 
       <div className="admin-card form-panel-centered-lg mb-2">
         <h2 className="form-card-title">Editar Publicação</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Título *</label>
             <input
@@ -146,7 +151,7 @@ async function PublicacaoContent({ id }: { id: string }) {
 
       <div className="admin-card form-panel-centered-lg content-surface-note-danger">
         <h2 className="form-card-title text-danger">Zona de Perigo</h2>
-        <form action={() => handleDelete(id)}>
+        <form action={handleDelete.bind(null, id)}>
           <p className="text-sm-muted">
             Excluir esta publicação permanentemente.
           </p>

@@ -1,3 +1,5 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -85,7 +87,7 @@ async function handleUpdate(userId: string, formData: FormData) {
   'use server';
 
   try {
-    await updateUsuario(userId, {
+    assertMutationSucceeded(await updateUsuario(userId, {
       perfil: String(formData.get('perfil') || '').trim() || undefined,
       pode_escalas: formData.get('pode_escalas') === 'on',
       pode_biblioteca: formData.get('pode_biblioteca') === 'on',
@@ -96,10 +98,11 @@ async function handleUpdate(userId: string, formData: FormData) {
       pode_mediunidade: formData.get('pode_mediunidade') === 'on',
       pode_atendimento: formData.get('pode_atendimento') === 'on',
       pode_apse: formData.get('pode_apse') === 'on',
-    });
+    }));
 
     redirect(buildFlashNoticeUrl('/admin/usuarios', { variant: 'success', message: 'Usuário atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar usuário:', error);
     redirect(buildFlashNoticeUrl(`/admin/usuarios/${userId}`, { variant: 'error', message: 'Não foi possível atualizar o usuário.' }));
     return;
@@ -110,9 +113,10 @@ async function handleRevoke(userId: string) {
   'use server';
 
   try {
-    await revokeLogin(userId);
+    assertMutationSucceeded(await revokeLogin(userId));
     redirect(buildFlashNoticeUrl('/admin/usuarios', { variant: 'success', message: 'Login revogado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao remover login:', error);
     redirect(buildFlashNoticeUrl(`/admin/usuarios/${userId}`, { variant: 'error', message: 'Não foi possível revogar o acesso.' }));
     return;
@@ -163,7 +167,7 @@ async function EditUsuarioContent({ id }: { id: string }) {
 
   return (
     <>
-    <form action={(formData) => handleUpdate(id, formData)}>
+    <form action={handleUpdate.bind(null, id)}>
       <div className="area-page">
         <section className="area-hero">
           <div className="area-hero-top">

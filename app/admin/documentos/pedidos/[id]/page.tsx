@@ -179,7 +179,7 @@ async function PedidoContent({ id }: { id: string }) {
       </div>
 
       <div className="admin-card">
-        <form action={(formData) => handleSave(id, formData)}>
+        <form action={handleSave.bind(null, id)}>
           <div className="module-grid">
             <label className="profile-form-field">
               <span>Status</span>

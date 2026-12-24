@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getBemById, updateBem, deleteBem, getPessoasDisponiveis } from '../actions';
@@ -12,7 +15,7 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateBem(id, {
+    assertMutationSucceeded(await updateBem(id, {
       nome: (formData.get('nome') as string) || undefined,
       categoria: (formData.get('categoria') as string) || undefined,
       localizacao: (formData.get('localizacao') as string) || undefined,
@@ -22,10 +25,11 @@ async function handleSubmit(id: string, formData: FormData) {
       valor: formData.get('valor') ? parseFloat(formData.get('valor') as string) : undefined,
       termo_doacao_url: (formData.get('termo_doacao_url') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/patrimonio/${id}`, { variant: 'success', message: 'Bem salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/patrimonio/${id}`, { variant: 'error', message: 'Não foi possível salvar o bem.' }));
     return;
@@ -36,9 +40,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteBem(id);
+    assertMutationSucceeded(await deleteBem(id));
     redirect(buildFlashNoticeUrl('/admin/patrimonio', { variant: 'success', message: 'Bem excluído.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/patrimonio/${id}`, { variant: 'error', message: 'Não foi possível excluir o bem.' }));
     return;
@@ -47,6 +52,7 @@ async function handleDelete(id: string) {
 
 async function BemContent({ id }: { id: string }) {
   const bem = await getBemById(id);
+  if (!bem) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   return (
@@ -62,7 +68,7 @@ async function BemContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Bem</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input
@@ -221,7 +227,7 @@ async function BemContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
         <h2 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 600, color: '#ef4444' }}>Zona de Perigo</h2>
-        <form action={() => handleDelete(id)}>
+        <form action={handleDelete.bind(null, id)}>
           <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--muted)' }}>
             Excluir este bem permanentemente.
           </p>

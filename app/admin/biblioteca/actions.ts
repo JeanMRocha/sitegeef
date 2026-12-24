@@ -647,7 +647,7 @@ export async function getObraById(id: string) {
     .eq('id', id)
     .single();
 
-  if (error) {
+  if (error || !data) {
     return null;
   }
 

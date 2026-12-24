@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createDepartamento, getPessoasDisponiveis } from '../actions';
@@ -29,6 +30,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/departamentos/${dept.id}`, { variant: 'success', message: 'Departamento criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar departamento:', error);
     redirect(buildFlashNoticeUrl('/admin/departamentos', { variant: 'error', message: 'Não foi possível criar o departamento.' }));
     return;

@@ -17,8 +17,6 @@ type Reuniao = {
   }>;
 };
 
-type FormAction = (formData: FormData) => Promise<void>;
-
 export function ReuniaoEscalaCard({
   escalaId,
   status,
@@ -55,12 +53,12 @@ export function ReuniaoEscalaCard({
 
       <div className="area-section-title"><h3>Passe</h3><p>Defina a quantidade e sorteie os aplicadores disponíveis.</p></div>
       <div className="area-panel-grid">
-        <form action={((formData) => onPasseQuantity(formData, escalaId, reuniao.id)) as FormAction} className="admin-card">
+        <form action={async (formData: FormData) => { 'use server'; await onPasseQuantity(formData, escalaId, reuniao.id); }} className="admin-card">
           <label className="profile-form-field"><span>Quantidade de aplicadores</span><input type="number" name="passe_quantidade" min="0" max="50" defaultValue={reuniao.passe_quantidade || 0} className="profile-form-input" /></label>
           <button type="submit" className="profile-form-btn profile-form-btn-secondary">Salvar quantidade</button>
         </form>
         {status !== 'publicada' && (
-          <form action={() => onSortearPasse(escalaId, reuniao.id)}><button type="submit" className="profile-form-btn profile-form-btn-primary">Sortear aplicadores</button></form>
+          <form action={onSortearPasse.bind(null, escalaId, reuniao.id)}><button type="submit" className="profile-form-btn profile-form-btn-primary">Sortear aplicadores</button></form>
         )}
       </div>
       {reuniao.escala_passe?.length ? (

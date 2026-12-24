@@ -1,3 +1,7 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { ConfirmSubmitButton } from '@/components/admin/confirm-submit-button';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getEvangelhoNoLarById, updateEvangelhoNoLar, deleteEvangelhoNoLar, getPessoasDisponiveis } from '../../actions';
@@ -31,17 +35,18 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateEvangelhoNoLar(id, {
+    assertMutationSucceeded(await updateEvangelhoNoLar(id, {
       pessoa_id: formData.get('pessoa_id') as string,
       endereco: formData.get('endereco') as string,
       equipe: formData.get('equipe') as string,
       data: formData.get('data') as string,
       situacao: formData.get('situacao') as string,
       observacoes: (formData.get('observacoes') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/evangelhos-lar/${id}`, { variant: 'success', message: 'Evangelho no Lar salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/atendimento/evangelhos-lar/${id}`, { variant: 'error', message: 'Não foi possível salvar o Evangelho no Lar.' }));
     return;
@@ -52,9 +57,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteEvangelhoNoLar(id);
+    assertMutationSucceeded(await deleteEvangelhoNoLar(id));
     redirect(buildFlashNoticeUrl('/admin/atendimento/evangelhos-lar', { variant: 'success', message: 'Evangelho no Lar removido.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/evangelhos-lar', { variant: 'error', message: 'Não foi possível remover o Evangelho no Lar.' }));
     return;
@@ -63,6 +69,7 @@ async function handleDelete(id: string) {
 
 async function Content({ id }: { id: string }) {
   const ev = (await getEvangelhoNoLarById(id)) as EvangelhoDetalhe;
+  if (!ev) notFound();
   const pessoas = (await getPessoasDisponiveis()) as PessoaDisponivel[];
 
   return (
@@ -72,21 +79,15 @@ async function Content({ id }: { id: string }) {
           <h1 className="admin-page-title">{ev.endereco}</h1>
           <p className="admin-page-subtitle">{ev.pessoas?.nome}</p>
         </div>
-        <form action={() => handleDelete(id)} className="inline-form">
-          <button
-            type="submit"
-            className="admin-btn admin-btn-secondary admin-btn-danger"
-            onClick={(e) => {
-              if (!confirm('Deletar?')) e.preventDefault();
-            }}
-          >
+        <form action={handleDelete.bind(null, id)} className="inline-form">
+          <ConfirmSubmitButton className="admin-btn admin-btn-secondary admin-btn-danger" message={'Deletar?'}>
             ✕ Deletar
-          </button>
+          </ConfirmSubmitButton>
         </form>
       </div>
 
       <div className="admin-card form-panel-centered">
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Pessoa *</label>
             <select

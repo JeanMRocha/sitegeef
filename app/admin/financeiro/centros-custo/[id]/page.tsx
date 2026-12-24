@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCentroCustoById, updateCentroCusto, toggleCentroCustoStatus } from '../../actions';
@@ -12,12 +15,13 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateCentroCusto(id, {
+    assertMutationSucceeded(await updateCentroCusto(id, {
       nome: formData.get('nome') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/centros-custo/${id}`, { variant: 'success', message: 'Centro de custo salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar centro:', error);
     redirect(buildFlashNoticeUrl(`/admin/financeiro/centros-custo/${id}`, { variant: 'error', message: 'Não foi possível salvar o centro de custo.' }));
     return;
@@ -28,9 +32,10 @@ async function handleToggle(id: string, ativo: boolean) {
   'use server';
 
   try {
-    await toggleCentroCustoStatus(id, ativo);
+    assertMutationSucceeded(await toggleCentroCustoStatus(id, ativo));
     redirect(buildFlashNoticeUrl(`/admin/financeiro/centros-custo/${id}`, { variant: 'success', message: 'Status do centro atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao alternar status:', error);
     redirect(buildFlashNoticeUrl(`/admin/financeiro/centros-custo/${id}`, { variant: 'error', message: 'Não foi possível alterar o status.' }));
     return;
@@ -39,6 +44,7 @@ async function handleToggle(id: string, ativo: boolean) {
 
 async function CentroContent({ id }: { id: string }) {
   const centro = await getCentroCustoById(id);
+  if (!centro) notFound();
 
   return (
     <div>
@@ -48,7 +54,7 @@ async function CentroContent({ id }: { id: string }) {
           <h1 className="admin-page-title">{centro.nome}</h1>
           <p className="admin-page-subtitle">Centro de Custo</p>
         </div>
-        <form action={() => handleToggle(id, centro.ativo)} style={{ display: 'inline' }}>
+        <form action={handleToggle.bind(null, id, centro.ativo)} style={{ display: 'inline' }}>
           <button
             type="submit"
             className="admin-btn"
@@ -65,7 +71,7 @@ async function CentroContent({ id }: { id: string }) {
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input

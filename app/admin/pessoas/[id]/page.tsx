@@ -1,3 +1,5 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -65,7 +67,7 @@ async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
   'use server';
 
   try {
-    await updatePessoa(pessoaId, {
+    assertMutationSucceeded(await updatePessoa(pessoaId, {
       nome: formData.get('nome') as string,
       nome_social: (formData.get('nome_social') as string) || undefined,
       email: (formData.get('email') as string) || undefined,
@@ -84,7 +86,7 @@ async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
       contato_emergencia: (formData.get('contato_emergencia') as string) || undefined,
       autoriza_notificacao: formData.get('autoriza_notificacao') === 'on',
       autoriza_imagem_voz: formData.get('autoriza_imagem_voz') === 'on',
-    });
+    }));
 
     // Handle status change
     const novoStatus = formData.get('status') as string;
@@ -141,6 +143,7 @@ async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
       }),
     );
   } catch (error) {
+    unstable_rethrow(error);
     if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
       throw error;
     }
@@ -190,7 +193,7 @@ async function EditPessoaContent({ id }: { id: string }) {
   const funcoesById = new Map(funcoesAtuais.map((item: any) => [item.funcao_id, item]));
 
   return (
-    <form action={(formData) => handleUpdatePessoa(id, formData)}>
+    <form action={handleUpdatePessoa.bind(null, id)}>
       <div className="area-page">
         <section className="area-hero">
           <div className="area-hero-top">

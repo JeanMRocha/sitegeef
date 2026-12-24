@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createAssembleia } from '../../actions';
@@ -20,6 +21,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/assembleias/${assembleia.id}`, { variant: 'success', message: 'Assembleia criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/governanca/assembleias', { variant: 'error', message: 'Não foi possível criar a assembleia.' }));
     return;

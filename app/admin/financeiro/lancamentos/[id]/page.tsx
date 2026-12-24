@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getMovimentoById, updateMovimento, deleteMovimento, getPlanoContas, getCentrosCusto } from '../../actions';
@@ -66,6 +68,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/lancamentos/${id}`, { variant: 'success', message: 'Lançamento salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar lançamento:', error);
     redirect(buildFlashNoticeUrl(`/admin/financeiro/lancamentos/${id}`, { variant: 'error', message: 'Não foi possível salvar o lançamento.' }));
     return;
@@ -80,6 +83,7 @@ async function handleDelete(id: string) {
     if (!result.success) throw new Error('O lançamento não existe ou pertence a uma integração de módulo.');
     redirect(buildFlashNoticeUrl('/admin/financeiro/lancamentos', { variant: 'success', message: 'Lançamento removido.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao deletar lançamento:', error);
     redirect(buildFlashNoticeUrl('/admin/financeiro/lancamentos', { variant: 'error', message: 'Não foi possível remover o lançamento.' }));
     return;
@@ -88,6 +92,7 @@ async function handleDelete(id: string) {
 
 async function LancamentoContent({ id }: { id: string }) {
   const movimento = (await getMovimentoById(id)) as MovimentoDetalhe;
+  if (!movimento) notFound();
 
   if (movimento.origem_id) {
     return (
@@ -140,7 +145,7 @@ async function LancamentoContent({ id }: { id: string }) {
         </div>
         <p className="area-subtitle">{new Date(movimento.data).toLocaleDateString('pt-BR')}</p>
         <div className="area-panel-grid">
-          <form action={() => handleDelete(id)}>
+          <form action={handleDelete.bind(null, id)}>
             <button type="submit" className="profile-form-btn profile-form-btn-secondary text-danger">
               Deletar
             </button>
@@ -174,7 +179,7 @@ async function LancamentoContent({ id }: { id: string }) {
           <p>Atualize tipo, conta, centro de custo e anexos.</p>
         </div>
         <div className="table-surface form-panel-centered">
-          <form action={(formData) => handleSubmit(id, formData)}>
+          <form action={handleSubmit.bind(null, id)}>
             <div className="module-grid">
               <label className="profile-form-field">
                 <span>Tipo *</span>

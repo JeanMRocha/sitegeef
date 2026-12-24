@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getIrradiacaoById, updateIrradiacao, toggleIrradiacaoStatus } from '../../actions';
@@ -27,16 +30,17 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateIrradiacao(id, {
+    assertMutationSucceeded(await updateIrradiacao(id, {
       nome_irradiacao: formData.get('nome_irradiacao') as string,
       motivo: formData.get('motivo') as string,
       periodo: formData.get('periodo') as string,
       confidencial: formData.get('confidencial') === 'on',
       status: formData.get('status') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/irradiacao/${id}`, { variant: 'success', message: 'Irradiação salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/atendimento/irradiacao/${id}`, { variant: 'error', message: 'Não foi possível salvar a irradiação.' }));
     return;
@@ -47,9 +51,10 @@ async function handleToggle(id: string, ativa: boolean) {
   'use server';
 
   try {
-    await toggleIrradiacaoStatus(id, ativa);
+    assertMutationSucceeded(await toggleIrradiacaoStatus(id, ativa));
     redirect(buildFlashNoticeUrl(`/admin/atendimento/irradiacao/${id}`, { variant: 'success', message: 'Status da irradiação atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/atendimento/irradiacao/${id}`, { variant: 'error', message: 'Não foi possível alterar o status.' }));
     return;
@@ -58,6 +63,7 @@ async function handleToggle(id: string, ativa: boolean) {
 
 async function Content({ id }: { id: string }) {
   const irr = (await getIrradiacaoById(id)) as IrradiacaoDetalhe;
+  if (!irr) notFound();
 
   return (
     <div>
@@ -66,7 +72,7 @@ async function Content({ id }: { id: string }) {
           <h1 className="admin-page-title">{irr.nome_irradiacao}</h1>
           <p className="admin-page-subtitle">{irr.pessoas?.nome}</p>
         </div>
-        <form action={() => handleToggle(id, irr.status === 'ativa')} className="inline-form">
+        <form action={handleToggle.bind(null, id, irr.status === 'ativa')} className="inline-form">
           <button
             type="submit"
             className={irr.status === 'ativa' ? 'admin-btn admin-btn-secondary admin-btn-danger' : 'admin-btn admin-btn-secondary status-toggle-btn status-toggle-btn--active'}
@@ -77,7 +83,7 @@ async function Content({ id }: { id: string }) {
       </div>
 
       <div className="admin-card form-panel-centered">
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para registrar a solicitação e manter o fluxo de acompanhamento." />
 
           <div className="admin-form-group">

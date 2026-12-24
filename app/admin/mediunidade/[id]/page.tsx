@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getGrupoById, updateGrupo, getGrupoMembros, adicionarMembro, updateMembroStatus, removerMembro, getReunioes, criarReuniao, getPessoasDisponiveis } from '../actions';
@@ -12,14 +15,15 @@ async function handleSubmitGrupo(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateGrupo(id, {
+    assertMutationSucceeded(await updateGrupo(id, {
       nome: (formData.get('nome') as string) || undefined,
       coordenador_id: (formData.get('coordenador_id') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'success', message: 'Grupo salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'error', message: 'Não foi possível salvar o grupo.' }));
     return;
@@ -30,15 +34,16 @@ async function handleAdicionarMembro(id: string, formData: FormData) {
   'use server';
 
   try {
-    await adicionarMembro({
+    assertMutationSucceeded(await adicionarMembro({
       grupo_id: id,
       pessoa_id: formData.get('pessoa_id') as string,
       status: (formData.get('status') as string) || 'ativo',
       desde: new Date().toISOString().split('T')[0],
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'success', message: 'Membro adicionado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'error', message: 'Não foi possível adicionar o membro.' }));
     return;
@@ -49,14 +54,15 @@ async function handleCriarReuniao(id: string, formData: FormData) {
   'use server';
 
   try {
-    await criarReuniao({
+    assertMutationSucceeded(await criarReuniao({
       grupo_id: id,
       data: formData.get('data') as string,
       observacoes: (formData.get('observacoes') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'success', message: 'Reunião registrada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${id}`, { variant: 'error', message: 'Não foi possível registrar a reunião.' }));
     return;
@@ -67,9 +73,10 @@ async function handleRemoverMembro(grupoId: string, id: string) {
   'use server';
 
   try {
-    await removerMembro(id);
+    assertMutationSucceeded(await removerMembro(id));
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${grupoId}`, { variant: 'success', message: 'Membro removido.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/mediunidade/${grupoId}`, { variant: 'error', message: 'Não foi possível remover o membro.' }));
     return;
@@ -78,6 +85,7 @@ async function handleRemoverMembro(grupoId: string, id: string) {
 
 async function GrupoContent({ id }: { id: string }) {
   const grupo = await getGrupoById(id);
+  if (!grupo) notFound();
   const membros = await getGrupoMembros(id);
   const reunioes = await getReunioes(id);
   const pessoas = await getPessoasDisponiveis();
@@ -93,7 +101,7 @@ async function GrupoContent({ id }: { id: string }) {
 
       <div className="admin-card admin-detail-card admin-detail-card-narrow">
         <h2 className="admin-section-title">Editar Grupo</h2>
-        <form action={(formData) => handleSubmitGrupo(id, formData)}>
+        <form action={handleSubmitGrupo.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input
@@ -145,7 +153,7 @@ async function GrupoContent({ id }: { id: string }) {
 
         <div className="admin-inline-form-panel">
           <h3 className="admin-subsection-title">Adicionar Membro</h3>
-          <form action={(formData) => handleAdicionarMembro(id, formData)} className="admin-inline-form admin-inline-form-member">
+          <form action={handleAdicionarMembro.bind(null, id)} className="admin-inline-form admin-inline-form-member">
             <div>
               <label className="admin-inline-label">Pessoa</label>
               <select
@@ -207,7 +215,7 @@ async function GrupoContent({ id }: { id: string }) {
                       {membro.desde ? new Date(membro.desde).toLocaleDateString('pt-BR') : '—'}
                     </td>
                     <td>
-                      <form action={() => handleRemoverMembro(id, membro.id)} className="admin-inline-form-reset">
+                      <form action={handleRemoverMembro.bind(null, id, membro.id)} className="admin-inline-form-reset">
                         <button type="submit" className="admin-btn admin-btn-small admin-btn-danger">
                           ✕ Remover
                         </button>
@@ -228,7 +236,7 @@ async function GrupoContent({ id }: { id: string }) {
 
         <div className="admin-inline-form-panel">
           <h3 className="admin-subsection-title">Registrar Reunião</h3>
-          <form action={(formData) => handleCriarReuniao(id, formData)} className="admin-inline-form admin-inline-form-meeting">
+          <form action={handleCriarReuniao.bind(null, id)} className="admin-inline-form admin-inline-form-meeting">
             <div>
               <label className="admin-inline-label">Data</label>
               <input

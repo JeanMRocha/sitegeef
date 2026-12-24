@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createRecepcao } from '../../actions';
@@ -22,6 +23,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/atendimento/recepcao/${recepcao.id}`, { variant: 'success', message: 'Atendimento de recepção criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar atendimento:', error);
     redirect(buildFlashNoticeUrl('/admin/atendimento/recepcao', { variant: 'error', message: 'Não foi possível criar o atendimento.' }));
     return;

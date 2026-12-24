@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCargoById, updateCargo } from '../../actions';
@@ -16,14 +19,15 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateCargo(id, {
+    assertMutationSucceeded(await updateCargo(id, {
       nome: (formData.get('nome') as string) || undefined,
       descricao: (formData.get('descricao') as string) || undefined,
       nivel: (formData.get('nivel') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/cargos/${id}`, { variant: 'success', message: 'Cargo salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/governanca/cargos/${id}`, { variant: 'error', message: 'Não foi possível salvar o cargo.' }));
     return;
@@ -32,6 +36,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
 async function CargoContent({ id }: { id: string }) {
   const cargo = await getCargoById(id);
+  if (!cargo) notFound();
 
   return (
     <div>
@@ -46,7 +51,7 @@ async function CargoContent({ id }: { id: string }) {
 
       <div className="admin-card form-panel-centered">
         <h2 className="form-card-title">Editar Cargo</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input

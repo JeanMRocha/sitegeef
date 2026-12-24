@@ -58,7 +58,6 @@ export async function getProdutoById(id: string) {
 
   if (error) return null;
 
-  invalidateUserAreaCache();
   return data;
 }
 
@@ -89,6 +88,7 @@ export async function createProduto(formData: {
 
   if (error) return null;
 
+  invalidateUserAreaCache();
   return data;
 }
 
