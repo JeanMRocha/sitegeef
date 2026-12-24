@@ -5,8 +5,6 @@ import { redirect } from "next/navigation";
 import { countAvailableLibraryCopies, listPublicLibraryBooksPage, type PublicLibrarySort } from "@/lib/biblioteca/public-biblioteca";
 import { parsePublicCatalogCqlQuery, PublicCatalogCqlError } from "@/lib/biblioteca/public-cql";
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
-import { createClient } from "@/lib/supabase/server";
-import { createReaderReservation } from "../actions";
 import { PublicHero } from "@/components/public-hero";
 
 export const metadata: Metadata = {
@@ -80,31 +78,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
     if (availabilityOnly) query.set('disponibilidade', 'disponiveis');
     redirect(`/biblioteca/livros${query.size ? `?${query.toString()}` : ''}`);
   }
-  const publicBooks = pageResult.books;
-  const catalogIds = [...new Set(publicBooks.map((book) => (book as typeof book & { livro_id?: string }).livro_id).filter((id): id is string => Boolean(id)))];
-  const supabase = await createClient();
-  const memberDocuments = catalogIds.length
-    ? await (supabase as any).from('biblioteca_acervo_digital')
-      .select('id,livro_id,titulo,nome_arquivo')
-      .in('livro_id', catalogIds)
-      .eq('ativo', true)
-      .eq('publicado', true)
-      .eq('visibilidade', 'associados')
-    : { data: [], error: null };
-  const memberDocumentsByBook = new Map<string, Array<{ id: string; titulo: string; nome_arquivo: string }>>();
-  if (!memberDocuments.error) {
-    for (const document of memberDocuments.data ?? []) {
-      memberDocumentsByBook.set(document.livro_id, [...(memberDocumentsByBook.get(document.livro_id) ?? []), document]);
-    }
-  }
-  const books = publicBooks.map((book) => {
-    const livroId = (book as typeof book & { livro_id?: string }).livro_id;
-    const visibleMemberDocuments = livroId ? memberDocumentsByBook.get(livroId) ?? [] : [];
-    return {
-      ...book,
-      documentos_digitais: [...book.documentos_digitais, ...visibleMemberDocuments],
-    };
-  });
+  const books = pageResult.books;
 
   return (
     <main className="content-page content-page--public-flow biblioteca-books-page">
@@ -218,48 +192,44 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
             <p>{hasSearch ? "Tente ajustar os termos ou remover algum filtro." : "O catálogo será exibido assim que houver obras cadastradas no acervo."}</p>
           </div>
         ) : (
-          <div className="biblioteca-books-grid">
-            {books.map((book) => {
+          <div className="biblioteca-shelf-grid">
+            {books.map((book, index) => {
               const available = countAvailableLibraryCopies(book);
               const coverUrl = getPublicBookCoverUrl(book.capa_url);
+              const availabilityLabel = available ? "Disponível" : "Indisponível";
+              const linkLabel = `${book.titulo}${book.autor ? ` — ${book.autor}` : ""} (${availabilityLabel})`;
               return (
-                <article key={book.id} className="biblioteca-book-card">
-                  {coverUrl && <Link href={`/biblioteca/livros/${book.id}`} className="biblioteca-book-cover-link" aria-label={`Ver detalhes de ${book.titulo}`}><Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={160} height={220} sizes="(max-width: 680px) 40vw, 160px" referrerPolicy="no-referrer" className="biblioteca-book-cover" /></Link>}
-                  <div className="biblioteca-book-card-header">
-                    <h3><Link href={`/biblioteca/livros/${book.id}`}>{book.titulo}</Link></h3>
-                    <span className={`biblioteca-book-status${available ? " is-available" : ""}`}>{available ? `${available} disponível${available === 1 ? "" : "eis"}` : "Indisponível"}</span>
-                  </div>
-                  {book.autor && <p className="biblioteca-book-author">{book.autor}</p>}
-                  <div className="biblioteca-book-meta">
-                    {book.marcadores.map((marker) => marker.url
-                      ? <a key={marker.id} href={marker.url} target="_blank" rel="noreferrer">{marker.nome}</a>
-                      : <span key={marker.id}>{marker.nome}</span>)}
-                    {book.campos_personalizados.map((field) => field.tipo === 'url'
-                      ? <span key={field.id}>{field.nome}: <a href={field.valor} target="_blank" rel="noreferrer">{field.valor}</a></span>
-                      : <span key={field.id}>{field.nome}: {field.tipo === 'booleano' ? field.valor === 'true' ? 'Sim' : 'Não' : field.valor}</span>)}
-                    {book.assuntos.length ? book.assuntos.map((subject) => <span key={subject.id}>{subject.nome}</span>) : book.categoria && <span>{book.categoria}</span>}
-                    {book.editora && <span>{book.editora}</span>}
-                    {book.livro[0]?.idioma && <span>Idioma: {book.livro[0].idioma}</span>}
-                    {book.livro[0]?.serie && <span>Série: {book.livro[0].serie}</span>}
-                    {book.livro[0]?.edicao && <span>Edição: {book.livro[0].edicao}</span>}
-                    {book.livro[0]?.ano_publicacao && <span>Ano: {book.livro[0].ano_publicacao}</span>}
-                    {book.livro[0]?.descricao_fisica && <span>{book.livro[0].descricao_fisica}</span>}
-                    {book.livro[0]?.local_publicacao && <span>Local de publicação: {book.livro[0].local_publicacao}</span>}
-                    {book.livro[0]?.classificacao && <span>Classificação: {book.livro[0].classificacao}</span>}
-                    {book.livro[0]?.numero_chamada && <span>Número de chamada: {book.livro[0].numero_chamada}</span>}
-                    {book.livro[0]?.isbn && <span>ISBN: {book.livro[0].isbn}</span>}
-                    {book.livro[0]?.identificadores?.map((identifier) => <span key={`${identifier.tipo}:${identifier.valor}`}>{identifier.tipo.toUpperCase()}: {identifier.valor}</span>)}
-                    {book.publico && <span>{book.publico}</span>}
-                  </div>
-                  {book.sinopse && <p className="biblioteca-book-summary">{book.sinopse}</p>}
-                  {(book.documentos_digitais ?? []).length > 0 && <div className="biblioteca-book-digital"><h4>Acervo digital</h4><ul>{(book.documentos_digitais ?? []).map((document) => { const format = document.nome_arquivo?.split('.').pop()?.toUpperCase() ?? 'ARQUIVO'; return <li key={document.id}><a href={`/api/biblioteca/documentos/${document.id}`}>{document.titulo} ({format})</a></li>; })}</ul></div>}
-                  <form action={async () => {
-                    'use server';
-                    await createReaderReservation(book.id);
-                  }}>
-                    <button type="submit" className="button button-secondary">Reservar</button>
-                  </form>
-                </article>
+                <Link
+                  key={book.id}
+                  href={`/biblioteca/livros/${book.id}`}
+                  className="biblioteca-shelf-item"
+                  aria-label={linkLabel}
+                >
+                  {coverUrl ? (
+                    <>
+                      <Image
+                        src={coverUrl}
+                        alt={`Capa de ${book.titulo}`}
+                        fill
+                        sizes="(max-width: 640px) 46vw, (max-width: 1024px) 28vw, 210px"
+                        referrerPolicy="no-referrer"
+                        className="biblioteca-shelf-cover"
+                      />
+                      <div className="biblioteca-shelf-overlay">
+                        <h3>{book.titulo}</h3>
+                        {book.autor && <span className="biblioteca-shelf-author">{book.autor}</span>}
+                      </div>
+                    </>
+                  ) : (
+                    <div className={`biblioteca-shelf-fallback biblioteca-shelf-fallback--tone-${index % 3}`}>
+                      <span className="biblioteca-shelf-fallback-title">{book.titulo}</span>
+                      {book.autor && <span className="biblioteca-shelf-fallback-author">{book.autor}</span>}
+                    </div>
+                  )}
+                  <span className={`biblioteca-shelf-badge${available ? " is-available" : ""}`}>
+                    {availabilityLabel}
+                  </span>
+                </Link>
               );
             })}
           </div>
