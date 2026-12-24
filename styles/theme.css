@@ -75,17 +75,24 @@
   --bg: #11100f;
   --surface: #221f1d;
   --surface-hover: #2d2926;
-  --text: #f4efe7;
-  --text-muted: #d4ccc1; /* Melhorado contraste: de #b7ada2 */
-  --border: #5a5349; /* Mais claro: de #453f3a */
+  --text: #f6f1ea;
+  --text-muted: #d6cec4;
+  --border: #5a5349;
   --line: #5a5349;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
   --shadow-lg: 0 40px 100px rgba(0, 0, 0, 0.5);
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
 
-  /* Cores primárias ajustadas para dark */
-  --uva-primary: #d06aa8;
-  --uva-hover: #e08ac4;
+  /* Cores primárias luminosas e legíveis para dark (WCAG AA/AAA) */
+  --uva-800: #f7c7e3;
+  --uva-700: #f0a8d2;
+  --uva-600: #e58ec2;
+  --primary: #f0a8d2;
+  --primary-hover: #f7c7e3;
+  --secondary: #7ed4a4;
+  --secondary-hover: #a6e6c2;
+  --uva-primary: #f0a8d2;
+  --uva-hover: #f7c7e3;
   --videira-primary: #8fd4a2;
   --videira-hover: #b5f0c9;
 }

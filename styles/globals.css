@@ -10606,13 +10606,67 @@ a.button.musica-icon-button {
   --bg-alt: #181513;
   --surface: rgba(34, 31, 29, 0.96);
   --surface-strong: #221f1d;
-  --text: #f4efe7;
-  --muted: #b7ada2;
-  --line: rgba(229, 218, 206, 0.14);
+  --text: #f6f1ea;
+  --muted: #d6cec4;
+  --line: rgba(229, 218, 206, 0.16);
+  --uva: #f0a8d2;
+  --uva-strong: #f8cce6;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
-  --leaf: #7ee26e;
-  --leaf-soft: #b0f08b;
+  --leaf: #7ed4a4;
+  --leaf-soft: #b3ebd0;
   --vine: #d8f0ca;
+}
+
+:root.dark .contact-list a,
+:root.dark .contact-inline-link,
+:root.dark .content-card a:not(.button):not(.content-hero-action),
+:root.dark .public-glass-tile h2,
+:root.dark .site-footer-brand {
+  color: #f6cfe5;
+}
+
+:root.dark .contact-list a:hover,
+:root.dark .contact-inline-link:hover,
+:root.dark .content-card a:not(.button):not(.content-hero-action):hover,
+:root.dark .site-footer-brand:hover {
+  color: #ffffff;
+}
+
+:root.dark .public-glass-tile p {
+  color: #d6cec4;
+}
+
+:root.dark .site-header-user-initial,
+:root.dark .site-header-user-initial-lg {
+  background: linear-gradient(135deg, #8f1d62, #5d0e3d);
+  color: #ffffff;
+}
+
+:root.dark .site-context-navigation-link.is-active {
+  background: #8f1d62;
+  border-color: #c45c9b;
+  color: #ffffff;
+}
+
+:root.dark .login-modal--glass h1,
+:root.dark .login-modal--glass label,
+:root.dark .login-modal--glass .login-modal-lead,
+:root.dark .login-modal--glass .login-footer {
+  color: #f6f1ea;
+}
+
+:root.dark .login-modal--glass a {
+  color: #f4cae2;
+}
+
+:root.dark .content-hero-action {
+  background: #f6f1ea;
+  color: #460b2f;
+}
+
+:root.dark .content-hero-action:hover {
+  background: #ffffff;
+  color: #6e1249;
 }
 
 :root.dark body {
