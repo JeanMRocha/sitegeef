@@ -6802,20 +6802,19 @@ a.button.musica-icon-button {
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 0;
   color: #ffffff;
-  box-shadow: 0 8px 20px rgba(14, 4, 10, 0.22);
-  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+  box-shadow: 0 8px 20px rgba(14, 4, 10, 0.18);
+  transition: transform 200ms ease, background-color 200ms ease;
 }
 
 .hero-icon-btn:hover .hero-icon-circle,
 .hero-icon-btn:focus-visible .hero-icon-circle,
 .hero-icon-btn.is-active .hero-icon-circle {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.28);
   transform: translateY(-2px);
 }
 
@@ -6839,21 +6838,20 @@ a.button.musica-icon-button {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem 0.45rem;
-  padding: 0.85rem 0.65rem;
+  gap: 0.75rem 0.55rem;
+  padding: 0.85rem 0.7rem;
   border-radius: 22px;
-  background: rgba(255, 251, 247, 0.92);
+  background: rgba(255, 251, 247, 0.56);
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow: 0 18px 44px rgba(14, 4, 10, 0.24), 0 4px 12px rgba(14, 4, 10, 0.08);
+  border: 0;
+  box-shadow: 0 18px 44px rgba(14, 4, 10, 0.22);
   animation: hero-popover-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 :root.dark .hero-icon-popover {
-  background: rgba(24, 18, 22, 0.9);
-  border-color: rgba(255, 224, 240, 0.2);
-  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55);
+  background: rgba(20, 12, 18, 0.48);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.42);
 }
 
 .hero-icon-popover-item {
@@ -6861,8 +6859,9 @@ a.button.musica-icon-button {
   flex-direction: column;
   align-items: center;
   gap: 0.34rem;
-  width: 68px;
-  padding: 0.1rem 0;
+  min-width: 74px;
+  width: auto;
+  padding: 0.1rem 0.15rem;
   color: var(--text);
   text-decoration: none;
   font-family: var(--font-body);
@@ -6875,16 +6874,15 @@ a.button.musica-icon-button {
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  background: rgba(110, 18, 73, 0.08);
-  border: 1px solid rgba(110, 18, 73, 0.16);
+  background: rgba(110, 18, 73, 0.12);
+  border: 0;
   color: var(--uva);
-  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: transform 180ms ease, background-color 180ms ease, color 180ms ease;
 }
 
 .hero-icon-popover-item:hover .hero-icon-popover-circle,
 .hero-icon-popover-item:focus-visible .hero-icon-popover-circle {
   background: var(--uva);
-  border-color: var(--uva);
   color: #ffffff;
   transform: translateY(-2px);
 }
@@ -6899,22 +6897,17 @@ a.button.musica-icon-button {
   line-height: 1.15;
   text-align: center;
   color: var(--text);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 :root.dark .hero-icon-popover-circle {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 224, 240, 0.22);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
 :root.dark .hero-icon-popover-item:hover .hero-icon-popover-circle,
 :root.dark .hero-icon-popover-item:focus-visible .hero-icon-popover-circle {
-  background: #8f1d62;
-  border-color: #e58ec2;
+  background: rgba(143, 29, 98, 0.88);
   color: #ffffff;
 }
 
