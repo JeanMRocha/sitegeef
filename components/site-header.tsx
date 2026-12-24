@@ -41,6 +41,7 @@ export function SiteHeader({
       description: "Conheça a história, a identidade e os compromissos do GEEF.",
       links: primaryLinks.filter((item) => item.href === "/quem-somos").concat([
         { href: "/institucional", label: "Credibilidade e filiações" },
+        { href: "/estatuto-e-regras", label: "Estatuto e Regras" },
         { href: "/identidade-visual", label: "Identidade visual" },
       ]),
     },

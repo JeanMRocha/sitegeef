@@ -52,8 +52,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="login-footer">
           <p>{copy.login.footer}</p>
           <p>
-            Quer colaborar como voluntário?{' '}
-            <Link href="/cadastro-tarefeiro">Envie sua manifestação de interesse</Link>
+            Consulte nosso <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>.
           </p>
         </div>
       </div>

@@ -772,6 +772,10 @@
     {
       "source_file": "20261225170000_solicitacoes_voluntariado_aprovacao_diretoria.sql",
       "local_version": "20261220000272"
+    },
+    {
+      "source_file": "20261225180000_jornada_tarefeiro_sindicancia_regras_estatuto.sql",
+      "local_version": "20261220000273"
     }
   ]
 }

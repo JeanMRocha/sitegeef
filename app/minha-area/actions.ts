@@ -233,3 +233,57 @@ export async function assinarTermoDigital(formData: FormData) {
     }),
   );
 }
+
+export async function salvarOuEnviarCandidaturaTarefeiro(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const enviar = String(formData.get("acao") ?? "rascunho") === "enviar";
+  const departamentoId = String(formData.get("departamento_id") ?? "").trim() || null;
+  const usaRotinaEspecial = formData.get("usa_rotina_especial") === "on";
+  const funcaoIds = Array.from(
+    new Set(
+      formData
+        .getAll("funcao_ids")
+        .map((v) => String(v).trim())
+        .filter(Boolean),
+    ),
+  );
+  const respostas = {
+    motivacao: String(formData.get("motivacao") ?? "").trim(),
+    disponibilidade: String(formData.get("disponibilidade") ?? "").trim(),
+    participa_estudo_terca: String(formData.get("participa_estudo_terca") ?? "").trim(),
+  };
+
+  const { data, error } = await supabase.rpc("titular_salvar_candidatura_tarefeiro", {
+    p_respostas: respostas,
+    p_departamento_id: departamentoId,
+    p_funcao_ids: funcaoIds,
+    p_usa_rotina_especial: usaRotinaEspecial,
+    p_enviar: enviar,
+  });
+
+  if (error || !data) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area#quer-ser-tarefeiro", {
+        variant: "error",
+        message: error?.message || "Não foi possível salvar sua jornada de tarefeiro.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area#quer-ser-tarefeiro", {
+      variant: "success",
+      message: enviar
+        ? "Candidatura enviada! A Presidência foi notificada e o prazo de análise (sindicância e diretoria) foi aberto."
+        : "Rascunho salvo! Você pode continuar depois quando quiser.",
+    }),
+  );
+}

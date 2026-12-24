@@ -21,12 +21,16 @@ export default async function ParticipeVoluntariadoPage() {
         title: english ? "Volunteering" : "Voluntariado",
         summary: english ? "Offer your time, care and skills to the house." : "Ofereça seu tempo, cuidado e habilidades à casa.",
         intro: english ? "Find a respectful way to collaborate with the activities and needs of GEEF." : "Encontre uma forma respeitosa de colaborar com as atividades e necessidades do GEEF.",
-        ctaLabel: english ? "Submit volunteer interest" : "Manifestar interesse em voluntariado",
-        ctaHref: "/cadastro-tarefeiro",
+        ctaLabel: english ? "Read Bylaws & Rules" : "Conhecer Estatuto e Regras",
+        ctaHref: "/estatuto-e-regras",
         sections: [{
-          heading: english ? "Ways to help" : "Formas de ajudar",
-          text: english ? "Volunteering can support reception, study, public meetings, library and communication." : "O voluntariado pode apoiar a recepção, os estudos, as reuniões públicas, a biblioteca e a comunicação.",
-          bullets: english ? ["Availability agreed with the team.", "Respect for each activity and its guidelines."] : ["Disponibilidade combinada com a equipe.", "Respeito a cada atividade e suas orientações."],
+          heading: english ? "Ways to help" : "Como se tornar tarefeiro",
+          text: english
+            ? "Create a regular user account to access the library and studies. Inside My Area, follow the guided 'Want to become a volunteer?' journey under the objective rules reviewed by the Board within 60 days."
+            : "Crie sua conta de frequentador para usar a biblioteca e acompanhar os estudos. Dentro de Minha Área, acesse a jornada guiada 'Quer ser Tarefeiro?', analisada em até 60 dias pela Diretoria conforme regras objetivas e públicas.",
+          bullets: english
+            ? ["Objective rules visible to everyone.", "Study attendance and onboarding tracked transparently.", "Formal feedback ticket in case of denial."]
+            : ["Regras objetivas e públicas aplicadas a todos.", "Apuração baseada no tempo de frequentador e presenças nos estudos.", "Prazo de 60 dias para sindicância e reunião de diretoria com devolutiva formal."],
         }],
       }}
     />

@@ -6,7 +6,12 @@ import { LgpdRequestModal } from "@/components/lgpd/lgpd-request-modal";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
-import { assinarTermoDigital, atualizarMinhaTarefaStatus, submitTitularRequest } from "./actions";
+import {
+  assinarTermoDigital,
+  atualizarMinhaTarefaStatus,
+  salvarOuEnviarCandidaturaTarefeiro,
+  submitTitularRequest,
+} from "./actions";
 
 type EmprestimoArea = {
   id: string;
@@ -144,6 +149,72 @@ async function MinhaAreaContent() {
     ]);
     modelosTermos = (modelosRes.data ?? []) as DocumentoModelo[];
     meusTermosAssinados = (assinadosRes.data ?? []) as TermoAssinadoRow[];
+  }
+
+  type RegrasTarefeiro = {
+    meses_minimos_frequentador: number;
+    estudos_minimos_periodo: number;
+    periodo_estudos_meses: number;
+    prazo_sindicancia_dias: number;
+    dia_estudo_referencia: string;
+  };
+  type CandidaturaTarefeiroRow = {
+    id: string;
+    status: string;
+    respostas_guiadas?: {
+      motivacao?: string;
+      disponibilidade?: string;
+      participa_estudo_terca?: string;
+    } | null;
+    departamento_id?: string | null;
+    funcao_ids?: string[] | null;
+    usa_rotina_especial?: boolean | null;
+    prazo_analise_em?: string | null;
+    meses_frequentador_apurado?: number | null;
+    presencas_estudo_apuradas?: number | null;
+    criterios_atendidos?: boolean | null;
+    decisao_motivo?: string | null;
+    decisao_regras_referencia?: string | null;
+  };
+  type CandidaturaEventoRow = {
+    id: string;
+    status_novo: string;
+    motivo?: string | null;
+    regras_referencia?: string | null;
+    criado_em: string;
+  };
+
+  let regrasTarefeiro: RegrasTarefeiro | null = null;
+  let minhaCandidatura: CandidaturaTarefeiroRow | null = null;
+  let candidaturaEventos: CandidaturaEventoRow[] = [];
+  let deptsJornada: Array<{ id: string; nome: string; codigo_feb?: string | null }> = [];
+  let funcoesJornada: Array<{ id: string; nome: string; rotina_especial?: boolean | null }> = [];
+
+  if (pessoa?.id) {
+    const [regrasRes, candRes, deptsRes, funcoesRes] = await Promise.all([
+      supabase.from("geef_regras_tarefeiro").select("*").eq("id", true).maybeSingle(),
+      supabase
+        .from("candidaturas_tarefeiro")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("criado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from("departamentos").select("id, nome, codigo_feb").eq("ativo", true).order("base_feb", { ascending: false }).order("ordem_exibicao", { ascending: true }).order("nome"),
+      supabase.from("funcoes").select("id, nome, rotina_especial").eq("ativo", true).order("nome"),
+    ]);
+    regrasTarefeiro = (regrasRes.data ?? null) as RegrasTarefeiro | null;
+    minhaCandidatura = (candRes.data ?? null) as CandidaturaTarefeiroRow | null;
+    deptsJornada = deptsRes.data ?? [];
+    funcoesJornada = funcoesRes.data ?? [];
+    if (minhaCandidatura?.id) {
+      const { data: evData } = await supabase
+        .from("candidatura_tarefeiro_eventos")
+        .select("id, status_novo, motivo, regras_referencia, criado_em")
+        .eq("candidatura_id", minhaCandidatura.id)
+        .order("criado_em", { ascending: false });
+      candidaturaEventos = (evData ?? []) as CandidaturaEventoRow[];
+    }
   }
   const emprestimosTyped = emprestimos as EmprestimoArea[];
   const reservasTyped = reservas as ReservaArea[];
@@ -653,6 +724,145 @@ async function MinhaAreaContent() {
                     );
                   })}
                 </div>
+              </div>
+            </section>
+          )}
+
+          {Boolean(pessoa?.id) && usuario?.perfil !== "tarefeiro" && (
+            <section className="area-section" id="quer-ser-tarefeiro">
+              <h2 className="area-section-title">
+                {locale === "en" ? "Want to become a volunteer worker?" : "Quer ser Tarefeiro?"}
+              </h2>
+              <div className="admin-card">
+                <p>
+                  Consulte o <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>. A análise segue critérios objetivos (
+                  {regrasTarefeiro?.meses_minimos_frequentador ?? 0} mês(es) de frequentador,{' '}
+                  {regrasTarefeiro?.estudos_minimos_periodo ?? 0} presença(s) nos estudos de{' '}
+                  {regrasTarefeiro?.dia_estudo_referencia ?? "Terça-feira"} nos últimos{' '}
+                  {regrasTarefeiro?.periodo_estudos_meses ?? 6} mês(es), e prazo de{' '}
+                  {regrasTarefeiro?.prazo_sindicancia_dias ?? 60} dias para sindicância e reunião da Diretoria).
+                </p>
+
+                {minhaCandidatura && ["enviada", "em_sindicancia", "em_reuniao_diretoria"].includes(minhaCandidatura.status) ? (
+                  <div className="area-panel-item">
+                    <strong>Candidatura em análise — Status: {minhaCandidatura.status}</strong>
+                    <p>
+                      Prazo previsto: {minhaCandidatura.prazo_analise_em ? new Date(minhaCandidatura.prazo_analise_em).toLocaleDateString("pt-BR") : "—"} ·
+                      Tempo apurado: {minhaCandidatura.meses_frequentador_apurado ?? 0} mês(es) ·
+                      Presenças em estudo: {minhaCandidatura.presencas_estudo_apuradas ?? 0}
+                    </p>
+                    {candidaturaEventos.length > 0 && (
+                      <ul>
+                        {candidaturaEventos.map((ev) => (
+                          <li key={ev.id}>
+                            {new Date(ev.criado_em).toLocaleDateString("pt-BR")} — <strong>{ev.status_novo}</strong>
+                            {ev.motivo ? `: ${ev.motivo}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {minhaCandidatura?.status === "negada" && (
+                      <div className="area-panel-item" role="status">
+                        <strong>Bilhete de Devolutiva — Candidatura não aprovada neste ciclo</strong>
+                        <p><strong>Motivo:</strong> {minhaCandidatura.decisao_motivo || "Não informado."}</p>
+                        {minhaCandidatura.decisao_regras_referencia && (
+                          <p><strong>Regras de referência:</strong> {minhaCandidatura.decisao_regras_referencia}</p>
+                        )}
+                      </div>
+                    )}
+
+                    <form action={salvarOuEnviarCandidaturaTarefeiro} className="login-form">
+                      <div className="form-group">
+                        <label htmlFor="motivacao">Por que você deseja servir como tarefeiro?</label>
+                        <textarea
+                          id="motivacao"
+                          name="motivacao"
+                          rows={2}
+                          defaultValue={minhaCandidatura?.status === "rascunho" ? (minhaCandidatura.respostas_guiadas?.motivacao ?? "") : ""}
+                          className="profile-form-input"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="disponibilidade">Quais dias e horários você tem disponibilidade?</label>
+                        <input
+                          id="disponibilidade"
+                          name="disponibilidade"
+                          type="text"
+                          placeholder="Ex.: Terças 19h30 e Quintas 18h30–20h30"
+                          defaultValue={minhaCandidatura?.status === "rascunho" ? (minhaCandidatura.respostas_guiadas?.disponibilidade ?? "") : ""}
+                          className="profile-form-input"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="participa_estudo_terca">Você participa dos estudos de {regrasTarefeiro?.dia_estudo_referencia ?? "Terça-feira"}?</label>
+                        <select
+                          id="participa_estudo_terca"
+                          name="participa_estudo_terca"
+                          defaultValue={minhaCandidatura?.status === "rascunho" ? (minhaCandidatura.respostas_guiadas?.participa_estudo_terca ?? "nao") : "nao"}
+                          className="profile-form-input"
+                        >
+                          <option value="sim">Sim, regularmente</option>
+                          <option value="ocasionalmente">Ocasionalmente</option>
+                          <option value="nao">Ainda não</option>
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="departamento_id">Departamento de interesse (opcional)</label>
+                        <select
+                          id="departamento_id"
+                          name="departamento_id"
+                          defaultValue={minhaCandidatura?.status === "rascunho" ? (minhaCandidatura.departamento_id ?? "") : ""}
+                          className="profile-form-input"
+                        >
+                          <option value="">Decidir junto com a Diretoria</option>
+                          {deptsJornada.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.nome}{d.codigo_feb ? ` (${d.codigo_feb})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label>Funções de interesse (opcional)</label>
+                        <div className="lgpd-consent-stack" style={{ maxHeight: "10rem", overflowY: "auto" }}>
+                          {funcoesJornada.map((f) => (
+                            <label key={f.id} className="lgpd-consent-check">
+                              <input
+                                type="checkbox"
+                                name="funcao_ids"
+                                value={f.id}
+                                defaultChecked={minhaCandidatura?.status === "rascunho" && Boolean(minhaCandidatura.funcao_ids?.includes(f.id))}
+                              />
+                              <span>
+                                {f.nome}
+                                {f.rotina_especial ? " (rotina especial)" : ""}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="lgpd-consent-check">
+                        <input
+                          type="checkbox"
+                          name="usa_rotina_especial"
+                          defaultChecked={minhaCandidatura?.status === "rascunho" && Boolean(minhaCandidatura.usa_rotina_especial)}
+                        />
+                        <span>Solicito análise pela rotina especial (ex.: Músico / Apoio Musical).</span>
+                      </label>
+                      <div className="module-grid align-start">
+                        <button type="submit" name="acao" value="rascunho" className="admin-btn admin-btn-secondary">
+                          Salvar rascunho
+                        </button>
+                        <button type="submit" name="acao" value="enviar" className="admin-btn admin-btn-primary">
+                          Enviar para Diretoria ({regrasTarefeiro?.prazo_sindicancia_dias ?? 60} dias)
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )}
               </div>
             </section>
           )}
