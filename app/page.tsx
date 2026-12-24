@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
 import { HomeScheduleCarousel } from "@/components/home-schedule-carousel";
 import { HandwrittenMotto } from "@/components/handwritten-motto";
+import { HeroIconNav } from "@/components/hero-icon-nav";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -125,6 +126,7 @@ export default async function Home({ searchParams }: HomePageProps) {
               text={copy.home.motto.text}
               attribution={copy.home.motto.attribution}
             />
+            <HeroIconNav />
           </div>
 
           <HomeScheduleCarousel locale={locale} />

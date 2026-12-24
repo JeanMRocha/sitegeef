@@ -5,7 +5,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { site } from "@/lib/site-data";
-import { getLocalizedNavItems, type Locale } from "@/lib/multilingual";
+import { type Locale } from "@/lib/multilingual";
+import {
+  PUBLIC_NAV_GROUPS,
+  findActiveNavGroup,
+  isMusicRoute,
+  isNavLinkActive,
+  type PublicNavLink,
+} from "@/lib/public-nav";
 import { SiteHeaderActions } from "@/components/site-header-actions";
 
 type SiteHeaderProps = {
@@ -14,20 +21,6 @@ type SiteHeaderProps = {
   nomeCompleto: string | null;
   avatarUrl: string | null;
   hasAdminAccess: boolean;
-};
-
-type NavLinkItem = {
-  href: string;
-  label: string;
-  openInNewTab?: boolean;
-};
-
-type NavGroup = {
-  key: string;
-  href: string;
-  label: string;
-  shortLabel: string;
-  links: NavLinkItem[];
 };
 
 export function SiteHeader({
@@ -40,102 +33,31 @@ export function SiteHeader({
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
   const closeTimerRef = useRef<number | null>(null);
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>(null);
 
-  const primaryLinks = getLocalizedNavItems(locale).filter((item) => item.primary);
-  const navGroups: NavGroup[] = [
-    {
-      key: "quem-somos",
-      href: "/quem-somos",
-      label: "Quem somos",
-      shortLabel: "A Casa",
-      links: primaryLinks
-        .filter((item) => item.href === "/quem-somos")
-        .concat([
-          { href: "/institucional", label: "Credibilidade e filiações" },
-          { href: "/estatuto-e-regras", label: "Estatuto e Regras" },
-          { href: "/identidade-visual", label: "Identidade visual" },
-        ]),
-    },
-    {
-      key: "oferecemos",
-      href: "/atividades",
-      label: "O que oferecemos",
-      shortLabel: "Atividades",
-      links: primaryLinks
-        .filter((item) => ["/atividades", "/evangelizacao", "/atendimento-fraterno"].includes(item.href))
-        .concat([
-          { href: "/estudos", label: "Estudos" },
-          { href: "/evangelho-no-lar", label: "Evangelho no Lar" },
-        ]),
-    },
-    {
-      key: "reuniao-publica",
-      href: "/reuniao-publica",
-      label: "Reunião pública",
-      shortLabel: "Reunião",
-      links: [
-        { href: "/reuniao-publica", label: "Visão geral" },
-        { href: "/reuniao-publica/programacao", label: "Programação" },
-        { href: "/reuniao-publica/musicas", label: "Músicas" },
-        { href: "/reuniao-publica/avisos", label: "Avisos" },
-        { href: "/reuniao-publica/leitura", label: "Leituras" },
-        { href: "/reuniao-publica/escalas", label: "Escalas" },
-        { href: "/reuniao-publica/live", label: "Ao vivo" },
-      ],
-    },
-    {
-      key: "biblioteca",
-      href: "/biblioteca",
-      label: "Biblioteca",
-      shortLabel: "Biblioteca",
-      links: [
-        { href: "/biblioteca/livros", label: "Catálogo de livros" },
-        { href: "/biblioteca/leitor", label: "Área do leitor" },
-      ],
-    },
-    {
-      key: "participe",
-      href: "/participe",
-      label: "Participe",
-      shortLabel: "Participe",
-      links: [
-        { href: "/participe/voluntariado", label: "Voluntariado" },
-        { href: "/participe/doacoes", label: "Doações" },
-        { href: "/noticias", label: "Notícias e Eventos" },
-      ],
-    },
+  const onMusicPath = isMusicRoute(pathname);
+  const routeGroup = findActiveNavGroup(pathname);
+
+  const musicLinks: PublicNavLink[] = [
+    { href: "/reuniao-publica", label: "Reunião", shortLabel: "Reunião" },
+    { href: "/reuniao-publica/musicas", label: "Músicas", shortLabel: "Músicas" },
+    { href: "/reuniao-publica/musicas/passes", label: "Passes", shortLabel: "Passes" },
   ];
 
-  const musicLinks: NavLinkItem[] = [
-    { href: "/reuniao-publica", label: "← Reunião pública" },
-    { href: "/reuniao-publica/musicas", label: "Músicas" },
-    { href: "/reuniao-publica/musicas/passes", label: "Passes" },
-  ];
-
-  const isMusicPath =
-    pathname === "/reuniao-publica/musicas" ||
-    pathname.startsWith("/reuniao-publica/musicas/") ||
-    pathname === "/musicas" ||
-    pathname.startsWith("/musicas/");
-
-  const routeGroup =
-    navGroups.find((group) => pathname === group.href) ??
-    navGroups.find((group) =>
-      group.links.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)),
-    );
-
-  const isLinkActive = (href: string) => {
-    if (isMusicPath && href === "/reuniao-publica") return false;
-    if (href === "/reuniao-publica") return pathname === href;
-    if (isMusicPath && (href === "/reuniao-publica/musicas" || href === "/musicas")) {
-      return pathname === href;
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const contextTabs: PublicNavLink[] = onMusicPath
+    ? musicLinks
+    : routeGroup
+      ? [{ href: "/", label: "Início", shortLabel: "Início" }, ...routeGroup.links]
+      : pathname !== "/"
+        ? [
+            { href: "/", label: "Início", shortLabel: "Início" },
+            ...PUBLIC_NAV_GROUPS.map((group) => ({
+              href: group.href,
+              label: group.shortLabel,
+              shortLabel: group.shortLabel,
+            })),
+          ]
+        : [];
 
   function clearCloseTimer() {
     if (closeTimerRef.current !== null) {
@@ -158,14 +80,12 @@ export function SiteHeader({
 
   useEffect(() => {
     setOpenGroup(null);
-    setMobileMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenGroup(null);
-        setMobileMenuOpen(false);
       }
     }
 
@@ -213,7 +133,7 @@ export function SiteHeader({
             Início
           </Link>
 
-          {navGroups.map((group) => {
+          {PUBLIC_NAV_GROUPS.map((group) => {
             const isOpen = openGroup === group.key;
             const isRouteActive = routeGroup?.key === group.key;
             return (
@@ -257,8 +177,8 @@ export function SiteHeader({
                         key={`${group.key}-${item.href}`}
                         href={item.href}
                         role="menuitem"
-                        className={`site-nav-dropdown-item${isLinkActive(item.href) ? " is-active" : ""}`}
-                        aria-current={isLinkActive(item.href) ? "page" : undefined}
+                        className={`site-nav-dropdown-item${isNavLinkActive(pathname, item.href, onMusicPath) ? " is-active" : ""}`}
+                        aria-current={isNavLinkActive(pathname, item.href, onMusicPath) ? "page" : undefined}
                         target={item.openInNewTab ? "_blank" : undefined}
                         rel={item.openInNewTab ? "noopener noreferrer" : undefined}
                         onClick={() => setOpenGroup(null)}
@@ -282,17 +202,6 @@ export function SiteHeader({
         </nav>
 
         <div className="site-header-end">
-          <button
-            type="button"
-            className="site-mobile-menu-toggle"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="site-mobile-navigation"
-            aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <span aria-hidden="true">{mobileMenuOpen ? "×" : "☰"}</span>
-          </button>
-
           <SiteHeaderActions
             locale={locale}
             userEmail={userEmail}
@@ -303,75 +212,27 @@ export function SiteHeader({
         </div>
       </div>
 
-      {isMusicPath && !mobileMenuOpen && (
-        <nav className="site-context-navigation site-context-navigation--music" aria-label="Navegação de músicas">
-          <div className="site-context-navigation-links">
-            {musicLinks.map((item) => (
-              <Link
-                key={`music-${item.href}`}
-                href={item.href}
-                className={`site-context-navigation-link${isLinkActive(item.href) ? " is-active" : ""}`}
-                aria-current={isLinkActive(item.href) ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
-      )}
-
-      {mobileMenuOpen && (
-        <nav id="site-mobile-navigation" className="site-mobile-navigation" aria-label="Navegação mobile">
-          <Link
-            href="/"
-            className={`site-mobile-direct-link${pathname === "/" ? " is-active" : ""}`}
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Início
-          </Link>
-
-          {navGroups.map((group) => {
-            const isExpanded = mobileExpandedGroup === group.key;
+      {contextTabs.length > 0 && (
+        <nav
+          className={`site-context-tabs${onMusicPath ? " site-context-tabs--always" : ""}`}
+          aria-label="Navegação da seção"
+        >
+          {contextTabs.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : isNavLinkActive(pathname, item.href, onMusicPath);
             return (
-              <div key={group.key} className="site-mobile-nav-group">
-                <button
-                  type="button"
-                  className="site-mobile-nav-group-trigger"
-                  aria-expanded={isExpanded}
-                  onClick={() => setMobileExpandedGroup(isExpanded ? null : group.key)}
-                >
-                  <span>{group.label}</span>
-                  <span className={`site-nav-chevron${isExpanded ? " is-rotated" : ""}`} aria-hidden="true">▾</span>
-                </button>
-                {isExpanded && (
-                  <div className="site-mobile-nav-sublinks">
-                    {group.links.map((item) => (
-                      <Link
-                        key={`${group.key}-mobile-${item.href}`}
-                        href={item.href}
-                        className={`site-nav-dropdown-item${isLinkActive(item.href) ? " is-active" : ""}`}
-                        aria-current={isLinkActive(item.href) ? "page" : undefined}
-                        target={item.openInNewTab ? "_blank" : undefined}
-                        rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <Link
+                key={`ctx-${item.href}`}
+                href={item.href}
+                className={`site-context-tab${active ? " is-active" : ""}`}
+                aria-current={active ? "page" : undefined}
+              >
+                {item.shortLabel ?? item.label}
+              </Link>
             );
           })}
-
-          <Link
-            href="/contato"
-            className={`site-mobile-direct-link${pathname === "/contato" || pathname.startsWith("/contato/") ? " is-active" : ""}`}
-            aria-current={pathname === "/contato" || pathname.startsWith("/contato/") ? "page" : undefined}
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Contato
-          </Link>
         </nav>
       )}
     </header>

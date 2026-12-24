@@ -6761,6 +6761,204 @@ a.button.musica-icon-button {
   border-color: rgba(255, 224, 240, 0.2);
 }
 
+/* ===== Hero Icon Nav + Frosted Bottom Sheet (Option A mobile-first) ===== */
+.hero-icon-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.15rem;
+}
+
+.hero-icon-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 1 0 58px;
+  max-width: 76px;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 248, 243, 0.9);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.hero-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(14, 4, 10, 0.22);
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.hero-icon-btn:hover .hero-icon-circle,
+.hero-icon-btn:focus-visible .hero-icon-circle,
+.hero-icon-btn.is-active .hero-icon-circle {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.58);
+  transform: translateY(-2px);
+}
+
+.hero-icon-btn:focus-visible {
+  outline: none;
+}
+
+.hero-icon-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: rgba(255, 248, 243, 0.92);
+  white-space: nowrap;
+}
+
+.nav-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(14, 6, 12, 0.54);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: sheet-fade-in 180ms ease both;
+}
+
+.nav-sheet {
+  width: min(100%, 480px);
+  padding: 0.65rem 1.25rem calc(1.35rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: rgba(255, 251, 247, 0.96);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-bottom: 0;
+  box-shadow: 0 -16px 48px rgba(14, 4, 10, 0.28);
+  color: #1e1b18;
+  animation: sheet-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root.dark .nav-sheet {
+  background: rgba(24, 18, 22, 0.96);
+  border-color: rgba(255, 224, 240, 0.2);
+  color: #f6f1ea;
+}
+
+.nav-sheet-handle {
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 0.85rem;
+  border-radius: 999px;
+  background: rgba(30, 27, 24, 0.2);
+}
+
+:root.dark .nav-sheet-handle {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.nav-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.nav-sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.nav-sheet-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(30, 27, 24, 0.07);
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:root.dark .nav-sheet-close {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-sheet-links {
+  display: grid;
+}
+
+.nav-sheet-link {
+  display: block;
+  padding: 0.85rem 0.25rem;
+  border-top: 1px solid rgba(30, 27, 24, 0.09);
+  color: inherit;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: color 160ms ease, padding-left 160ms ease;
+}
+
+:root.dark .nav-sheet-link {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-sheet-link:hover,
+.nav-sheet-link:focus-visible {
+  color: var(--uva);
+  padding-left: 0.4rem;
+  outline: none;
+}
+
+@media (min-width: 720px) {
+  .hero-icon-nav {
+    display: none;
+  }
+}
+
+@keyframes sheet-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .story-scroll-cue {
   margin: 1rem 0 0;
   font-size: 0.82rem;
