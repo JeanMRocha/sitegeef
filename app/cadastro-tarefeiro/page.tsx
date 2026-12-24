@@ -62,7 +62,7 @@ export default async function CadastroTarefeiroPage() {
               </select>
             </div>
 
-            <button type="submit" className="login-submit">
+            <button type="submit" className="button button-primary login-submit">
               Criar conta de tarefeiro
             </button>
           </form>
