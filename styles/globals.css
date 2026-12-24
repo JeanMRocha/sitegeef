@@ -4161,8 +4161,9 @@ a.button.musica-icon-button {
 }
 
 .biblioteca-books-section-heading {
-  align-items: flex-end;
+  align-items: flex-start;
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   justify-content: space-between;
   margin-bottom: 1rem;
@@ -6572,6 +6573,186 @@ a.button.musica-icon-button {
     width: 100%;
     animation: none;
   }
+}
+
+/* ===== Unified Public Flow (compact full-bleed heroes + frosted glass) ===== */
+.content-page--public-flow {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.public-hero--compact {
+  min-height: clamp(200px, 28vh, 275px);
+  align-items: flex-end;
+}
+
+.public-hero--compact .story-hero-inner {
+  padding: clamp(2rem, 4vw, 3rem) 0;
+  gap: 0.45rem;
+}
+
+.public-hero--compact h1 {
+  font-size: clamp(1.9rem, 3.8vw, 2.95rem);
+  max-width: 24ch;
+}
+
+.public-glass-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 860px) {
+  .public-glass-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.public-glass-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-height: 132px;
+  padding: 1.35rem 1.4rem;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 252, 248, 0.78);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 10px 26px rgba(30, 27, 24, 0.06);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.public-glass-tile:hover,
+.public-glass-tile:focus-visible {
+  transform: translateY(-3px);
+  background: #ffffff;
+  border-color: rgba(110, 18, 73, 0.28);
+  box-shadow: 0 16px 34px rgba(110, 18, 73, 0.12);
+  outline: none;
+}
+
+.public-glass-tile h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.18;
+}
+
+.public-glass-tile p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.content-card--glass {
+  background: rgba(255, 252, 248, 0.82);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(231, 225, 216, 0.9);
+  box-shadow: 0 10px 28px rgba(30, 27, 24, 0.06);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.content-card--glass:hover {
+  transform: translateY(-2px);
+  border-color: rgba(110, 18, 73, 0.24);
+  box-shadow: 0 16px 36px rgba(30, 27, 24, 0.1);
+}
+
+.contact-details-band {
+  display: grid;
+  gap: 1rem;
+}
+
+.contact-details-band .contact-social-rail {
+  grid-area: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-items: start;
+  gap: 0.65rem;
+  width: auto;
+  padding-top: 0;
+}
+
+.contact-details-band .contact-social-rail-link {
+  width: 3.1rem;
+  height: 3.1rem;
+  min-height: 0;
+  border-radius: 999px;
+  background: rgba(255, 252, 248, 0.82);
+  border: 1px solid var(--border);
+}
+
+/* Immersive glass Login page */
+.login-page--immersive {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: -1.5rem;
+  margin-bottom: -2.5rem;
+  min-height: calc(100vh - 60px);
+  padding: 2rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #1d0e17;
+}
+
+.login-page-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  filter: blur(4px) saturate(0.95);
+  transform: scale(1.06);
+}
+
+.login-page-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 65% 65% at 50% 50%, rgba(28, 10, 22, 0.48), rgba(18, 8, 14, 0.78)),
+    linear-gradient(135deg, rgba(110, 18, 73, 0.35), rgba(36, 84, 61, 0.3));
+}
+
+.login-modal--glass {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 251, 247, 0.9);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 30px 75px rgba(10, 3, 8, 0.42);
+}
+
+:root.dark .public-glass-tile,
+:root.dark .content-card--glass {
+  background: rgba(34, 28, 30, 0.78);
+  border-color: rgba(255, 224, 240, 0.14);
+  color: #f4efe7;
+}
+
+:root.dark .public-glass-tile:hover,
+:root.dark .content-card--glass:hover {
+  background: rgba(44, 34, 40, 0.92);
+  border-color: rgba(224, 138, 196, 0.32);
+}
+
+:root.dark .login-modal--glass {
+  background: rgba(28, 22, 26, 0.88);
+  border-color: rgba(255, 224, 240, 0.2);
 }
 
 .story-scroll-cue {

@@ -33,11 +33,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     : undefined;
 
   return (
-    <main className={`login-page ${isPopup ? "login-page-popup" : ""}`}>
-      <div className="login-modal">
+    <main className={`login-page login-page--immersive${isPopup ? " login-page-popup" : ""}`}>
+      <img
+        src="/images/geef/geef-fachada-2026.jpg"
+        alt=""
+        className="login-page-bg"
+        aria-hidden="true"
+      />
+      <div className="login-page-overlay" aria-hidden="true" />
+
+      <div className="login-modal login-modal--glass">
         <div className="login-modal-head">
           <div>
-            <p className="eyebrow">GEEF</p>
             <h1>{copy.login.title}</h1>
             <p className="login-modal-lead">{copy.login.lead}</p>
           </div>
@@ -52,7 +59,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="login-footer">
           <p>{copy.login.footer}</p>
           <p>
-            Consulte nosso <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>.
+            <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>
           </p>
         </div>
       </div>

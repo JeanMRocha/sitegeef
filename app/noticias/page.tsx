@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { PublicHero } from '@/components/public-hero';
 
 export const metadata: Metadata = {
   title: 'Notícias e Eventos | GEEF',
@@ -29,43 +30,38 @@ export default async function NoticiasPage() {
   const publicacoes = (data ?? []) as PublicacaoRow[];
 
   return (
-    <main className="content-page">
-      <section className="content-hero">
-        <div className="content-hero-body">
-          <div className="content-copy">
-            <div className="content-copy-heading">
-              <h1>Notícias e Eventos</h1>
-              <Link className="content-hero-action" href="/agenda">
-                Ver agenda <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-            <div className="content-copy-body">
-              <p className="content-summary">
-                Comunicados, eventos especiais e divulgações oficiais do Grupo Espírita Elias Francis.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main className="content-page content-page--public-flow">
+      <PublicHero
+        image="acao"
+        title="Notícias e Eventos"
+        breadcrumb={{ homeLabel: 'Início', currentLabel: 'Notícias' }}
+        action={
+          <Link className="content-hero-action" href="/agenda">
+            Ver agenda
+          </Link>
+        }
+        compact
+      />
 
       <section className="content-grid" aria-label="Publicações recentes">
         {publicacoes.length === 0 ? (
-          <article className="content-card">
+          <article className="content-card content-card--glass">
             <h2>Nenhuma notícia publicada no momento</h2>
             <p>
               Em breve publicaremos aqui os próximos eventos, comemorações e novidades da casa.
-              Enquanto isso, confira nossa <Link href="/agenda">agenda de atividades</Link>.
+              Confira nossa <Link href="/agenda">agenda de atividades</Link>.
             </p>
           </article>
         ) : (
           publicacoes.map((item) => {
             const refDate = item.publicado_em ?? item.criado_em;
             return (
-              <article key={item.id} className="content-card">
-                <p className="eyebrow">
-                  {item.tipo || 'Notícia'}
-                  {refDate ? ` · ${new Date(refDate).toLocaleDateString('pt-BR')}` : ''}
-                </p>
+              <article key={item.id} className="content-card content-card--glass">
+                {refDate && (
+                  <span className="book-feature-tag">
+                    {new Date(refDate).toLocaleDateString('pt-BR')}
+                  </span>
+                )}
                 <h2>{item.titulo}</h2>
                 {item.conteudo && <p>{item.conteudo}</p>}
               </article>

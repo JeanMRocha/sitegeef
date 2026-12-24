@@ -1,30 +1,37 @@
-import Image from "next/image";
 import Link from "next/link";
+import { PublicHero } from "@/components/public-hero";
 
 export const metadata = {
-  title: "Reunião pública - GEEF",
-  description: "Início da reunião pública do GEEF.",
+  title: "Reunião pública | GEEF",
+  description: "Programação, músicas, avisos, leituras, escalas e transmissão da reunião pública do GEEF.",
 };
+
+const LINKS = [
+  { href: "/reuniao-publica/programacao", title: "Programação", desc: "Sequência e horários da reunião" },
+  { href: "/reuniao-publica/live", title: "Ao vivo", desc: "Acompanhe a apresentação" },
+  { href: "/reuniao-publica/escalas", title: "Escalas", desc: "Agenda e funções da casa" },
+  { href: "/reuniao-publica/musicas", title: "Músicas", desc: "Repertório e passes" },
+  { href: "/reuniao-publica/avisos", title: "Avisos", desc: "Comunicados recentes" },
+  { href: "/reuniao-publica/leitura", title: "Leituras", desc: "Referências e textos de apoio" },
+];
 
 export default function ReuniaoPublicaPage() {
   return (
-    <main className="reuniao-publica-home">
-      <section className="reuniao-publica-home-card">
-        <Image
-          src="/brand/logo-oficial-transparent.png"
-          alt="GEEF"
-          width={300}
-          height={130}
-          priority
-        />
-        <div>
-          <span className="reuniao-publica-kicker">Reunião pública</span>
-          <h1>Início</h1>
-          <p>Organize a apresentação, os avisos e as músicas da reunião.</p>
-        </div>
-        <Link href="/reuniao-publica/live" className="reuniao-publica-primary-action">
-          Abrir ao vivo
-        </Link>
+    <main className="content-page content-page--public-flow">
+      <PublicHero
+        image="salao"
+        title="Reunião pública"
+        breadcrumb={{ homeLabel: "Início", currentLabel: "Reunião pública" }}
+        compact
+      />
+
+      <section className="public-glass-grid" aria-label="Áreas da reunião pública">
+        {LINKS.map((item) => (
+          <Link key={item.href} href={item.href} className="public-glass-tile">
+            <h2>{item.title}</h2>
+            <p>{item.desc}</p>
+          </Link>
+        ))}
       </section>
     </main>
   );

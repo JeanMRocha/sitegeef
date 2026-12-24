@@ -7,6 +7,7 @@ import { parsePublicCatalogCqlQuery, PublicCatalogCqlError } from "@/lib/bibliot
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { createClient } from "@/lib/supabase/server";
 import { createReaderReservation } from "../actions";
+import { PublicHero } from "@/components/public-hero";
 
 export const metadata: Metadata = {
   title: "Livros | Biblioteca GEEF",
@@ -106,19 +107,18 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   });
 
   return (
-    <main className="public-page public-page--animated biblioteca-books-page">
-      <section className="content-hero biblioteca-books-hero">
-        <div className="content-hero-body">
-          <div className="content-copy">
-            <p className="eyebrow">Biblioteca</p>
-            <h1>Livros</h1>
-            <div className="content-copy-body">
-              <p className="content-summary">Conheça o acervo disponível no GEEF.</p>
-            </div>
-          </div>
-          <Link href="/biblioteca/leitor" className="button button-secondary biblioteca-books-reader-link">Área do leitor</Link>
-        </div>
-      </section>
+    <main className="content-page content-page--public-flow biblioteca-books-page">
+      <PublicHero
+        image="salao"
+        title="Livros"
+        breadcrumb={{ homeLabel: "Início", currentLabel: "Biblioteca" }}
+        action={
+          <Link href="/biblioteca/leitor" className="content-hero-action">
+            Área do leitor
+          </Link>
+        }
+        compact
+      />
 
       <section className="biblioteca-books-catalog" aria-labelledby="biblioteca-books-title">
         <div className="biblioteca-books-section-heading">

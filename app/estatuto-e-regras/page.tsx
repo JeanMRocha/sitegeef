@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { PublicHero } from '@/components/public-hero';
 
 export const metadata: Metadata = {
   title: 'Estatuto e Regras | GEEF',
@@ -55,24 +56,18 @@ export default async function EstatutoERegrasPage() {
   const especiais = (especiaisRes.data ?? []) as FuncaoEspecialRow[];
 
   return (
-    <main className="content-page">
-      <section className="content-hero">
-        <div className="content-hero-body">
-          <div className="content-copy">
-            <div className="content-copy-heading">
-              <h1>Estatuto e Regras</h1>
-              <Link className="content-hero-action" href="/minha-area#quer-ser-tarefeiro">
-                Ir para Minha Área <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-            <div className="content-copy-body">
-              <p className="content-summary">
-                Transparência institucional: as mesmas regras e critérios objetivos valem para todas as pessoas que participam ou desejam ingressar como tarefeiros no GEEF.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main className="content-page content-page--public-flow">
+      <PublicHero
+        image="fachada"
+        title="Estatuto e Regras"
+        breadcrumb={{ homeLabel: 'Início', currentLabel: 'Estatuto e Regras' }}
+        action={
+          <Link className="content-hero-action" href="/minha-area#quer-ser-tarefeiro">
+            Minha Área
+          </Link>
+        }
+        compact
+      />
 
       <section className="content-grid" aria-label="Estatuto e critérios objetivos">
         <article className="content-card">
