@@ -4,22 +4,37 @@ import { redirect } from 'next/navigation';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 
-export async function getDepartamentosAtivosParaCadastro() {
+export async function getOpcoesCadastroTarefeiro() {
   try {
     const supabase = createServiceRoleClient();
-    const { data, error } = await supabase
-      .from('departamentos')
-      .select('id, nome, codigo_feb, base_feb')
-      .eq('ativo', true)
-      .order('base_feb', { ascending: false })
-      .order('ordem_exibicao', { ascending: true })
-      .order('nome', { ascending: true });
+    const [departamentosRes, funcoesRes] = await Promise.all([
+      supabase
+        .from('departamentos')
+        .select('id, nome, codigo_feb, base_feb')
+        .eq('ativo', true)
+        .order('base_feb', { ascending: false })
+        .order('ordem_exibicao', { ascending: true })
+        .order('nome', { ascending: true }),
+      supabase
+        .from('funcoes')
+        .select('id, nome, descricao, escalavel')
+        .eq('ativo', true)
+        .order('escalavel', { ascending: false })
+        .order('nome', { ascending: true }),
+    ]);
 
-    if (error) return [];
-    return data ?? [];
+    return {
+      departamentos: departamentosRes.data ?? [],
+      funcoes: funcoesRes.data ?? [],
+    };
   } catch {
-    return [];
+    return { departamentos: [], funcoes: [] };
   }
+}
+
+export async function getDepartamentosAtivosParaCadastro() {
+  const { departamentos } = await getOpcoesCadastroTarefeiro();
+  return departamentos;
 }
 
 export async function cadastrarTarefeiro(formData: FormData) {
@@ -27,6 +42,16 @@ export async function cadastrarTarefeiro(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
   const password = String(formData.get('password') ?? '');
   const departamentoId = String(formData.get('departamento_id') ?? '').trim();
+  const disponibilidade = String(formData.get('disponibilidade') ?? '').trim();
+  const aceiteConduta = formData.get('aceite_conduta') === 'on';
+  const funcaoIds = Array.from(
+    new Set(
+      formData
+        .getAll('funcao_ids')
+        .map((value) => String(value).trim())
+        .filter(Boolean),
+    ),
+  );
 
   if (nome.length < 3) {
     redirect(
@@ -49,6 +74,14 @@ export async function cadastrarTarefeiro(formData: FormData) {
       buildFlashNoticeUrl('/cadastro-tarefeiro', {
         variant: 'error',
         message: 'A senha precisa ter pelo menos 8 caracteres.',
+      }),
+    );
+  }
+  if (!aceiteConduta) {
+    redirect(
+      buildFlashNoticeUrl('/cadastro-tarefeiro', {
+        variant: 'error',
+        message: 'Marque a ciência da LGPD e das normas de voluntariado para continuar.',
       }),
     );
   }
@@ -108,10 +141,14 @@ export async function cadastrarTarefeiro(formData: FormData) {
     .maybeSingle();
 
   let pessoaId = existingPerson?.id ?? null;
+  const observacoes = disponibilidade
+    ? `Disponibilidade informada no autocadastro: ${disponibilidade.slice(0, 300)}`
+    : null;
+
   if (!pessoaId) {
     const { data: newPerson } = await supabase
       .from('pessoas')
-      .insert({ nome, email, status: 'ativo', allowlist_id: allowlistId })
+      .insert({ nome, email, status: 'ativo', allowlist_id: allowlistId, observacoes })
       .select('id')
       .single();
     pessoaId = newPerson?.id ?? null;
@@ -124,6 +161,27 @@ export async function cadastrarTarefeiro(formData: FormData) {
         { pessoa_id: pessoaId, vinculo: 'tarefeiro', desde: new Date().toISOString().slice(0, 10) },
         { onConflict: 'pessoa_id,vinculo' },
       );
+
+    await supabase.from('consentimentos_lgpd').insert({
+      pessoa_id: pessoaId,
+      finalidade: 'cadastro_tarefeiro_e_conduta',
+      base_legal: 'consentimento',
+      canal_autorizado: 'site',
+      status: 'ativo',
+      data_consentimento: new Date().toISOString(),
+    });
+
+    if (funcaoIds.length > 0) {
+      await supabase.from('tarefeiro_funcoes').upsert(
+        funcaoIds.map((funcaoId) => ({
+          pessoa_id: pessoaId,
+          funcao_id: funcaoId,
+          habilitado: false,
+          observacao: 'Interesse informado no autocadastro (aguardando aprovação da coordenação)',
+        })),
+        { onConflict: 'pessoa_id,funcao_id' },
+      );
+    }
   }
 
   await supabase.from('profiles').upsert({
@@ -177,7 +235,7 @@ export async function cadastrarTarefeiro(formData: FormData) {
   redirect(
     buildFlashNoticeUrl('/login', {
       variant: 'success',
-      message: 'Cadastro realizado! Entre com seu e-mail e senha para acessar suas tarefas.',
+      message: 'Cadastro realizado! Entre com seu e-mail e senha para assinar seus termos e acessar suas tarefas.',
     }),
   );
 }

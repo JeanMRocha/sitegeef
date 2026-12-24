@@ -66,7 +66,8 @@ export async function getDepartamentoById(id: string) {
         `
         *,
         departamento_membros (id, pessoa_id, cargo, desde, pessoas (nome, email)),
-        departamento_funcoes (id, nome, descricao, responsavel_id, ativo, pessoas (nome))
+        departamento_funcoes (id, nome, descricao, responsavel_id, ativo, pessoas (nome)),
+        departamento_normas (id, titulo, versao, data_aprovacao, conteudo, ativo)
       `
       )
       .eq('id', id)
@@ -201,6 +202,59 @@ export async function toggleDepartamentoFuncao(
 
     if (error || data !== true) return { success: false };
     revalidatePath('/admin/departamentos');
+    revalidatePath(`/admin/departamentos/${departamentoId}`);
+    return { success: true };
+  } catch {
+    return { success: false };
+  }
+}
+
+export async function salvarDepartamentoNorma(
+  departamentoId: string,
+  payload: {
+    titulo: string;
+    conteudo: string;
+    versao?: string;
+    data_aprovacao?: string;
+    norma_id?: string;
+  },
+) {
+  await requireModuleAccess('pode_gerenciar_departamentos', ['administrador', 'diretoria']);
+  const supabase = await createClient();
+
+  try {
+    const { data, error } = await supabase.rpc('geef_salvar_departamento_norma', {
+      p_departamento_id: departamentoId,
+      p_titulo: payload.titulo,
+      p_conteudo: payload.conteudo,
+      p_versao: payload.versao || '1.0',
+      p_data_aprovacao: payload.data_aprovacao || null,
+      p_norma_id: payload.norma_id || null,
+    });
+
+    if (error || !data) return { success: false };
+    revalidatePath(`/admin/departamentos/${departamentoId}`);
+    return { success: true, norma: data };
+  } catch {
+    return { success: false };
+  }
+}
+
+export async function toggleDepartamentoNorma(
+  normaId: string,
+  ativo: boolean,
+  departamentoId: string,
+) {
+  await requireModuleAccess('pode_gerenciar_departamentos', ['administrador', 'diretoria']);
+  const supabase = await createClient();
+
+  try {
+    const { data, error } = await supabase.rpc('geef_toggle_departamento_norma', {
+      p_norma_id: normaId,
+      p_ativo: ativo,
+    });
+
+    if (error || data !== true) return { success: false };
     revalidatePath(`/admin/departamentos/${departamentoId}`);
     return { success: true };
   } catch {

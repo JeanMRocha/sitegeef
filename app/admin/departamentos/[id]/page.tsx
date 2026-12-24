@@ -7,7 +7,9 @@ import {
   getPessoasDisponiveis,
   removeMembro,
   salvarDepartamentoFuncao,
+  salvarDepartamentoNorma,
   toggleDepartamentoFuncao,
+  toggleDepartamentoNorma,
   toggleDepartamentoStatus,
   updateDepartamento,
 } from '../actions';
@@ -38,6 +40,15 @@ type DepartamentoFuncao = {
   } | null;
 };
 
+type DepartamentoNorma = {
+  id: string;
+  titulo: string;
+  versao: string;
+  data_aprovacao?: string | null;
+  conteudo: string;
+  ativo: boolean;
+};
+
 type DepartamentoDetalhe = {
   id: string;
   nome: string;
@@ -49,6 +60,7 @@ type DepartamentoDetalhe = {
   ativo: boolean;
   departamento_membros?: DepartamentoMembro[] | null;
   departamento_funcoes?: DepartamentoFuncao[] | null;
+  departamento_normas?: DepartamentoNorma[] | null;
 };
 
 type PessoaDisponivel = {
@@ -205,6 +217,35 @@ async function handleToggleFuncao(departamentoId: string, funcaoId: string, ativ
   );
 }
 
+async function handleSaveNorma(departamentoId: string, formData: FormData) {
+  'use server';
+  const result = await salvarDepartamentoNorma(departamentoId, {
+    titulo: String(formData.get('norma_titulo') || '').trim(),
+    versao: String(formData.get('norma_versao') || '1.0').trim(),
+    data_aprovacao: String(formData.get('norma_data_aprovacao') || '').trim() || undefined,
+    conteudo: String(formData.get('norma_conteudo') || '').trim(),
+  });
+  redirect(
+    buildFlashNoticeUrl(`/admin/departamentos/${departamentoId}`, {
+      variant: result.success ? 'success' : 'error',
+      message: result.success ? 'Norma salva.' : 'Não foi possível salvar a norma.',
+    }),
+  );
+}
+
+async function handleToggleNorma(departamentoId: string, normaId: string, ativo: boolean) {
+  'use server';
+  const result = await toggleDepartamentoNorma(normaId, ativo, departamentoId);
+  redirect(
+    buildFlashNoticeUrl(`/admin/departamentos/${departamentoId}`, {
+      variant: result.success ? 'success' : 'error',
+      message: result.success
+        ? ativo ? 'Norma ativada.' : 'Norma desativada.'
+        : 'Não foi possível alterar o status da norma.',
+    }),
+  );
+}
+
 async function DepartamentoContent({ id }: { id: string }) {
   const [departamentoRaw, pessoasRaw] = await Promise.all([getDepartamentoById(id), getPessoasDisponiveis()]);
   const departamento = departamentoRaw as DepartamentoDetalhe | null;
@@ -216,6 +257,7 @@ async function DepartamentoContent({ id }: { id: string }) {
 
   const membros = departamento.departamento_membros ?? [];
   const funcoes = departamento.departamento_funcoes ?? [];
+  const normas = departamento.departamento_normas ?? [];
   const coordenador = pessoas.find((p) => p.id === departamento.coordenador_id)?.nome || '—';
   const vice = pessoas.find((p) => p.id === departamento.vice_id)?.nome || '—';
 
@@ -461,6 +503,69 @@ async function DepartamentoContent({ id }: { id: string }) {
         ) : (
           <div className="area-empty mt-1">
             <p>Nenhuma função cadastrada para este departamento.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="admin-card panel-accent-card">
+        <div className="area-top-line">
+          <h2 className="form-card-title">Normas e Regimentos Internos</h2>
+          <span className="page-pagination-label">{normas.length} norma(s)</span>
+        </div>
+
+        <form action={(formData) => handleSaveNorma(id, formData)}>
+          <div className="form-grid-2">
+            <div className="admin-form-group">
+              <label htmlFor="norma_titulo">Título *</label>
+              <input id="norma_titulo" name="norma_titulo" type="text" required minLength={3} className="profile-form-input" placeholder="Ex.: Regimento Interno de Apoio" />
+            </div>
+            <div className="admin-form-group">
+              <label htmlFor="norma_versao">Versão</label>
+              <input id="norma_versao" name="norma_versao" type="text" defaultValue="1.0" className="profile-form-input" />
+            </div>
+            <div className="admin-form-group">
+              <label htmlFor="norma_data_aprovacao">Data de aprovação (opcional)</label>
+              <input id="norma_data_aprovacao" name="norma_data_aprovacao" type="date" className="profile-form-input" />
+            </div>
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="norma_conteudo">Conteúdo / Síntese das orientações *</label>
+            <textarea id="norma_conteudo" name="norma_conteudo" rows={4} required minLength={10} className="profile-form-input" />
+          </div>
+          <div className="form-actions-row">
+            <button type="submit" className="admin-btn admin-btn-primary">
+              ➕ Salvar norma
+            </button>
+          </div>
+        </form>
+
+        {normas.length > 0 ? (
+          <div className="department-stack mt-1">
+            {normas.map((norma) => (
+              <div key={norma.id} className="department-member-row">
+                <div>
+                  <strong>
+                    {norma.titulo} (v{norma.versao})
+                  </strong>
+                  <p className="department-member-meta">
+                    {norma.data_aprovacao
+                      ? `Aprovado em ${new Date(`${norma.data_aprovacao}T00:00:00`).toLocaleDateString('pt-BR')} · `
+                      : ''}
+                    {norma.ativo ? 'Ativa' : 'Inativa'}
+                  </p>
+                  <p className="text-sm-muted">{norma.conteudo}</p>
+                </div>
+                <form action={() => handleToggleNorma(id, norma.id, !norma.ativo)} className="inline-form">
+                  <button type="submit" className="admin-btn admin-btn-secondary admin-btn-small">
+                    {norma.ativo ? 'Desativar' : 'Ativar'}
+                  </button>
+                </form>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="area-empty mt-1">
+            <p>Nenhuma norma ou regimento cadastrado para este departamento.</p>
           </div>
         )}
       </div>

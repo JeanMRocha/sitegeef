@@ -764,6 +764,10 @@
     {
       "source_file": "20261225150000_palestrantes_curriculo_fichas_reuniao.sql",
       "local_version": "20261220000270"
+    },
+    {
+      "source_file": "20261225160000_normas_departamentos_funcoes_geef.sql",
+      "local_version": "20261220000271"
     }
   ]
 }

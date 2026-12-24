@@ -99,6 +99,7 @@
     "db:local:test-termos-antecedentes": "docker cp tests/sql/termos-antecedentes-lgpd.sql supabase_db_geef-biblioteca-local:/tmp/termos-antecedentes-lgpd.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/termos-antecedentes-lgpd.sql",
     "db:local:test-historico-aniversariantes": "docker cp tests/sql/historico-funcoes-aniversariantes-noticias.sql supabase_db_geef-biblioteca-local:/tmp/historico-funcoes-aniversariantes-noticias.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/historico-funcoes-aniversariantes-noticias.sql",
     "db:local:test-fichas-palestrantes": "docker cp tests/sql/fichas-reuniao-palestrantes.sql supabase_db_geef-biblioteca-local:/tmp/fichas-reuniao-palestrantes.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/fichas-reuniao-palestrantes.sql",
+    "db:local:test-normas-geef": "docker cp tests/sql/normas-departamentos-funcoes-geef.sql supabase_db_geef-biblioteca-local:/tmp/normas-departamentos-funcoes-geef.sql && docker exec supabase_db_geef-biblioteca-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/normas-departamentos-funcoes-geef.sql",
     "qa:local:library-report-volume": "node scripts/qa-biblioteca-volume-relatorios.mjs",
     "qa:local:library-module": "node scripts/qa-biblioteca-module-smoke.mjs",
     "qa:local:library-marc-import": "node scripts/qa-biblioteca-marc-import.mjs",

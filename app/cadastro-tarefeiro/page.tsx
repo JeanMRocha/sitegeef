@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { cadastrarTarefeiro, getDepartamentosAtivosParaCadastro } from './actions';
+import { cadastrarTarefeiro, getOpcoesCadastroTarefeiro } from './actions';
 
 export const metadata = {
   title: 'Cadastro de Tarefeiro | GEEF',
@@ -7,17 +7,17 @@ export const metadata = {
 };
 
 export default async function CadastroTarefeiroPage() {
-  const departamentos = await getDepartamentosAtivosParaCadastro();
+  const { departamentos, funcoes } = await getOpcoesCadastroTarefeiro();
 
   return (
     <main className="login-page">
-      <div className="login-modal">
+      <div className="login-modal" style={{ maxWidth: '640px' }}>
         <div className="login-modal-head">
           <div>
             <p className="eyebrow">GEEF • Tarefeiros</p>
             <h1>Cadastro de Tarefeiro</h1>
             <p className="login-modal-lead">
-              Crie sua conta para receber e acompanhar tarefas atribuídas pela Presidência e departamentos.
+              Crie sua conta, indique as funções em que deseja colaborar e sua disponibilidade. A habilitação final é feita pela coordenação de cada departamento.
             </p>
           </div>
           <Link href="/login" className="login-close-link" aria-label="Voltar ao login">
@@ -61,6 +61,40 @@ export default async function CadastroTarefeiroPage() {
                 ))}
               </select>
             </div>
+
+            <div className="form-group">
+              <label htmlFor="disponibilidade">Dias e horários disponíveis (opcional)</label>
+              <input
+                id="disponibilidade"
+                name="disponibilidade"
+                type="text"
+                placeholder="Ex.: Quintas 18h30–20h30, Terças 19h30"
+              />
+            </div>
+
+            {funcoes.length > 0 && (
+              <div className="form-group">
+                <label>Atividades / Funções de interesse (opcional)</label>
+                <div className="lgpd-consent-stack" style={{ maxHeight: '14rem', overflowY: 'auto' }}>
+                  {funcoes.map((funcao) => (
+                    <label key={funcao.id} className="lgpd-consent-check">
+                      <input type="checkbox" name="funcao_ids" value={funcao.id} />
+                      <span>
+                        <strong>{funcao.nome}</strong>
+                        {funcao.descricao ? <small style={{ display: 'block' }}>{funcao.descricao}</small> : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <label className="lgpd-consent-check">
+              <input type="checkbox" name="aceite_conduta" required />
+              <span>
+                Declaro ciência da <Link href="/privacidade">Política de Privacidade (LGPD)</Link> e das normas de conduta e voluntariado do GEEF.
+              </span>
+            </label>
 
             <button type="submit" className="button button-primary login-submit">
               Criar conta de tarefeiro
