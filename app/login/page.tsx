@@ -51,6 +51,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <div className="login-footer">
           <p>{copy.login.footer}</p>
+          <p>
+            É tarefeiro e ainda não tem conta? <Link href="/cadastro-tarefeiro">Cadastre-se aqui</Link>
+          </p>
         </div>
       </div>
     </main>

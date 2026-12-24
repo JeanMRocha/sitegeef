@@ -47,7 +47,7 @@ export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextI
   ],
   governanca: [
     { label: "Início", href: "/admin/governanca" }, { label: "Diretorias", href: "/admin/governanca/diretorias" },
-    { label: "Cargos", href: "/admin/governanca/cargos" }, { label: "Assembleias", href: "/admin/governanca/assembleias" }, { label: "Documentos", href: "/admin/governanca/documentos" },
+    { label: "Cargos", href: "/admin/governanca/cargos" }, { label: "Tarefas", href: "/admin/tarefas" }, { label: "Assembleias", href: "/admin/governanca/assembleias" }, { label: "Documentos", href: "/admin/governanca/documentos" },
   ],
   documentos: [
     { label: "Início", href: "/admin/documentos" }, { label: "Modelos", href: "/admin/documentos" }, { label: "Pedidos", href: "/admin/documentos/pedidos" },

@@ -144,3 +144,46 @@ export async function submitTitularRequest(formData: FormData) {
     })
   );
 }
+
+export async function atualizarMinhaTarefaStatus(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const tarefaId = String(formData.get("tarefa_id") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
+  if (!tarefaId || !["pendente", "em_andamento", "concluida"].includes(status)) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Atualização de tarefa inválida.",
+      }),
+    );
+  }
+
+  const { data, error } = await supabase.rpc("tarefeiro_atualizar_status_tarefa", {
+    p_tarefa_id: tarefaId,
+    p_status: status,
+  });
+
+  if (error || data !== true) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Não foi possível atualizar a tarefa.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area", {
+      variant: "success",
+      message: status === "concluida" ? "Tarefa concluída!" : "Status da tarefa atualizado.",
+    }),
+  );
+}

@@ -6,7 +6,7 @@ import { LgpdRequestModal } from "@/components/lgpd/lgpd-request-modal";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
-import { submitTitularRequest } from "./actions";
+import { atualizarMinhaTarefaStatus, submitTitularRequest } from "./actions";
 
 type EmprestimoArea = {
   id: string;
@@ -88,6 +88,26 @@ async function MinhaAreaContent() {
 
   const { usuario, pessoa, siteRole, hasAdminAccess, emprestimos, reservas, movimentosLivraria, escalas, voluntariados, consentimentos, pedidosTitular } =
     await getCachedUserArea(user.id);
+
+  type TarefaAtribuida = {
+    id: string;
+    titulo: string;
+    descricao?: string | null;
+    prioridade: string;
+    status: string;
+    prazo?: string | null;
+    departamentos?: { nome?: string | null } | Array<{ nome?: string | null }> | null;
+  };
+  let minhasTarefas: TarefaAtribuida[] = [];
+  if (pessoa?.id) {
+    const { data: tarefasData } = await supabase
+      .from("tarefas_institucionais")
+      .select("id, titulo, descricao, prioridade, status, prazo, departamentos(nome)")
+      .eq("atribuida_para_pessoa_id", pessoa.id)
+      .order("criado_em", { ascending: false })
+      .limit(20);
+    minhasTarefas = (tarefasData ?? []) as TarefaAtribuida[];
+  }
   const emprestimosTyped = emprestimos as EmprestimoArea[];
   const reservasTyped = reservas as ReservaArea[];
   const movimentosTyped = movimentosLivraria as MovimentoArea[];
@@ -479,6 +499,52 @@ async function MinhaAreaContent() {
                       <p>{e.reunioes?.data}</p>
                     </div>
                   ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {minhasTarefas.length > 0 && (
+            <section className="area-section" id="tarefas">
+              <h2 className="area-section-title">
+                {locale === "en" ? "Assigned Tasks" : "Minhas tarefas atribuídas"}
+              </h2>
+              <div className="admin-card">
+                <div className="area-panel-grid">
+                  {minhasTarefas.map((tarefa) => {
+                    const dept = Array.isArray(tarefa.departamentos) ? tarefa.departamentos[0] : tarefa.departamentos;
+                    return (
+                      <div key={tarefa.id} className="area-panel-item">
+                        <strong>{tarefa.titulo}</strong>
+                        <p>
+                          Status: {tarefa.status} · Prioridade: {tarefa.prioridade}
+                          {dept?.nome ? ` · ${dept.nome}` : ""}
+                          {tarefa.prazo ? ` · Prazo: ${new Date(`${tarefa.prazo}T00:00:00`).toLocaleDateString("pt-BR")}` : ""}
+                        </p>
+                        {tarefa.descricao && <p>{tarefa.descricao}</p>}
+                        {tarefa.status !== "concluida" && tarefa.status !== "cancelada" && (
+                          <div className="module-grid align-start">
+                            {tarefa.status === "pendente" && (
+                              <form action={atualizarMinhaTarefaStatus}>
+                                <input type="hidden" name="tarefa_id" value={tarefa.id} />
+                                <input type="hidden" name="status" value="em_andamento" />
+                                <button type="submit" className="admin-btn admin-btn-small admin-btn-secondary">
+                                  Iniciar
+                                </button>
+                              </form>
+                            )}
+                            <form action={atualizarMinhaTarefaStatus}>
+                              <input type="hidden" name="tarefa_id" value={tarefa.id} />
+                              <input type="hidden" name="status" value="concluida" />
+                              <button type="submit" className="admin-btn admin-btn-small admin-btn-primary">
+                                Concluir
+                              </button>
+                            </form>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </section>

@@ -6,6 +6,8 @@ import {
   getDepartamentoById,
   getPessoasDisponiveis,
   removeMembro,
+  salvarDepartamentoFuncao,
+  toggleDepartamentoFuncao,
   toggleDepartamentoStatus,
   updateDepartamento,
 } from '../actions';
@@ -25,14 +27,28 @@ type DepartamentoMembro = {
   } | null;
 };
 
+type DepartamentoFuncao = {
+  id: string;
+  nome: string;
+  descricao?: string | null;
+  responsavel_id?: string | null;
+  ativo: boolean;
+  pessoas?: {
+    nome?: string | null;
+  } | null;
+};
+
 type DepartamentoDetalhe = {
   id: string;
   nome: string;
   descricao?: string | null;
+  codigo_feb?: string | null;
+  base_feb?: boolean | null;
   coordenador_id?: string | null;
   vice_id?: string | null;
   ativo: boolean;
   departamento_membros?: DepartamentoMembro[] | null;
+  departamento_funcoes?: DepartamentoFuncao[] | null;
 };
 
 type PessoaDisponivel = {
@@ -156,6 +172,39 @@ async function handleRemoveMember(departamentoId: string, membroId: string) {
   );
 }
 
+async function handleSaveFuncao(departamentoId: string, formData: FormData) {
+  'use server';
+  const nome = String(formData.get('funcao_nome') || '').trim();
+  const descricao = String(formData.get('funcao_descricao') || '').trim();
+  const responsavelId = String(formData.get('funcao_responsavel_id') || '').trim();
+
+  const result = await salvarDepartamentoFuncao(departamentoId, {
+    nome,
+    descricao: descricao || undefined,
+    responsavel_id: responsavelId || undefined,
+  });
+
+  redirect(
+    buildFlashNoticeUrl(`/admin/departamentos/${departamentoId}`, {
+      variant: result.success ? 'success' : 'error',
+      message: result.success ? 'Função salva.' : 'Não foi possível salvar a função.',
+    }),
+  );
+}
+
+async function handleToggleFuncao(departamentoId: string, funcaoId: string, ativo: boolean) {
+  'use server';
+  const result = await toggleDepartamentoFuncao(funcaoId, ativo, departamentoId);
+  redirect(
+    buildFlashNoticeUrl(`/admin/departamentos/${departamentoId}`, {
+      variant: result.success ? 'success' : 'error',
+      message: result.success
+        ? ativo ? 'Função ativada.' : 'Função desativada.'
+        : 'Não foi possível alterar o status da função.',
+    }),
+  );
+}
+
 async function DepartamentoContent({ id }: { id: string }) {
   const [departamentoRaw, pessoasRaw] = await Promise.all([getDepartamentoById(id), getPessoasDisponiveis()]);
   const departamento = departamentoRaw as DepartamentoDetalhe | null;
@@ -166,6 +215,7 @@ async function DepartamentoContent({ id }: { id: string }) {
   }
 
   const membros = departamento.departamento_membros ?? [];
+  const funcoes = departamento.departamento_funcoes ?? [];
   const coordenador = pessoas.find((p) => p.id === departamento.coordenador_id)?.nome || '—';
   const vice = pessoas.find((p) => p.id === departamento.vice_id)?.nome || '—';
 
@@ -349,6 +399,68 @@ async function DepartamentoContent({ id }: { id: string }) {
         ) : (
           <div className="area-empty">
             <p>Nenhum membro vinculado.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="admin-card panel-accent-card">
+        <div className="area-top-line">
+          <h2 className="form-card-title">Funções do Departamento e Responsáveis</h2>
+          <span className="page-pagination-label">{funcoes.length} cadastrada(s)</span>
+        </div>
+
+        <form action={(formData) => handleSaveFuncao(id, formData)}>
+          <div className="form-grid-2">
+            <div className="admin-form-group">
+              <label htmlFor="funcao_nome">Nome da função *</label>
+              <input id="funcao_nome" name="funcao_nome" type="text" required minLength={2} className="profile-form-input" placeholder="Ex.: Coordenação de Recepção" />
+            </div>
+            <div className="admin-form-group">
+              <label htmlFor="funcao_responsavel_id">Responsável (opcional)</label>
+              <select id="funcao_responsavel_id" name="funcao_responsavel_id" className="profile-form-input" defaultValue="">
+                <option value="">— Selecione —</option>
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome || p.email || '—'}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="funcao_descricao">Descrição</label>
+            <input id="funcao_descricao" name="funcao_descricao" type="text" className="profile-form-input" placeholder="Atribuições desta função dentro do departamento" />
+          </div>
+          <div className="form-actions-row">
+            <button type="submit" className="admin-btn admin-btn-primary">
+              ➕ Salvar função
+            </button>
+          </div>
+        </form>
+
+        {funcoes.length > 0 ? (
+          <div className="department-stack mt-1">
+            {funcoes.map((funcao) => (
+              <div key={funcao.id} className="department-member-row">
+                <div>
+                  <strong>{funcao.nome}</strong>
+                  <p className="department-member-meta">
+                    Responsável: {funcao.pessoas?.nome || 'Não definido'}
+                    {funcao.descricao ? ` • ${funcao.descricao}` : ''}
+                    {funcao.ativo ? ' • Ativa' : ' • Inativa'}
+                  </p>
+                </div>
+                <form action={() => handleToggleFuncao(id, funcao.id, !funcao.ativo)} className="inline-form">
+                  <button type="submit" className="admin-btn admin-btn-secondary admin-btn-small">
+                    {funcao.ativo ? 'Desativar' : 'Ativar'}
+                  </button>
+                </form>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="area-empty mt-1">
+            <p>Nenhuma função cadastrada para este departamento.</p>
           </div>
         )}
       </div>
