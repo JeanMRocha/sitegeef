@@ -62,7 +62,6 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
     return () => window.clearTimeout(timer);
   }, [phase, phraseCount, sigCount, text.length, sigText.length, reducedMotion]);
 
-  const showFlourish = !reducedMotion && (phase === "hold" || phase === "evaporating") || (reducedMotion && sigCount === sigText.length);
   const showPhraseCursor = !reducedMotion && phase === "typing-phrase";
   const showSigCursor = !reducedMotion && phase === "typing-sig";
 
@@ -81,23 +80,6 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
           {sigText.slice(0, sigCount)}
           {showSigCursor && <span className="handwritten-cursor handwritten-cursor--sm" />}
         </em>
-        {showFlourish && (
-          <svg
-            className="handwritten-flourish"
-            width="86"
-            height="12"
-            viewBox="0 0 86 12"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 8.5C22 3 52 2.5 84 6.5"
-              stroke="currentColor"
-              strokeWidth="1.25"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
       </span>
     </blockquote>
   );
