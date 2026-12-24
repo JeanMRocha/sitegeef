@@ -102,13 +102,7 @@ export default async function Home({ searchParams }: HomePageProps) {
         <div className="story-hero-overlay" aria-hidden="true" />
         <div className="story-hero-inner story-hero-inner--split">
           <div className="story-hero-copy">
-            <p className="story-eyebrow">
-              {locale === "en"
-                ? "Spiritist House · Study, Welcome & Charity"
-                : "Casa de Estudo, Acolhimento e Caridade"}
-            </p>
             <h1>{copy.home.title}</h1>
-            <p className="story-hero-summary">{copy.home.lead}</p>
 
             <blockquote className="story-motto">
               <span>{copy.home.motto.text}</span>
