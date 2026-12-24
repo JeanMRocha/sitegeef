@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Fredoka } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteShell } from "@/components/site-shell";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { createClient } from "@/lib/supabase/server";
@@ -14,16 +14,16 @@ import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/site-header.css";
 
-const headingFont = Fredoka({
+const headingFont = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-heading",
+  weight: ["500", "600", "700"],
+  variable: "--font-heading-next",
 });
 
-const bodyFont = Manrope({
+const bodyFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
+  variable: "--font-body-next",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +58,11 @@ export default async function RootLayout({
   const user = authResult.data.user;
 
   return (
-    <html lang={getHtmlLang(locale)} suppressHydrationWarning>
+    <html
+      lang={getHtmlLang(locale)}
+      className={`${headingFont.variable} ${bodyFont.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -80,7 +84,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className={`${headingFont.variable} ${bodyFont.variable}`}>
+      <body>
         <ThemeProvider>
           <NotificationProvider>
             <MusicaDisplayRouteSync />

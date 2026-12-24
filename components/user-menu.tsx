@@ -61,7 +61,12 @@ export function UserMenu({
           aria-label={copy.header.account}
           aria-expanded={menuOpen}
         >
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         </button>
 
         {menuOpen && (
@@ -146,7 +151,12 @@ export function UserMenu({
             onError={() => setAvatarLoadFailed(true)}
           />
         ) : (
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         )}
       </button>
 
@@ -164,7 +174,12 @@ export function UserMenu({
                 onError={() => setAvatarLoadFailed(true)}
               />
             ) : (
-              <div className="site-header-user-initial-lg">👤</div>
+              <div className="site-header-user-initial-lg" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21a8 8 0 0 0-16 0" />
+                  <circle cx="12" cy="8" r="4" />
+                </svg>
+              </div>
             )}
             <div className="site-header-user-details">
               <strong>{nomeCompleto || (locale === "en" ? "User" : "Usuário")}</strong>

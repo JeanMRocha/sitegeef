@@ -12,12 +12,12 @@
 
 /* ===== CAMADA 1: SUPERFÍCIES ===== */
 :root {
-  --surface-primary: rgba(252, 254, 248, 0.92);
-  --surface-secondary: rgba(247, 252, 241, 0.96);
-  --surface-tertiary: rgba(241, 249, 232, 0.96);
+  --surface-primary: rgba(255, 255, 255, 0.94);
+  --surface-secondary: #faf7f2;
+  --surface-tertiary: #f3efe9;
 
-  --surface-primary-hover: rgba(239, 248, 231, 0.98);
-  --surface-secondary-hover: rgba(225, 241, 211, 0.98);
+  --surface-primary-hover: #f5f0ea;
+  --surface-secondary-hover: #ede6dc;
 }
 
 :root.dark {
@@ -31,14 +31,14 @@
 
 /* ===== CAMADA 2: TEXT (sempre legível) ===== */
 :root {
-  --text-primary: #132218;
-  --text-secondary: #405247;
-  --text-muted: #405247;
-  --text-hint: #718174;
+  --text-primary: #1e1b18;
+  --text-secondary: #4a443e;
+  --text-muted: #5c554e;
+  --text-hint: #7a7168;
 
-  --text-success: #315a10;
-  --text-warning: #7a4c0a;
-  --text-error: #7a1f24;
+  --text-success: #24543d;
+  --text-warning: #87550a;
+  --text-error: #8f222a;
   --text-info: #1e3a8a;
 }
 
@@ -58,10 +58,10 @@
 
 /* Primary Button */
 :root {
-  --btn-primary-bg: linear-gradient(135deg, #8a005a, #6a0045);
+  --btn-primary-bg: linear-gradient(135deg, #6e1249, #520b36);
   --btn-primary-text: #ffffff;
   --btn-primary-border: transparent;
-  --btn-primary-shadow: 0 14px 28px rgba(138, 0, 90, 0.18);
+  --btn-primary-shadow: 0 10px 24px rgba(110, 18, 73, 0.2);
 }
 
 :root.dark {
@@ -73,11 +73,11 @@
 
 /* Secondary Button */
 :root {
-  --btn-secondary-bg: rgba(247, 252, 241, 0.96);
-  --btn-secondary-text: #132218;
-  --btn-secondary-border: rgba(69, 169, 30, 0.22);
-  --btn-secondary-hover-bg: rgba(91, 207, 34, 0.08);
-  --btn-secondary-hover-text: #8a005a;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-text: #1e1b18;
+  --btn-secondary-border: #dfd7cc;
+  --btn-secondary-hover-bg: #f5f0ea;
+  --btn-secondary-hover-text: #6e1249;
 }
 
 :root.dark {
@@ -116,12 +116,12 @@
 
 /* ===== CAMADA 4: INPUTS & FORMS ===== */
 :root {
-  --input-bg: rgba(252, 254, 248, 0.98);
-  --input-border: rgba(203, 217, 196, 0.94);
-  --input-border-focus: #8a005a;
-  --input-text: #1c201f;
-  --input-placeholder: #718174;
-  --input-focus-ring: rgba(138, 0, 90, 0.08);
+  --input-bg: #ffffff;
+  --input-border: #dfd7cc;
+  --input-border-focus: #6e1249;
+  --input-text: #1e1b18;
+  --input-placeholder: #857c73;
+  --input-focus-ring: rgba(110, 18, 73, 0.1);
 }
 
 :root.dark {
@@ -135,17 +135,17 @@
 
 /* ===== CAMADA 5: STATUS & BADGES ===== */
 :root {
-  --status-success-bg: rgba(99, 213, 31, 0.12);
-  --status-success-text: #315a10;
-  --status-success-border: rgba(99, 213, 31, 0.25);
+  --status-success-bg: #ecf4ef;
+  --status-success-text: #24543d;
+  --status-success-border: #c5dfd1;
 
-  --status-warning-bg: rgba(243, 180, 31, 0.12);
-  --status-warning-text: #7a4c0a;
+  --status-warning-bg: rgba(198, 134, 25, 0.12);
+  --status-warning-text: #87550a;
 
-  --status-error-bg: rgba(239, 68, 68, 0.12);
-  --status-error-text: #7a1f24;
+  --status-error-bg: rgba(194, 59, 69, 0.11);
+  --status-error-text: #8f222a;
 
-  --status-info-bg: rgba(84, 120, 240, 0.12);
+  --status-info-bg: rgba(45, 94, 168, 0.1);
   --status-info-text: #1e3a8a;
 }
 
@@ -166,9 +166,9 @@
 
 /* ===== CAMADA 6: BORDERS & DIVIDERS ===== */
 :root {
-  --border-light: #e1ecd9;
-  --border-medium: #cbd9c4;
-  --border-dark: #aec5a4;
+  --border-light: #efeae2;
+  --border-medium: #e5ded4;
+  --border-dark: #d1c7ba;
 
   /* Navegação em superfícies */
   --nav-tab-bg: var(--surface-primary);
@@ -176,11 +176,11 @@
   --nav-tab-border: var(--border-medium);
   --nav-tab-hover-bg: var(--surface-primary-hover);
   --nav-tab-hover-text: var(--text-primary);
-  --nav-tab-active-bg: linear-gradient(180deg, rgba(176, 0, 103, 0.98), rgba(122, 0, 80, 0.98));
+  --nav-tab-active-bg: linear-gradient(135deg, #6e1249, #520b36);
   --nav-tab-active-text: #fffdfb;
-  --nav-tab-active-border: rgba(138, 0, 90, 0.7);
-  --nav-tab-active-shadow: 0 16px 30px rgba(53, 112, 30, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
-  --nav-tab-active-accent: linear-gradient(90deg, #b9ef72, #5bcf22);
+  --nav-tab-active-border: rgba(110, 18, 73, 0.7);
+  --nav-tab-active-shadow: 0 10px 24px rgba(110, 18, 73, 0.18);
+  --nav-tab-active-accent: linear-gradient(90deg, #6e1249, #2f6b4f);
 }
 
 :root.dark {
@@ -248,15 +248,15 @@
 
 /* ===== CAMADA 9: LINKS & FOCUS ===== */
 :root {
-  --link-color: #8a005a;
-  --link-hover: #a01470;
-  --link-visited: #6a0045;
+  --link-color: #6e1249;
+  --link-hover: #520b36;
+  --link-visited: #5d0e3d;
 
-  --focus-ring: rgba(138, 0, 90, 0.2);
-  --focus-outline: #8a005a;
+  --focus-ring: rgba(110, 18, 73, 0.18);
+  --focus-outline: #6e1249;
 
-  --label-color: #8a005a;
-  --label-color-muted: rgba(138, 0, 90, 0.65);
+  --label-color: #6e1249;
+  --label-color-muted: rgba(110, 18, 73, 0.72);
 
   /* Responsive Design Breakpoints */
   --bp-mobile: 640px;      /* XS — 0-639px */
