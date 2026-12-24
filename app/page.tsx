@@ -96,9 +96,10 @@ export default async function Home({ searchParams }: HomePageProps) {
     <main className="home-main">
       <section className="story-hero story-hero--home" aria-label={copy.home.title}>
         <img
-          src="/images/geef/reuniao-luz.jpg"
+          src="/images/geef/geef-fachada-2026.jpg"
           alt=""
           className="story-hero-bg"
+          style={{ objectPosition: "center 30%" }}
           aria-hidden="true"
         />
         <div className="story-hero-overlay" aria-hidden="true" />
@@ -130,10 +131,10 @@ export default async function Home({ searchParams }: HomePageProps) {
           {copy.home.quickLinks.slice(0, 2).map((card, index) => (
             <Link key={card.href} href={card.href} className="home-visual-tile">
               <img
-                src={index === 0 ? "/images/geef/pioneiros-geef.jpg" : "/images/geef/reuniao-noite.jpg"}
+                src={index === 0 ? "/images/geef/pioneiros-geef.jpg" : "/images/geef/geef-salao-2026.jpg"}
                 alt=""
                 className="home-visual-tile-img"
-                style={index === 1 ? { objectPosition: "center 72%" } : undefined}
+                style={index === 1 ? { objectPosition: "center 58%" } : undefined}
                 aria-hidden="true"
               />
               <div className="home-visual-tile-overlay" aria-hidden="true" />

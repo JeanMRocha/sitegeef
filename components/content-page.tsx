@@ -44,9 +44,10 @@ export function ContentPageView({
       {useEditorialStory ? (
         <section className="story-hero" aria-label={page.title}>
           <img
-            src="/images/geef/reuniao-luz.jpg"
+            src="/images/geef/geef-fachada-2026.jpg"
             alt=""
             className="story-hero-bg"
+            style={{ objectPosition: "center 30%" }}
             aria-hidden="true"
           />
           <div className="story-hero-overlay" aria-hidden="true" />

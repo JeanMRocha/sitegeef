@@ -11,10 +11,10 @@ type EditorialStoryProps = {
 
 const STORY_IMAGES = [
   {
-    src: "/images/geef/reuniao-luz.jpg",
-    altPt: "Frequentadores reunidos no salão iluminado do Grupo Espírita Elias Francis",
-    altEn: "Visitors gathered in the sunlit hall of Grupo Espírita Elias Francis",
-    position: "center 24%",
+    src: "/images/geef/geef-salao-2026.jpg",
+    altPt: "Frequentadores reunidos no salão do Grupo Espírita Elias Francis em 2026",
+    altEn: "Visitors gathered in the hall of Grupo Espírita Elias Francis in 2026",
+    position: "center 52%",
   },
   {
     src: "/images/geef/pioneiros-geef.jpg",
