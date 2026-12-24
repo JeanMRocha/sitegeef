@@ -10,6 +10,7 @@ import { listFeaturedPublicLibraryBooks } from "@/lib/biblioteca/public-bibliote
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
 import { HomeScheduleCarousel } from "@/components/home-schedule-carousel";
+import { HandwrittenMotto } from "@/components/handwritten-motto";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -105,10 +106,10 @@ export default async function Home({ searchParams }: HomePageProps) {
           <div className="story-hero-copy">
             <h1>{copy.home.title}</h1>
 
-            <blockquote className="story-motto">
-              <span>{copy.home.motto.text}</span>
-              <em>{copy.home.motto.attribution}</em>
-            </blockquote>
+            <HandwrittenMotto
+              text={copy.home.motto.text}
+              attribution={copy.home.motto.attribution}
+            />
 
             <div className="hero-actions">
               <Link href="/reuniao-publica/programacao" className="button button-primary button--light">

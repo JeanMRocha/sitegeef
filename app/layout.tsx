@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans, Dancing_Script } from "next/font/google";
 import { SiteShell } from "@/components/site-shell";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +24,12 @@ const bodyFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-body-next",
+});
+
+const scriptFont = Dancing_Script({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-script-next",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,7 +66,7 @@ export default async function RootLayout({
   return (
     <html
       lang={getHtmlLang(locale)}
-      className={`${headingFont.variable} ${bodyFont.variable}`}
+      className={`${headingFont.variable} ${bodyFont.variable} ${scriptFont.variable}`}
       suppressHydrationWarning
     >
       <head>

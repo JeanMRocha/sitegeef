@@ -6307,6 +6307,91 @@ a.button.musica-icon-button {
   color: rgba(255, 246, 240, 0.76);
 }
 
+/* Handwritten animated motto with signature & evaporation loop */
+.handwritten-motto {
+  min-height: 4.9rem;
+  justify-content: center;
+  gap: 0.2rem;
+  border-left-color: rgba(244, 202, 226, 0.78);
+  transition: opacity 1100ms ease, transform 1100ms ease, filter 1100ms ease, letter-spacing 1100ms ease;
+}
+
+.handwritten-motto.is-evaporating {
+  opacity: 0;
+  transform: translateY(-14px);
+  filter: blur(6px);
+}
+
+.handwritten-motto.is-evaporating .handwritten-phrase {
+  letter-spacing: 0.06em;
+}
+
+.story-motto .handwritten-phrase {
+  font-family: var(--font-script-next, "Dancing Script"), "Brush Script MT", cursive;
+  font-style: normal;
+  font-weight: 600;
+  font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+  line-height: 1.2;
+  color: #fffaf5;
+  text-shadow: 0 2px 14px rgba(15, 4, 10, 0.38);
+  min-height: 2.3rem;
+  display: inline-block;
+  transition: letter-spacing 1100ms ease;
+}
+
+.handwritten-sig-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 1.35rem;
+}
+
+.story-motto .handwritten-signature {
+  font-family: var(--font-script-next, "Dancing Script"), "Brush Script MT", cursive;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+  color: rgba(248, 224, 238, 0.86);
+  display: inline-block;
+}
+
+.handwritten-cursor {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.35rem;
+  margin-left: 2px;
+  vertical-align: -3px;
+  border-radius: 2px;
+  background: rgba(255, 232, 244, 0.9);
+  animation: motto-cursor-blink 650ms step-end infinite;
+}
+
+.handwritten-cursor--sm {
+  height: 0.88rem;
+  vertical-align: -1px;
+}
+
+.handwritten-flourish {
+  color: rgba(244, 202, 226, 0.65);
+  display: block;
+}
+
+.handwritten-flourish path {
+  stroke-dasharray: 92;
+  stroke-dashoffset: 92;
+  animation: motto-flourish-draw 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes motto-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes motto-flourish-draw {
+  to { stroke-dashoffset: 0; }
+}
+
 .button--light {
   background: #ffffff;
   color: #520b36;
