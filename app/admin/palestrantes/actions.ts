@@ -20,7 +20,7 @@ export async function getPalestrantes(onlyActive = false) {
   const supabase = await createClient();
   let query = supabase
     .from('palestrantes')
-    .select('id,nome,cidade,instituicao,contato,observacoes,ativo,pessoa_id,pessoas(nome)')
+    .select('id,nome,origem_tipo,cidade,instituicao,contato,temas_principais,curriculo,observacoes,ativo,pessoa_id,pessoas(nome)')
     .order('nome');
   if (onlyActive) query = query.eq('ativo', true);
   const { data, error } = await query;
@@ -31,10 +31,21 @@ export async function getPalestranteById(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('palestrantes')
-    .select('id,nome,cidade,instituicao,contato,observacoes,ativo,pessoa_id,pessoas(id,nome)')
+    .select('id,nome,origem_tipo,cidade,instituicao,contato,temas_principais,curriculo,observacoes,ativo,pessoa_id,pessoas(id,nome)')
     .eq('id', id)
     .maybeSingle();
   return error ? null : data;
+}
+
+export async function getHistoricoPalestrante(palestranteId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('fichas_reuniao_publica')
+    .select('id,data_reuniao,tipo_evento,tema,num_participantes,num_passes,youtube_url,orador_instituicao,orador_cidade')
+    .eq('palestrante_id', palestranteId)
+    .order('data_reuniao', { ascending: false })
+    .limit(100);
+  return error ? [] : data || [];
 }
 
 export async function getPalestrantesFormData() {
@@ -49,19 +60,26 @@ export async function getPalestrantesFormData() {
 export async function createPalestrante(form: {
   nome: string;
   pessoaId?: string;
+  origemTipo?: 'casa' | 'externo';
   cidade?: string;
   instituicao?: string;
   contato?: string;
+  temasPrincipais?: string;
+  curriculo?: string;
   observacoes?: string;
 }) {
   await requirePalestrantesAccess();
   const supabase = await createClient();
+  const origemTipo = form.origemTipo ?? (form.pessoaId ? 'casa' : 'externo');
   const { data, error } = await supabase.from('palestrantes').insert({
     nome: form.nome.trim(),
     pessoa_id: form.pessoaId || null,
+    origem_tipo: origemTipo,
     cidade: form.cidade?.trim() || null,
     instituicao: form.instituicao?.trim() || null,
     contato: form.contato?.trim() || null,
+    temas_principais: form.temasPrincipais?.trim() || null,
+    curriculo: form.curriculo?.trim() || null,
     observacoes: form.observacoes?.trim() || null,
   }).select('id').single();
   if (error) return null;
@@ -72,19 +90,26 @@ export async function createPalestrante(form: {
 export async function updatePalestrante(id: string, form: {
   nome: string;
   pessoaId?: string;
+  origemTipo?: 'casa' | 'externo';
   cidade?: string;
   instituicao?: string;
   contato?: string;
+  temasPrincipais?: string;
+  curriculo?: string;
   observacoes?: string;
 }) {
   await requirePalestrantesAccess();
   const supabase = await createClient();
+  const origemTipo = form.origemTipo ?? (form.pessoaId ? 'casa' : 'externo');
   const { error } = await supabase.from('palestrantes').update({
     nome: form.nome.trim(),
     pessoa_id: form.pessoaId || null,
+    origem_tipo: origemTipo,
     cidade: form.cidade?.trim() || null,
     instituicao: form.instituicao?.trim() || null,
     contato: form.contato?.trim() || null,
+    temas_principais: form.temasPrincipais?.trim() || null,
+    curriculo: form.curriculo?.trim() || null,
     observacoes: form.observacoes?.trim() || null,
     atualizado_em: new Date().toISOString(),
   }).eq('id', id);

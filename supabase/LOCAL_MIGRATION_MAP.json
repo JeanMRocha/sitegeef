@@ -760,6 +760,10 @@
     {
       "source_file": "20261225140000_historico_funcoes_aniversariantes_noticias.sql",
       "local_version": "20261220000269"
+    },
+    {
+      "source_file": "20261225150000_palestrantes_curriculo_fichas_reuniao.sql",
+      "local_version": "20261220000270"
     }
   ]
 }

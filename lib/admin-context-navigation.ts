@@ -31,7 +31,7 @@ export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextI
   perfil: [{ label: "Início", href: "/admin/perfil" }, { label: "Minha área", href: "/minha-area" }],
   "reuniao-publica": [
     { label: "Início", href: "/admin/reuniao-publica" }, { label: "Avisos", href: "/admin/reuniao-publica/avisos" },
-    { label: "Reunião", href: "/admin/reuniao-publica/reuniao" }, { label: "Música", href: "/admin/reuniao-publica/musica/inicio", activePath: "/admin/reuniao-publica/musica" },
+    { label: "Reunião", href: "/admin/reuniao-publica/reuniao" }, { label: "Fichas / Histórico", href: "/admin/reuniao-publica/fichas" }, { label: "Música", href: "/admin/reuniao-publica/musica/inicio", activePath: "/admin/reuniao-publica/musica" },
     { label: "Leitura", href: "/admin/reuniao-publica/leitura" }, { label: "Palestra", href: "/admin/reuniao-publica/palestra" }, { label: "Prece", href: "/admin/reuniao-publica/prece" },
   ],
   geef: [
