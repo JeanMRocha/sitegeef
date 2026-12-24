@@ -92,79 +92,68 @@ export default async function Home({ searchParams }: HomePageProps) {
 
   return (
     <main className="home-main">
-      <section className="hero" aria-label={copy.home.title}>
-        <div className="hero-copy">
-          <p className="eyebrow">
-            {locale === "en"
-              ? "Spiritist House · Study, Welcome & Charity"
-              : "Casa de Estudo, Acolhimento e Caridade"}
-          </p>
-          <h1>{copy.home.title}</h1>
-          <p className="hero-lead">{copy.home.lead}</p>
-
-          <blockquote className="hero-motto">
-            <span>{copy.home.motto.text}</span>
-            <em>{copy.home.motto.attribution}</em>
-          </blockquote>
-
-          <div className="hero-actions">
-            <Link href="/reuniao-publica/programacao" className="button button-primary">
-              {locale === "en" ? "Join the next meeting" : "Participar da próxima reunião"}
-              <span aria-hidden="true">→</span>
-            </Link>
-            <Link href="/quem-somos" className="button button-secondary">
-              {locale === "en" ? "Meet GEEF" : "Conheça a casa"}
-            </Link>
-          </div>
-        </div>
-
-        <aside className="hero-visual" aria-label={locale === "en" ? "Weekly gatherings" : "Encontros da casa"}>
-          <div className="hero-panel">
-            <div className="hero-panel-top">
-              <span className="pill pill-primary">
-                {locale === "en" ? "Weekly rhythm" : "Encontros semanais"}
-              </span>
-              <span className="pill">{locale === "en" ? "Open doors" : "Entrada aberta"}</span>
-            </div>
-            <h2>{locale === "en" ? "Upcoming gatherings" : "Próximos encontros"}</h2>
-            <p>
+      <section className="story-hero story-hero--home" aria-label={copy.home.title}>
+        <img
+          src="/images/editorial/hero-casa.jpg"
+          alt=""
+          className="story-hero-bg"
+          aria-hidden="true"
+        />
+        <div className="story-hero-overlay" aria-hidden="true" />
+        <div className="story-hero-inner story-hero-inner--split">
+          <div className="story-hero-copy">
+            <p className="story-eyebrow">
               {locale === "en"
-                ? "Simple, serene spaces for study, fraternal dialogue, and prayer."
-                : "Um espaço sereno para estudo, reflexão, prece e convivência fraterna."}
+                ? "Spiritist House · Study, Welcome & Charity"
+                : "Casa de Estudo, Acolhimento e Caridade"}
             </p>
-            <ul className="hero-panel-list">
+            <h1>{copy.home.title}</h1>
+            <p className="story-hero-summary">{copy.home.lead}</p>
+
+            <blockquote className="story-motto">
+              <span>{copy.home.motto.text}</span>
+              <em>{copy.home.motto.attribution}</em>
+            </blockquote>
+
+            <div className="hero-actions">
+              <Link href="/reuniao-publica/programacao" className="button button-primary button--light">
+                {locale === "en" ? "Join the next meeting" : "Próxima reunião"}
+                <span aria-hidden="true">→</span>
+              </Link>
+              <Link href="/quem-somos" className="button button-secondary button--glass">
+                {locale === "en" ? "Meet GEEF" : "Conheça a casa"}
+              </Link>
+            </div>
+          </div>
+
+          <aside className="story-hero-schedule" aria-label={locale === "en" ? "Weekly gatherings" : "Encontros da casa"}>
+            <span className="story-kicker story-kicker--light">
+              {locale === "en" ? "Weekly rhythm" : "Encontros semanais"}
+            </span>
+            <ul className="story-schedule-list">
               <li>
-                <span className="mini-dot" aria-hidden="true" />
-                <div>
-                  <strong>{locale === "en" ? "Public Meeting" : "Reunião Pública"}</strong>
-                  <span>{locale === "en" ? "Thursdays · Lecture & passes" : "Quintas-feiras · Palestra e passes"}</span>
-                </div>
+                <strong>{locale === "en" ? "Public Meeting" : "Reunião Pública"}</strong>
+                <span>{locale === "en" ? "Thursdays · Lecture & passes" : "Quintas-feiras · Palestra e passes"}</span>
               </li>
               <li>
-                <span className="mini-dot" aria-hidden="true" />
-                <div>
-                  <strong>{locale === "en" ? "Doctrinal Study" : "Estudos Doutrinários"}</strong>
-                  <span>{locale === "en" ? "Tuesdays · Open study groups" : "Terças-feiras · Grupos de estudo"}</span>
-                </div>
+                <strong>{locale === "en" ? "Doctrinal Study" : "Estudos Doutrinários"}</strong>
+                <span>{locale === "en" ? "Tuesdays · Open study groups" : "Terças-feiras · Grupos abertos"}</span>
               </li>
               <li>
-                <span className="mini-dot" aria-hidden="true" />
-                <div>
-                  <strong>{locale === "en" ? "Gospel at Home" : "Evangelho no Lar"}</strong>
-                  <span>{locale === "en" ? "Guided online companion" : "Guia simples para fazer em casa"}</span>
-                </div>
+                <strong>{locale === "en" ? "Gospel at Home" : "Evangelho no Lar"}</strong>
+                <span>{locale === "en" ? "Guided online companion" : "Guia simples para fazer em casa"}</span>
               </li>
             </ul>
-            <div className="hero-panel-links">
+            <div className="story-schedule-links">
               <Link href="/reuniao-publica/escalas">
-                {locale === "en" ? "View schedule" : "Ver escalas"} <span aria-hidden="true">→</span>
+                {locale === "en" ? "View schedule" : "Ver escalas"} →
               </Link>
               <Link href="/evangelho-no-lar">
-                {locale === "en" ? "Gospel guide" : "Evangelho no Lar"} <span aria-hidden="true">→</span>
+                {locale === "en" ? "Gospel guide" : "Evangelho no Lar"} →
               </Link>
             </div>
-          </div>
-        </aside>
+          </aside>
+        </div>
       </section>
 
       <section className="section" aria-labelledby="home-quicklinks-title">

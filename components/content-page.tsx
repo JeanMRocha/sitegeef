@@ -4,7 +4,7 @@ import Link from "next/link";
 import { IconMusic } from "@/components/icons";
 import { BookIcon, GroupIcon, HeartIcon, MailIcon } from "@/components/site-icons";
 import { EvangelhoLarGuide } from "@/components/evangelho-lar-guide";
-import { ContentShowcase } from "@/components/content-showcase";
+import { EditorialStory } from "@/components/editorial-story";
 
 type ContentPageViewProps = {
   page: ContentPage;
@@ -32,52 +32,86 @@ export function ContentPageView({
   sequenceDiagram = false,
 }: Readonly<ContentPageViewProps>) {
   const isAgenda = slug === "agenda";
-  const useInteractiveShowcase =
+  const useEditorialStory =
     slug !== "evangelho-no-lar" &&
     !sequenceDiagram &&
     !isAgenda &&
-    page.sections.length >= 2 &&
-    page.sections.length <= 5;
+    page.sections.length >= 2;
   const highlightFirstCard = !sequenceDiagram && !isAgenda && page.sections.length >= 3;
 
   return (
-    <main className={`content-page${isAgenda ? " content-page--compact" : ""}`}>
-      <section className="content-hero content-hero--editorial">
-        <span className="content-hero-orb content-hero-orb--one" aria-hidden="true" />
-        <span className="content-hero-orb content-hero-orb--two" aria-hidden="true" />
-        <div className="content-hero-body">
-          <nav className="content-breadcrumb" aria-label={locale === "en" ? "Breadcrumb" : "Navegação estrutural"}>
-            <Link href="/">{locale === "en" ? "Home" : "Início"}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{page.title}</span>
-          </nav>
+    <main className={`content-page${isAgenda ? " content-page--compact" : ""}${useEditorialStory ? " content-page--story" : ""}`}>
+      {useEditorialStory ? (
+        <section className="story-hero" aria-label={page.title}>
+          <img
+            src="/images/editorial/hero-casa.jpg"
+            alt=""
+            className="story-hero-bg"
+            aria-hidden="true"
+          />
+          <div className="story-hero-overlay" aria-hidden="true" />
+          <div className="story-hero-inner">
+            <nav className="content-breadcrumb story-breadcrumb" aria-label={locale === "en" ? "Breadcrumb" : "Navegação estrutural"}>
+              <Link href="/">{locale === "en" ? "Home" : "Início"}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{page.title}</span>
+            </nav>
 
-          <div className="content-copy">
-            <div className="content-copy-heading">
+            <div className="story-hero-heading">
               <h1>{page.title}</h1>
-              {slug === "evangelho-no-lar" && (
-                <Link className="content-hero-action" href="/evangelho-no-lar/guia">
-                  {locale === "en" ? "Let's do it together" : "Vamos fazer juntos"} <span aria-hidden="true">→</span>
-                </Link>
-              )}
               {slug === "participe-voluntariado" && page.ctaHref && page.ctaLabel && (
                 <Link className="content-hero-action" href={page.ctaHref}>
                   {page.ctaLabel} <span aria-hidden="true">→</span>
                 </Link>
               )}
             </div>
-            <div className="content-copy-body">
-              {page.summary && <p className="content-summary">{page.summary}</p>}
-              {!compactHero && page.intro && <p className="content-intro">{page.intro}</p>}
+
+            {page.summary && <p className="story-hero-summary">{page.summary}</p>}
+            {!compactHero && page.intro && <p className="story-hero-intro">{page.intro}</p>}
+
+            <p className="story-scroll-cue" aria-hidden="true">
+              {locale === "en" ? "Scroll to discover" : "Role para descobrir"} <span>↓</span>
+            </p>
+          </div>
+        </section>
+      ) : (
+        <section className="content-hero content-hero--editorial">
+          <span className="content-hero-orb content-hero-orb--one" aria-hidden="true" />
+          <span className="content-hero-orb content-hero-orb--two" aria-hidden="true" />
+          <div className="content-hero-body">
+            <nav className="content-breadcrumb" aria-label={locale === "en" ? "Breadcrumb" : "Navegação estrutural"}>
+              <Link href="/">{locale === "en" ? "Home" : "Início"}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{page.title}</span>
+            </nav>
+
+            <div className="content-copy">
+              <div className="content-copy-heading">
+                <h1>{page.title}</h1>
+                {slug === "evangelho-no-lar" && (
+                  <Link className="content-hero-action" href="/evangelho-no-lar/guia">
+                    {locale === "en" ? "Let's do it together" : "Vamos fazer juntos"} <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+                {slug === "participe-voluntariado" && page.ctaHref && page.ctaLabel && (
+                  <Link className="content-hero-action" href={page.ctaHref}>
+                    {page.ctaLabel} <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+              </div>
+              <div className="content-copy-body">
+                {page.summary && <p className="content-summary">{page.summary}</p>}
+                {!compactHero && page.intro && <p className="content-intro">{page.intro}</p>}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {slug === "evangelho-no-lar" ? (
         <EvangelhoLarGuide locale={locale} />
-      ) : useInteractiveShowcase ? (
-        <ContentShowcase sections={page.sections} locale={locale} />
+      ) : useEditorialStory ? (
+        <EditorialStory sections={page.sections} locale={locale} />
       ) : (
         <section
           className="content-grid"
