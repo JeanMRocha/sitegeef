@@ -3,7 +3,7 @@ begin;
 alter table public.obras
   add column if not exists slims_p2p_id bigint
   generated always as (
-    ('x' || substr(encode(digest(id::text, 'sha256'), 'hex'), 1, 13))::bit(52)::bigint
+    ('x' || substr(encode(extensions.digest(id::text, 'sha256'::text), 'hex'), 1, 13))::bit(52)::bigint
   ) stored;
 
 create index if not exists obras_slims_p2p_id_idx
