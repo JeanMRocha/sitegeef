@@ -37,26 +37,26 @@ export function HandwrittenMotto({ text, attribution }: Readonly<HandwrittenMott
 
     if (phase === "typing-phrase") {
       if (phraseCount < text.length) {
-        timer = window.setTimeout(() => setPhraseCount((c) => c + 1), 66);
+        timer = window.setTimeout(() => setPhraseCount((c) => c + 1), 115);
       } else {
-        timer = window.setTimeout(() => setPhase("typing-sig"), 340);
+        timer = window.setTimeout(() => setPhase("typing-sig"), 650);
       }
     } else if (phase === "typing-sig") {
       if (sigCount < sigText.length) {
-        timer = window.setTimeout(() => setSigCount((c) => c + 1), 58);
+        timer = window.setTimeout(() => setSigCount((c) => c + 1), 105);
       } else {
-        timer = window.setTimeout(() => setPhase("hold"), 100);
+        timer = window.setTimeout(() => setPhase("hold"), 180);
       }
     } else if (phase === "hold") {
-      timer = window.setTimeout(() => setPhase("evaporating"), 2900);
+      timer = window.setTimeout(() => setPhase("evaporating"), 4600);
     } else if (phase === "evaporating") {
       timer = window.setTimeout(() => {
         setPhraseCount(0);
         setSigCount(0);
         setPhase("pause");
-      }, 1150);
+      }, 2200);
     } else {
-      timer = window.setTimeout(() => setPhase("typing-phrase"), 420);
+      timer = window.setTimeout(() => setPhase("typing-phrase"), 900);
     }
 
     return () => window.clearTimeout(timer);
