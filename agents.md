@@ -37,11 +37,37 @@ codex mcp login supabase-geef
 - Nunca misturar este projeto com outras contas ou outros projetos Supabase
 - Antes de qualquer leitura/escrita remota, confirmar que o MCP correto está `enabled` e autenticado por OAuth
 
+## Worker híbrido de validação
+
+- Leia `docs/HYBRID_CODEX_WORKER.md` antes de propor ou executar testes na
+  homelab.
+- O Codex no Coder edita no VPS; a homelab é somente um executor isolado de
+  `npm_test` e `npm_build` para um commit Git explícito.
+- A ponte MCP `hybrid_geef` é declarada em `.codex/config.toml` e está ativa
+  somente no workspace `site-geef` do Coder. Não alegue que a homelab foi usada
+  sem o identificador e o resultado de um job concluído.
+- Nunca disponibilize ao worker ou à futura ponte SSH, Docker, Coolify,
+  credenciais de produção, token do worker ou shell arbitrário.
+- Nunca coloque a credencial de submissão em Git, `.mcp.json`, `.env`, logs,
+  prompts ou documentação. Ela deverá ser um arquivo de segredo montado apenas
+  para a futura ponte.
+
 **Autoreflex local:**
-- O servidor local de skills não sobe sozinho quando o projeto é aberto.
-- Para usar o Autoreflex, iniciar manualmente com `npm run autoreflex:serve`.
-- O Ollama não é iniciado automaticamente por padrão; para permitir isso de forma explícita, usar `AUTOREFLEX_START_OLLAMA=1`.
-- Se o `curl` para `http://127.0.0.1:8090` falhar, parar e informar o usuário em vez de assumir que o índice existe.
+- Ao iniciar trabalho neste checkout, executar `npm run autoreflex:start` e
+  confirmar com `npm run autoreflex:status` antes de buscar skills. O comando é
+  idempotente e inicia o serviço em segundo plano se estiver parado.
+- Para parar somente o servidor Autoreflex, executar `npm run autoreflex:stop`.
+  O comando valida o PID registrado e não encerra processos desconhecidos nem o
+  Ollama, que pode estar sendo usado por outros aplicativos.
+- A tarefa `.vscode/tasks.json` inicia o Autoreflex quando a pasta abre no VS
+  Code. No Codex, o agente o inicia no começo do primeiro trabalho no checkout.
+- Ao ser solicitado o início do localhost do GEEF, verificar primeiro se o
+  Autoreflex responde em `http://127.0.0.1:8090/health`.
+- Se não estiver ativo, iniciar automaticamente com `npm run autoreflex:start`,
+  aguardar a resposta `{"status":"ok"}` e só então iniciar o GEEF.
+- `npm run autoreflex:start` inicia o Ollama por padrão neste modo gerenciado; `AUTOREFLEX_START_OLLAMA=0` desativa. `npm run autoreflex:serve` em primeiro plano mantém o padrão sem auto-start.
+- Se o Autoreflex não ficar disponível após a tentativa automática, parar e
+  informar o usuário em vez de assumir que o índice existe.
 
 ---
 
@@ -55,7 +81,7 @@ codex mcp login supabase-geef
    - Query semântica em `POST /agent/skills/search`
    - Exemplo: "padrão de módulo admin" → retorna skill sobre estrutura CRUD
    - Ler skill completa em `POST /agent/skills/get` se relevante
-   - **Se curl para http://127.0.0.1:8090 falhar → PARAR, informar usuário**
+   - **Se a tentativa automática de inicialização falhar → PARAR, informar usuário**
 
 **3. Explorar o código do projeto**
    - Usar Glob/Grep para encontrar padrões

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTemasDourinarios } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Temas Doutrinários - Admin GEEF',
@@ -11,26 +12,7 @@ async function TemasList() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="admin-page-header">
-        <div>
-          <h1 className="admin-page-title">Temas Doutrinários</h1>
-          <p className="admin-page-subtitle">Palestra, evangelização, estudo e outros temas</p>
-        </div>
-        <Link href="/admin/funcoes/temas/novo" className="admin-btn admin-btn-primary">
-          ➕ Novo Tema
-        </Link>
-      </div>
-
-      {/* Tabs Navigation */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--admin-border)', paddingBottom: '1rem' }}>
-        <Link href="/admin/funcoes" style={{ paddingBottom: '0.5rem', color: 'var(--muted)', textDecoration: 'none' }}>
-          ⚙️ Funções
-        </Link>
-        <Link href="/admin/funcoes/temas" style={{ paddingBottom: '0.5rem', borderBottom: '2px solid var(--primary)', color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
-          📚 Temas Doutrinários
-        </Link>
-      </div>
+      <AdminPageTitleAdd title="Temas Doutrinários" href="/admin/funcoes/temas/novo" />
 
       {/* Table */}
       <div className="admin-card" style={{ overflowX: 'auto' }}>

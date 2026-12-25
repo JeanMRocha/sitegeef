@@ -48,7 +48,7 @@ create table public.instituicao_contatos (
   facebook        text,
   youtube         text,
   site            text,
-  responsavel_id  uuid references public.pessoas,
+  responsavel_id  uuid,
   ativo           boolean default true
 );
 
@@ -105,6 +105,10 @@ create table public.pessoas (
   criado_em             timestamptz default now(),
   atualizado_em         timestamptz default now()
 );
+
+alter table public.instituicao_contatos
+  add constraint instituicao_contatos_responsavel_id_fkey
+  foreign key (responsavel_id) references public.pessoas;
 
 create table public.pessoa_vinculos (
   id        uuid primary key default gen_random_uuid(),

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTermosAssinados } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Termos Assinados - Admin GEEF',
@@ -15,7 +16,11 @@ type TermoItem = {
   documentos_modelo?: { tipo?: string | null } | null;
 };
 
-async function TermosList({ searchParams }: { searchParams: { page?: string } }) {
+type TermosSearchParams = {
+  page?: string;
+};
+
+async function TermosList({ searchParams }: { searchParams: TermosSearchParams }) {
   const page = parseInt(searchParams.page || '1', 10);
 
   const { termos, total, pageSize } = await getTermosAssinados(page);
@@ -34,29 +39,20 @@ async function TermosList({ searchParams }: { searchParams: { page?: string } })
   return (
     <div>
       {/* Header */}
-      <div className="admin-page-header">
-        <div>
-          <h1 className="admin-page-title">Termos Assinados</h1>
-          <p className="admin-page-subtitle">Registro discreto de termos, vigência e revogação.</p>
-        </div>
-        <Link href="/admin/documentos/termos/novo" className="admin-btn admin-btn-primary">
-          ➕ Novo Termo
-        </Link>
-      </div>
+      <AdminPageTitleAdd title="Termos Assinados" href="/admin/documentos/termos/novo" label="Adicionar termo" />
 
-      <div className="admin-card" style={{ marginBottom: '1rem', padding: '0.9rem 1rem' }}>
+      <div className="admin-card panel-accent-card">
         <p className="panel-note">
           Use o modelo correto, guarde só o essencial e confirme a validade antes de assinar.
         </p>
       </div>
 
-      <div className="module-grid grid-auto-220" style={{ marginBottom: '2rem' }}>
+      <div className="module-grid grid-auto-220 mb-2">
         {tabs.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
-            className="module-card"
-            style={tab.active ? { borderColor: 'var(--primary)' } : undefined}
+            className={`module-card${tab.active ? ' module-card-accent' : ''}`}
           >
             <p className="module-title">{tab.label}</p>
           </Link>
@@ -65,7 +61,7 @@ async function TermosList({ searchParams }: { searchParams: { page?: string } })
 
       <div className="admin-card">
         {termoList.length === 0 ? (
-          <div className="text-center-muted" style={{ padding: '2rem' }}>
+          <div className="area-empty">
             <p>Nenhum termo assinado registrado.</p>
             <Link href="/admin/documentos/termos/novo" className="admin-btn admin-btn-primary mt-1">
               ➕ Registrar primeiro termo
@@ -140,7 +136,7 @@ async function TermosList({ searchParams }: { searchParams: { page?: string } })
   );
 }
 
-export default async function TermosPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function TermosPage({ searchParams }: { searchParams: Promise<TermosSearchParams> }) {
   const resolvedSearchParams = await searchParams;
   return (
     <Suspense fallback={<div className="suspense-center">Carregando...</div>}>

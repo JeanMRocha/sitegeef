@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from '@/lib/admin/cache';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 async function loadReservas(page = 1) {
   const supabase = createServiceRoleClient();
@@ -22,7 +23,7 @@ async function loadReservas(page = 1) {
     `,
       { count: 'exact' }
     )
-    .eq('status', 'aguardando')
+    .in('status', ['aguardando', 'confirmado'])
     .order('posicao_fila', { ascending: true })
     .range(start, end);
 
@@ -41,13 +42,19 @@ async function loadReservas(page = 1) {
   };
 }
 
-export const getReservas = unstable_cache(loadReservas, ['admin-biblioteca-reservas'], {
+const getReservasCached = unstable_cache(loadReservas, ['admin-biblioteca-reservas'], {
   revalidate: 60,
   tags: ['admin-biblioteca'],
 });
 
+export async function getReservas(page = 1) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  return getReservasCached(page);
+}
+
 export async function getReservaById(id: string) {
-  const supabase = createServiceRoleClient();
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('reservas')
@@ -64,7 +71,6 @@ export async function getReservaById(id: string) {
 
   if (error) return null;
 
-  invalidateUserAreaCache();
   return data;
 }
 
@@ -72,32 +78,12 @@ export async function createReserva(formData: {
   pessoa_id: string;
   obra_id: string;
 }) {
-  const supabase = createServiceRoleClient();
-
-  // Get next position in queue
-  const { data: lastReserva } = await supabase
-    .from('reservas')
-    .select('posicao_fila')
-    .eq('obra_id', formData.obra_id)
-    .eq('status', 'aguardando')
-    .order('posicao_fila', { ascending: false })
-    .limit(1)
-    .single();
-
-  const proximaPosicao = (lastReserva?.posicao_fila || 0) + 1;
-
-  const { data, error } = await supabase
-    .from('reservas')
-    .insert([
-      {
-        pessoa_id: formData.pessoa_id,
-        obra_id: formData.obra_id,
-        posicao_fila: proximaPosicao,
-        status: 'aguardando',
-      },
-    ])
-    .select()
-    .single();
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('library_create_reservation', {
+    p_pessoa_id: formData.pessoa_id,
+    p_obra_id: formData.obra_id,
+  });
 
   if (error) return null;
 
@@ -107,65 +93,24 @@ export async function createReserva(formData: {
 }
 
 export async function cancelarReserva(id: string) {
-  const supabase = createServiceRoleClient();
-
-  // Get the reservation details
-  const { data: reserva, error: getError } = await supabase
-    .from('reservas')
-    .select('obra_id, posicao_fila')
-    .eq('id', id)
-    .single();
-
-  if (getError) throw getError;
-
-  // Update reservation status
-  const { error: updateError } = await supabase
-    .from('reservas')
-    .update({ status: 'cancelado' })
-    .eq('id', id);
-
-  if (updateError) throw updateError;
-
-  // Reorder remaining reservations for this obra
-  const { data: reservasRestantes } = await supabase
-    .from('reservas')
-    .select('id, posicao_fila')
-    .eq('obra_id', reserva.obra_id)
-    .eq('status', 'aguardando')
-    .order('posicao_fila', { ascending: true });
-
-  if (reservasRestantes) {
-    for (let i = 0; i < reservasRestantes.length; i++) {
-      await supabase
-        .from('reservas')
-        .update({ posicao_fila: i + 1 })
-        .eq('id', reservasRestantes[i].id);
-    }
-  }
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_cancel_reservation', { p_reserva_id: id });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return { success: true };
 }
 
-export async function confirmarReserva(id: string, exemplar_id: string) {
-  const supabase = createServiceRoleClient();
-
-  // Update reservation status
-  const { error: updateError } = await supabase
-    .from('reservas')
-    .update({ status: 'confirmado' })
-    .eq('id', id);
-
-  if (updateError) throw updateError;
-
-  // Update exemplar status to reservado
-  const { error: exemplarError } = await supabase
-    .from('exemplares')
-    .update({ situacao: 'reservado' })
-    .eq('id', exemplar_id);
-
-  if (exemplarError) throw exemplarError;
+export async function confirmarReserva(id: string, exemplar_id: string | null = null) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_confirm_reservation', {
+    p_reserva_id: id,
+    p_exemplar_id: exemplar_id,
+  });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
@@ -173,6 +118,7 @@ export async function confirmarReserva(id: string, exemplar_id: string) {
 }
 
 export async function getPessoasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -187,6 +133,7 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getObrasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -201,13 +148,20 @@ export async function getObrasDisponiveis() {
 }
 
 export async function getExemplaresdisponiveisParaReserva(obra_id: string) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
+  const { data: statuses, error: statusError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
+    .select('codigo,impede_emprestimo,controlado_circulacao').eq('ativo', true);
+  if (statusError || !statuses?.length) return [];
+  const selectableStatuses = statuses.filter((status: { codigo: string; impede_emprestimo: boolean; controlado_circulacao: boolean }) =>
+    status.codigo === 'reservado' || (!status.impede_emprestimo && !status.controlado_circulacao));
+  if (!selectableStatuses.length) return [];
 
   const { data, error } = await supabase
     .from('exemplares')
-    .select('id, codigo, situacao')
+    .select('id, codigo, situacao, situacao_config:biblioteca_situacoes_exemplares(nome,impede_emprestimo,controlado_circulacao)')
     .eq('obra_id', obra_id)
-    .in('situacao', ['disponivel', 'reservado']);
+    .in('situacao', selectableStatuses.map((status: { codigo: string }) => status.codigo));
 
   if (error) return [];
 

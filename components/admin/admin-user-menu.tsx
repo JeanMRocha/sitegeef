@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { MoonIcon, SunIcon } from "@/components/site-icons";
 import { clearUserData } from "@/hooks/useUserPersistence";
 import { useTheme } from "@/hooks/useTheme";
 import { getMultilingualCopy, MULTILINGUAL_COOKIE_NAME, type Locale } from "@/lib/multilingual/client";
+import { ADMIN_USER_LOGOUT_LINK, ADMIN_USER_MENU_LINKS } from "@/lib/admin-user-navigation";
 
 type AdminUserMenuProps = {
   locale: Locale;
   email?: string;
   fullName?: string;
+  avatarUrl?: string;
 };
 
 function getInitials(value?: string) {
@@ -23,8 +26,9 @@ function getInitials(value?: string) {
   return (initials || value.slice(0, 2)).toUpperCase();
 }
 
-export function AdminUserMenu({ locale, email, fullName }: AdminUserMenuProps) {
+export function AdminUserMenu({ locale, email, fullName, avatarUrl }: AdminUserMenuProps) {
   const [open, setOpen] = useState(false);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const [currentLocale, setCurrentLocale] = useState(locale);
   const menuRef = useRef<HTMLDivElement>(null);
   const { theme, toggleTheme } = useTheme();
@@ -36,6 +40,10 @@ export function AdminUserMenu({ locale, email, fullName }: AdminUserMenuProps) {
   useEffect(() => {
     setCurrentLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [avatarUrl]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -73,7 +81,11 @@ export function AdminUserMenu({ locale, email, fullName }: AdminUserMenuProps) {
         aria-expanded={open}
         aria-label="Menu do usuário"
       >
-        <span className="admin-user-menu-avatar">{initials}</span>
+        {avatarUrl && !avatarLoadFailed ? (
+          <Image src={avatarUrl} alt="Avatar" width={44} height={44} className="admin-user-menu-avatar admin-user-menu-avatar-image" unoptimized onError={() => setAvatarLoadFailed(true)} />
+        ) : (
+          <span className="admin-user-menu-avatar">{initials}</span>
+        )}
       </button>
 
       {open && (
@@ -84,18 +96,11 @@ export function AdminUserMenu({ locale, email, fullName }: AdminUserMenuProps) {
           </div>
 
           <nav className="admin-user-menu-nav">
-            <Link href="/perfil" className="admin-user-menu-item" onClick={() => setOpen(false)}>
-              👤 Perfil
-            </Link>
-            <Link href="/minha-area" className="admin-user-menu-item" onClick={() => setOpen(false)}>
-              🧭 Minha área
-            </Link>
-            <Link href="/admin/painel" className="admin-user-menu-item" onClick={() => setOpen(false)}>
-              🛠️ Painel
-            </Link>
-            <Link href="/" className="admin-user-menu-item" onClick={() => setOpen(false)}>
-              🌐 Ver site
-            </Link>
+            {ADMIN_USER_MENU_LINKS.map((item) => (
+              <Link key={item.href} href={item.href} className="admin-user-menu-item" onClick={() => setOpen(false)}>
+                {item.label}
+              </Link>
+            ))}
 
             <div className="admin-user-menu-controls">
               <div className="admin-user-menu-controls-label">Idioma e tema</div>
@@ -127,14 +132,14 @@ export function AdminUserMenu({ locale, email, fullName }: AdminUserMenuProps) {
             </div>
 
             <Link
-              href="/logout"
+              href={ADMIN_USER_LOGOUT_LINK.href}
               className="admin-user-menu-item admin-user-menu-item-logout"
               onClick={() => {
                 clearUserData();
                 setOpen(false);
               }}
             >
-              🚪 Sair
+              {ADMIN_USER_LOGOUT_LINK.label}
             </Link>
           </nav>
         </div>

@@ -1,11 +1,12 @@
 'use server';
 
-import { unstable_cache } from 'next/cache';
+import { revalidatePath, unstable_cache } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminBibliotecaCache } from '@/lib/admin/cache';
 import { invalidateUserAreaCache } from '@/lib/areas/invalidate-user-area';
 import { calculateRange } from '@/lib/admin/query-helpers';
+import { requireModuleAccess } from '@/lib/auth/permissions';
 
 async function loadEmprestimos(page = 1) {
   const supabase = createServiceRoleClient();
@@ -41,13 +42,19 @@ async function loadEmprestimos(page = 1) {
   };
 }
 
-export const getEmprestimos = unstable_cache(loadEmprestimos, ['admin-biblioteca-emprestimos-ativos'], {
+const getEmprestimosCached = unstable_cache(loadEmprestimos, ['admin-biblioteca-emprestimos-ativos'], {
   revalidate: 60,
   tags: ['admin-biblioteca'],
 });
 
+export async function getEmprestimos(page = 1) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  return getEmprestimosCached(page);
+}
+
 export async function getEmprestimoById(id: string) {
-  const supabase = createServiceRoleClient();
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from('emprestimos')
@@ -66,42 +73,142 @@ export async function getEmprestimoById(id: string) {
   return data;
 }
 
+export async function getEmprestimoComprovante(id: string) {
+  try {
+    await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  } catch {
+    await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('emprestimos')
+    .select('id, data_retirada, prazo_devolucao, data_devolucao, status, pessoas(nome), exemplares(codigo, obra:obras(titulo, autor))')
+    .eq('id', id)
+    .single();
+
+  if (error) return null;
+  return data;
+}
+
+export async function getEmprestimoEventos(id: string) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('biblioteca_emprestimo_eventos')
+    .select('id, tipo, dados_anteriores, dados_novos, ator_id, ocorrido_em')
+    .eq('emprestimo_id', id)
+    .order('ocorrido_em', { ascending: false });
+  if (error) return [];
+  return data ?? [];
+}
+
+export async function getEmprestimoReconciliacoes(id: string) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await (supabase as any).from('biblioteca_emprestimo_reconciliacoes')
+    .select('id, categoria, resumo, detalhes, estado, criado_por, criado_em, resolvido_por, resolvido_em, resolucao')
+    .eq('emprestimo_id', id)
+    .order('criado_em', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) return [];
+  return data ?? [];
+}
+
+export async function abrirReconciliacaoEmprestimo(input: {
+  emprestimoId: string;
+  categoria: string;
+  resumo: string;
+  detalhes: string;
+}) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('biblioteca_abrir_reconciliacao_emprestimo', {
+    p_emprestimo_id: input.emprestimoId,
+    p_categoria: input.categoria,
+    p_resumo: input.resumo,
+    p_detalhes: input.detalhes,
+  });
+  if (!error) revalidatePath(`/admin/biblioteca/emprestimos/${input.emprestimoId}`);
+  return { success: !error };
+}
+
+export async function resolverReconciliacaoEmprestimo(input: {
+  emprestimoId: string;
+  reconciliacaoId: string;
+  resolucao: string;
+}) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('biblioteca_resolver_reconciliacao_emprestimo', {
+    p_reconciliacao_id: input.reconciliacaoId,
+    p_resolucao: input.resolucao,
+  });
+  if (!error && data) revalidatePath(`/admin/biblioteca/emprestimos/${input.emprestimoId}`);
+  return { success: !error && data === true };
+}
+
 export async function createEmprestimo(formData: {
   exemplar_id: string;
   pessoa_id: string;
   data_retirada?: string;
-  prazo_devolucao: string;
+  prazo_devolucao?: string;
 }) {
-  const supabase = createServiceRoleClient();
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const retirada = formData.data_retirada || new Date().toISOString().slice(0, 10);
+  let prazoDevolucao = formData.prazo_devolucao || '';
+  if (!prazoDevolucao) {
+    const { data: politica, error: policyError } = await supabase.rpc('biblioteca_resolver_regras_circulacao', {
+      p_pessoa_id: formData.pessoa_id,
+      p_exemplar_id: formData.exemplar_id,
+      p_data: retirada,
+    });
+    const dias = (politica as Array<{ prazo_dias: number }> | null)?.[0]?.prazo_dias;
+    if (policyError || !dias) return null;
+    const { data: calculado, error: dateError } = await supabase.rpc('library_calculate_due_date', {
+      p_data_retirada: retirada,
+      p_dias: dias,
+    });
+    if (dateError || !calculado) return null;
+    prazoDevolucao = calculado as string;
+  }
+  const { data: emprestimo, error } = await supabase.rpc('library_create_loan', {
+    p_exemplar_id: formData.exemplar_id,
+    p_pessoa_id: formData.pessoa_id,
+    p_prazo_devolucao: prazoDevolucao,
+    p_data_retirada: retirada,
+  });
 
-  // Create emprestimo
-  const { data: emprestimo, error: emprestimoError } = await supabase
-    .from('emprestimos')
-    .insert([
-      {
-        exemplar_id: formData.exemplar_id,
-        pessoa_id: formData.pessoa_id,
-        data_retirada: formData.data_retirada || new Date().toISOString().split('T')[0],
-        prazo_devolucao: formData.prazo_devolucao,
-        status: 'em_aberto',
-      },
-    ])
-    .select()
-    .single();
-
-  if (emprestimoError) return null;
-
-  // Update exemplar status to emprestado
-  const { error: exemplarError } = await supabase
-    .from('exemplares')
-    .update({ situacao: 'emprestado' })
-    .eq('id', formData.exemplar_id);
-
-  if (exemplarError) return null;
+  if (error) return null;
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return emprestimo;
+}
+
+export async function getEffectiveBibliotecaLoanRules(pessoaId: string, exemplarId: string, data?: string) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data: result, error } = await supabase.rpc('biblioteca_resolver_regras_circulacao', {
+    p_pessoa_id: pessoaId,
+    p_exemplar_id: exemplarId,
+    p_data: data || new Date().toISOString().slice(0, 10),
+  });
+  if (error) throw new Error('Não foi possível resolver a regra de circulação.');
+  return (result as Array<{ prazo_dias: number; max_renovacoes: number; limite_emprestimos_pessoa: number; regra_id: string | null }> | null)?.[0] ?? null;
+}
+
+export async function getBibliotecaLoanRules() {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('biblioteca_configuracoes')
+    .select('prazo_padrao_dias, max_renovacoes, limite_emprestimos_pessoa, exige_associacao_ativa')
+    .eq('id', true)
+    .single();
+  if (error || !data) throw new Error('Não foi possível carregar os padrões gerais da Biblioteca.');
+  return data;
 }
 
 export async function updateEmprestimo(
@@ -111,16 +218,14 @@ export async function updateEmprestimo(
     observacao?: string;
   }
 ) {
-  const supabase = createServiceRoleClient();
-
-  const { error } = await supabase
-    .from('emprestimos')
-    .update({
-      ...formData,
-    })
-    .eq('id', id);
-
-  if (error) return { success: false };
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_renew_loan', {
+    p_emprestimo_id: id,
+    p_novo_prazo: formData.prazo_devolucao,
+    p_observacao: formData.observacao || null,
+  });
+  if (error) return { success: false, message: error.message };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
@@ -128,62 +233,54 @@ export async function updateEmprestimo(
 }
 
 export async function devolverEmprestimo(id: string) {
-  const supabase = createServiceRoleClient();
-
-  // Get emprestimo details
-  const { data: emprestimo, error: emprestimoError } = await supabase
-    .from('emprestimos')
-    .select('exemplar_id')
-    .eq('id', id)
-    .single();
-
-  if (emprestimoError) return { success: false };
-
-  // Update emprestimo status
-  const { error: updateError } = await supabase
-    .from('emprestimos')
-    .update({
-      status: 'devolvido',
-      data_devolucao: new Date().toISOString().split('T')[0],
-    })
-    .eq('id', id);
-
-  if (updateError) return { success: false };
-
-  // Check if there are reservas for this exemplar
-  const { data: exemplar, error: exemplarError } = await supabase
-    .from('exemplares')
-    .select(
-      `
-      obra_id,
-      reservas:reservas(id, pessoa_id)
-    `
-    )
-    .eq('id', emprestimo.exemplar_id)
-    .single();
-
-  if (exemplarError) return { success: false };
-
-  if (exemplar.reservas && exemplar.reservas.length > 0) {
-    // Set exemplar as reserved
-    await supabase
-      .from('exemplares')
-      .update({ situacao: 'reservado' })
-      .eq('id', emprestimo.exemplar_id);
-  } else {
-    // Set exemplar back to available
-    await supabase
-      .from('exemplares')
-      .update({ situacao: 'disponivel' })
-      .eq('id', emprestimo.exemplar_id);
-  }
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_return_loan', { p_emprestimo_id: id });
+  if (error) return { success: false };
 
   invalidateAdminBibliotecaCache();
   invalidateUserAreaCache();
   return { success: true };
 }
 
+export async function devolverEmprestimoPorCodigo(codigo: string) {
+  await requireModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
+  const normalizedCode = codigo.trim().slice(0, 120);
+  if (!normalizedCode || /[\u0000-\u001f\u007f]/.test(normalizedCode)) {
+    return { success: false, message: 'Informe um código de exemplar válido.' };
+  }
+
+  const service = createServiceRoleClient();
+  const { data: copies, error: copyError } = await service
+    .from('exemplares')
+    .select('id')
+    .eq('codigo', normalizedCode)
+    .limit(2);
+  if (copyError) return { success: false, message: 'Não foi possível localizar o exemplar.' };
+  if (!copies?.length) return { success: false, message: 'Nenhum exemplar corresponde a esse código.' };
+  if (copies.length > 1) return { success: false, message: 'O código está duplicado no catálogo. Peça à equipe para corrigir o cadastro.' };
+
+  const { data: loans, error: loanError } = await service
+    .from('emprestimos')
+    .select('id')
+    .eq('exemplar_id', copies[0].id)
+    .eq('status', 'em_aberto')
+    .limit(2);
+  if (loanError) return { success: false, message: 'Não foi possível localizar o empréstimo ativo.' };
+  if (!loans?.length) return { success: false, message: 'Este exemplar não tem empréstimo em aberto.' };
+  if (loans.length > 1) return { success: false, message: 'Há mais de um empréstimo em aberto para este exemplar. Peça à equipe para conferir os registros.' };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('library_return_loan', { p_emprestimo_id: loans[0].id });
+  if (error) return { success: false, message: 'Não foi possível registrar a devolução. O empréstimo pode ter sido atualizado por outra pessoa.' };
+
+  invalidateAdminBibliotecaCache();
+  invalidateUserAreaCache();
+  return { success: true, message: 'Devolução registrada.', emprestimoId: loans[0].id };
+}
+
 export async function getPessoasDisponiveis() {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -198,8 +295,12 @@ export async function getPessoasDisponiveis() {
 }
 
 export async function getExemplaresdisponveisParaEmprestimo() {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
   const supabase = await createClient();
 
+  const { data: statuses, error: statusError } = await (supabase as any).from('biblioteca_situacoes_exemplares')
+    .select('codigo').eq('ativo', true).eq('impede_emprestimo', false).eq('controlado_circulacao', false);
+  if (statusError || !statuses?.length) return [];
   const { data, error } = await supabase
     .from('exemplares')
     .select(
@@ -208,7 +309,7 @@ export async function getExemplaresdisponveisParaEmprestimo() {
       obra:obras (id, titulo, autor)
     `
     )
-    .eq('situacao', 'disponivel')
+    .in('situacao', statuses.map((status: { codigo: string }) => status.codigo))
     .order('codigo');
 
   if (error) return [];
@@ -250,7 +351,7 @@ async function loadHistoricoEmprestimos(page = 1) {
   };
 }
 
-export const getHistoricoEmprestimos = unstable_cache(
+const getHistoricoEmprestimosCached = unstable_cache(
   loadHistoricoEmprestimos,
   ['admin-biblioteca-emprestimos-historico'],
   {
@@ -258,3 +359,8 @@ export const getHistoricoEmprestimos = unstable_cache(
     tags: ['admin-biblioteca'],
   }
 );
+
+export async function getHistoricoEmprestimos(page = 1) {
+  await requireModuleAccess('pode_biblioteca_consultar', ['bibliotecario']);
+  return getHistoricoEmprestimosCached(page);
+}

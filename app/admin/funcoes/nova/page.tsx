@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createFuncao } from '../actions';
@@ -14,12 +15,21 @@ async function handleSubmit(formData: FormData) {
     const funcao = await createFuncao({
       nome: formData.get('nome') as string,
       descricao: (formData.get('descricao') as string) || undefined,
+      escalavel: formData.get('escalavel') === 'on',
     });
 
-    redirect(buildFlashNoticeUrl(`/admin/funcoes/${funcao.id}`, { variant: 'success', message: 'Função criada.' }));
+    if (!funcao) {
+      redirect(buildFlashNoticeUrl('/admin/pessoas/funcoes', { variant: 'error', message: 'Não foi possível criar a função.' }));
+    }
+
+    redirect(buildFlashNoticeUrl(`/admin/pessoas/funcoes/${funcao.id}`, { variant: 'success', message: 'Função criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
+    if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     console.error('Erro ao criar função:', error);
-    redirect(buildFlashNoticeUrl('/admin/funcoes', { variant: 'error', message: 'Não foi possível criar a função.' }));
+    redirect(buildFlashNoticeUrl('/admin/pessoas/funcoes', { variant: 'error', message: 'Não foi possível criar a função.' }));
     return;
   }
 }
@@ -48,6 +58,11 @@ export default function NovaFuncaoPage() {
             />
           </div>
 
+          <label className="tag" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <input type="checkbox" name="escalavel" defaultChecked />
+            <span>Usar em escalas</span>
+          </label>
+
           <div className="admin-form-group">
             <label>Descrição</label>
             <textarea
@@ -70,7 +85,7 @@ export default function NovaFuncaoPage() {
             <button type="submit" className="admin-btn admin-btn-primary">
               ✅ Criar Função
             </button>
-            <Link href="/admin/funcoes" className="admin-btn admin-btn-secondary">
+            <Link href="/admin/pessoas/funcoes" className="admin-btn admin-btn-secondary">
               ❌ Cancelar
             </Link>
           </div>

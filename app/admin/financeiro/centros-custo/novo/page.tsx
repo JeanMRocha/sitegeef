@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createCentroCusto } from '../../actions';
@@ -17,6 +18,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/centros-custo/${centro.id}`, { variant: 'success', message: 'Centro de custo criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar centro:', error);
     redirect(buildFlashNoticeUrl('/admin/financeiro/centros-custo', { variant: 'error', message: 'Não foi possível criar o centro de custo.' }));
     return;

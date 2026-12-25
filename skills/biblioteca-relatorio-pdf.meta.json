@@ -1,0 +1,11 @@
+{
+  "name": "biblioteca-relatorio-pdf",
+  "title": "Exportação PDF dos relatórios da Biblioteca",
+  "summary": "Gerar PDF paginado de relatórios da Biblioteca com permissão, filtros e limites consistentes com CSV.",
+  "tags": ["biblioteca", "relatorios", "pdf", "exportacao", "seguranca"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/biblioteca-relatorio-pdf.md",
+  "created_at": "2026-12-23T02:30:00-03:00",
+  "updated_at": "2026-12-23T02:30:00-03:00",
+  "version": 1
+}

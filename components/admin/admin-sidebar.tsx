@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAdminShellArea } from '@/components/admin/use-admin-shell-area';
 
 type AdminSidebarProps = {
@@ -24,12 +24,13 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
   const pathname = usePathname();
   const currentPath = pathname ?? '';
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [mobileOpen, setMobileOpen] = useState(true);
+  const previousPathRef = useRef(pathname);
   const isAdministrador = usuarioSistema?.perfil === 'administrador';
   const currentPerfil = usuarioSistema?.perfil ?? '';
   const { area } = useAdminShellArea();
   const showUserArea = area === 'pessoas' || area === 'perfil';
   const showDocumentsArea = area === 'documentos';
-  const showSystemArea = area === 'sistema';
   const showDashboardArea = area === 'painel';
   const showReuniaoPublicaArea = area === 'reuniao-publica';
 
@@ -72,6 +73,28 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
     }
   }, []);
 
+  useEffect(() => {
+    setMobileOpen(!window.matchMedia('(max-width: 767px)').matches);
+  }, []);
+
+  useEffect(() => {
+    if (previousPathRef.current !== pathname) {
+      setMobileOpen(false);
+      previousPathRef.current = pathname;
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [mobileOpen]);
+
   const toggleGroup = (groupName: string) => {
     const newState = { ...expandedGroups, [groupName]: !expandedGroups[groupName] };
     setExpandedGroups(newState);
@@ -113,7 +136,27 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
   };
 
   return (
-    <aside className="admin-sidebar">
+    <div className={`admin-navigation ${mobileOpen ? 'is-open' : 'is-collapsed'}`}>
+      <button
+        type="button"
+        className="admin-navigation-toggle"
+        aria-expanded={mobileOpen}
+        aria-controls="admin-navigation"
+        aria-label={mobileOpen ? 'Recolher navegação' : 'Abrir navegação'}
+        title={mobileOpen ? 'Recolher navegação' : 'Abrir navegação'}
+        onClick={() => setMobileOpen((open) => !open)}
+      >
+        <span aria-hidden="true">{mobileOpen ? '‹' : '☰'}</span>
+      </button>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="admin-navigation-scrim"
+          aria-label="Fechar navegação"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+    <aside id="admin-navigation" className="admin-sidebar">
       <nav className="admin-nav">
         {/* Dashboard */}
         {showDashboardArea && (
@@ -122,7 +165,7 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
               href="/admin/painel"
               className={`admin-nav-item ${isActive('/admin/painel') ? 'active' : ''}`}
             >
-              📊 Painel
+              <span aria-label="Painel de controle (dashboard)">📊</span> Painel
             </Link>
           </div>
         )}
@@ -131,22 +174,10 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
         {showGeefArea && canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
           <NavGroup name="instituicao" title="Instituição" collapsible>
             <Link
-              href="/admin/instituicao/identificacao"
-              className={`admin-nav-item ${isActive('/admin/instituicao/identificacao') ? 'active' : ''}`}
-            >
-              📌 Identificação
-            </Link>
-            <Link
               href="/admin/instituicao/identidade-visual"
               className={`admin-nav-item ${isActive('/admin/instituicao/identidade-visual') ? 'active' : ''}`}
             >
               🎨 Identidade Visual
-            </Link>
-            <Link
-              href="/admin/instituicao/endereco"
-              className={`admin-nav-item ${isActive('/admin/instituicao/endereco') ? 'active' : ''}`}
-            >
-              📍 Endereço
             </Link>
             <Link
               href="/admin/instituicao/descritivo"
@@ -172,12 +203,6 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
             >
               📞 Contatos
             </Link>
-            <Link
-              href="/admin/instituicao/contas"
-              className={`admin-nav-item ${isActive('/admin/instituicao/contas') ? 'active' : ''}`}
-            >
-              💰 Contas Bancárias
-            </Link>
           </NavGroup>
         )}
 
@@ -191,7 +216,7 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
             <NavGroup name="reuniao-publica-avisos" title="Avisos e reunião" collapsible>
               <Link
                 href="/admin/reuniao-publica"
-                className={`admin-nav-item ${isActive('/admin/reuniao-publica') && !isActive('/admin/reuniao-publica/musicas') ? 'active' : ''}`}
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica') && !isActive('/admin/reuniao-publica/musica') ? 'active' : ''}`}
               >
                 Avisos
               </Link>
@@ -205,14 +230,14 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
 
             <NavGroup name="reuniao-publica-musicas" title="Músicas" collapsible>
               <Link
-                href="/admin/reuniao-publica/musicas"
-                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musicas') ? 'active' : ''}`}
+                href="/admin/reuniao-publica/musica/inicio"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica') ? 'active' : ''}`}
               >
                 Lista de músicas
               </Link>
               <Link
-                href="/admin/reuniao-publica/musicas/autores"
-                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musicas/autores') ? 'active' : ''}`}
+                href="/admin/reuniao-publica/musica/autores"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica/autores') ? 'active' : ''}`}
               >
                 Autores
               </Link>
@@ -220,19 +245,19 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
 
             <NavGroup name="reuniao-publica-sessoes" title="Sessões" collapsible>
               <Link
-                href="/admin/reuniao-publica/musicas/sessoes"
-                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musicas/sessoes') ? 'active' : ''}`}
+                href="/admin/reuniao-publica/musica/sessoes"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica/sessoes') ? 'active' : ''}`}
               >
                 Dashboard
               </Link>
               <Link
-                href="/musicas/controle"
+                href="/reuniao-publica/musicas/controle"
                 className={`admin-nav-item ${isActive('/musicas/controle') ? 'active' : ''}`}
               >
                 Controle
               </Link>
               <Link
-                href="/musicas/exibir"
+                href="/reuniao-publica/musicas/exibir"
                 className={`admin-nav-item ${isActive('/musicas/exibir') ? 'active' : ''}`}
               >
                 Exibição pública
@@ -319,18 +344,6 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
           </NavGroup>
         )}
 
-        {/* Departamentos */}
-        {showUserArea && canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/departamentos"
-              className={`admin-nav-item ${isActive('/admin/departamentos') ? 'active' : ''}`}
-            >
-              🗂️ Departamentos
-            </Link>
-          </div>
-        )}
-
         {showDocumentsArea && canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
           <div className="admin-nav-section">
             <Link
@@ -360,39 +373,15 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
           </div>
         )}
 
-        {/* Observabilidade */}
-        {showSystemArea && isAdministrador && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/sistema"
-              className={`admin-nav-item ${isActive('/admin/sistema') ? 'active' : ''}`}
-            >
-              🧭 Sistema
-            </Link>
-            <Link
-              href="/admin/migrations"
-              className={`admin-nav-item ${isActive('/admin/migrations') ? 'active' : ''}`}
-            >
-              🧱 Migrations
-            </Link>
-            <Link
-              href="/admin/fix-usuarios"
-              className={`admin-nav-item ${isActive('/admin/fix-usuarios') ? 'active' : ''}`}
-            >
-              🔧 Fix Usuários
-            </Link>
-          </div>
-        )}
-
         {/* Site */}
         {showDashboardArea && (
           <div className="admin-nav-section">
             <h3 className="admin-nav-title">Site</h3>
-            <Link href="/escalas" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
+            <Link href="/reuniao-publica/escalas" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
               👁️ Escalas Públicas →
             </Link>
-            <Link href="/leitor" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
-              📖 Área do Leitor →
+            <Link href="/biblioteca/leitor" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
+              <span aria-label="Área do leitor e catálogo de músicas">📖</span> Área do Leitor →
             </Link>
             <Link href="/" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
               🏠 Home →
@@ -401,5 +390,6 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
         )}
       </nav>
     </aside>
+    </div>
   );
 }

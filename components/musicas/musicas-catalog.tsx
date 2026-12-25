@@ -4,13 +4,15 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Musica } from "@/lib/musicas";
 import { musicaMatchesSearch } from "@/lib/musicas";
-import { IconSearch, IconX } from "@/components/icons";
+import { IconExternalLink, IconSearch, IconX } from "@/components/icons";
+import { MusicaCatalogLiveButton } from "@/components/musicas/musica-catalog-live-button";
 
 type MusicasCatalogProps = {
   musicas: Musica[];
+  activeMusicaId?: string | null;
 };
 
-export function MusicasCatalog({ musicas }: MusicasCatalogProps) {
+export function MusicasCatalog({ musicas, activeMusicaId = null }: MusicasCatalogProps) {
   const [searchText, setSearchText] = useState("");
 
   const filtered = useMemo(() => {
@@ -53,6 +55,20 @@ export function MusicasCatalog({ musicas }: MusicasCatalogProps) {
             {filtered.length} {filtered.length === 1 ? "música" : "músicas"}
           </div>
         </div>
+
+        <div className="musica-toolbar-actions musica-toolbar-actions--catalog">
+          <Link
+            href="/reuniao-publica/musicas/exibir"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button button-primary musica-toolbar-live-btn"
+            aria-label="Abrir exibição ao vivo"
+            title="Abrir exibição ao vivo"
+          >
+            <IconExternalLink size={16} />
+            <span>Ao vivo</span>
+          </Link>
+        </div>
       </div>
 
       <div className="musica-catalog-grid">
@@ -63,13 +79,6 @@ export function MusicasCatalog({ musicas }: MusicasCatalogProps) {
           </article>
         ) : (
           filtered.map((musica) => {
-            const meta = [
-              musica.tom ? `Tom ${musica.tom}` : null,
-              musica.versao ?? null,
-            ]
-              .filter(Boolean)
-              .join(" • ");
-
             return (
               <article
                 key={musica.id}
@@ -80,24 +89,18 @@ export function MusicasCatalog({ musicas }: MusicasCatalogProps) {
                     className="musica-catalog-line"
                     title={`${musica.autor} • ${musica.titulo}`}
                   >
-                    <span className="musica-catalog-author-inline">
-                      {musica.autor}
-                    </span>
-                    <span className="musica-catalog-title-inline">
+                    <Link
+                      href={`/reuniao-publica/musicas/${musica.slug}`}
+                      className="musica-catalog-title-inline musica-catalog-title-link"
+                      aria-label={`Abrir ${musica.titulo}`}
+                      title={`Abrir ${musica.titulo}`}
+                    >
                       {musica.titulo}
-                    </span>
-                    {meta && (
-                      <span className="musica-catalog-meta-inline">{meta}</span>
-                    )}
+                    </Link>
                   </p>
 
                   <div className="musica-catalog-actions">
-                    <Link
-                      href={`/musicas/exibir/${musica.slug}`}
-                      className="button button-secondary"
-                    >
-                      Ver
-                    </Link>
+                    <MusicaCatalogLiveButton musicaId={musica.id} isAtiva={musica.id === activeMusicaId} />
                   </div>
                 </div>
               </article>

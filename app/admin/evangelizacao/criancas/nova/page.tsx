@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createCrianca, getPessoasDisponiveis, getTurmas } from '../../actions';
@@ -34,6 +35,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/evangelizacao/criancas/${crianca.id}`, { variant: 'success', message: 'Criança criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     await recordActionFailureEvent({
       source: 'admin/evangelizacao/criancas',
       action: 'handleSubmit',

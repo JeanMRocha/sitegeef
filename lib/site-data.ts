@@ -70,10 +70,10 @@ export const navItems: NavItem[] = [
   // Institutional group (in "Mais" dropdown, ordered by relevance)
   { href: "/institucional", label: "Credibilidade e Filiações", labelEn: "Credibility and affiliations", group: "institucional" },
   { href: "/identidade-visual", label: "Identidade visual", labelEn: "Visual identity", group: "institucional" },
-  { href: "/escalas", label: "Escalas", labelEn: "Shifts", group: "institucional" },
+  { href: "/reuniao-publica/escalas", label: "Escalas", labelEn: "Shifts", group: "institucional" },
   { href: "/ao-vivo", label: "Ao vivo", labelEn: "Live", group: "institucional" },
   { href: "/estudos", label: "Estudos", labelEn: "Studies", group: "institucional" },
-  { href: "/musicas", label: "Músicas", labelEn: "Songs", group: "institucional" },
+  { href: "/reuniao-publica/musicas", label: "Músicas", labelEn: "Songs", group: "institucional" },
   { href: "/doacoes", label: "Doações", labelEn: "Donations", group: "institucional" },
   { href: "/lgpd", label: "Privacidade", labelEn: "Privacy", group: "institucional" },
   { href: "/cookies", label: "Cookies", labelEn: "Cookies", group: "institucional" },
@@ -134,9 +134,9 @@ export const schedule: ScheduleItem[] = [
     description: "Leitura, conversa e reflexão sobre a Doutrina Espírita.",
   },
   {
-    title: "Reunião pública",
-    when: "Quinta, 19h",
-    description: "Palestra, acolhimento e encerramento com prece.",
+    title: "Palestra pública",
+    when: "Quintas-feiras, 19h00",
+    description: "Palestra pública, acolhimento e encerramento com prece.",
   },
   {
     title: "Atendimento fraterno",
@@ -145,7 +145,7 @@ export const schedule: ScheduleItem[] = [
   },
   {
     title: "Evangelização",
-    when: "jovens, quinta 16h30 - infantil, 19h00",
+    when: "Quintas-feiras, 19h00–20h00",
     description: "Atividades e estudo voltados para crianças e jovens.",
   },
 ];
@@ -199,8 +199,8 @@ export const contentPages: Record<string, ContentPage> = {
     summary: "Agenda inicial das atividades públicas.",
     intro:
       "A agenda abaixo é uma base simples para o site público. Ela pode depois ser mantida manualmente ou integrada ao fluxo administrativo.",
-    ctaLabel: "Falar com a casa",
-    ctaHref: publicHref("/contato"),
+    ctaLabel: "Conhecer formas de apoio",
+    ctaHref: publicHref("/participe/doacoes"),
     sections: [
       {
         heading: "Programação semanal",
@@ -228,8 +228,45 @@ export const contentPages: Record<string, ContentPage> = {
           "Palestras e estudo da doutrina.",
           "Evangelização de crianças e jovens.",
           "Atendimento fraterno e acolhimento.",
+          "Evangelho no Lar para estudo e convivência familiar.",
           "Transmissões ao vivo quando houver evento.",
         ],
+      },
+      {
+        heading: "Evangelho no Lar",
+        text: "Uma reunião familiar regular, em dia e horário combinados, para cultivar o estudo do Evangelho, a fraternidade e a paz no ambiente doméstico.",
+        bullets: [
+          "Comece com uma prece simples e espontânea.",
+          "Leia um trecho de O Evangelho segundo o Espiritismo.",
+          "Conversem brevemente sobre a aplicação moral do texto no dia a dia.",
+          "Finalize com vibrações fraternas e uma prece de encerramento.",
+          "A casa pode orientar famílias interessadas na implantação dessa prática.",
+        ],
+      },
+    ],
+  },
+  "evangelho-no-lar": {
+    title: "Evangelho no Lar",
+    summary: "",
+    intro:
+      "Escolha um dia e horário possíveis para a família e reserve um momento simples para estudar o Evangelho, conversar sobre seus ensinamentos e cultivar a paz no lar.",
+    ctaLabel: "Voltar para atividades",
+    ctaHref: publicHref("/atividades"),
+    sections: [
+      {
+        heading: "Sugestão de encontro",
+        text: "A orientação espírita sugere uma reunião regular, com participação da família e duração adequada à realidade do lar.",
+        bullets: [
+          "Prece inicial simples e espontânea.",
+          "Leitura de O Evangelho segundo o Espiritismo.",
+          "Comentários breves sobre a aplicação do ensino moral no cotidiano.",
+          "Vibrações pela fraternidade, pela paz e pelo equilíbrio.",
+          "Prece final de agradecimento.",
+        ],
+      },
+      {
+        heading: "Apoio da casa",
+        text: "Quem desejar iniciar essa prática pode procurar o GEEF para receber esclarecimentos e orientação inicial, respeitando a autonomia e a rotina de cada família.",
       },
     ],
   },
@@ -282,6 +319,67 @@ export const contentPages: Record<string, ContentPage> = {
           "Orientação inicial.",
           "Encaminhamento para estudos ou apoio apropriado.",
         ],
+      },
+    ],
+  },
+  "reuniao-publica": {
+    title: "Reunião pública",
+    summary: "Programação, música, leitura e acolhimento em uma mesma experiência.",
+    intro: "A reunião pública organiza os momentos de estudo, reflexão e convivência da casa para quem chega presencialmente ou acompanha à distância.",
+    ctaLabel: "Ver programação",
+    ctaHref: publicHref("/reuniao-publica/programacao"),
+    sections: [
+      {
+        heading: "Acompanhe a reunião",
+        text: "Conheça o roteiro, as músicas e as leituras relacionadas a cada encontro.",
+        bullets: ["Programação pública.", "Músicas e leituras.", "Transmissões quando disponíveis."],
+      },
+    ],
+  },
+  programacao: {
+    title: "Programação",
+    summary: "Um roteiro simples para acompanhar a reunião pública.",
+    intro: "A reunião pública acontece às quintas-feiras, das 19h às 20h, com momentos de acolhimento, estudo, reflexão e prece.",
+    ctaLabel: "Ver músicas",
+    ctaHref: publicHref("/reuniao-publica/musicas"),
+    sections: [
+      {
+        heading: "Roteiro da reunião",
+        text: "Cada encontro percorre uma sequência preparada para acolher quem chega e favorecer a participação de todos.",
+        bullets: ["Música — harmonização do ambiente", "Avisos", "Leitura", "Prece inicial", "Palestra", "Prece final", "Passe espiritual", "Lanche comunitário gratuito, sempre que possível."],
+      },
+      {
+        heading: "Quinta-feira",
+        text: "A programação pública está prevista para todas as quintas-feiras, das 19h às 20h.",
+        bullets: ["Chegue alguns minutos antes.", "Acompanhe as orientações da casa.", "Participe presencialmente ou pelos canais disponíveis."],
+      },
+    ],
+  },
+  biblioteca: {
+    title: "Biblioteca e conteúdos",
+    summary: "Materiais para leitura, estudo e formação espírita.",
+    intro: "A biblioteca reúne conteúdos que ajudam a casa a estudar com serenidade, continuidade e acesso simples.",
+    ctaLabel: "Abrir área do leitor",
+    ctaHref: publicHref("/biblioteca/livros"),
+    sections: [
+      {
+        heading: "Conteúdos disponíveis",
+        text: "Encontre leituras, músicas e estudos organizados para consulta pública.",
+        bullets: ["Área do leitor.", "Livros do acervo.", "Consulta pública do catálogo."],
+      },
+    ],
+  },
+  participe: {
+    title: "Participe",
+    summary: "Encontre a casa, conheça as formas de apoio e fale conosco.",
+    intro: "A participação começa com informação clara: conheça as formas de apoio e encontre os canais oficiais.",
+    ctaLabel: "Falar com a casa",
+    ctaHref: publicHref("/contato"),
+    sections: [
+      {
+        heading: "Como participar",
+        text: "Conheça as formas de apoio e as oportunidades de colaboração com a casa.",
+        bullets: ["Doações.", "Voluntariado."],
       },
     ],
   },

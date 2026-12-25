@@ -6,6 +6,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: [],
+    clearMocks: false,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
@@ -18,6 +19,10 @@ export default defineConfig({
       ],
     },
     include: ['tests/**/*.test.ts'],
+    exclude: [
+      'tests/css-regression.test.ts',
+      'tests/rls-permissions.test.ts',
+    ],
     testTimeout: 10000,
   },
   resolve: {

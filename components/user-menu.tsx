@@ -24,6 +24,7 @@ export function UserMenu({
   hasAdminAccess,
 }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { theme, toggleTheme } = useTheme();
   const copy = getMultilingualCopy(locale);
@@ -32,6 +33,10 @@ export function UserMenu({
     normalizedEmail === "contatogeef@gmail.com" ||
     normalizedEmail === "app.jmr@gmail.com";
   const canAccessAdmin = Boolean(hasAdminAccess || isAdminByEmail);
+
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [avatarUrl]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -56,7 +61,12 @@ export function UserMenu({
           aria-label={copy.header.account}
           aria-expanded={menuOpen}
         >
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         </button>
 
         {menuOpen && (
@@ -130,24 +140,30 @@ export function UserMenu({
         aria-label={locale === "en" ? "User menu" : "Menu de usuário"}
         aria-expanded={menuOpen}
       >
-        {avatarUrl ? (
+        {avatarUrl && !avatarLoadFailed ? (
           <Image
             src={avatarUrl}
             alt="Avatar"
-            width={44}
-            height={44}
+            width={34}
+            height={34}
             className="site-header-user-avatar"
             unoptimized
+            onError={() => setAvatarLoadFailed(true)}
           />
         ) : (
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         )}
       </button>
 
       {menuOpen && (
         <div className="site-header-user-dropdown">
           <div className="site-header-user-info site-header-user-info-compact">
-            {avatarUrl ? (
+            {avatarUrl && !avatarLoadFailed ? (
               <Image
                 src={avatarUrl}
                 alt="Avatar"
@@ -155,9 +171,15 @@ export function UserMenu({
                 height={48}
                 className="site-header-user-avatar-lg"
                 unoptimized
+                onError={() => setAvatarLoadFailed(true)}
               />
             ) : (
-              <div className="site-header-user-initial-lg">👤</div>
+              <div className="site-header-user-initial-lg" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21a8 8 0 0 0-16 0" />
+                  <circle cx="12" cy="8" r="4" />
+                </svg>
+              </div>
             )}
             <div className="site-header-user-details">
               <strong>{nomeCompleto || (locale === "en" ? "User" : "Usuário")}</strong>

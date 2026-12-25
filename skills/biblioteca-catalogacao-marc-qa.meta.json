@@ -1,0 +1,11 @@
+{
+  "name": "biblioteca-catalogacao-marc-qa",
+  "title": "QA de revisão bibliográfica MARC na Biblioteca GEEF",
+  "summary": "Validar em navegador a prévia autenticada de MARCXML e o pré-preenchimento da obra sem persistência.",
+  "tags": ["biblioteca", "marcxml", "iso-2709", "playwright", "qa", "catalogacao"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/biblioteca-catalogacao-marc-qa.md",
+  "created_at": "2026-12-23T00:00:00-03:00",
+  "updated_at": "2026-12-23T00:00:00-03:00",
+  "version": 1
+}

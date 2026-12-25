@@ -1,3 +1,5 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { addFuncao, getFuncoes, getPessoasDisponiveis } from '../../../../actions';
@@ -11,15 +13,19 @@ async function handleSubmit(formData: FormData, escalaId: string, reuniaoId: str
   'use server';
 
   try {
-    await addFuncao(
+    assertMutationSucceeded(await addFuncao(
       reuniaoId,
       formData.get('funcao_id') as string,
       formData.get('pessoa_id') as string,
       (formData.get('substituto_id') as string) || undefined
-    );
+    ));
 
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'success', message: 'Função adicionada.' }));
   } catch (error) {
+    unstable_rethrow(error);
+    if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     console.error('Erro ao adicionar função:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível adicionar a função.' }));
     return;
@@ -47,7 +53,7 @@ export default async function NovaFuncaoPage({
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(formData, resolvedParams.id, resolvedParams.reuniao_id)}>
+        <form action={async (formData: FormData) => { 'use server'; await handleSubmit(formData, resolvedParams.id, resolvedParams.reuniao_id); }}>
           <div className="admin-form-group">
             <label>Função *</label>
             <select

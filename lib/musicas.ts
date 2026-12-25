@@ -1,7 +1,9 @@
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { deleteMusicaCreditoRecord, deleteMusicaRecord, deleteMusicaSessaoRecord, fetchMusicasBase, getMusicaCreditoRecord, getMusicaSessaoRecord, getMusicaSlugById, listMusicaCreditoRecords, listMusicaSessaoRecords, patchMusicaSessaoRecord, saveMusicaCreditoRecord, saveMusicaRecord, saveMusicaSessaoRecord } from "@/lib/musicas-repository";
 
-export type MusicaParteTipo = "estrofe" | "refrao" | "ponte" | "intro" | "cifra";
+export type MusicaParteTipo = "estrofe" | "verso" | "refrao" | "ponte" | "intro" | "cifra";
 export type MusicaSessaoModo = "exibicao" | "catalogo";
+
+export const MUSICA_EXIBICAO_PUBLICA_CODIGO = "EXIBICAO_PUBLICA";
 
 export type MusicaParte = {
   id?: string;
@@ -111,13 +113,13 @@ export function parsePartesFromText(texto: string): MusicaParte[] {
     return [];
   }
 
-  const regex = /^\s*===\s*([A-Z]+(?:\s+[A-Z]+)*)\s*===/gm;
+  const regex = /^\s*===\s*([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)*)\s*===/gmi;
   const partes: MusicaParte[] = [];
   let match;
 
   const matches: Array<{ tipo: string; indice: number; fim: number }> = [];
   while ((match = regex.exec(texto)) !== null) {
-    const tipo = match[1].toLowerCase().replace(/\s+/g, "");
+    const tipo = normalizeText(match[1]).replace(/\s+/g, "");
     matches.push({
       tipo,
       indice: match.index,
@@ -138,11 +140,24 @@ export function parsePartesFromText(texto: string): MusicaParte[] {
     }
 
     const tipo: MusicaParteTipo =
-      matchAtual.tipo === "refrao" || matchAtual.tipo === "ponte" || matchAtual.tipo === "intro" || matchAtual.tipo === "cifra"
+      matchAtual.tipo === "verso" ||
+      matchAtual.tipo === "estrofe" ||
+      matchAtual.tipo === "refrao" ||
+      matchAtual.tipo === "ponte" ||
+      matchAtual.tipo === "intro" ||
+      matchAtual.tipo === "cifra"
         ? (matchAtual.tipo as MusicaParteTipo)
         : "estrofe";
 
-    const tipoLabel = matchAtual.tipo.toUpperCase().replace(/([a-z])([A-Z])/g, "$1 $2");
+    const tipoLabelMap: Record<string, string> = {
+      verso: "Verso",
+      estrofe: "Estrofe",
+      refrao: "Refrão",
+      ponte: "Ponte",
+      intro: "Introdução",
+      cifra: "Cifra",
+    };
+    const tipoLabel = tipoLabelMap[matchAtual.tipo] ?? "Estrofe";
     partes.push({
       ordem: partes.length + 1,
       tipo,
@@ -173,7 +188,10 @@ export function normalizePartes(partes: unknown): MusicaParte[] {
       }
 
       const tipo: MusicaParteTipo =
-        item.tipo === "refrao" || item.tipo === "ponte" || item.tipo === "intro" || item.tipo === "cifra"
+        item.tipo === "refrao" ||
+        item.tipo === "ponte" ||
+        item.tipo === "intro" ||
+        item.tipo === "cifra"
           ? item.tipo
           : "estrofe";
 
@@ -199,6 +217,8 @@ export function normalizePartes(partes: unknown): MusicaParte[] {
 
 export function formatParteTipoLabel(tipo: MusicaParteTipo) {
   switch (tipo) {
+    case "verso":
+      return "Verso";
     case "refrao":
       return "Refrão";
     case "ponte":
@@ -263,62 +283,27 @@ export function musicaMatchesSearch(musica: Pick<Musica, "titulo" | "autor" | "t
   return buildSearchBlob(musica).includes(normalizedSearch);
 }
 
-async function fetchMusicasBase() {
-  const supabase = createServiceRoleClient();
-
-  const [musicasResult, partesResult] = await Promise.all([
-    supabase
-      .from("musicas")
-      .select("id, slug, titulo, autor, tom, versao, status, observacoes, youtube_url, audio_url, criado_em, atualizado_em")
-      .order("titulo", { ascending: true }),
-    supabase
-      .from("musica_partes")
-      .select("id, musica_id, ordem, tipo, titulo, conteudo, cifra, destaque")
-      .order("musica_id", { ascending: true })
-      .order("ordem", { ascending: true }),
-  ]);
-
-  const musicas = musicasResult.data ?? [];
-  const partes = partesResult.data ?? [];
-
-  const partesPorMusica = partes.reduce<Record<string, MusicaParte[]>>((acc, parte) => {
-    const musicaId = parte.musica_id as string;
-    if (!acc[musicaId]) {
-      acc[musicaId] = [];
-    }
-
-    acc[musicaId].push({
-      id: parte.id,
-      ordem: parte.ordem,
-      tipo: parte.tipo as MusicaParteTipo,
-      titulo: parte.titulo ?? "",
-      conteudo: parte.conteudo ?? "",
-      cifra: parte.cifra ?? undefined,
-      destaque: parte.destaque ?? false,
-    });
-
-    return acc;
-  }, {});
-
-  return musicas.map((musica) => ({
-    ...musica,
-    partes: partesPorMusica[musica.id] ?? [],
-  })) as Musica[];
-}
-
 export async function listMusicas(search = "") {
   const musicas = await fetchMusicasBase();
   return musicas.filter((musica) => musicaMatchesSearch(musica, search));
 }
 
+function toPublicMusica(musica: Musica): Musica {
+  return { ...musica, observacoes: null };
+}
+
 export async function listPublicMusicas(search = "") {
   const musicas = await fetchMusicasBase();
-  return musicas.filter((musica) => musica.status === "ativa" && musicaMatchesSearch(musica, search));
+  return musicas
+    .filter((musica) => musica.status === "ativa")
+    .map(toPublicMusica)
+    .filter((musica) => musicaMatchesSearch(musica, search));
 }
 
 export async function getMusicaBySlug(slug: string) {
   const musicas = await fetchMusicasBase();
-  return musicas.find((musica) => musica.slug === slug) ?? null;
+  const musica = musicas.find((item) => item.slug === slug && item.status === "ativa");
+  return musica ? toPublicMusica(musica) : null;
 }
 
 export async function getMusicaById(id: string) {
@@ -328,23 +313,15 @@ export async function getMusicaById(id: string) {
 
 export async function getMusicasResumo() {
   const musicas = await fetchMusicasBase();
-  return musicas.map(({ partes, ...rest }) => rest);
+  return musicas.map(({ partes: _partes, ...rest }) => rest);
 }
 
 export async function getMusicaSessaoByCodigo(codigo: string) {
-  const supabase = createServiceRoleClient();
-
-  const { data, error } = await supabase
-    .from("musica_sessoes")
-    .select("id, codigo_pareamento, nome_tela, musica_id, modo, ativo, ultimo_acesso_em, criado_em, atualizado_em")
-    .eq("codigo_pareamento", codigo)
-    .maybeSingle();
-
-  if (error || !data) {
+  const sessao = await getMusicaSessaoRecord(codigo.trim().toUpperCase());
+  if (!sessao) {
     return null;
   }
-
-  return encerrarMusicaSessaoSeExpirada(data as MusicaSessao);
+  return encerrarMusicaSessaoSeExpirada(sessao);
 }
 
 export async function getMusicaSessaoComMusica(codigo: string) {
@@ -353,8 +330,11 @@ export async function getMusicaSessaoComMusica(codigo: string) {
     return null;
   }
 
-  const musica = sessao.musica_id ? await getMusicaById(sessao.musica_id) : null;
-  return { sessao, musica };
+  const musica = sessao.ativo && sessao.musica_id ? await getMusicaById(sessao.musica_id) : null;
+  return {
+    sessao,
+    musica: musica?.status === "ativa" ? toPublicMusica(musica) : null,
+  };
 }
 
 export async function getMusicaExibicaoAtual() {
@@ -372,19 +352,35 @@ export async function getMusicaExibicaoAtual() {
   };
 }
 
-export async function listMusicaSessoes() {
-  const supabase = createServiceRoleClient();
+export async function getMusicaExibicaoPublicaAtual() {
+  const sessao = await getMusicaSessaoComMusica(MUSICA_EXIBICAO_PUBLICA_CODIGO);
 
-  const { data, error } = await supabase
-    .from("musica_sessoes")
-    .select("id, codigo_pareamento, nome_tela, musica_id, modo, ativo, ultimo_acesso_em, criado_em, atualizado_em")
-    .order("atualizado_em", { ascending: false });
-
-  if (error) {
-    return [];
+  if (sessao?.sessao.ativo && sessao.musica) {
+    return sessao;
   }
 
-  const sessoes = (data ?? []) as MusicaSessao[];
+  return null;
+}
+
+export async function saveMusicaExibicaoPublica(musicaId: string) {
+  const musica = await getMusicaById(musicaId);
+
+  if (!musica) {
+    return null;
+  }
+
+  return saveMusicaSessao({
+    codigo_pareamento: MUSICA_EXIBICAO_PUBLICA_CODIGO,
+    nome_tela: "Exibição pública",
+    musica_id: musica.id,
+    modo: "exibicao",
+    ativo: true,
+    ultimo_acesso_em: new Date().toISOString(),
+  });
+}
+
+export async function listMusicaSessoes() {
+  const sessoes = await listMusicaSessaoRecords();
   const expiradas = sessoes.filter((sessao) => musicaSessaoExpirouPorInatividade(sessao));
 
   if (expiradas.length === 0) {
@@ -424,15 +420,11 @@ export type SaveMusicaInput = {
 };
 
 export async function saveMusica(input: SaveMusicaInput) {
-  const supabase = createServiceRoleClient();
   const musicaId = input.id ?? crypto.randomUUID();
-
-  const existing = await supabase.from("musicas").select("id, slug").eq("id", musicaId).maybeSingle();
-  const slug = existing.data?.slug ?? slugifyMusica(input.titulo, musicaId.slice(0, 8));
-
-  const musicaPayload = {
+  const existingSlug = input.id ? await getMusicaSlugById(musicaId) : null;
+  await saveMusicaRecord({
     id: musicaId,
-    slug,
+    slug: existingSlug ?? slugifyMusica(input.titulo, musicaId.slice(0, 8)),
     titulo: input.titulo.trim(),
     autor: input.autor.trim(),
     tom: input.tom?.trim() || null,
@@ -441,48 +433,14 @@ export async function saveMusica(input: SaveMusicaInput) {
     observacoes: input.observacoes?.trim() || null,
     youtube_url: input.youtube_url?.trim() || null,
     audio_url: input.audio_url?.trim() || null,
-  };
-
-  if (existing.data) {
-    const { error } = await supabase.from("musicas").update(musicaPayload).eq("id", musicaId);
-    if (error) {
-      throw error;
-    }
-  } else {
-    const { error } = await supabase.from("musicas").insert([musicaPayload]);
-    if (error) {
-      throw error;
-    }
-  }
-
-  await supabase.from("musica_partes").delete().eq("musica_id", musicaId);
-
-  if (input.partes.length > 0) {
-    const partesPayload = input.partes.map((parte) => ({
-      musica_id: musicaId,
-      ordem: parte.ordem,
-      tipo: parte.tipo,
-      titulo: parte.titulo || null,
-      conteudo: parte.conteudo,
-      cifra: parte.cifra || null,
-      destaque: parte.destaque,
-    }));
-
-    const { error } = await supabase.from("musica_partes").insert(partesPayload);
-    if (error) {
-      throw error;
-    }
-  }
+    partes: input.partes,
+  });
 
   return getMusicaById(musicaId);
 }
 
 export async function deleteMusica(id: string) {
-  const supabase = createServiceRoleClient();
-  const { error } = await supabase.from("musicas").delete().eq("id", id);
-  if (error) {
-    throw error;
-  }
+  await deleteMusicaRecord(id);
 }
 
 export type SaveMusicaSessaoInput = {
@@ -495,29 +453,15 @@ export type SaveMusicaSessaoInput = {
 };
 
 export async function saveMusicaSessao(input: SaveMusicaSessaoInput) {
-  const supabase = createServiceRoleClient();
   const codigo = input.codigo_pareamento.trim().toUpperCase();
-
-  const payload = {
+  return saveMusicaSessaoRecord({
     codigo_pareamento: codigo,
     nome_tela: input.nome_tela?.trim() || null,
     musica_id: input.musica_id || null,
     modo: input.modo ?? "exibicao",
     ativo: input.ativo ?? true,
     ultimo_acesso_em: input.ultimo_acesso_em ?? null,
-  };
-
-  const { data, error } = await supabase
-    .from("musica_sessoes")
-    .upsert([payload], { onConflict: "codigo_pareamento" })
-    .select("id, codigo_pareamento, nome_tela, musica_id, modo, ativo, ultimo_acesso_em, criado_em, atualizado_em")
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as MusicaSessao;
+  });
 }
 
 export async function createMusicaSessao(input: Partial<SaveMusicaSessaoInput> = {}) {
@@ -536,7 +480,6 @@ export async function patchMusicaSessao(
   codigo_pareamento: string,
   patch: Partial<Pick<MusicaSessao, "nome_tela" | "musica_id" | "modo" | "ativo" | "ultimo_acesso_em">>,
 ) {
-  const supabase = createServiceRoleClient();
   const codigo = codigo_pareamento.trim().toUpperCase();
 
   const payload: Record<string, unknown> = {};
@@ -557,18 +500,7 @@ export async function patchMusicaSessao(
     payload.ultimo_acesso_em = patch.ultimo_acesso_em;
   }
 
-  const { data, error } = await supabase
-    .from("musica_sessoes")
-    .update(payload)
-    .eq("codigo_pareamento", codigo)
-    .select("id, codigo_pareamento, nome_tela, musica_id, modo, ativo, ultimo_acesso_em, criado_em, atualizado_em")
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as MusicaSessao | null;
+  return patchMusicaSessaoRecord(codigo, payload);
 }
 
 export async function touchMusicaSessao(codigo_pareamento: string) {
@@ -576,14 +508,8 @@ export async function touchMusicaSessao(codigo_pareamento: string) {
 }
 
 export async function deleteMusicaSessao(codigo_pareamento: string) {
-  const supabase = createServiceRoleClient();
   const codigo = codigo_pareamento.trim().toUpperCase();
-
-  const { error } = await supabase.from("musica_sessoes").delete().eq("codigo_pareamento", codigo);
-
-  if (error) {
-    throw error;
-  }
+  await deleteMusicaSessaoRecord(codigo);
 }
 
 export type MusicaAutor = Omit<MusicaCredito, "tipo">;
@@ -599,25 +525,7 @@ function stripCreditoTipo(credito: MusicaCredito | null): Omit<MusicaCredito, "t
 }
 
 async function listMusicaCreditos(tipo: MusicaCreditoTipo, search = "") {
-  const supabase = createServiceRoleClient();
-
-  let query = supabase
-    .from("musica_creditos")
-    .select("id, tipo, nome, criado_em, atualizado_em")
-    .eq("tipo", tipo)
-    .order("nome", { ascending: true });
-
-  if (search.trim()) {
-    query = query.ilike("nome", `%${search.trim()}%`);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    return [];
-  }
-
-  return (data ?? []) as MusicaCredito[];
+  return listMusicaCreditoRecords(tipo, search);
 }
 
 export async function listMusicaAutores(search = "") {
@@ -626,20 +534,7 @@ export async function listMusicaAutores(search = "") {
 }
 
 async function getMusicaCreditoById(tipo: MusicaCreditoTipo, id: string) {
-  const supabase = createServiceRoleClient();
-
-  const { data, error } = await supabase
-    .from("musica_creditos")
-    .select("id, tipo, nome, criado_em, atualizado_em")
-    .eq("tipo", tipo)
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error) {
-    return null;
-  }
-
-  return (data ?? null) as MusicaCredito | null;
+  return getMusicaCreditoRecord(tipo, id);
 }
 
 export async function getMusicaAutorById(id: string) {
@@ -654,30 +549,7 @@ export type SaveMusicaCreditoInput = {
 };
 
 async function saveMusicaCredito(input: SaveMusicaCreditoInput) {
-  const supabase = createServiceRoleClient();
-  const creditoId = input.id ?? crypto.randomUUID();
-
-  const payload = {
-    id: creditoId,
-    tipo: input.tipo,
-    nome: input.nome.trim(),
-  };
-
-  const existing = await supabase.from("musica_creditos").select("id").eq("id", creditoId).maybeSingle();
-
-  if (existing.data) {
-    const { error } = await supabase.from("musica_creditos").update(payload).eq("id", creditoId);
-    if (error) {
-      throw error;
-    }
-  } else {
-    const { error } = await supabase.from("musica_creditos").insert([payload]);
-    if (error) {
-      throw error;
-    }
-  }
-
-  return getMusicaCreditoById(input.tipo, creditoId);
+  return saveMusicaCreditoRecord(input);
 }
 
 export async function saveMusicaAutor(input: Omit<SaveMusicaCreditoInput, "tipo">) {
@@ -686,11 +558,7 @@ export async function saveMusicaAutor(input: Omit<SaveMusicaCreditoInput, "tipo"
 }
 
 export async function deleteMusicaAutor(id: string) {
-  const supabase = createServiceRoleClient();
-  const { error } = await supabase.from("musica_creditos").delete().eq("id", id).eq("tipo", "autor");
-  if (error) {
-    throw error;
-  }
+  await deleteMusicaCreditoRecord("autor", id);
 }
 
 export async function listMusicaVersoes(search = "") {
@@ -714,9 +582,5 @@ export async function saveMusicaVersao(input: SaveMusicaVersaoInput) {
 }
 
 export async function deleteMusicaVersao(id: string) {
-  const supabase = createServiceRoleClient();
-  const { error } = await supabase.from("musica_creditos").delete().eq("id", id).eq("tipo", "versao");
-  if (error) {
-    throw error;
-  }
+  await deleteMusicaCreditoRecord("versao", id);
 }

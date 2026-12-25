@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createCurso } from '../../actions';
@@ -18,6 +19,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/estudos/cursos/${curso.id}`, { variant: 'success', message: 'Curso criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/estudos/cursos', { variant: 'error', message: 'Não foi possível criar o curso.' }));
     return;

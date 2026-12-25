@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createEscala } from '../actions';
@@ -19,6 +20,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escala.id}`, { variant: 'success', message: 'Escala criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar escala:', error);
     redirect(buildFlashNoticeUrl('/admin/escalas', { variant: 'error', message: 'Não foi possível criar a escala.' }));
     return;

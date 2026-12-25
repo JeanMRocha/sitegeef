@@ -3,6 +3,7 @@
  *
  * Sends transactional emails via Resend API for notification delivery
  */
+import { escapeHtml, getSafeInternalLink, sanitizeEmailSubject } from '@/supabase/functions/_shared/email-format';
 
 interface EmailNotification {
   pessoaId: string;
@@ -35,7 +36,7 @@ export async function sendEmailNotification(notif: EmailNotification) {
       body: JSON.stringify({
         from: 'notificacoes@geef.org',
         to: notif.email,
-        subject: `[${notif.tipo.toUpperCase()}] ${notif.titulo}`,
+        subject: `[${notif.tipo.toUpperCase()}] ${sanitizeEmailSubject(notif.titulo)}`,
         html: emailTemplate,
         replyTo: 'contato@geef.org',
         tags: [
@@ -82,6 +83,11 @@ function generateEmailTemplate(notif: EmailNotification): string {
   };
 
   const emoji = emojiMap[notif.tipo];
+  const safeTitle = escapeHtml(notif.titulo);
+  const safeMessage = escapeHtml(notif.mensagem).replace(/\n/g, '<br>');
+  const safeName = escapeHtml(notif.nome);
+  const safeModule = notif.modulo_origem ? escapeHtml(notif.modulo_origem) : '';
+  const safeActionLink = getSafeInternalLink(notif.link_acao);
 
   return `
 <!DOCTYPE html>
@@ -122,28 +128,28 @@ function generateEmailTemplate(notif: EmailNotification): string {
   <div class="container">
     <div class="header">
       <div class="logo">🙏 GEEF</div>
-      <p style="color: #666; margin: 5px 0 0 0;">Grupo de Estudos Espíritas de Franquia</p>
+      <p style="color: #666; margin: 5px 0 0 0;">Grupo Espírita Elias Francis</p>
     </div>
 
     <div class="content">
       <div class="notification-box">
         <div class="notification-title">
-          ${emoji} ${notif.titulo}
+          ${emoji} ${safeTitle}
         </div>
         <div class="notification-message">
-          ${notif.mensagem.replace(/\n/g, '<br>')}
+          ${safeMessage}
         </div>
-        ${notif.link_acao ? `<a href="${notif.link_acao}" class="cta-button">Acessar Portal</a>` : ''}
+        ${safeActionLink ? `<a href="${escapeHtml(safeActionLink)}" class="cta-button">Acessar Portal</a>` : ''}
         <div class="meta">
-          <p>Olá, ${notif.nome}!</p>
+          <p>Olá, ${safeName}!</p>
           <p>Esta é uma notificação do sistema GEEF.</p>
-          ${notif.modulo_origem ? `<p>Módulo de origem: <strong>${notif.modulo_origem}</strong></p>` : ''}
+          ${safeModule ? `<p>Módulo de origem: <strong>${safeModule}</strong></p>` : ''}
         </div>
       </div>
     </div>
 
     <div class="footer">
-      <p>© 2026 Grupo de Estudos Espíritas de Franquia (GEEF)</p>
+      <p>© 2026 Grupo Espírita Elias Francis (GEEF)</p>
       <p>Não responda este e-mail. Para dúvidas, contate: contato@geef.org</p>
     </div>
   </div>

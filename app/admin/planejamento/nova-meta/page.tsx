@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createMeta, getPessoasDisponiveis } from '../actions';
@@ -23,6 +24,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/planejamento/${meta.id}`, { variant: 'success', message: 'Meta criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/planejamento', { variant: 'error', message: 'Não foi possível criar a meta.' }));
     return;

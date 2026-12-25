@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createTurma, getCursos, getPessoasDisponiveis } from '../../actions';
@@ -22,6 +23,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${turma.id}`, { variant: 'success', message: 'Turma criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/estudos/turmas', { variant: 'error', message: 'Não foi possível criar a turma.' }));
     return;

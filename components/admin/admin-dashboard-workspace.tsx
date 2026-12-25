@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { getNomeMes, getProximaQuinta, formatarDataLonga } from "@/lib/escalas/datas";
 import { useAdminShellArea } from "@/components/admin/use-admin-shell-area";
 import type { AdminDashboardSummary } from "@/lib/admin/dashboard";
+import { createAdminDashboardViewModel } from "@/lib/admin/dashboard-view-model";
+import { AdminMetricCard, AdminPanel } from "@/components/admin/ui";
 
 type AdminDashboardWorkspaceProps = {
   summary: AdminDashboardSummary;
@@ -19,42 +19,24 @@ function SectionCard({
   actions: Array<{ href: string; label: string }>;
 }) {
   return (
-    <div className="admin-card admin-dashboard-panel admin-area-panel">
-      <div className="admin-section-heading">
-        <span className="admin-dashboard-kicker">{title}</span>
-        <p>{description}</p>
-      </div>
+    <AdminPanel eyebrow={title} description={description}>
 
-      <div className="admin-dashboard-actions">
-        {actions.map((action) => (
-          <Link key={action.href} href={action.href} className="admin-btn admin-btn-secondary">
-            {action.label}
-          </Link>
-        ))}
-      </div>
-    </div>
+      {actions.length > 0 && (
+        <div className="admin-dashboard-actions">
+          {actions.map((action) => (
+            <a key={action.href} href={action.href} className="admin-btn admin-btn-secondary">
+              {action.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </AdminPanel>
   );
 }
 
 export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProps) {
   const { area } = useAdminShellArea();
-  const {
-    totalPessoas,
-    totalFuncoes,
-    totalTemas,
-    totalEscalasPublicadas,
-    escalaMesAtual,
-    mesAtual,
-    anoAtual,
-  } = summary;
-
-  const proximaQuinta = getProximaQuinta();
-  const summaryCards = [
-    { label: "Tarefeiros ativos", value: totalPessoas },
-    { label: "Funções", value: totalFuncoes },
-    { label: "Temas doutrinários", value: totalTemas },
-    { label: "Escalas publicadas", value: totalEscalasPublicadas },
-  ];
+  const { summaryCards, monthLabel, nextMeetingLabel, scale } = createAdminDashboardViewModel(summary);
 
   if (area === "perfil") {
     return (
@@ -68,32 +50,19 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             </p>
           </div>
 
-          <div className="admin-actions">
-            <Link href="/admin/perfil" className="admin-btn admin-btn-primary">👤 Meu perfil</Link>
-            <Link href="/minha-area" className="admin-btn admin-btn-secondary">🧭 Minha área</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Sessão"
             description="Use esta visão para revisar seus dados públicos e sair quando terminar."
-            actions={[
-              { href: "/admin/perfil", label: "Abrir perfil" },
-              { href: "/logout", label: "Encerrar sessão" },
-            ]}
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Atalhos</span>
             <div className="admin-card-grid admin-metric-grid">
-              <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">2</p>
-                <p className="admin-stat-label">Rotas principais</p>
-              </div>
-              <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">1</p>
-                <p className="admin-stat-label">Sessão ativa</p>
-              </div>
+              <AdminMetricCard value="2" label="Rotas principais" />
+              <AdminMetricCard value="1" label="Sessão ativa" />
             </div>
           </div>
         </div>
@@ -113,22 +82,13 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             </p>
           </div>
 
-          <div className="admin-actions">
-            <Link href="/admin/instituicao/editar" className="admin-btn admin-btn-primary">🏛️ Editar instituição</Link>
-            <Link href="/admin/funcoes" className="admin-btn admin-btn-secondary">🎯 Funções</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Estrutura institucional"
             description="Abra os cadastros que mantêm a base organizacional da casa."
-            actions={[
-              { href: "/admin/instituicao", label: "Instituição" },
-              { href: "/admin/funcoes", label: "Funções" },
-              { href: "/admin/departamentos", label: "Departamentos" },
-              { href: "/admin/instituicao/documentos", label: "Documentos" },
-            ]}
+            actions={[]}
           />
 
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
@@ -153,28 +113,19 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
         <section className="admin-page-header admin-card admin-page-header--hero">
           <div className="admin-page-header-copy">
             <span className="admin-dashboard-kicker">Reunião pública</span>
-            <h1 className="admin-page-title">Avisos, reunião e músicas</h1>
+            <h1 className="admin-page-title">Reunião pública</h1>
             <p className="admin-page-subtitle">
-              Organize avisos, reuniões e a exibição pública das músicas com controle ao vivo.
+              Conduza a reunião e controle a exibição pública das músicas em um único espaço.
             </p>
           </div>
 
-          <div className="admin-actions">
-            <Link href="/admin/reuniao-publica" className="admin-btn admin-btn-primary">📣 Avisos</Link>
-            <Link href="/admin/reunioes-virtuais" className="admin-btn admin-btn-secondary">📅 Reuniões</Link>
-            <Link href="/admin/reuniao-publica/musicas" className="admin-btn admin-btn-secondary">🎵 Músicas</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Controle ao vivo"
             description="Use este espaço para acessar o catálogo, ajustar a tela pública e alterar a música exibida."
-            actions={[
-              { href: "/admin/reuniao-publica/musicas", label: "Músicas" },
-              { href: "/admin/reuniao-publica/musicas/sessoes", label: "Sessões" },
-              { href: "/musicas/exibir", label: "Exibição pública" },
-            ]}
+            actions={[]}
           />
 
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
@@ -204,22 +155,13 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             <h1 className="admin-page-title">Cadastro e vínculo</h1>
             <p className="admin-page-subtitle">Tudo que depende de cadastro de tarefeiro, usuário e estrutura interna.</p>
           </div>
-          <div className="admin-actions">
-            <Link href="/admin/pessoas" className="admin-btn admin-btn-primary">👥 Abrir tarefeiros</Link>
-            <Link href="/admin/usuarios" className="admin-btn admin-btn-secondary">🔑 Usuários</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Cadastro central"
             description="Abra a base de tarefeiros, vínculos e departamentos."
-            actions={[
-              { href: "/admin/pessoas", label: "Tarefeiros" },
-              { href: "/admin/usuarios", label: "Usuários e permissões" },
-              { href: "/admin/departamentos", label: "Departamentos" },
-              { href: "/admin/instituicao/editar", label: "Instituição" },
-            ]}
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Resumo</span>
@@ -246,22 +188,13 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             <h1 className="admin-page-title">Gestão e direção</h1>
             <p className="admin-page-subtitle">Diretorias, cargos, assembleias e documentos institucionais.</p>
           </div>
-          <div className="admin-actions">
-            <Link href="/admin/governanca" className="admin-btn admin-btn-primary">🏛️ Abrir governança</Link>
-            <Link href="/admin/governanca/documentos" className="admin-btn admin-btn-secondary">📚 Documentos</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Estrutura institucional"
             description="Abra as áreas que formam a governança."
-            actions={[
-              { href: "/admin/governanca/diretorias", label: "Diretorias" },
-              { href: "/admin/governanca/cargos", label: "Cargos" },
-              { href: "/admin/governanca/assembleias", label: "Assembleias" },
-              { href: "/admin/governanca/documentos", label: "Documentos" },
-            ]}
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Leitura rápida</span>
@@ -281,22 +214,13 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             <h1 className="admin-page-title">LGPD e registros</h1>
             <p className="admin-page-subtitle">Modelos, pedidos do titular, consentimentos e leitura online da governança.</p>
           </div>
-          <div className="admin-actions">
-            <Link href="/admin/documentos" className="admin-btn admin-btn-primary">📄 Abrir documentos</Link>
-            <Link href="/admin/governanca/documentos" className="admin-btn admin-btn-secondary">📚 Governança</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="LGPD"
             description="Abra a estrutura de documentos e auditoria."
-            actions={[
-              { href: "/admin/documentos", label: "Modelos" },
-              { href: "/admin/documentos/pedidos", label: "Pedidos" },
-              { href: "/admin/documentos/consentimentos", label: "Consentimentos" },
-              { href: "/admin/documentos/auditoria", label: "Auditoria" },
-            ]}
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Documentos vivos</span>
@@ -318,22 +242,13 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             <h1 className="admin-page-title">Saúde e suporte</h1>
             <p className="admin-page-subtitle">Observabilidade, migrações, idiomas e usuários problemáticos.</p>
           </div>
-          <div className="admin-actions">
-            <Link href="/admin/sistema" className="admin-btn admin-btn-primary">🧭 Abrir sistema</Link>
-            <Link href="/admin/observability" className="admin-btn admin-btn-secondary">🧱 Observabilidade</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Suporte operacional"
-            description="Área para manutenção e diagnósticos do sistema."
-            actions={[
-              { href: "/admin/observability", label: "Observability" },
-              { href: "/admin/migrations", label: "Migrations" },
-              { href: "/admin/fix-usuarios", label: "Fix Usuários" },
-              { href: "/admin/idiomas", label: "Idiomas" },
-            ]}
+            description="Use o menu contextual acima para acessar manutenção, diagnósticos e configurações do sistema."
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Status</span>
@@ -353,32 +268,23 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
             <h1 className="admin-page-title">Rotinas do dia a dia</h1>
             <p className="admin-page-subtitle">Escalas, biblioteca, livraria, atendimento e comunicação.</p>
           </div>
-          <div className="admin-actions">
-            <Link href="/admin/operacao" className="admin-btn admin-btn-primary">📅 Abrir operação</Link>
-            <Link href="/admin/biblioteca" className="admin-btn admin-btn-secondary">📚 Biblioteca</Link>
-          </div>
         </section>
 
         <div className="admin-dashboard-hero">
           <SectionCard
             title="Atalhos operacionais"
             description="Abra o que precisa sem poluir a tela com blocos repetidos."
-            actions={[
-              { href: "/admin/escalas", label: "Escalas" },
-              { href: "/admin/biblioteca", label: "Biblioteca" },
-              { href: "/admin/livraria", label: "Livraria" },
-              { href: "/admin/comunicacao", label: "Comunicação" },
-            ]}
+            actions={[]}
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Resumo</span>
             <div className="admin-card-grid admin-metric-grid">
               <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">{getNomeMes(mesAtual)}</p>
+                <p className="admin-stat-value">{monthLabel}</p>
                 <p className="admin-stat-label">Mês atual</p>
               </div>
               <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">{formatarDataLonga(proximaQuinta)}</p>
+                <p className="admin-stat-value">{nextMeetingLabel}</p>
                 <p className="admin-stat-label">Próxima reunião</p>
               </div>
             </div>
@@ -389,7 +295,7 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
   }
 
   return (
-    <div className="admin-dashboard-page">
+    <div className="admin-dashboard-page admin-dashboard-page--panel">
       <section className="admin-page-header admin-card admin-page-header--hero">
         <div className="admin-page-header-copy">
           <h1 className="admin-page-title">Dashboard</h1>
@@ -406,39 +312,20 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
 
         <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
           <span className="admin-inline-pill">Mês atual</span>
-          <strong>{getNomeMes(mesAtual)} / {anoAtual}</strong>
+          <strong>{monthLabel}</strong>
           <p className="admin-page-subtitle">Leitura rápida da operação sem atalhos de criação.</p>
         </div>
 
         <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
           <span className="admin-inline-pill">Próxima reunião</span>
-          <strong>{formatarDataLonga(proximaQuinta)}</strong>
+          <strong>{nextMeetingLabel}</strong>
           <p className="admin-page-subtitle">Apenas a informação essencial para o dia.</p>
         </div>
 
         <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
           <span className="admin-inline-pill">Escala do mês</span>
-          {escalaMesAtual ? (
-            <>
-              <strong>
-                {escalaMesAtual.status === 'publicada'
-                  ? 'Publicada'
-                  : escalaMesAtual.status === 'revisada'
-                    ? 'Em revisão'
-                    : 'Rascunho'}
-              </strong>
-              <p className="admin-page-subtitle">
-                {escalaMesAtual.status === 'publicada'
-                  ? 'A escala atual já está visível.'
-                  : 'A escala atual ainda precisa de atenção.'}
-              </p>
-            </>
-          ) : (
-            <>
-              <strong>Sem escala</strong>
-              <p className="admin-page-subtitle">Nenhuma escala criada para este mês.</p>
-            </>
-          )}
+          <strong>{scale.title}</strong>
+          <p className="admin-page-subtitle">{scale.description}</p>
         </div>
       </section>
     </div>

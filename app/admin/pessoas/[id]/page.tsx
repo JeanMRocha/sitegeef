@@ -1,12 +1,23 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getPessoaById, updatePessoa, addVinculo, removeVinculo, togglePessoaStatus } from '../actions';
+import {
+  getFuncoesParaTarefeiro,
+  getPessoaById,
+  saveTarefeiroFuncoes,
+  updatePessoa,
+  addVinculo,
+  removeVinculo,
+  togglePessoaStatus,
+  saveTarefeiroDisponibilidades,
+} from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
 
 export const metadata = {
-  title: 'Editar Tarefeiro - Admin GEEF',
+  title: 'Editar pessoa - Admin GEEF',
 };
 
 const TIPOS_VINCULO = [
@@ -27,11 +38,36 @@ const TIPOS_VINCULO = [
   'visitante',
 ];
 
+const DAYS_OF_WEEK = [
+  { value: 0, label: 'Domingo' },
+  { value: 1, label: 'Segunda-feira' },
+  { value: 2, label: 'Terça-feira' },
+  { value: 3, label: 'Quarta-feira' },
+  { value: 4, label: 'Quinta-feira' },
+  { value: 5, label: 'Sexta-feira' },
+  { value: 6, label: 'Sábado' },
+] as const;
+
+function textValue(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function availabilityValues(formData: FormData) {
+  return DAYS_OF_WEEK.map(({ value }) => ({
+    dia_semana: value,
+    disponivel: formData.get(`disponibilidade_${value}_ativo`) === 'on',
+    inicio: textValue(formData, `disponibilidade_${value}_inicio`),
+    fim: textValue(formData, `disponibilidade_${value}_fim`),
+    observacao: textValue(formData, `disponibilidade_${value}_observacao`),
+  })).filter((item) => item.disponivel || item.inicio || item.fim || item.observacao);
+}
+
 async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
   'use server';
 
   try {
-    await updatePessoa(pessoaId, {
+    assertMutationSucceeded(await updatePessoa(pessoaId, {
       nome: formData.get('nome') as string,
       nome_social: (formData.get('nome_social') as string) || undefined,
       email: (formData.get('email') as string) || undefined,
@@ -50,7 +86,7 @@ async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
       contato_emergencia: (formData.get('contato_emergencia') as string) || undefined,
       autoriza_notificacao: formData.get('autoriza_notificacao') === 'on',
       autoriza_imagem_voz: formData.get('autoriza_imagem_voz') === 'on',
-    });
+    }));
 
     // Handle status change
     const novoStatus = formData.get('status') as string;
@@ -77,25 +113,55 @@ async function handleUpdatePessoa(pessoaId: string, formData: FormData) {
       }
     }
 
+    if (formData.get('vinculo_tarefeiro') === 'on') {
+      const funcoes = await getFuncoesParaTarefeiro();
+      const funcoesResult = await saveTarefeiroFuncoes(
+        pessoaId,
+        funcoes.map((funcao) => ({
+          funcao_id: funcao.id,
+          habilitado: formData.get(`funcao_${funcao.id}`) === 'on',
+          prioridade: Number(formData.get(`funcao_${funcao.id}_prioridade`) || 0),
+          desde: textValue(formData, `funcao_${funcao.id}_desde`),
+          ate: textValue(formData, `funcao_${funcao.id}_ate`),
+          observacao: textValue(formData, `funcao_${funcao.id}_observacao`),
+        })),
+      );
+      if (!funcoesResult.success) {
+        throw new Error('Não foi possível salvar as funções do tarefeiro.');
+      }
+    }
+
+    const disponibilidadeResult = await saveTarefeiroDisponibilidades(pessoaId, availabilityValues(formData));
+    if (!disponibilidadeResult.success) {
+      throw new Error('Não foi possível salvar a disponibilidade.');
+    }
+
     redirect(
       buildFlashNoticeUrl('/admin/pessoas', {
         variant: 'success',
-        message: 'Tarefeiro salvo.',
+        message: 'Pessoa salva.',
       }),
     );
   } catch (error) {
+    unstable_rethrow(error);
+    if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     console.error('Erro ao atualizar pessoa:', error);
     redirect(
       buildFlashNoticeUrl(`/admin/pessoas/${pessoaId}`, {
         variant: 'error',
-        message: 'Não foi possível salvar o tarefeiro.',
+        message: 'Não foi possível salvar a pessoa.',
       }),
     );
   }
 }
 
 async function EditPessoaContent({ id }: { id: string }) {
-  const { pessoa, vinculos } = await getPessoaById(id);
+  const [{ pessoa, vinculos, disponibilidades, funcoes: funcoesAtuais }, funcoesCatalogo] = await Promise.all([
+    getPessoaById(id),
+    getFuncoesParaTarefeiro(),
+  ]);
 
   if (!pessoa) {
     return (
@@ -103,18 +169,18 @@ async function EditPessoaContent({ id }: { id: string }) {
         <section className="area-hero">
           <div className="area-hero-top">
             <div>
-              <p className="area-subtitle">Cadastro de tarefeiro</p>
-              <h1 className="area-hero-title">Editar Tarefeiro</h1>
+              <p className="area-subtitle">Cadastro de pessoa</p>
+              <h1 className="area-hero-title">Editar pessoa</h1>
             </div>
           </div>
-          <p className="area-subtitle">O tarefeiro solicitado não foi encontrado ou ainda não está disponível.</p>
+          <p className="area-subtitle">A pessoa solicitada não foi encontrada ou ainda não está disponível.</p>
         </section>
 
         <section className="area-section">
           <div className="area-empty">
-            <p>Não foi possível carregar o cadastro deste tarefeiro.</p>
+            <p>Não foi possível carregar o cadastro desta pessoa.</p>
             <Link href="/admin/pessoas" className="profile-form-btn profile-form-btn-secondary">
-              Voltar para tarefeiros
+              Voltar para pessoas
             </Link>
           </div>
         </section>
@@ -123,15 +189,17 @@ async function EditPessoaContent({ id }: { id: string }) {
   }
 
   const vinculosSet = new Set(vinculos.map((v: any) => v.vinculo));
+  const disponibilidadesByDay = new Map(disponibilidades.map((item: any) => [item.dia_semana, item]));
+  const funcoesById = new Map(funcoesAtuais.map((item: any) => [item.funcao_id, item]));
 
   return (
-    <form action={(formData) => handleUpdatePessoa(id, formData)}>
+    <form action={handleUpdatePessoa.bind(null, id)}>
       <div className="area-page">
         <section className="area-hero">
           <div className="area-hero-top">
             <div>
-              <p className="area-subtitle">Cadastro de tarefeiro</p>
-              <h1 className="area-hero-title">Editar Tarefeiro</h1>
+              <p className="area-subtitle">Cadastro de pessoa</p>
+              <h1 className="area-hero-title">Editar pessoa</h1>
             </div>
             <div className="tag-list">
               <span className="tag">{pessoa.status}</span>
@@ -143,7 +211,7 @@ async function EditPessoaContent({ id }: { id: string }) {
         <section className="area-section">
           <div className="area-section-title">
             <h2>Identificação</h2>
-            <p>Dados principais do tarefeiro cadastrado.</p>
+            <p>Dados principais da pessoa cadastrada.</p>
           </div>
           <div className="table-surface">
             <LgpdFormNotice text="Usamos estes dados para atualizar o cadastro e manter o vínculo institucional." />
@@ -228,10 +296,6 @@ async function EditPessoaContent({ id }: { id: string }) {
                 <input type="text" name="numero" defaultValue={pessoa.numero || ''} className="profile-form-input" />
               </label>
               <label className="profile-form-field">
-                <span>Complemento</span>
-                <input type="text" name="complemento" defaultValue={pessoa.complemento || ''} className="profile-form-input" />
-              </label>
-              <label className="profile-form-field">
                 <span>Cidade</span>
                 <input type="text" name="cidade" defaultValue={pessoa.cidade || ''} className="profile-form-input" />
               </label>
@@ -271,6 +335,58 @@ async function EditPessoaContent({ id }: { id: string }) {
 
         <section className="area-section">
           <div className="area-section-title">
+            <h2>Funções do tarefeiro</h2>
+            <p>Marque Sim somente para as funções que esta pessoa pode exercer.</p>
+          </div>
+          <div className="table-surface" style={{ overflowX: 'auto' }}>
+            {!vinculosSet.has('tarefeiro') ? (
+              <p className="panel-note" style={{ margin: 0 }}>
+                Ative o vínculo Tarefeiro para configurar as funções operacionais.
+              </p>
+            ) : funcoesCatalogo.length === 0 ? (
+              <p className="panel-note" style={{ margin: 0 }}>
+                Nenhuma função ativa foi cadastrada no catálogo.
+              </p>
+            ) : (
+              <table className="admin-table">
+                <thead>
+                  <tr><th>Função</th><th>Descrição</th><th>Habilitado</th><th>Prioridade</th></tr>
+                </thead>
+                <tbody>
+                  {funcoesCatalogo.map((funcao) => {
+                    const atual = funcoesById.get(funcao.id);
+                    return (
+                      <tr key={funcao.id}>
+                        <td><strong>{funcao.nome}</strong></td>
+                        <td className="text-sm-muted">{funcao.descricao || '—'}</td>
+                        <td>
+                          <label className="tag" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <input type="checkbox" name={`funcao_${funcao.id}`} defaultChecked={atual?.habilitado ?? false} />
+                            <span>{atual?.habilitado ? 'Sim' : 'Não'}</span>
+                          </label>
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            name={`funcao_${funcao.id}_prioridade`}
+                            defaultValue={atual?.prioridade ?? 0}
+                            min={0}
+                            max={100}
+                            className="profile-form-input"
+                            style={{ maxWidth: '6rem' }}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+
+        <section className="area-section">
+          <div className="area-section-title">
             <h2>Configurações</h2>
             <p>Autorização e observações internas.</p>
           </div>
@@ -289,6 +405,34 @@ async function EditPessoaContent({ id }: { id: string }) {
                 <span>Autoriza imagem/voz</span>
               </label>
             </div>
+          </div>
+        </section>
+
+        <section className="area-section">
+          <div className="area-section-title">
+            <h2>Disponibilidade</h2>
+            <p>Informe os dias e horários habituais para escala.</p>
+          </div>
+          <div className="table-surface" style={{ overflowX: 'auto' }}>
+            <table className="admin-table">
+              <thead>
+                <tr><th>Dia</th><th>Disponível</th><th>Início</th><th>Fim</th><th>Observação</th></tr>
+              </thead>
+              <tbody>
+                {DAYS_OF_WEEK.map((day) => {
+                  const item = disponibilidadesByDay.get(day.value);
+                  return (
+                    <tr key={day.value}>
+                      <td><strong>{day.label}</strong></td>
+                      <td><input type="checkbox" name={`disponibilidade_${day.value}_ativo`} defaultChecked={item?.disponivel ?? false} /></td>
+                      <td><input type="time" name={`disponibilidade_${day.value}_inicio`} defaultValue={item?.inicio?.slice(0, 5) || ''} className="profile-form-input" /></td>
+                      <td><input type="time" name={`disponibilidade_${day.value}_fim`} defaultValue={item?.fim?.slice(0, 5) || ''} className="profile-form-input" /></td>
+                      <td><input type="text" name={`disponibilidade_${day.value}_observacao`} defaultValue={item?.observacao || ''} className="profile-form-input" placeholder="Opcional" /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </section>
 
