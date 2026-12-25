@@ -5,6 +5,9 @@
 
 node_modules/
 .next/
+.next-dev/
+.next-local-qa/
+.next-local-qa-*/
 out/
 dist/
 build/
@@ -13,6 +16,12 @@ coverage/
 
 .vercel/
 .turbo/
+
+# QA and audit outputs
+test-artifacts/
+test-results/
+audit-results/
+.tmp/visual/
 
 *.log
 npm-debug.log*
@@ -24,3 +33,4 @@ Thumbs.db
 .DS_Store
 apply-migration-direct.js
 supabase/.temp/
+.local-geef/

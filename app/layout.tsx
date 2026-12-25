@@ -1,29 +1,27 @@
 import type { Metadata } from "next";
-import { Manrope, Fredoka } from "next/font/google";
+// Pinned, self-hosted font files bundled by Next.js (SIL OFL 1.1).
+import "@fontsource/fraunces/500.css";
+import "@fontsource/fraunces/600.css";
+import "@fontsource/fraunces/700.css";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/dancing-script/500.css";
+import "@fontsource/dancing-script/600.css";
 import { SiteShell } from "@/components/site-shell";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { createClient } from "@/lib/supabase/server";
 import { UserPersistenceWrapper } from "@/components/user-persistence-wrapper";
 import { NotificationProvider } from "@/components/providers/NotificationProvider";
 import { ToastContainer } from "@/components/ui/toast-notification";
+import { MusicaDisplayRouteSync } from "@/components/musica-display-route-sync";
 import { getHtmlLang } from "@/lib/multilingual";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
 import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/site-header.css";
-
-const headingFont = Fredoka({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-heading",
-});
-
-const bodyFont = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -57,7 +55,10 @@ export default async function RootLayout({
   const user = authResult.data.user;
 
   return (
-    <html lang={getHtmlLang(locale)} suppressHydrationWarning>
+    <html
+      lang={getHtmlLang(locale)}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -67,12 +68,6 @@ export default async function RootLayout({
     var theme = saved === 'dark' ? 'dark' : 'light';
     window.__GEEF_THEME__ = theme;
     var root = document.documentElement;
-    var pathname = window.location.pathname || '';
-    if (pathname.startsWith('/musicas/exibir')) {
-      root.classList.add('musica-display-route');
-    } else {
-      root.classList.remove('musica-display-route');
-    }
     if (theme === 'dark') {
       root.classList.add('dark');
       root.style.colorScheme = 'dark';
@@ -85,9 +80,10 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className={`${headingFont.variable} ${bodyFont.variable}`}>
+      <body>
         <ThemeProvider>
           <NotificationProvider>
+            <MusicaDisplayRouteSync />
             <UserPersistenceWrapper user={user}>
               <SiteShell locale={locale} user={user}>
                 {children}

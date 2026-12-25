@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { getFuncoes } from './actions';
+import { createFuncaoFromList, getFuncoes, toggleFuncaoStatusFromList } from './actions';
 import { Suspense } from 'react';
+import { IconPlus } from '@/components/icons';
 
 export const metadata = {
   title: 'Funções e Temas - Admin GEEF',
@@ -10,54 +11,57 @@ type FuncaoItem = {
   id: string;
   nome: string;
   descricao?: string | null;
+  ativo: boolean;
+  escalavel: boolean;
 };
 
-async function FuncoesList() {
-  const funcoes = await getFuncoes();
+async function FuncoesList({ closeKey }: { closeKey: string }) {
+  const funcoes = await getFuncoes(false);
   const funcaoList = funcoes as FuncaoItem[];
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Escalas e temas</p>
-            <h1 className="area-hero-title">Funções e Temas</h1>
+      <details key={closeKey} className="funcoes-create-disclosure">
+        <summary className="admin-page-header admin-page-header--title-add funcoes-page-header">
+          <h1 className="admin-page-title">Funções</h1>
+          <span className="admin-btn admin-btn-primary admin-page-add-button" aria-label="Adicionar função" title="Adicionar função">
+            <IconPlus size={20} />
+          </span>
+        </summary>
+        <section className="area-section">
+          <div className="admin-card funcoes-create-card">
+            <form action={createFuncaoFromList} className="module-grid funcoes-create-form">
+              <label className="profile-form-field">
+                <span>Nome da função *</span>
+                <input name="nome" className="profile-form-input" required placeholder="Ex.: Dirigente" />
+              </label>
+              <label className="profile-form-field">
+                <span>Descrição</span>
+                <input name="descricao" className="profile-form-input" placeholder="Descreva a função" />
+              </label>
+              <label className="tag" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                <input type="checkbox" name="escalavel" defaultChecked />
+                <span>Usar em escalas</span>
+              </label>
+              <div><button type="submit" className="admin-btn admin-btn-primary">Salvar função</button></div>
+            </form>
           </div>
-          <Link href="/admin/funcoes/nova" className="profile-form-btn profile-form-btn-primary">
-            Nova Função
-          </Link>
-        </div>
-        <p className="area-subtitle">Configure funções de escalas e temas doutrinários.</p>
-      </section>
+        </section>
+      </details>
 
-      <section className="area-section">
-        <div className="area-panel-grid">
-          <Link href="/admin/funcoes" className="module-card module-card-accent">
-            <h3 className="module-title">Funções</h3>
-            <p>Cadastros de funções usadas nas escalas.</p>
-          </Link>
-          <Link href="/admin/funcoes/temas" className="module-card">
-            <h3 className="module-title">Temas doutrinários</h3>
-            <p>Categoria de temas utilizados em estudos e palestras.</p>
-          </Link>
-        </div>
-      </section>
-
-      <section className="area-section">
+      <section className="area-section funcoes-list-section">
         <div className="table-surface">
           {funcaoList.length === 0 ? (
-            <div className="area-empty">
-              <p>Nenhuma função cadastrada.</p>
-              <Link href="/admin/funcoes/nova" className="profile-form-btn profile-form-btn-primary">Criar primeira função</Link>
-            </div>
+            <div className="area-empty" aria-hidden="true" />
           ) : (
             <table className="admin-table">
               <thead>
                 <tr>
                   <th>Nome</th>
                   <th>Descrição</th>
-                  <th>Ação</th>
+                  <th>Ativa</th>
+                  <th>Escalável</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,7 +70,21 @@ async function FuncoesList() {
                     <td><strong>{funcao.nome}</strong></td>
                     <td className="text-sm-muted">{funcao.descricao || '—'}</td>
                     <td>
-                      <Link href={`/admin/funcoes/${funcao.id}`} className="profile-form-btn profile-form-btn-secondary">
+                      <form action={toggleFuncaoStatusFromList}>
+                        <input type="hidden" name="id" value={funcao.id} />
+                        <input type="hidden" name="ativo" value={String(!funcao.ativo)} />
+                        <button type="submit" className={`inline-status ${funcao.ativo ? 'inline-status-success' : 'inline-status-neutral'}`}>
+                          {funcao.ativo ? 'Sim' : 'Não'}
+                        </button>
+                      </form>
+                    </td>
+                    <td>
+                      <span className={`inline-status ${funcao.escalavel ? 'inline-status-success' : 'inline-status-neutral'}`}>
+                        {funcao.escalavel ? 'Sim' : 'Não'}
+                      </span>
+                    </td>
+                    <td>
+                      <Link href={`/admin/pessoas/funcoes/${funcao.id}`} className="profile-form-btn profile-form-btn-secondary">
                         Editar
                       </Link>
                     </td>
@@ -81,10 +99,12 @@ async function FuncoesList() {
   );
 }
 
-export default function FuncoesPage() {
+export default async function FuncoesPage({ searchParams }: { searchParams: Promise<{ cadastro?: string }> }) {
+  const params = await searchParams;
+
   return (
     <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
-      <FuncoesList />
+      <FuncoesList closeKey={params.cadastro || 'novo'} />
     </Suspense>
   );
 }

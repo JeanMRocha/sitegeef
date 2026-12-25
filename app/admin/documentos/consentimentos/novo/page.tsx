@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createConsentimento, getPessoasDisponiveis } from '../../actions';
@@ -21,6 +22,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/documentos/consentimentos/${consentimento.id}`, { variant: 'success', message: 'Consentimento criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar consentimento:', error);
     redirect(buildFlashNoticeUrl('/admin/documentos/consentimentos', { variant: 'error', message: 'Não foi possível criar o consentimento.' }));
     return;

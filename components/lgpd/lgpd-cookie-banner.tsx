@@ -128,11 +128,26 @@ export function LgpdCookieBanner({ locale = "pt" }: Readonly<LgpdCookieBannerPro
   }
 
   return (
-    <div className="lgpd-cookie-banner" role="dialog" aria-label={copy.cookieBanner.ariaLabel}>
-      <div className="lgpd-cookie-banner-copy">
-        <p className="eyebrow">{copy.cookieBanner.eyebrow}</p>
-        <h2>{copy.cookieBanner.title}</h2>
-        <p>{copy.cookieBanner.lead}</p>
+    <div
+      className="lgpd-cookie-banner"
+      role="region"
+      aria-live="polite"
+      aria-label={copy.cookieBanner.ariaLabel}
+    >
+      <div className="lgpd-cookie-banner-head">
+        <div className="lgpd-cookie-banner-copy">
+          <p className="eyebrow">{copy.cookieBanner.eyebrow}</p>
+          <h2>{copy.cookieBanner.title}</h2>
+          <p>{copy.cookieBanner.lead}</p>
+        </div>
+        <button
+          type="button"
+          className="lgpd-cookie-close"
+          aria-label={locale === "en" ? "Dismiss cookie notice for now" : "Fechar aviso por enquanto"}
+          onClick={() => setIsVisible(false)}
+        >
+          ×
+        </button>
       </div>
 
       <div className="lgpd-cookie-banner-actions">

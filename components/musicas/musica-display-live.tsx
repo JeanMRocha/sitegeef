@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import type { Musica, MusicaSessao } from "@/lib/musicas";
 
 type MusicaDisplayLiveProps = {
@@ -31,8 +33,12 @@ export function MusicaDisplayLive({
 
   useEffect(() => {
     let cancelled = false;
+    const intervalId = window.setInterval(() => {
+      void refresh();
+    }, 3000);
     const endpoint =
       pollUrl ?? (codigo ? `/api/musicas/sessoes/${encodeURIComponent(codigo)}` : "/api/musicas/exibicao");
+    const supabase = createSupabaseClient();
 
     async function refresh() {
       try {
@@ -59,14 +65,45 @@ export function MusicaDisplayLive({
       }
     }
 
-    const intervalId = window.setInterval(refresh, 5000);
-    refresh();
+    const channel = supabase
+      .channel("musica-exibicao-publica")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "musica_sessoes",
+          filter: "codigo_pareamento=eq.EXIBICAO_PUBLICA",
+        },
+        () => {
+          void refresh();
+        },
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void refresh();
+        }
+      });
+
+    void refresh();
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        void refresh();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleVisibilityChange);
 
     return () => {
       cancelled = true;
       if (intervalId !== undefined) {
         window.clearInterval(intervalId);
       }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleVisibilityChange);
+      void supabase.removeChannel(channel);
     };
   }, [codigo, pollUrl]);
 
@@ -143,10 +180,18 @@ export function MusicaDisplayLive({
   const estrofes = musica.partes.filter((p) => p.tipo === "estrofe" || p.tipo === "ponte" || p.tipo === "intro");
   const refraoDestacado = musica.partes.find((p) => p.tipo === "refrao");
 
-  let estrofeCount = 0;
+  const totalLines = estrofes.reduce((total, parte) => total + parte.conteudo.split("\n").length, 0);
+  const fitScale = Math.min(1.35, Math.max(0.58, 34 / Math.max(totalLines, 1)));
+  const displayColumns = totalLines > 20 ? 2 : 1;
 
   return (
-    <main className="musica-display-screen">
+    <main
+      className="musica-display-screen musica-display-screen--live"
+      style={{
+        "--display-fit-scale": fitScale,
+        "--display-columns": displayColumns,
+      } as CSSProperties}
+    >
       {/* Header */}
       <div className="musica-display-header-16x9">
         <div className="musica-display-header-title">
@@ -160,6 +205,10 @@ export function MusicaDisplayLive({
 
         <img src={logoSrc} alt="Logo GEEF" className="musica-display-header-logo" />
 
+        <div className="musica-display-presentation-message">
+          Vamos praticar o amor que o Mestre nos ensinou!
+        </div>
+
         {refraoDestacado && (
           <div className="musica-display-chorus-pill">
             <p className="musica-display-chorus-pill-label">Refrão</p>
@@ -170,15 +219,11 @@ export function MusicaDisplayLive({
 
       {/* Body com estrofes em 2 colunas */}
       <div className="musica-display-body-16x9">
-        {estrofes.map((parte) => {
-          if (parte.tipo === "estrofe") {
-            estrofeCount++;
-          }
-
-          return (
-            <div key={parte.id ?? `${musica.id}-${parte.ordem}`} className="musica-display-verse-16x9">
-              <div className="musica-display-verse-num">{estrofeCount}</div>
-              <div className="musica-display-verse-content">
+          {estrofes.map((parte, index) => {
+            return (
+              <div key={parte.id ?? `${musica.id}-${parte.ordem}`} className="musica-display-verse-16x9">
+                <div className="musica-display-verse-num" aria-hidden="true">{index + 1}</div>
+                <div className="musica-display-verse-content">
                 <pre>{parte.conteudo}</pre>
               </div>
             </div>

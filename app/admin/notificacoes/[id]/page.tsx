@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getNotificacaoById, marcarComoLida, deletarNotificacao } from '../actions';
@@ -12,9 +15,10 @@ async function handleMarcarLida(id: string) {
   'use server';
 
   try {
-    await marcarComoLida(id);
+    assertMutationSucceeded(await marcarComoLida(id));
     redirect(buildFlashNoticeUrl(`/admin/notificacoes/${id}`, { variant: 'success', message: 'Notificação marcada como lida.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/notificacoes/${id}`, { variant: 'error', message: 'Não foi possível atualizar a notificação.' }));
     return;
@@ -25,9 +29,10 @@ async function handleDeletar(id: string) {
   'use server';
 
   try {
-    await deletarNotificacao(id);
+    assertMutationSucceeded(await deletarNotificacao(id));
     redirect(buildFlashNoticeUrl('/admin/notificacoes', { variant: 'success', message: 'Notificação removida.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/notificacoes', { variant: 'error', message: 'Não foi possível remover a notificação.' }));
     return;
@@ -36,6 +41,7 @@ async function handleDeletar(id: string) {
 
 async function NotificacaoContent({ id }: { id: string }) {
   const notif = await getNotificacaoById(id);
+  if (!notif) notFound();
 
   return (
     <div>
@@ -110,7 +116,7 @@ async function NotificacaoContent({ id }: { id: string }) {
 
       {notif.status !== 'lida' && (
         <div className="admin-card" style={{ maxWidth: '800px', margin: '0 auto', marginBottom: '2rem' }}>
-          <form action={() => handleMarcarLida(notif.id)}>
+          <form action={handleMarcarLida.bind(null, notif.id)}>
             <button type="submit" className="admin-btn admin-btn-primary">
               👁️ Marcar como Lida
             </button>
@@ -124,7 +130,7 @@ async function NotificacaoContent({ id }: { id: string }) {
           <Link href="/admin/notificacoes" className="admin-btn admin-btn-secondary">
             ← Voltar
           </Link>
-          <form action={() => handleDeletar(notif.id)}>
+          <form action={handleDeletar.bind(null, notif.id)}>
             <button type="submit" className="admin-btn" style={{ backgroundColor: '#ef4444', color: '#fff', border: 'none' }}>
               🗑️ Deletar
             </button>

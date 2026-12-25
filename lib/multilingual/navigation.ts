@@ -12,12 +12,12 @@ export function getInstitutionalNavItems(locale: Locale): NavItem[] {
   const localized = getLocalizedNavItems(locale);
   const byHref = new Map(localized.map((item) => [item.href, item]));
   const orderedHrefs = [
-    "/escalas",
+    "/reuniao-publica/escalas",
     "/institucional",
     "/identidade-visual",
     "/ao-vivo",
     "/estudos",
-    "/musicas",
+    "/reuniao-publica/musicas",
     "/doacoes",
     "/lgpd",
     "/cookies",

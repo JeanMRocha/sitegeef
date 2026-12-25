@@ -2,6 +2,7 @@ import type { ContentPage } from "@/lib/site-data";
 import type { Locale } from "@/lib/multilingual";
 import type { PublicContactData } from "@/lib/site-contact";
 import { ContactMessageForm } from "@/components/contact-message-form";
+import { PublicHero } from "@/components/public-hero";
 
 type ContactPageProps = {
   page: ContentPage;
@@ -65,18 +66,15 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
   const mapEmbedSrc = buildMapEmbedSrc(contact.address.href, contact.address.value);
   const contactFormId = "contact-message-form";
   return (
-    <main className="content-page contact-page public-page public-page--animated">
-      <section className="content-hero contact-hero public-hero-shell">
-        <div className="content-hero-body contact-hero-body">
-          <div className="content-copy contact-copy">
-            <h1>{page.title}</h1>
-            <div className="content-copy-body">
-              <p className="content-summary">{page.summary}</p>
-              <p className="content-intro">{contact.intro}</p>
-            </div>
-          </div>
-        </div>
+    <main className="content-page contact-page content-page--public-flow">
+      <PublicHero
+        image="sede"
+        title={page.title}
+        breadcrumb={{ homeLabel: locale === "en" ? "Home" : "Início", currentLabel: page.title }}
+        compact
+      />
 
+      <section className="contact-details-band" aria-label={locale === "en" ? "Official contact channels" : "Canais oficiais de contato"}>
         {socials.length > 0 ? (
           <div className="contact-social-rail" aria-label={locale === "en" ? "Social channels" : "Canais sociais"}>
             {socials.map((social) => (
@@ -165,7 +163,6 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
         <article className="content-card contact-message-panel">
           <div className="contact-message-panel-head">
             <div className="contact-message-panel-head-copy">
-              <p className="eyebrow">{locale === "en" ? "Send a message" : "Enviar mensagem"}</p>
               <h2 id="contact-message-title">{locale === "en" ? "Talk to the house" : "Fale com a casa"}</h2>
             </div>
             <div className="contact-message-panel-head-side">

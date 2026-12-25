@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { schedule } from "@/lib/site-data";
 import { getPublicEscalas } from "@/lib/escalas/public-escalas";
 import { getRequestLocale } from "@/lib/multilingual/server";
+import { PublicHero } from "@/components/public-hero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -77,8 +78,8 @@ function PublicFallback({ locale }: { locale: "pt" | "en" }) {
               {locale === "en"
                 ? item.title === "Estudo doutrinário"
                   ? "Doctrinal study"
-                  : item.title === "Reunião pública"
-                    ? "Public meeting"
+                  : item.title === "Palestra pública"
+                    ? "Public lecture"
                     : item.title === "Atendimento fraterno"
                       ? "Fraternal care"
                       : item.title === "Evangelização"
@@ -99,9 +100,9 @@ function PublicFallback({ locale }: { locale: "pt" | "en" }) {
               {locale === "en"
                 ? item.when
                     .replace("Terças", "Tuesdays")
-                    .replace("Quinta", "Thursday")
+                    .replace("Quintas-feiras", "Thursdays")
                     .replace("Sob agendamento", "By appointment")
-                    .replace("jovens, quinta 16h30 - infantil, 19h00", "youth, Thursday 4:30 PM - children, 7:00 PM")
+                    .replace("Quintas-feiras, 19h00–20h00", "Thursdays, 7:00 PM–8:00 PM")
                 : item.when}
             </span>
           </div>
@@ -132,56 +133,16 @@ export default async function EscalasPage() {
   }
 
   return (
-    <main
-      style={{
-        width: "min(1080px, calc(100% - 1.5rem))",
-        margin: "0 auto",
-        padding: "1rem 0 2rem",
-      }}
-    >
-      <section
-        style={{
-          padding: "1.35rem",
-          borderRadius: "28px",
-          border: "1px solid rgba(225, 212, 238, 0.92)",
-          background:
-            "linear-gradient(180deg, rgba(248, 240, 255, 0.98), rgba(236, 223, 248, 0.96))",
-          boxShadow: "0 20px 48px rgba(124, 63, 163, 0.08)",
+    <main className="content-page content-page--public-flow">
+      <PublicHero
+        image="salao"
+        title={locale === "en" ? "Public activity schedule" : "Escalas e Agenda"}
+        breadcrumb={{
+          homeLabel: locale === "en" ? "Home" : "Início",
+          currentLabel: locale === "en" ? "Schedules" : "Escalas",
         }}
-      >
-        <p
-          style={{
-            margin: 0,
-            display: "inline-flex",
-            padding: "0.35rem 0.7rem",
-            borderRadius: "999px",
-            background: "rgba(138, 0, 90, 0.1)",
-            color: "var(--uva-700)",
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            fontSize: "0.76rem",
-            fontWeight: 700,
-          }}
-        >
-          {locale === "en" ? "Schedules" : "Escalas"}
-        </p>
-        <h1
-          style={{
-            margin: "0.75rem 0 0",
-            fontFamily: "var(--font-heading)",
-            fontSize: "clamp(2rem, 5vw, 3.25rem)",
-            lineHeight: 0.95,
-            letterSpacing: "-0.05em",
-          }}
-        >
-          {locale === "en" ? "Public activity schedule" : "Agenda pública de atividades"}
-        </h1>
-        <p style={{ margin: "0.65rem 0 0", color: "var(--muted)", maxWidth: "44rem", lineHeight: 1.6 }}>
-          {locale === "en"
-            ? "The content comes from Supabase with local cache. When the ERP updates a schedule, the public page is invalidated and reloads the new version without losing performance."
-            : "O conteúdo vem do Supabase com cache local. Quando o ERP atualizar uma escala, a página pública é invalidada e recarrega a versão nova sem perder desempenho."}
-        </p>
-      </section>
+        compact
+      />
 
       {escalas.length > 0 ? (
         <section style={{ marginTop: "1rem", display: "grid", gap: "1rem" }}>
@@ -309,10 +270,10 @@ export default async function EscalasPage() {
                             background: "rgba(247, 239, 252, 0.98)",
                           }}
                         >
-                          <strong>{ep.expositores?.nome ?? (locale === "en" ? "Speaker" : "Expositor")}</strong>
+                          <strong>{ep.palestrantes?.nome ?? ep.expositores?.nome ?? (locale === "en" ? "Speaker" : "Expositor")}</strong>
                           <span>{ep.temas_doutrinarios?.titulo ?? ep.tema_livre ?? (locale === "en" ? "Topic" : "Tema")}</span>
                           <span style={{ color: "var(--muted)", fontSize: "0.86rem" }}>
-                            {ep.cidade_origem ?? ep.tipo_palestra ?? ""}
+                            {ep.palestrantes?.cidade ?? ep.cidade_origem ?? ep.tipo_palestra ?? ""}
                           </span>
                         </div>
                       ))}

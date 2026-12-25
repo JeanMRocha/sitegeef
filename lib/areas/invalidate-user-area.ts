@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 
 export function invalidateUserAreaCache() {
-  revalidateTag("user-area");
+  revalidateTag("user-area", { expire: 0 });
   revalidatePath("/minha-area");
-  revalidatePath("/leitor");
+  revalidatePath("/biblioteca/leitor");
 }

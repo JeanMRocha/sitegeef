@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getDiretoriaById, updateDiretoria, getCargoOcupacoes, createCargoOcupacao, getPessoasDisponiveis, getCargos } from '../../actions';
@@ -12,16 +15,17 @@ async function handleSubmitDiretoria(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateDiretoria(id, {
+    assertMutationSucceeded(await updateDiretoria(id, {
       nome: (formData.get('nome') as string) || undefined,
       data_inicio: (formData.get('data_inicio') as string) || undefined,
       data_fim: (formData.get('data_fim') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
       observacoes: (formData.get('observacoes') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/diretorias/${id}`, { variant: 'success', message: 'Diretoria salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/governanca/diretorias/${id}`, { variant: 'error', message: 'Não foi possível salvar a diretoria.' }));
     return;
@@ -32,15 +36,16 @@ async function handleAssignarCargo(id: string, formData: FormData) {
   'use server';
 
   try {
-    await createCargoOcupacao({
+    assertMutationSucceeded(await createCargoOcupacao({
       pessoa_id: formData.get('pessoa_id') as string,
       cargo_id: formData.get('cargo_id') as string,
       diretoria_id: id,
       data_inicio: (formData.get('data_inicio') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/governanca/diretorias/${id}`, { variant: 'success', message: 'Cargo atribuído.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/governanca/diretorias/${id}`, { variant: 'error', message: 'Não foi possível atribuir o cargo.' }));
     return;
@@ -49,6 +54,7 @@ async function handleAssignarCargo(id: string, formData: FormData) {
 
 async function DiretoriaContent({ id }: { id: string }) {
   const diretoria = await getDiretoriaById(id);
+  if (!diretoria) notFound();
   const ocupacoes = await getCargoOcupacoes(id);
   const pessoas = await getPessoasDisponiveis();
   const cargos = await getCargos();
@@ -66,7 +72,7 @@ async function DiretoriaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Diretoria</h2>
-        <form action={(formData) => handleSubmitDiretoria(id, formData)}>
+        <form action={handleSubmitDiretoria.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input
@@ -157,7 +163,7 @@ async function DiretoriaContent({ id }: { id: string }) {
           borderLeft: '4px solid #3b82f6',
         }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 600 }}>Atribuir Cargo</h3>
-          <form action={(formData) => handleAssignarCargo(id, formData)} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+          <form action={handleAssignarCargo.bind(null, id)} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
             <div>
               <label style={{ fontSize: '0.85rem', display: 'block', marginBottom: '0.25rem' }}>Pessoa</label>
               <select

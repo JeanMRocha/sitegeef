@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createReuniao, getPessoasDisponiveis } from '../actions';
@@ -23,6 +24,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/reunioes-virtuais/${reuniao.id}`, { variant: 'success', message: 'Reunião criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/reunioes-virtuais', { variant: 'error', message: 'Não foi possível criar a reunião.' }));
     return;

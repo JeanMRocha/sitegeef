@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getRecepcoes } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Recepção - Admin GEEF',
@@ -21,22 +22,10 @@ async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string;
 
   const recepcoes = await getRecepcoes(mes, ano);
   const recepcaoList = recepcoes as RecepcaoItem[];
-  const mesTexto = new Date(ano, mes - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Atendimento presencial</p>
-            <h1 className="area-hero-title">Recepção</h1>
-          </div>
-          <Link href="/admin/atendimento/recepcao/novo" className="profile-form-btn profile-form-btn-primary">
-            Novo Atendimento
-          </Link>
-        </div>
-        <p className="area-subtitle">{mesTexto}</p>
-      </section>
+      <AdminPageTitleAdd title="Recepção" href="/admin/atendimento/recepcao/novo" label="Adicionar atendimento" />
 
       <section className="area-section">
         <div className="table-surface">
@@ -106,7 +95,7 @@ async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string;
   );
 }
 
-export default async function RecepcaoPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function RecepcaoPage({ searchParams }: { searchParams: Promise<{ mes?: string; ano?: string }> }) {
   const resolvedSearchParams = await searchParams;
   return (
     <Suspense fallback={<div className="suspense-center">Carregando...</div>}>

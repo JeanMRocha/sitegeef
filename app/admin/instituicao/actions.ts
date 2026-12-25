@@ -534,7 +534,7 @@ export async function addContatoTipo(formData: FormData) {
     redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'error', message: `Não foi possível salvar o tipo: ${error.message}` }));
   }
 
-  revalidateTag('admin-instituicao-contato-tipos');
+  revalidateTag('admin-instituicao-contato-tipos', { expire: 0 });
   redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'success', message: 'Tipo salvo.' }));
 }
 
@@ -571,7 +571,7 @@ export async function updateContatoTipo(formData: FormData) {
     redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'error', message: `Não foi possível atualizar o tipo: ${error.message}` }));
   }
 
-  revalidateTag('admin-instituicao-contato-tipos');
+  revalidateTag('admin-instituicao-contato-tipos', { expire: 0 });
   redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'success', message: 'Tipo atualizado.' }));
 }
 
@@ -594,7 +594,7 @@ export async function deleteContatoTipo(formData: FormData) {
     redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'error', message: `Não foi possível remover o tipo: ${error.message}` }));
   }
 
-  revalidateTag('admin-instituicao-contato-tipos');
+  revalidateTag('admin-instituicao-contato-tipos', { expire: 0 });
   redirect(buildFlashNoticeUrl('/admin/instituicao/editar?tab=contatos', { variant: 'success', message: 'Tipo removido.' }));
 }
 
@@ -798,8 +798,8 @@ export async function uploadBrandAssetAction(formData: FormData) {
     }
   }
 
-  revalidateTag('instituicao');
-  revalidateTag('logo');
+  revalidateTag('instituicao', { expire: 0 });
+  revalidateTag('logo', { expire: 0 });
   revalidatePath('/admin/instituicao');
   revalidatePath('/admin/instituicao/editar');
   return { success: true, url: result.url };

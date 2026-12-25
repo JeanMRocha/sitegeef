@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { getEmprestimos, getHistoricoEmprestimos } from './actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Empréstimos - Admin GEEF',
@@ -15,9 +17,15 @@ type EmprestimoItem = {
   exemplares?: { codigo?: string | null; obra?: { titulo?: string | null } | null } | null;
 };
 
-async function EmprestimosList({ searchParams }: { searchParams: { page?: string; view?: string } }) {
+type EmprestimosSearchParams = {
+  page?: string;
+  view?: string;
+};
+
+async function EmprestimosList({ searchParams }: { searchParams: EmprestimosSearchParams }) {
   const page = parseInt(searchParams.page || '1', 10);
   const view = searchParams.view || 'ativos';
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
 
   let data: { emprestimos?: EmprestimoItem[]; historico?: EmprestimoItem[]; total: number; pageSize: number };
   if (view === 'ativos') {
@@ -32,20 +40,13 @@ async function EmprestimosList({ searchParams }: { searchParams: { page?: string
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Circulação</p>
-            <h1 className="area-hero-title">Empréstimos</h1>
-          </div>
-          {view === 'ativos' && (
-            <Link href="/admin/biblioteca/emprestimos/novo" className="profile-form-btn profile-form-btn-primary">
-              Novo Empréstimo
-            </Link>
-          )}
+      {view === 'ativos' && canOperate ? (
+        <AdminPageTitleAdd title="Empréstimos" href="/admin/biblioteca/emprestimos/novo" label="Adicionar empréstimo" />
+      ) : (
+        <div className="admin-page-header admin-page-header--title-add">
+          <h1 className="admin-page-title">Empréstimos</h1>
         </div>
-        <p className="area-subtitle">Gerenciamento de empréstimos e devoluções.</p>
-      </section>
+      )}
 
       <section className="area-section">
         <div className="area-panel-grid">
@@ -57,6 +58,10 @@ async function EmprestimosList({ searchParams }: { searchParams: { page?: string
             <h3 className="module-title">Histórico de devoluções</h3>
             <p>Empréstimos já encerrados.</p>
           </Link>
+          {canOperate && <Link href="/admin/biblioteca/devolucao-rapida" className="module-card">
+            <h3 className="module-title">Devolução rápida</h3>
+            <p>Registre a devolução lendo o código do exemplar.</p>
+          </Link>}
         </div>
       </section>
 
@@ -103,7 +108,7 @@ async function EmprestimosList({ searchParams }: { searchParams: { page?: string
                       )}
                       <td>
                         <Link href={`/admin/biblioteca/emprestimos/${emprestimo.id}`} className="profile-form-btn profile-form-btn-secondary">
-                          {view === 'ativos' ? 'Devolver' : 'Ver'}
+                          {view === 'ativos' && canOperate ? 'Devolver' : 'Ver'}
                         </Link>
                       </td>
                     </tr>
@@ -140,7 +145,7 @@ async function EmprestimosList({ searchParams }: { searchParams: { page?: string
   );
 }
 
-export default async function EmprestimosPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function EmprestimosPage({ searchParams }: { searchParams: Promise<EmprestimosSearchParams> }) {
   const resolvedSearchParams = await searchParams;
   return (
     <Suspense fallback={<div className="suspense-center">Carregando...</div>}>

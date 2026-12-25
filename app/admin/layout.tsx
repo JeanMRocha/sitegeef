@@ -3,12 +3,10 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { withTimeout } from '@/lib/admin/safe-supabase';
-import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { AdminHeader } from '@/components/admin/admin-header';
 import { NotificationFlashBridge } from '@/components/notification-flash-bridge';
 import { getRequestLocale } from '@/lib/multilingual/server';
 import '@/styles/admin.css';
-import '@/styles/admin-sidebar.css';
 
 export const metadata = {
   title: 'Admin - GEEF',
@@ -17,6 +15,42 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
+type AdminAuthUser = {
+  id: string;
+  email: string | null;
+  app_metadata?: Record<string, unknown>;
+  user_metadata?: {
+    full_name?: string;
+    name?: string;
+    avatar_url?: string;
+  } | null;
+};
+
+type AdminAuthResult = {
+  data: {
+    user: AdminAuthUser | null;
+  };
+  error: unknown | null;
+};
+
+type UsuarioSistemaRow = {
+  perfil: string;
+  pode_mediunidade: boolean;
+  pode_escalas: boolean;
+  pode_biblioteca: boolean;
+  pode_livraria: boolean;
+  pode_financeiro: boolean;
+  pode_pessoas: boolean;
+  pode_publicar: boolean;
+  pode_atendimento: boolean;
+  pode_apse: boolean;
+};
+
+type UsuarioSistemaResult = {
+  data: UsuarioSistemaRow | null;
+  error: unknown | null;
+};
+
 export default async function AdminLayout({
   children,
 }: {
@@ -24,13 +58,13 @@ export default async function AdminLayout({
 }) {
   const locale = await getRequestLocale();
   const supabase = await createClient();
-  let user = null;
+  let user: AdminAuthUser | null = null;
 
   try {
     const authResult = await withTimeout(
-      supabase.auth.getUser() as Promise<any>,
+      supabase.auth.getUser() as PromiseLike<AdminAuthResult>,
       4500,
-      { data: { user: null }, error: null } as any,
+      { data: { user: null }, error: null },
     );
     user = authResult.data.user;
   } catch (error) {
@@ -54,9 +88,9 @@ export default async function AdminLayout({
         .from('usuarios_sistema')
         .select('perfil, pode_mediunidade, pode_escalas, pode_biblioteca, pode_livraria, pode_financeiro, pode_pessoas, pode_publicar, pode_atendimento, pode_apse')
         .eq('id', user.id)
-        .maybeSingle(),
+        .maybeSingle() as PromiseLike<UsuarioSistemaResult>,
       4500,
-      { data: null, error: null } as any,
+      { data: null, error: null },
     );
 
     if (!error) {
@@ -69,31 +103,18 @@ export default async function AdminLayout({
   if (!usuarioSistema && !isAdminViaAuth) {
     return (
       <div className="admin-access-denied">
-        <div style={{ textAlign: 'center', padding: '2rem' }}>
+        <div className="admin-access-denied-content">
           <h1>Acesso Negado</h1>
-          <p style={{ marginTop: '0.5rem', color: 'var(--muted)' }}>
+          <p className="text-center-muted">
             Você não tem permissão para acessar o painel administrativo.
           </p>
-          <Link href="/" style={{ marginTop: '1rem', display: 'inline-block', color: 'var(--uva)' }}>
+          <Link href="/" className="text-primary">
             Voltar para home
           </Link>
         </div>
       </div>
     );
   }
-
-  const resolvedUsuarioSistema = usuarioSistema ?? {
-    perfil: 'administrador',
-    pode_mediunidade: appMetadata.pode_mediunidade === true,
-    pode_escalas: appMetadata.pode_escalas === true,
-    pode_biblioteca: appMetadata.pode_biblioteca === true,
-    pode_livraria: appMetadata.pode_livraria === true,
-    pode_financeiro: appMetadata.pode_financeiro === true,
-    pode_pessoas: appMetadata.pode_pessoas === true,
-    pode_publicar: appMetadata.pode_publicar === true,
-    pode_atendimento: appMetadata.pode_atendimento === true,
-    pode_apse: appMetadata.pode_apse === true,
-  };
 
   const displayName =
     (user.user_metadata?.full_name as string | undefined) ||
@@ -108,10 +129,9 @@ export default async function AdminLayout({
       </Suspense>
       <AdminHeader
         locale={locale}
-        user={{ email: user.email, fullName: displayName }}
+        user={{ email: user.email ?? undefined, fullName: displayName, avatarUrl: user.user_metadata?.avatar_url }}
       />
       <div className="admin-container">
-        <AdminSidebar usuarioSistema={resolvedUsuarioSistema} />
         <main className="admin-main">
           {children}
         </main>

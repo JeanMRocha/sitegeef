@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTemaDoutrinarioById, updateTemaDoutrinario, toggleTemaDoutrinarioStatus } from '../../actions';
@@ -12,13 +15,14 @@ async function handleUpdate(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateTemaDoutrinario(id, {
+    assertMutationSucceeded(await updateTemaDoutrinario(id, {
       titulo: (formData.get('titulo') as string) || undefined,
       categoria: (formData.get('categoria') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/funcoes/temas/${id}`, { variant: 'success', message: 'Tema salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar tema:', error);
     redirect(buildFlashNoticeUrl(`/admin/funcoes/temas/${id}`, { variant: 'error', message: 'Não foi possível salvar o tema.' }));
     return;
@@ -29,9 +33,10 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
   'use server';
 
   try {
-    await toggleTemaDoutrinarioStatus(id, novoStatus);
+    assertMutationSucceeded(await toggleTemaDoutrinarioStatus(id, novoStatus));
     redirect(buildFlashNoticeUrl(`/admin/funcoes/temas/${id}`, { variant: 'success', message: 'Status do tema atualizado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar status:', error);
     redirect(buildFlashNoticeUrl(`/admin/funcoes/temas/${id}`, { variant: 'error', message: 'Não foi possível alterar o status.' }));
     return;
@@ -40,6 +45,7 @@ async function handleToggleStatus(id: string, novoStatus: boolean) {
 
 async function EditTemaContent({ id }: { id: string }) {
   const tema = await getTemaDoutrinarioById(id);
+  if (!tema) notFound();
 
   const categorias = ['palestra', 'evangelizacao', 'estudo', 'outro'];
 
@@ -51,7 +57,7 @@ async function EditTemaContent({ id }: { id: string }) {
           <h1 className="admin-page-title">Editar Tema</h1>
           <p className="admin-page-subtitle">{tema.titulo}</p>
         </div>
-        <form action={() => handleToggleStatus(id, !tema.ativo)}>
+        <form action={handleToggleStatus.bind(null, id, !tema.ativo)}>
           <button
             type="submit"
             className="admin-btn"
@@ -68,7 +74,7 @@ async function EditTemaContent({ id }: { id: string }) {
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <form action={(formData) => handleUpdate(id, formData)}>
+        <form action={handleUpdate.bind(null, id)}>
           <div className="admin-form-group">
             <label>Título do Tema *</label>
             <input

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createBem, getPessoasDisponiveis } from '../actions';
@@ -24,6 +25,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/patrimonio/${bem.id}`, { variant: 'success', message: 'Bem criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/patrimonio', { variant: 'error', message: 'Não foi possível criar o bem.' }));
     return;

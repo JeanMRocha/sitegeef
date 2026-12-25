@@ -2,7 +2,9 @@
 
 ## Objetivo
 
-GEEF usa um sistema de permissões baseado em flags booleanas e roles. Este skill documenta como verificar, atribuir e gerenciar permissões em server actions e componentes.
+GEEF resolve permissões efetivas por RBAC no banco. Os campos booleanos de
+`usuarios_sistema` e `app_metadata` continuam como compatibilidade durante a
+migração, mas a UI e os guards devem consumir o resultado efetivo do servidor.
 
 ## Quando usar
 
@@ -107,9 +109,10 @@ export function AdminContent({ canEditPessoas, canEditFinanceiro }: Props) {
 
 ## Como permissões são atribuídas
 
-### 1. Via `usuarios_sistema` (banco de dados)
+### 1. Compatibilidade em `usuarios_sistema`
 
-Tabela `usuarios_sistema` tem colunas booleanas:
+`usuarios_sistema` mantém as colunas booleanas usadas por integrações antigas.
+Elas não devem ser o único caminho de atribuição de um acesso novo:
 
 ```sql
 CREATE TABLE usuarios_sistema (
@@ -129,22 +132,19 @@ CREATE TABLE usuarios_sistema (
 );
 ```
 
-**Atribuir permissão (admin panel):**
+**Atribuir acesso novo:** use as ações administrativas auditadas, que chamam
+`rbac_set_user_role` ou `rbac_set_permission_override` com um cliente autenticado.
+Não grave flags via service role para contornar a trilha de auditoria.
 
 ```typescript
-"use server";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
-
-export async function atribuirPermissao(userId: string, permission: PermissionFlag) {
-  const supabase = createServiceRoleClient();
-
-  const { error } = await supabase
-    .from("usuarios_sistema")
-    .update({ [permission]: true })
-    .eq("id", userId);
-
-  if (error) throw new Error(`Erro ao atribuir permissão: ${error.message}`);
-}
+const supabase = await createClient();
+await requireAdministrator();
+const { error } = await supabase.rpc("rbac_set_user_role", {
+  p_user_id: userId,
+  p_role_id: roleId,
+  p_enabled: true,
+});
+if (error) throw new Error("Não foi possível atribuir o papel.");
 ```
 
 ### 2. Via `app_metadata` (Supabase Auth)
@@ -180,44 +180,30 @@ export async function getUserPermissions() {
 }
 ```
 
-## Padrão: Role-Based Access Control (RBAC)
+## RBAC efetivo no GEEF
 
-Diferentes roles com diferentes permissões:
+As tabelas `rbac_roles`, `rbac_permissions`, `rbac_role_permissions`,
+`rbac_user_roles` e `rbac_permission_overrides` definem os acessos. O RPC
+`has_system_permission` aplica override explícito primeiro, depois papel ativo,
+permissão legada e metadado compatível. A função `get_my_system_permissions`
+retorna o mapa para a sessão atual em uma chamada.
+
+`getUserPermissions()` incorpora esse mapa às flags retornadas para os guards e
+componentes. Quando o RPC ainda não existe em uma instalação remota, mantém as
+flags existentes até a migration ser aplicada; depois da implantação, valide os
+papéis e overrides antes de remover a compatibilidade.
+
+Em server actions, proteja cada operação com `requireModuleAccess`,
+`requirePermission` ou `requireAdministrator`. Ocultar um botão na UI não
+substitui a verificação no servidor. Para operações RBAC, use os RPCs auditados:
 
 ```typescript
-type UserRole = 'admin' | 'editor' | 'viewer' | 'publico';
-
-const rolePermissions: Record<UserRole, PermissionFlag[]> = {
-  admin: [
-    'pode_escalas',
-    'pode_biblioteca',
-    'pode_livraria',
-    'pode_financeiro',
-    'pode_pessoas',
-    'pode_publicar',
-    'pode_mediunidade',
-    'pode_atendimento',
-    'pode_apse',
-  ],
-  editor: [
-    'pode_publicar',
-    'pode_pessoas',
-    'pode_atendimento',
-  ],
-  viewer: [
-    // Apenas leitura — nenhuma permissão de escrita
-  ],
-  publico: [],
-};
-
-export async function getUserRole(): Promise<UserRole> {
-  const permissions = await getUserPermissions();
-  return (permissions?.perfil ?? 'publico') as UserRole;
-}
-
-export async function hasPermissionForRole(role: UserRole, permission: PermissionFlag) {
-  return rolePermissions[role]?.includes(permission) ?? false;
-}
+const { error } = await supabase.rpc("rbac_set_permission_override", {
+  p_user_id: userId,
+  p_permission_id: permissionId,
+  p_permitido: true,
+});
+if (error) throw new Error("Não foi possível registrar o override.");
 ```
 
 ## Padrão: Proteção de formulários
@@ -253,21 +239,22 @@ export function DeleteForm({ id, userName }: { id: string; userName: string }) {
 
 ## Checklist: Setup de permissões
 
-- [ ] Tabela `usuarios_sistema` criada com colunas de permissões
+- [ ] Tabelas RBAC, RPC de permissão efetiva e políticas RLS reproduzidas localmente
 - [ ] Usuários admin têm registro em `usuarios_sistema`
 - [ ] `lib/auth/permissions.ts` importado corretamente
-- [ ] `requirePermission()` usado em actions sensíveis
+- [ ] Guards server-side usados em actions e rotas sensíveis
+- [ ] Concessões e negações RBAC cobertas por teste SQL
 - [ ] UI renderiza com base em `getUserPermissions()`
 - [ ] Client components recebem permissões do server
-- [ ] `app_metadata` atualizado via Supabase Dashboard se necessário
-- [ ] Service role usado para criar/atualizar usuários (não expor public)
+- [ ] Fallback legado removido somente após rollout e revisão de acessos
+- [ ] Service role nunca exposto ao client
 
 ## Troubleshooting
 
 **Erro: "Access denied: pode_pessoas required"**
 - Usuário não tem essa permissão
 - Verificar `usuarios_sistema` para esse user_id
-- Atribuir permissão via admin panel ou service role
+- Confirmar papel ativo, permission mapping e override; não gravar flags por fora dos RPCs auditados
 
 **`getUserPermissions()` retorna null em production**
 - Usuário desautenticado?

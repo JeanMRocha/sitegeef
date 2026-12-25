@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { getInstitutionBrand } from "@/lib/institution-brand";
 import { BrandLogoDisclosure } from "@/components/brand-logo-disclosure";
+import { PublicHero } from "@/components/public-hero";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -151,22 +152,18 @@ export default async function IdentidadeVisualPage() {
           gap: 0.85rem;
         }
       `}</style>
-      <section className="content-hero public-hero-shell">
-        <div className="public-hero-grid">
-          <div className="content-copy">
-            <p className="eyebrow">{copy.eyebrow}</p>
-            <h1>{copy.title}</h1>
-            <div className="content-copy-body">
-              <p className="content-summary">{copy.summary}</p>
-              <p className="content-intro">{copy.lead}</p>
-            </div>
-          </div>
+      <PublicHero
+        image="fachada"
+        title={copy.title}
+        breadcrumb={{
+          homeLabel: locale === "en" ? "Home" : "Início",
+          currentLabel: locale === "en" ? "Visual identity" : "Identidade visual",
+        }}
+        compact
+      />
 
-          <aside className="content-panel">
-            <p className="content-panel-label">{copy.descriptionTitle}</p>
-            <p style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>{brand.descricao}</p>
-          </aside>
-        </div>
+      <section className="content-card content-card--glass">
+        <p style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>{brand.descricao}</p>
       </section>
 
       <section className="public-showcase" style={{ alignItems: "start", gap: "1.25rem" }}>
@@ -177,18 +174,18 @@ export default async function IdentidadeVisualPage() {
             gap: "1rem",
           }}
         >
-          <article className="content-card" style={{ alignSelf: "start" }}>
-            <p className="eyebrow">{copy.lettersTitle}</p>
+          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+            <h2>{copy.lettersTitle}</h2>
             <p>{brand.letrasDescricao}</p>
           </article>
 
-          <article className="content-card" style={{ alignSelf: "start" }}>
-            <p className="eyebrow">{copy.visualTitle}</p>
+          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+            <h2>{copy.visualTitle}</h2>
             <p>{brand.visualDescricao}</p>
           </article>
 
-          <article className="content-card" style={{ alignSelf: "start" }}>
-            <p className="eyebrow">{copy.compositionTitle}</p>
+          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+            <h2>{copy.compositionTitle}</h2>
             <p>{brand.composicao}</p>
           </article>
         </div>

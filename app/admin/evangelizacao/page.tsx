@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTurmas, getCriancas } from './actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Evangelização Infantil - Admin GEEF',
@@ -24,18 +25,7 @@ async function EvangelizacaoContent() {
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Formação infantil</p>
-            <h1 className="area-hero-title">Evangelização Infantil</h1>
-          </div>
-          <Link href="/admin/evangelizacao/turmas/nova" className="profile-form-btn profile-form-btn-primary">
-            Nova Turma
-          </Link>
-        </div>
-        <p className="area-subtitle">Catequese, turmas e acompanhamento das crianças.</p>
-      </section>
+      <AdminPageTitleAdd title="Evangelização Infantil" href="/admin/evangelizacao/turmas/nova" label="Adicionar turma" />
 
       <section className="stat-grid">
         <article className="stat-card">
@@ -50,23 +40,6 @@ async function EvangelizacaoContent() {
           <span className="stat-label">Total de turmas</span>
           <strong>{turmas.length}</strong>
         </article>
-      </section>
-
-      <section className="area-section">
-        <div className="area-section-title">
-          <h2>Acessos rápidos</h2>
-          <p>Atalhos para os cadastros mais usados do módulo.</p>
-        </div>
-        <div className="module-grid">
-          <Link href="/admin/evangelizacao/turmas" className="module-card">
-            <h3 className="module-title">Turmas</h3>
-            <p>Gerencie encontros, horários e responsáveis.</p>
-          </Link>
-          <Link href="/admin/evangelizacao/criancas" className="module-card">
-            <h3 className="module-title">Crianças</h3>
-            <p>Cadastre e acompanhe os participantes.</p>
-          </Link>
-        </div>
       </section>
 
       <section className="area-section">

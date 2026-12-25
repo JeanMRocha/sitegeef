@@ -7,37 +7,34 @@ Manter o servidor de skills do GEEF rodando localmente em `http://127.0.0.1:8090
 ## Como subir
 
 ```bash
-npm run autoreflex:serve
+npm run autoreflex:start
 ```
 
-Atalho curto para uso sob demanda:
+O início roda em segundo plano, espera o health check e registra o PID em `.autoreflex/autoreflex-server.json`. O log fica em `.autoreflex/`. A parada confirma que o PID ainda pertence ao script do Autoreflex antes de encerrá-lo.
 
 ```bash
-npm run autoreflex:up
+npm run autoreflex:status
+npm run autoreflex:stop
 ```
 
-O comando:
-- assume que o Ollama ja esta disponivel localmente em `127.0.0.1:11434`;
-- nao inicia o Ollama sozinho por padrao;
-- tenta usar `nomic-embed-text` para embeddings;
-- indexa `skills/`, `docs/` e docs raiz do projeto;
-- expõe os endpoints esperados por `scripts/geef-skills.mjs`.
+`npm run autoreflex:serve` continua disponível para execução em primeiro plano e diagnóstico.
 
-Se quiser permitir que o Autoreflex suba o Ollama automaticamente, use:
+O comando `autoreflex:start` tenta iniciar o Ollama local quando necessário (`AUTOREFLEX_START_OLLAMA=1` por padrão neste modo gerenciado), usa `nomic-embed-text`, indexa `skills/`, `docs/` e os documentos configurados, e aguarda o serviço ficar pronto. `AUTOREFLEX_START_OLLAMA=0` desativa o início automático do Ollama.
 
-```bash
-$env:AUTOREFLEX_START_OLLAMA = "1"
-npm run autoreflex:serve
-```
+## Início ao abrir o projeto
+
+- VS Code: `.vscode/tasks.json` executa `npm run autoreflex:start` ao abrir a pasta do projeto. Autorize a tarefa automática na primeira abertura, se o VS Code perguntar.
+- Codex/agente: `agents.md` orienta iniciar e conferir o Autoreflex no começo do trabalho neste checkout. O agente pode executar `npm run autoreflex:start`, `npm run autoreflex:status` e `npm run autoreflex:stop`.
+- Ao parar o Autoreflex, o processo Ollama permanece ativo; outros aplicativos podem estar usando-o.
 
 ## Fluxo operacional
 
-1. Abrir o projeto no terminal.
-2. Garantir que o Ollama esteja ativo, se necessario, usando o aplicativo ou o comando manual.
-3. Rodar `npm run autoreflex:serve` somente quando quiser consultar skills, indexar docs ou registrar notas.
-4. Confirmar `http://127.0.0.1:8090/health` antes de depender do indice.
+1. Abrir o projeto no VS Code ou iniciar uma tarefa do agente.
+2. Conferir o serviço com `npm run autoreflex:status`.
+3. Se estiver parado, executar `npm run autoreflex:start`.
+4. Confirmar `http://127.0.0.1:8090/health` antes de depender do índice.
 
-Se o Ollama nao estiver acessivel e `AUTOREFLEX_START_OLLAMA` nao estiver habilitado, o Autoreflex nao vai tentar iniciar o daemon sozinho.
+O modo gerenciado inicia Ollama automaticamente, mas o comando em primeiro plano `npm run autoreflex:serve` não o inicia por padrão. Para habilitá-lo nessa execução manual, use `$env:AUTOREFLEX_START_OLLAMA = "1"` no PowerShell antes de executar o comando.
 
 ## Endpoints
 
@@ -61,6 +58,9 @@ O registro vai para `.autoreflex/notes/` e entra no indice automaticamente.
 
 ```bash
 npm run autoreflex:up
+npm run autoreflex:start
+npm run autoreflex:status
+npm run autoreflex:stop
 npm run autoreflex:health
 npm run autoreflex:index
 npm run skills:health
@@ -73,11 +73,11 @@ npm run skills:search "padrão admin"
 - `AUTOREFLEX_HOST` - host de bind, padrao `127.0.0.1`
 - `AUTOREFLEX_OLLAMA_URL` - API do Ollama, padrao `http://127.0.0.1:11434`
 - `AUTOREFLEX_EMBED_MODEL` - modelo de embeddings, padrao `nomic-embed-text`
-- `AUTOREFLEX_START_OLLAMA` - `1` para deixar o Autoreflex iniciar o Ollama, padrao desativado
+- `AUTOREFLEX_START_OLLAMA` - no modo `serve`, `1` inicia o Ollama e o padrão é desativado; no modo gerenciado, o padrão é ativado e pode ser desativado com `0`
 
 ## Observacoes
 
 - O estado de indice fica em `.autoreflex/index.json`.
 - A pasta `.autoreflex/` nao deve ser commitada.
-- Se o Ollama nao estiver pronto e o auto-start estiver desativado, o bootstrap falha de forma explicita.
+- Se o Ollama nao estiver pronto e o auto-start estiver desativado, o serviço fica disponivel em fallback lexical.
 - Se o Ollama estiver pronto mas o modelo nao estiver disponivel, o servidor tenta o fallback lexical e recompila o indice quando o embedding ficar acessivel.

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createDepartamento, getPessoasDisponiveis } from '../actions';
@@ -29,6 +30,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/departamentos/${dept.id}`, { variant: 'success', message: 'Departamento criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar departamento:', error);
     redirect(buildFlashNoticeUrl('/admin/departamentos', { variant: 'error', message: 'Não foi possível criar o departamento.' }));
     return;
@@ -53,18 +55,18 @@ export default async function NovoDepartamentoPage() {
         <form action={handleSubmit}>
           <div className="admin-form-group">
             <label>Nome *</label>
-            <input type="text" name="nome" required />
+            <input type="text" name="nome" required className="profile-form-input" />
           </div>
 
           <div className="admin-form-group">
             <label>Descrição</label>
-            <textarea name="descricao" rows={4} />
+            <textarea name="descricao" rows={4} className="profile-form-input" />
           </div>
 
           <div className="form-grid-2">
             <div className="admin-form-group">
               <label>Coordenador</label>
-              <select name="coordenador_id">
+              <select name="coordenador_id" className="profile-form-input">
                 <option value="">— Selecione —</option>
                 {pessoas.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -76,7 +78,7 @@ export default async function NovoDepartamentoPage() {
 
             <div className="admin-form-group">
               <label>Vice-Coordenador</label>
-              <select name="vice_id">
+              <select name="vice_id" className="profile-form-input">
                 <option value="">— Selecione —</option>
                 {pessoas.map((p) => (
                   <option key={p.id} value={p.id}>

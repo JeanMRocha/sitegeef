@@ -1,3 +1,5 @@
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { addPasseEscalon, getPessoasDisponiveis } from '../../../../actions';
@@ -11,14 +13,15 @@ async function handleSubmit(formData: FormData, escalaId: string, reuniaoId: str
   'use server';
 
   try {
-    await addPasseEscalon(
+    assertMutationSucceeded(await addPasseEscalon(
       reuniaoId,
       formData.get('pessoa_id') as string,
       parseInt(formData.get('posicao') as string)
-    );
+    ));
 
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'success', message: 'Passe adicionado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao adicionar passe:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível adicionar o passe.' }));
     return;
@@ -45,7 +48,7 @@ export default async function NovoPassePage({
 
       {/* Form */}
       <div className="admin-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <form action={(formData) => handleSubmit(formData, resolvedParams.id, resolvedParams.reuniao_id)}>
+        <form action={async (formData: FormData) => { 'use server'; await handleSubmit(formData, resolvedParams.id, resolvedParams.reuniao_id); }}>
           <div className="admin-form-group">
             <label>Pessoa *</label>
             <select

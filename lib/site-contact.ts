@@ -1,34 +1,6 @@
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { site } from "@/lib/site-data";
-
-type InstitutionRow = {
-  nome_oficial?: string | null;
-  nome_curto?: string | null;
-  descricao?: string | null;
-};
-
-type AddressRow = {
-  cep?: string | null;
-  logradouro?: string | null;
-  numero?: string | null;
-  complemento?: string | null;
-  bairro?: string | null;
-  cidade?: string | null;
-  estado?: string | null;
-  maps_link?: string | null;
-};
-
-type ContactRow = {
-  tipo?: string | null;
-  telefone?: string | null;
-  whatsapp?: string | null;
-  email?: string | null;
-  instagram?: string | null;
-  facebook?: string | null;
-  youtube?: string | null;
-  site?: string | null;
-  ativo?: boolean | null;
-};
+import { loadPublicContactRows, type AddressRow } from "@/lib/site-contact-repository";
+import { normalizeHandle, normalizePhoneLink, normalizeWebsite } from "@/lib/site-contact-formatters";
 
 export type PublicChannelLink = {
   label: string;
@@ -72,32 +44,6 @@ function cleanText(value?: string | null) {
   return trimmed ? trimmed : "";
 }
 
-function normalizeWebsite(value?: string | null) {
-  const raw = cleanText(value);
-  if (!raw) {
-    return "";
-  }
-
-  if (/^https?:\/\//i.test(raw)) {
-    return raw;
-  }
-
-  return `https://${raw.replace(/^\/+/, "")}`;
-}
-
-function normalizeHandle(value?: string | null) {
-  const raw = cleanText(value);
-  if (!raw) {
-    return "";
-  }
-
-  return raw.replace(/^@/, "").trim();
-}
-
-function normalizePhoneLink(value: string) {
-  return `tel:${value.replace(/[^\d+]/g, "")}`;
-}
-
 function normalizeWhatsAppLink(value: string) {
   const digits = value.replace(/\D/g, "");
   return `https://wa.me/${digits}`;
@@ -129,30 +75,7 @@ function collectUnique(values: Array<{ label: string; href: string; display: str
 
 export async function getPublicContactData(): Promise<PublicContactData> {
   try {
-    const supabase = createServiceRoleClient();
-
-    const [institutionResult, addressResult, contactsResult] = await Promise.all([
-      supabase
-        .from("instituicao")
-        .select("nome_oficial, nome_curto, descricao")
-        .order("criado_em", { ascending: true })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("instituicao_enderecos")
-        .select("cep, logradouro, numero, complemento, bairro, cidade, estado, maps_link")
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("instituicao_contatos")
-        .select("tipo, telefone, whatsapp, email, instagram, facebook, youtube, site, ativo")
-        .eq("ativo", true)
-        .order("tipo", { ascending: true }),
-    ]);
-
-    const institution = institutionResult.data as InstitutionRow | null;
-    const address = addressResult.data as AddressRow | null;
-    const contacts = (contactsResult.data ?? []) as ContactRow[];
+    const { institution, address, contacts } = await loadPublicContactRows();
 
     const fallbackAddress = site.address;
     const addressValue = [

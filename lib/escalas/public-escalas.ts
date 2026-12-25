@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { listPublishedEscalasFromCurrentYear } from "@/lib/escalas/public-escalas-repository";
 
 export type PublicEscalaRecord = {
   id: string | number;
@@ -36,11 +36,14 @@ export type PublicEscalaRecord = {
     escala_palestras?: Array<{
       id?: string | number;
       expositor_id?: string | number | null;
+      palestrante_id?: string | number | null;
       tema_id?: string | number | null;
       tema_livre?: string | null;
       cidade_origem?: string | null;
       tipo_palestra?: string | null;
+      status?: string | null;
       expositores?: { nome?: string | null } | null;
+      palestrantes?: { nome?: string | null; cidade?: string | null; instituicao?: string | null } | null;
       temas_doutrinarios?: { titulo?: string | null } | null;
     }>;
   }>;
@@ -53,62 +56,11 @@ type PublicEscalasResult = {
 };
 
 async function loadPublicEscalas(): Promise<PublicEscalasResult> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey =
-    process.env.GEEF_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url) {
-    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL.");
-  }
-
-  if (!serviceRoleKey) {
-    throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY.");
-  }
-
-  const supabase = createSupabaseClient(url, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
 
-  const { data, error } = await supabase
-    .from("escalas_mensais")
-    .select(
-      `
-      id, ano, mes, status,
-      reunioes (
-        id, data,
-        escala_funcoes (
-          id, funcao_id, pessoa_id, substituto_id,
-          funcoes (nome),
-          pessoas (nome),
-          substitutos:pessoas!substituto_id (nome)
-        ),
-        escala_passe (
-          id, pessoa_id, posicao,
-          pessoas (nome)
-        ),
-        escala_evangelizacao (
-          id, pessoa_id, tema_id, tema_livre, turma,
-          pessoas (nome),
-          temas_doutrinarios (titulo)
-        ),
-        escala_palestras (
-          id, expositor_id, tema_id, tema_livre, cidade_origem, tipo_palestra,
-          expositores:pessoas (nome),
-          temas_doutrinarios (titulo)
-        )
-      )
-    `
-    )
-    .eq("status", "publicada")
-    .gte("ano", currentYear)
-    .order("ano", { ascending: true })
-    .order("mes", { ascending: true });
+  const { data, error } = await listPublishedEscalasFromCurrentYear(currentYear);
 
   const escalas = error
     ? []

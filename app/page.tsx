@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarIcon, GroupIcon, HeartIcon, MailIcon, ShieldIcon } from "@/components/site-icons";
 import { getMultilingualCopy } from "@/lib/multilingual";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { normalizeInternalPath } from "@/lib/security";
-import { getPublicContactDataStatic } from "@/lib/site-contact-public";
+import { listFeaturedPublicLibraryBooks } from "@/lib/biblioteca/public-biblioteca";
+import { createClient } from "@/lib/supabase/server";
+import { withTimeout } from "@/lib/admin/safe-supabase";
+import { HomeScheduleCarousel } from "@/components/home-schedule-carousel";
+import { HandwrittenMotto } from "@/components/handwritten-motto";
+import { HeroIconNav } from "@/components/hero-icon-nav";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -27,20 +31,48 @@ type HomePageProps = {
   }>;
 };
 
-const iconMap = {
-  group: GroupIcon,
-  calendar: CalendarIcon,
-  heart: HeartIcon,
-  mail: MailIcon,
-  privacy: ShieldIcon,
+type PublicacaoPreview = {
+  id: string;
+  titulo: string;
+  tipo?: string | null;
+  conteudo?: string | null;
+  publicado_em?: string | null;
+  criado_em?: string | null;
 };
+
+async function listRecentPublicNews(limit = 3): Promise<PublicacaoPreview[]> {
+  try {
+    const supabase = await createClient();
+    const queryPromise = supabase
+      .from("publicacoes")
+      .select("id, titulo, tipo, conteudo, publicado_em, criado_em")
+      .eq("status", "publicado")
+      .order("publicado_em", { ascending: false, nullsFirst: false })
+      .order("criado_em", { ascending: false })
+      .limit(limit);
+
+    const result = await withTimeout(
+      queryPromise as unknown as Promise<{ data: PublicacaoPreview[] | null; error: unknown }>,
+      2500,
+      { data: [], error: null },
+    );
+    return Array.isArray(result.data) ? result.data : [];
+  } catch {
+    return [];
+  }
+}
 
 export default async function Home({ searchParams }: HomePageProps) {
   const locale = await getRequestLocale();
   const copy = getMultilingualCopy(locale);
   const resolvedSearchParams = await searchParams;
   const authCode = resolvedSearchParams?.code;
-  const contact = getPublicContactDataStatic();
+  const isEn = locale === "en";
+
+  const [featuredBooks, recentNews] = await Promise.all([
+    listFeaturedPublicLibraryBooks(6),
+    listRecentPublicNews(3),
+  ]);
 
   if (authCode) {
     const nextUrl = normalizeInternalPath(resolvedSearchParams?.next, "/minha-area");
@@ -52,78 +84,131 @@ export default async function Home({ searchParams }: HomePageProps) {
     redirect(`/auth/callback?${search.toString()}`);
   }
 
+  const visualHighlights = [
+    {
+      href: "/quem-somos",
+      image: "/images/geef/pioneiros-geef.jpg",
+      position: "center 22%",
+      title: isEn ? "About us" : "Quem somos",
+      description: isEn ? "Mission, values and history." : "Missão, valores e história da casa.",
+    },
+    {
+      href: "/agenda",
+      image: "/images/geef/geef-salao-2026.jpg",
+      position: "center 58%",
+      title: isEn ? "Schedule" : "Agenda",
+      description: isEn ? "Meetings, studies and gatherings." : "Reuniões públicas, estudos e encontros.",
+    },
+    {
+      href: "/noticias",
+      image: "/images/geef/acao-fraterna.jpg",
+      position: "center 28%",
+      title: isEn ? "News & Events" : "Notícias e Eventos",
+      description: isEn ? "Announcements and upcoming events." : "Comunicados, campanhas e eventos da casa.",
+    },
+  ];
+
   return (
-    <main>
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>{copy.home.title}</h1>
-          <p className="hero-motto">
-            <span>{copy.home.motto.text}</span>
-            <em>{copy.home.motto.attribution}</em>
-          </p>
+    <main className="home-main">
+      <section className="story-hero story-hero--home" aria-label={copy.home.title}>
+        <img
+          src="/images/geef/geef-fachada-2026.jpg"
+          alt=""
+          className="story-hero-bg"
+          style={{ objectPosition: "center 30%" }}
+          aria-hidden="true"
+        />
+        <div className="story-hero-overlay" aria-hidden="true" />
+        <div className="story-hero-inner story-hero-inner--split">
+          <div className="story-hero-copy">
+            <h1>{copy.home.title}</h1>
+            <HandwrittenMotto
+              text={copy.home.motto.text}
+              attribution={copy.home.motto.attribution}
+            />
+            <HeroIconNav />
+          </div>
+
+          <HomeScheduleCarousel locale={locale} />
         </div>
       </section>
 
-      <section className="section" aria-labelledby="quick-links-title">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">{locale === "en" ? "Quick access" : "Acesso rápido"}</p>
-            <h2 id="quick-links-title">{copy.home.quickLinksTitle}</h2>
-          </div>
+      <section className="section home-discover" aria-label={isEn ? "Explore GEEF" : "Explore o GEEF"}>
+        <div className="home-discover-visuals">
+          {visualHighlights.map((item) => (
+            <Link key={item.href} href={item.href} className="home-visual-tile">
+              <img
+                src={item.image}
+                alt=""
+                className="home-visual-tile-img"
+                style={{ objectPosition: item.position }}
+                aria-hidden="true"
+              />
+              <div className="home-visual-tile-overlay" aria-hidden="true" />
+              <div className="home-visual-tile-body">
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
+      </section>
 
-        <div className="feature-grid">
-          {copy.home.quickLinks.map((card) => {
-            const Icon = iconMap[card.icon];
-            return (
-              <Link key={card.href} href={card.href} className="feature-card">
-                <div className="feature-card-top">
-                  <Icon className="feature-icon" />
-                </div>
-                <h3>{card.title}</h3>
-                <p>{card.description}</p>
+      {recentNews.length > 0 && (
+        <section className="section" aria-labelledby="home-news-title">
+          <div className="section-heading">
+            <h2 id="home-news-title">
+              {isEn ? "Recent news" : "Últimas notícias"}
+            </h2>
+          </div>
+          <div className="feature-grid">
+            {recentNews.map((item) => {
+              const refDate = item.publicado_em ?? item.criado_em;
+              const excerpt = item.conteudo
+                ? item.conteudo.length > 140
+                  ? `${item.conteudo.slice(0, 140).trim()}…`
+                  : item.conteudo
+                : null;
+              return (
+                <Link key={item.id} href="/noticias" className="feature-card news-preview-card">
+                  {refDate && (
+                    <span className="book-feature-tag">
+                      {new Date(refDate).toLocaleDateString(isEn ? "en-US" : "pt-BR")}
+                    </span>
+                  )}
+                  <h3>{item.titulo}</h3>
+                  {excerpt && <p>{excerpt}</p>}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {featuredBooks.length > 0 && (
+        <section className="section" aria-labelledby="featured-library-title">
+          <div className="section-heading">
+            <h2 id="featured-library-title">
+              {isEn ? "Library" : "Biblioteca"}
+            </h2>
+            <Link href="/biblioteca/livros" className="button button-secondary">
+              {isEn ? "Browse catalog" : "Ver catálogo"}
+            </Link>
+          </div>
+          <div className="feature-grid feature-grid--books">
+            {featuredBooks.map((book) => (
+              <Link
+                key={book.id}
+                href={`/biblioteca/livros/${book.id}`}
+                className="feature-card book-feature-card"
+              >
+                <h3>{book.titulo}</h3>
+                <p>{book.autor || (isEn ? "Author not informed" : "Autoria não informada")}</p>
               </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="contact-title">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">{locale === "en" ? "Contact" : "Contato"}</p>
-            <h2 id="contact-title">{copy.home.contactTitle}</h2>
+            ))}
           </div>
-        </div>
-
-        <div className="contact-grid">
-          <article className="contact-card">
-            <h3>{locale === "en" ? "Address" : "Endereço"}</h3>
-            <p>{contact.address.value}</p>
-          </article>
-          <article className="contact-card">
-            <h3>{locale === "en" ? "Connections" : "Conexões"}</h3>
-            <ul className="contact-list">
-              <li>
-                <a href={contact.email?.href || `mailto:${contact.email?.value || ""}`}>{contact.email?.value || "E-mail institucional"}</a>
-              </li>
-              <li>
-                <a href={contact.phone?.href || `tel:${contact.phone?.value?.replace(/[^\d+]/g, "") || ""}`}>{contact.phone?.value || "Telefone institucional"}</a>
-              </li>
-              <li>
-                <Link href="/contato">Ver canais oficiais</Link>
-              </li>
-              {contact.socials.slice(0, 3).map((social) => (
-                <li key={social.href}>
-                  <a href={social.href} target="_blank" rel="noreferrer">
-                    {social.label}: {social.display}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </article>
-        </div>
-      </section>
+        </section>
+      )}
     </main>
   );
 }

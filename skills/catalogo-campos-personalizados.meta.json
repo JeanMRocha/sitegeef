@@ -1,0 +1,11 @@
+{
+  "name": "catalogo-campos-personalizados",
+  "title": "Campos bibliográficos personalizados GEEF",
+  "summary": "Modelo, validação, RLS e QA para campos personalizados ligados a obras do catálogo.",
+  "tags": ["biblioteca", "catalogo", "campos personalizados", "RLS", "Supabase"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/catalogo-campos-personalizados.md",
+  "created_at": "2026-12-21T23:47:53-03:00",
+  "updated_at": "2026-12-23T16:36:00-03:00",
+  "version": 2
+}

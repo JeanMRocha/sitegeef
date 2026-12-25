@@ -18,6 +18,7 @@ type LoginPageProps = {
   searchParams?: Promise<{
     next?: string;
     popup?: string;
+    error?: string;
   }>;
 };
 
@@ -27,13 +28,23 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const resolvedSearchParams = await searchParams;
   const isPopup = resolvedSearchParams?.popup === "1";
   const nextUrl = resolvedSearchParams?.next || "/minha-area";
+  const initialError = resolvedSearchParams?.error === "not_allowed"
+    ? (locale === "en" ? "This email is not authorized to access GEEF." : "Este email não está autorizado para acessar o GEEF.")
+    : undefined;
 
   return (
-    <main className={`login-page ${isPopup ? "login-page-popup" : ""}`}>
-      <div className="login-modal">
+    <main className={`login-page login-page--immersive${isPopup ? " login-page-popup" : ""}`}>
+      <img
+        src="/images/geef/geef-fachada-2026.jpg"
+        alt=""
+        className="login-page-bg"
+        aria-hidden="true"
+      />
+      <div className="login-page-overlay" aria-hidden="true" />
+
+      <div className="login-modal login-modal--glass">
         <div className="login-modal-head">
           <div>
-            <p className="eyebrow">GEEF</p>
             <h1>{copy.login.title}</h1>
             <p className="login-modal-lead">{copy.login.lead}</p>
           </div>
@@ -43,10 +54,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </Link>
         </div>
 
-        <LoginForm locale={locale} nextUrl={nextUrl} />
+        <LoginForm locale={locale} nextUrl={nextUrl} initialError={initialError} />
 
         <div className="login-footer">
           <p>{copy.login.footer}</p>
+          <p>
+            <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>
+          </p>
         </div>
       </div>
     </main>

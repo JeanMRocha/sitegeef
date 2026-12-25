@@ -1,36 +1,86 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getEscalaById, updateEscalaStatus } from '../actions';
+import { generateEscalaSugestao, getEscalaById, getEscalaConflitos, getEscalaFuncoesHistorico, getEscalaPasseHistorico, sortearAplicadoresPasse, updateEscalaStatus, updatePasseQuantidade } from '../actions';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { EscalaAuditPanels } from '@/components/admin/escalas/escala-audit-panels';
+import { ReuniaoEscalaCard } from '@/components/admin/escalas/reuniao-escala-card';
+import { getNomeMes } from '@/lib/escalas/datas';
 
 export const metadata = {
   title: 'Editar Escala - Admin GEEF',
 };
 
-function getMonthName(mes: number): string {
-  const months = [
-    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-  ];
-  return months[mes - 1];
-}
-
 async function handlePublish(id: string) {
   'use server';
 
   try {
-    await updateEscalaStatus(id, 'publicada');
+    assertMutationSucceeded(await updateEscalaStatus(id, 'publicada'));
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'success', message: 'Escala publicada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao publicar escala:', error);
     redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'error', message: 'Não foi possível publicar a escala.' }));
     return;
   }
 }
 
+async function handleGenerate(id: string) {
+  'use server';
+
+  try {
+    const result = await generateEscalaSugestao(id);
+    if (!result.success) {
+      redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'error', message: 'Não foi possível gerar a sugestão.' }));
+    }
+    const message = result.pending > 0
+      ? `Sugestão criada: ${result.inserted} funções preenchidas e ${result.pending} pendências.`
+      : `Sugestão criada: ${result.inserted} funções preenchidas.`;
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'success', message }));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error('Erro ao gerar sugestão:', error);
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${id}`, { variant: 'error', message: 'Não foi possível gerar a sugestão.' }));
+  }
+}
+
+async function handlePasseQuantity(formData: FormData, escalaId: string, reuniaoId: string) {
+  'use server';
+  const quantidade = Number(formData.get('passe_quantidade') || 0);
+  try {
+    const result = await updatePasseQuantidade(reuniaoId, quantidade);
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: result.success ? 'success' : 'error', message: result.success ? 'Quantidade de passe salva.' : 'Não foi possível salvar a quantidade.' }));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error('Erro ao salvar quantidade de passe:', error);
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível salvar a quantidade.' }));
+  }
+}
+
+async function handleSortearPasse(escalaId: string, reuniaoId: string) {
+  'use server';
+  try {
+    const result = await sortearAplicadoresPasse(reuniaoId);
+    const message = result.pending > 0
+      ? `Sorteio: ${result.inserted} aplicadores incluídos e ${result.pending} pendências.`
+      : `Sorteio concluído: ${result.inserted} aplicadores incluídos.`;
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: result.success ? 'success' : 'error', message }));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error('Erro ao sortear passe:', error);
+    redirect(buildFlashNoticeUrl(`/admin/escalas/${escalaId}`, { variant: 'error', message: 'Não foi possível sortear os aplicadores.' }));
+  }
+}
+
 async function EditEscalaContent({ id }: { id: string }) {
   const escala = await getEscalaById(id);
+  if (!escala) notFound();
+  const conflitos = await getEscalaConflitos(id);
+  const historico = await getEscalaFuncoesHistorico(id);
+  const historicoPasse = await getEscalaPasseHistorico(id);
 
   const totalFuncoes = escala.reunioes.reduce((acc: number, r: any) => acc + (r.escala_funcoes?.length || 0), 0);
   const totalPasse = escala.reunioes.reduce((acc: number, r: any) => acc + (r.escala_passe?.length || 0), 0);
@@ -43,7 +93,7 @@ async function EditEscalaContent({ id }: { id: string }) {
         <div className="area-hero-top">
           <div>
             <p className="area-subtitle">Detalhe da escala</p>
-            <h1 className="area-hero-title">Escala {getMonthName(escala.mes)} de {escala.ano}</h1>
+            <h1 className="area-hero-title">Escala {getNomeMes(escala.mes)} de {escala.ano}</h1>
           </div>
           <div className="tag-list">
             <span className="tag">{escala.status}</span>
@@ -51,9 +101,16 @@ async function EditEscalaContent({ id }: { id: string }) {
           </div>
         </div>
         <p className="area-subtitle">Resumo e composição das funções do mês.</p>
-        <div className="area-panel-grid">
-          {escala.status !== 'publicada' && (
-            <form action={() => handlePublish(id)}>
+          <div className="area-panel-grid">
+            {escala.status !== 'publicada' && (
+              <form action={handleGenerate.bind(null, id)}>
+                <button type="submit" className="profile-form-btn profile-form-btn-secondary">
+                  Gerar sugestão automática
+                </button>
+              </form>
+            )}
+            {escala.status !== 'publicada' && (
+            <form action={handlePublish.bind(null, id)}>
               <button type="submit" className="profile-form-btn profile-form-btn-primary">Publicar</button>
             </form>
           )}
@@ -71,68 +128,13 @@ async function EditEscalaContent({ id }: { id: string }) {
         <article className="stat-card"><span className="stat-label">Palestras</span><strong>{totalPalestras}</strong></article>
       </section>
 
+      <EscalaAuditPanels conflitos={conflitos} historico={historico} historicoPasse={historicoPasse} />
+
       {escala.reunioes && escala.reunioes.length > 0 ? (
         <section className="area-section">
           <div className="area-panel-grid">
             {escala.reunioes.map((reuniao: any) => (
-              <article key={reuniao.id} className="area-panel-item">
-                <h2 className="module-title">
-                  Quinta-feira, {new Date(reuniao.data + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'short', month: 'short', day: 'numeric' })}
-                </h2>
-
-                <div className="area-section-title">
-                  <h3>Funções</h3>
-                  <p>Distribuição de titulares e substitutos.</p>
-                </div>
-                {reuniao.escala_funcoes && reuniao.escala_funcoes.length > 0 ? (
-                  <div className="area-panel-grid">
-                    {reuniao.escala_funcoes.map((ef: any) => (
-                      <div key={ef.id} className="area-panel-item">
-                        <div className="tag-list">
-                          <span className="tag">{ef.funcoes?.nome}</span>
-                        </div>
-                        <p><strong>Titular:</strong> {ef.pessoas?.nome}</p>
-                        <p><strong>Substituto:</strong> {ef.substitutos?.nome || '—'}</p>
-                        <Link href={`/admin/escalas/${id}/funcao/${ef.id}`} className="profile-form-btn profile-form-btn-secondary">
-                          Editar
-                        </Link>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="area-empty">Nenhuma função escalada.</div>
-                )}
-                <Link href={`/admin/escalas/${id}/reuniao/${reuniao.id}/nova-funcao`} className="profile-form-btn profile-form-btn-secondary">
-                  Adicionar Função
-                </Link>
-
-                <div className="area-section-title">
-                  <h3>Passe</h3>
-                  <p>Pessoas escaladas e posições definidas.</p>
-                </div>
-                {reuniao.escala_passe && reuniao.escala_passe.length > 0 ? (
-                  <div className="area-panel-grid">
-                    {reuniao.escala_passe
-                      .sort((a: any, b: any) => a.posicao - b.posicao)
-                      .map((ep: any) => (
-                        <div key={ep.id} className="area-panel-item">
-                          <div className="tag-list">
-                            <span className="tag">#{ep.posicao}</span>
-                          </div>
-                          <p><strong>Pessoa:</strong> {ep.pessoas?.nome}</p>
-                          <Link href={`/admin/escalas/${id}/passe/${ep.id}`} className="profile-form-btn profile-form-btn-secondary">
-                            Editar
-                          </Link>
-                        </div>
-                      ))}
-                  </div>
-                ) : (
-                  <div className="area-empty">Nenhuma pessoa escalada para passe.</div>
-                )}
-                <Link href={`/admin/escalas/${id}/reuniao/${reuniao.id}/novo-passe`} className="profile-form-btn profile-form-btn-secondary">
-                  Adicionar Passe
-                </Link>
-              </article>
+              <ReuniaoEscalaCard key={reuniao.id} escalaId={id} status={escala.status} reuniao={reuniao} onPasseQuantity={handlePasseQuantity} onSortearPasse={handleSortearPasse} />
             ))}
           </div>
         </section>

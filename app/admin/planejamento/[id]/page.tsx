@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getMetaById, updateMeta, deleteMeta, getPessoasDisponiveis } from '../actions';
@@ -12,7 +15,7 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateMeta(id, {
+    assertMutationSucceeded(await updateMeta(id, {
       diretriz: (formData.get('diretriz') as string) || undefined,
       objetivo: (formData.get('objetivo') as string) || undefined,
       meta: (formData.get('meta') as string) || undefined,
@@ -22,10 +25,11 @@ async function handleSubmit(id: string, formData: FormData) {
       indicador: (formData.get('indicador') as string) || undefined,
       andamento: formData.get('andamento') ? parseInt(formData.get('andamento') as string) : undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/planejamento/${id}`, { variant: 'success', message: 'Meta salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/planejamento/${id}`, { variant: 'error', message: 'Não foi possível salvar a meta.' }));
     return;
@@ -36,9 +40,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteMeta(id);
+    assertMutationSucceeded(await deleteMeta(id));
     redirect(buildFlashNoticeUrl('/admin/planejamento', { variant: 'success', message: 'Meta excluída.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/planejamento/${id}`, { variant: 'error', message: 'Não foi possível excluir a meta.' }));
     return;
@@ -47,6 +52,7 @@ async function handleDelete(id: string) {
 
 async function MetaContent({ id }: { id: string }) {
   const meta = await getMetaById(id);
+  if (!meta) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   return (
@@ -60,7 +66,7 @@ async function MetaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '800px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Meta</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Diretriz</label>
             <input
@@ -232,7 +238,7 @@ async function MetaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '800px', margin: '0 auto', backgroundColor: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
         <h2 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 600, color: '#ef4444' }}>Zona de Perigo</h2>
-        <form action={() => handleDelete(id)}>
+        <form action={handleDelete.bind(null, id)}>
           <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--muted)' }}>
             Excluir esta meta permanentemente.
           </p>

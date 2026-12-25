@@ -1,0 +1,11 @@
+{
+  "name": "biblioteca-oai-pmh",
+  "title": "OAI-PMH da Biblioteca GEEF",
+  "summary": "Padrões para provedor OAI-PMH público, consulta mínima de Identify, metadados allowlisted e testes locais.",
+  "tags": ["biblioteca", "oai-pmh", "opac", "seguranca", "postgresql", "qa"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/biblioteca-oai-pmh.md",
+  "created_at": "2026-12-23T13:51:00-03:00",
+  "updated_at": "2026-12-23T13:51:00-03:00",
+  "version": 1
+}

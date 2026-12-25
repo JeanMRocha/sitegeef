@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconPlus } from "@/components/icons";
+import { IconEdit, IconExternalLink, IconPlus, IconSearch, IconX } from "@/components/icons";
 import type { Musica } from "@/lib/musicas";
 import { getStatusLabel } from "@/lib/musicas";
+import { MusicaExibicaoPublicaButton } from "./musica-exibicao-publica-button";
 
 type MusicasCatalogTableProps = {
   musicas: Musica[];
+  musicaAtivaId?: string | null;
   initialQuery?: string;
   isSaved?: boolean;
 };
@@ -43,13 +45,19 @@ function musicaMatchesSearch(musica: Musica, search: string) {
   return searchBlob.includes(normalizedSearch);
 }
 
-export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = false }: MusicasCatalogTableProps) {
+export function MusicasCatalogTable({
+  musicas,
+  musicaAtivaId = null,
+  initialQuery = "",
+  isSaved = false,
+}: MusicasCatalogTableProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchText, setSearchText] = useState(initialQuery);
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialQuery.trim()));
   const deferredSearchText = useDeferredValue(searchText);
 
   const filteredMusicas = useMemo(
@@ -62,9 +70,16 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
   }, [initialQuery]);
 
   useEffect(() => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.select();
-  }, []);
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    }
+  }, [searchOpen]);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchText("");
+  };
 
   useEffect(() => {
     if (updateTimerRef.current) {
@@ -102,11 +117,47 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
     <div className="area-page">
       <div className="admin-page-header admin-page-header--music-catalog">
         <div className="admin-page-header-copy">
-          <span className="admin-dashboard-kicker">Reunião pública</span>
-          <div className="admin-page-title-row">
-            <h1 className="admin-page-title">Músicas</h1>
-            <span className="music-catalog-count-pill">{musicas.length} cadastradas</span>
-          </div>
+          {!searchOpen ? (
+            <div className="admin-page-title-row">
+              <h1 className="admin-page-title">Músicas</h1>
+              <span className="music-catalog-count-pill">{musicas.length} cadastradas</span>
+              <button
+                type="button"
+                className="music-catalog-search-toggle"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Abrir busca de músicas"
+                aria-expanded="false"
+                aria-controls="musicas-admin-search-mobile"
+                title="Buscar músicas"
+              >
+                <IconSearch size={17} />
+              </button>
+            </div>
+          ) : (
+            <div className="music-catalog-mobile-search" role="search">
+              <label className="sr-only" htmlFor="musicas-admin-search-mobile">
+                Buscar músicas
+              </label>
+              <input
+                ref={searchInputRef}
+                id="musicas-admin-search-mobile"
+                type="search"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Buscar música..."
+                aria-label="Buscar músicas"
+              />
+              <button
+                type="button"
+                className="music-catalog-search-close"
+                onClick={closeSearch}
+                aria-label="Fechar busca de músicas"
+                title="Fechar busca"
+              >
+                <IconX size={17} />
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="admin-search-bar admin-search-bar--catalog" role="search">
@@ -124,9 +175,14 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
           />
         </div>
 
-        <Link href="/admin/reuniao-publica/musicas/nova" className="admin-btn admin-btn-primary flex-center-gap">
+        <Link
+          href="/admin/reuniao-publica/musica/nova"
+          className="admin-btn admin-btn-primary flex-center-gap music-catalog-create"
+          aria-label="Adicionar música"
+          title="Adicionar música"
+        >
           <IconPlus size={18} />
-          Nova música
+          <span className="music-catalog-create-label">Nova música</span>
         </Link>
       </div>
 
@@ -139,14 +195,7 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
       )}
 
       <section className="area-section">
-        <div className="admin-card table-surface">
-          <div className="area-section-title flex-space-between">
-            <h2>Catálogo</h2>
-            <span className="table-cell-text-muted">
-              {filteredMusicas.length} {filteredMusicas.length === 1 ? "resultado" : "resultados"}
-            </span>
-          </div>
-
+        <div className="admin-card table-surface musica-catalog-surface">
           {filteredMusicas.length === 0 ? (
             <div className="area-empty">
               <p>Nenhuma música encontrada.</p>
@@ -157,13 +206,13 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
               )}
             </div>
           ) : (
-            <table className="admin-table">
+            <table className="admin-table musica-catalog-table">
               <thead>
                 <tr>
                   <th>Título</th>
                   <th>Autor</th>
                   <th>Tom</th>
-                  <th>Partes</th>
+                  <th>Exibição pública</th>
                   <th>Status</th>
                   <th className="table-align-right">Ações</th>
                 </tr>
@@ -174,7 +223,9 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
                     <td className="table-cell-bold">{musica.titulo}</td>
                     <td>{musica.autor}</td>
                     <td>{musica.tom || "—"}</td>
-                    <td>{musica.partes.length}</td>
+                    <td>
+                      <MusicaExibicaoPublicaButton musicaId={musica.id} isAtiva={musica.id === musicaAtivaId} />
+                    </td>
                     <td>
                       <span className={`inline-status inline-status--${musica.status}`}>
                         {getStatusLabel(musica.status)}
@@ -182,11 +233,13 @@ export function MusicasCatalogTable({ musicas, initialQuery = "", isSaved = fals
                     </td>
                     <td className="table-align-right">
                       <div className="flex-end-gap">
-                        <Link href={`/admin/reuniao-publica/musicas/${musica.id}`} className="admin-btn admin-btn-small">
-                          Editar
+                        <Link href={`/admin/reuniao-publica/musica/${musica.id}`} className="admin-btn admin-btn-small music-catalog-row-action" aria-label={`Editar ${musica.titulo}`} title={`Editar ${musica.titulo}`}>
+                          <IconEdit size={15} />
+                          <span>Editar</span>
                         </Link>
-                        <Link href={`/musicas/${musica.slug}`} className="admin-btn admin-btn-small" target="_blank" rel="noreferrer">
-                          Ver
+                        <Link href={`/reuniao-publica/musicas/${musica.slug}`} className="admin-btn admin-btn-small music-catalog-row-action" target="_blank" rel="noreferrer" aria-label={`Ler ${musica.titulo}`} title={`Ler ${musica.titulo}`}>
+                          <IconExternalLink size={15} />
+                          <span>Ler</span>
                         </Link>
                       </div>
                     </td>

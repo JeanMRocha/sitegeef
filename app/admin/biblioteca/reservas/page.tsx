@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { getReservas } from './actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
+import { checkModuleAccess } from '@/lib/auth/permissions';
 
 export const metadata = {
   title: 'Reservas - Admin GEEF',
@@ -10,12 +12,18 @@ type ReservaItem = {
   id: string;
   posicao_fila: number;
   criado_em: string;
+  status: 'aguardando' | 'confirmado';
   pessoas?: { nome?: string | null } | null;
   obras?: { titulo?: string | null; autor?: string | null } | null;
 };
 
-async function ReservasList({ searchParams }: { searchParams: { page?: string } }) {
+type ReservasSearchParams = {
+  page?: string;
+};
+
+async function ReservasList({ searchParams }: { searchParams: ReservasSearchParams }) {
   const page = parseInt(searchParams.page || '1', 10);
+  const canOperate = await checkModuleAccess('pode_biblioteca_operar', ['bibliotecario']);
 
   const { reservas, total, pageSize } = await getReservas(page);
   const reservaList = reservas as ReservaItem[];
@@ -24,15 +32,7 @@ async function ReservasList({ searchParams }: { searchParams: { page?: string } 
   return (
     <div>
       {/* Header */}
-      <div className="admin-page-header">
-        <div>
-          <h1 className="admin-page-title">Reservas</h1>
-          <p className="admin-page-subtitle">Gerenciamento de fila de espera</p>
-        </div>
-        <Link href="/admin/biblioteca/reservas/nova" className="admin-btn admin-btn-primary">
-          ➕ Nova Reserva
-        </Link>
-      </div>
+      {canOperate ? <AdminPageTitleAdd title="Reservas" href="/admin/biblioteca/reservas/nova" label="Adicionar reserva" /> : <div className="admin-page-header"><h1 className="admin-page-title">Reservas</h1></div>}
 
       {/* Table */}
       <div className="admin-card">
@@ -46,6 +46,7 @@ async function ReservasList({ searchParams }: { searchParams: { page?: string } 
                 <th>Obra</th>
                 <th>Autor</th>
                 <th>Data Reserva</th>
+                <th>Situação</th>
                 <th>Ação</th>
               </tr>
             </thead>
@@ -67,6 +68,9 @@ async function ReservasList({ searchParams }: { searchParams: { page?: string } 
                   <td className="text-sm-muted">
                     {new Date(reserva.criado_em).toLocaleDateString('pt-BR')}
                   </td>
+                  <td><span className={reserva.status === 'confirmado' ? 'inline-status inline-status-success' : 'inline-status'}>
+                    {reserva.status === 'confirmado' ? 'Aguardando retirada' : `Fila #${reserva.posicao_fila}`}
+                  </span></td>
                   <td>
                     <Link
                       href={`/admin/biblioteca/reservas/${reserva.id}`}
@@ -81,7 +85,7 @@ async function ReservasList({ searchParams }: { searchParams: { page?: string } 
           </table>
           </div>
         ) : (
-          <div className="text-center-muted" style={{ padding: '2rem' }}>
+          <div className="area-empty">
             <p>Nenhuma reserva aguardando.</p>
           </div>
         )}
@@ -114,7 +118,7 @@ async function ReservasList({ searchParams }: { searchParams: { page?: string } 
   );
 }
 
-export default async function ReservasPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function ReservasPage({ searchParams }: { searchParams: Promise<ReservasSearchParams> }) {
   const resolvedSearchParams = await searchParams;
   return (
     <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
