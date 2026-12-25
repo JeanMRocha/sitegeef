@@ -21,6 +21,9 @@
   --radius-xl: 24px;
   --radius-lg: 18px;
   --radius-md: 14px;
+  --font-heading-next: "Fraunces";
+  --font-body-next: "Plus Jakarta Sans";
+  --font-script-next: "Dancing Script";
   --font-heading: var(--font-heading-next, "Fraunces"), Georgia, serif;
   --font-body: var(--font-body-next, "Plus Jakarta Sans"), system-ui, sans-serif;
 }

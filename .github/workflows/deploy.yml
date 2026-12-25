@@ -80,10 +80,12 @@ jobs:
     name: "Stage 2: Pre-Deploy Checks"
     needs: validate
     runs-on: ubuntu-latest
-    strategy:
-      max-parallel: 1
-      matrix:
-        attempt: [1, 2, 3]
+    env:
+      NEXT_PUBLIC_SITE_URL: http://localhost:3500
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: ci-service-placeholder
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -98,32 +100,11 @@ jobs:
         run: |
           npm ci
           npm run build
-
-          if [ -d ".next" ]; then
-            echo "✅ Build artifacts verified"
-            du -sh .next/
-          else
-            echo "❌ Build artifacts missing"
-            exit 1
-          fi
-
-      - name: Retry on Failure
-        if: failure() && matrix.attempt < 3
-        run: |
-          echo "⚠️ Attempt ${{ matrix.attempt }} failed, retrying..."
-          sleep 10
-
-      - name: Final Status
-        if: success()
-        run: |
-          echo "✅ Stage 2: Pre-Deploy checks PASSED"
-          echo "Ready for deployment!"
-
-      - name: Fail on Final Attempt
-        if: failure() && matrix.attempt == 3
-        run: |
-          echo "❌ Pre-deploy checks failed after 3 attempts"
-          exit 1
+          test -s .next/BUILD_ID
+          test -f .next/standalone/server.js
+          test -d .next/standalone/.next/static
+          echo "✅ Clean build and standalone assets verified"
+          du -sh .next/
 
   # PARTE 3: DEPLOY
   deploy:
@@ -131,10 +112,6 @@ jobs:
     needs: [validate, pre-deploy-check]
     runs-on: ubuntu-latest
     if: success()
-    strategy:
-      max-parallel: 1
-      matrix:
-        attempt: [1, 2, 3]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -160,32 +137,36 @@ jobs:
           echo "User: $VPS_USER"
           echo "Path: $VPS_PATH"
 
-      - name: Deploy to VPS (Attempt ${{ matrix.attempt }})
+      - name: Deploy to VPS
         id: deploy
         env:
           VPS_USER: ${{ secrets.GEEF_VPS_USER }}
           VPS_HOST: ${{ secrets.GEEF_VPS_HOST }}
           VPS_PATH: ${{ secrets.GEEF_VPS_PATH }}
+        shell: bash
         run: |
-          echo "🚀 Deploying to VPS (Attempt ${{ matrix.attempt }}/3)..."
-          ssh -i ~/.ssh/id_rsa \
-            -o ConnectTimeout=10 \
-            -o StrictHostKeyChecking=accept-new \
-            "$VPS_USER@$VPS_HOST" \
-            "cd $VPS_PATH && bash deploy.sh" 2>&1 | tee deploy.log
-
-          if [ $? -eq 0 ]; then
-            echo "✅ Deployment successful!"
-          else
-            echo "❌ Deployment failed"
-            exit 1
-          fi
+          set -o pipefail
+          echo "🚀 Deploying to VPS..."
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt/3" | tee -a deploy.log
+            if ssh -i ~/.ssh/id_rsa \
+              -o ConnectTimeout=10 \
+              -o StrictHostKeyChecking=accept-new \
+              "$VPS_USER@$VPS_HOST" \
+              "cd $VPS_PATH && bash deploy.sh" 2>&1 | tee -a deploy.log; then
+              echo "✅ Deployment successful!"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          echo "❌ Deployment failed after 3 attempts"
+          exit 1
 
       - name: Save Deploy Logs
         if: always()
         run: |
           mkdir -p deploy-logs
-          cp deploy.log deploy-logs/attempt-${{ matrix.attempt }}.log || true
+          cp deploy.log deploy-logs/deploy.log || true
 
       - name: Upload Deploy Logs
         if: always()
@@ -198,26 +179,10 @@ jobs:
       - name: Verify Deployment
         if: success()
         run: |
-          echo "✅ Verifying deployment..."
-          sleep 5
-
-          curl -s -o /dev/null -w "%{http_code}" https://geef.com.br || \
-          curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.VPS_HOST }}:3500 || \
-          echo "⚠️ Health check skipped (no external access)"
-
-      - name: Retry on Failure
-        if: failure() && matrix.attempt < 3
-        run: |
-          echo "⚠️ Deployment attempt ${{ matrix.attempt }} failed"
-          echo "Waiting before retry..."
-          sleep 15
-
-      - name: Fail on Final Attempt
-        if: failure() && matrix.attempt == 3
-        run: |
-          echo "❌ Deployment failed after 3 attempts"
-          echo "Please check logs and fix the issue"
-          exit 1
+          echo "✅ Verifying public deployment..."
+          curl --fail --silent --show-error --location \
+            --retry 4 --retry-delay 5 --retry-all-errors --max-time 20 \
+            --output /dev/null --write-out "HTTP %{http_code}\n" https://geef.com.br/
 
   # NOTIFICAÇÃO FINAL
   notify:
