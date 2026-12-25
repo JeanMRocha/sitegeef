@@ -24,7 +24,7 @@ describe('server-rendered admin forms', () => {
     for (const p of ['nova-publicacao','[id]']) {
       const code=fs.readFileSync('app/admin/comunicacao/'+p+'/page.tsx','utf8');
       expect(code).toContain('unstable_rethrow(error)');
-      expect(code).toMatch(p==='[id]'? /if \(!result.success\)/ : /if \(!publicacao\)/);
+      expect(code).toMatch(/if \(!result.success\)/);
     }
   });
 });
