@@ -1,0 +1,40 @@
+name: QA PR 2 artifact upload
+on:
+  push:
+    branches:
+      - qa/pr-2-artifact-20261225
+permissions:
+  contents: read
+jobs:
+  artifact-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        expected: [success, failure]
+    steps:
+      - name: Simulated Build Project
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build-logs
+          bash -c 'echo "GEEF PR 2 synthetic log"; test "${{ matrix.expected }}" = success' 2>&1 | tee build-logs/build-error.log
+        continue-on-error: true
+      - name: Upload Build Logs
+        id: upload
+        if: steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: build-logs/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Check results
+        run: |
+          test "${{ steps.build.outcome }}" = "${{ matrix.expected }}"
+          if [ "${{ matrix.expected }}" = failure ]; then
+            test "${{ steps.upload.outcome }}" = success
+            test -n "${{ steps.upload.outputs.artifact-id }}"
+          else
+            test "${{ steps.upload.outcome }}" = skipped
+          fi
