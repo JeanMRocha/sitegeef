@@ -1,4 +1,4 @@
-name: Build, Validate & Deploy
+name: Build & Validate
 
 on:
   push:
@@ -106,89 +106,11 @@ jobs:
           echo "✅ Clean build and standalone assets verified"
           du -sh .next/
 
-  # PARTE 3: DEPLOY
-  deploy:
-    name: "Stage 3: Production Deploy"
-    needs: [validate, pre-deploy-check]
-    runs-on: ubuntu-latest
-    if: success()
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.GEEF_VPS_SSH_KEY }}
-          VPS_HOST: ${{ secrets.GEEF_VPS_HOST }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-
-      - name: Show Deployment Target
-        env:
-          VPS_USER: ${{ secrets.GEEF_VPS_USER }}
-          VPS_HOST: ${{ secrets.GEEF_VPS_HOST }}
-          VPS_PATH: ${{ secrets.GEEF_VPS_PATH }}
-        run: |
-          echo "🎯 Deployment target"
-          echo "Host: $VPS_HOST"
-          echo "User: $VPS_USER"
-          echo "Path: $VPS_PATH"
-
-      - name: Deploy to VPS
-        id: deploy
-        env:
-          VPS_USER: ${{ secrets.GEEF_VPS_USER }}
-          VPS_HOST: ${{ secrets.GEEF_VPS_HOST }}
-          VPS_PATH: ${{ secrets.GEEF_VPS_PATH }}
-        shell: bash
-        run: |
-          set -o pipefail
-          echo "🚀 Deploying to VPS..."
-          for attempt in 1 2 3; do
-            echo "Attempt $attempt/3" | tee -a deploy.log
-            if ssh -i ~/.ssh/id_rsa \
-              -o ConnectTimeout=10 \
-              -o StrictHostKeyChecking=accept-new \
-              "$VPS_USER@$VPS_HOST" \
-              "cd $VPS_PATH && bash deploy.sh" 2>&1 | tee -a deploy.log; then
-              echo "✅ Deployment successful!"
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then sleep 15; fi
-          done
-          echo "❌ Deployment failed after 3 attempts"
-          exit 1
-
-      - name: Save Deploy Logs
-        if: always()
-        run: |
-          mkdir -p deploy-logs
-          cp deploy.log deploy-logs/deploy.log || true
-
-      - name: Upload Deploy Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: deploy-logs
-          path: deploy-logs/
-          retention-days: 7
-
-      - name: Verify Deployment
-        if: success()
-        run: |
-          echo "✅ Verifying public deployment..."
-          curl --fail --silent --show-error --location \
-            --retry 4 --retry-delay 5 --retry-all-errors --max-time 20 \
-            --output /dev/null --write-out "HTTP %{http_code}\n" https://geef.com.br/
-
   # NOTIFICAÇÃO FINAL
   notify:
     name: Deployment Notification
     runs-on: ubuntu-latest
-    needs: [validate, pre-deploy-check, deploy]
+    needs: [validate, pre-deploy-check]
     if: always()
     steps:
       - name: Deployment Summary
@@ -197,14 +119,13 @@ jobs:
           echo "===================="
           echo "Validation: ${{ needs.validate.result }}"
           echo "Pre-Deploy: ${{ needs.pre-deploy-check.result }}"
-          echo "Deploy: ${{ needs.deploy.result }}"
           echo ""
 
-          if [ "${{ needs.deploy.result }}" = "success" ]; then
-            echo "✅ DEPLOYMENT SUCCESSFUL"
+          if [ "${{ needs.validate.result }}" = "success" ] && [ "${{ needs.pre-deploy-check.result }}" = "success" ]; then
+            echo "✅ VALIDATION SUCCESSFUL (deploy via Coolify)"
             echo "🌐 Site: https://geef.com.br"
           else
-            echo "❌ DEPLOYMENT FAILED"
+            echo "❌ VALIDATION FAILED"
             echo "📋 Check GitHub Actions logs for details"
             echo "🔍 Download build-logs and deploy-logs artifacts"
           fi
