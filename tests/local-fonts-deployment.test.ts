@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
-describe('local typography and reproducible deployment', () => {
+describe('local typography and reproducible CI builds', () => {
   const families = [
     { package: 'fraunces', name: 'Fraunces', weights: [500, 600, 700], variable: '--font-heading-next' },
     { package: 'plus-jakarta-sans', name: 'Plus Jakarta Sans', weights: [400, 500, 600, 700], variable: '--font-body-next' },
@@ -42,7 +42,7 @@ describe('local typography and reproducible deployment', () => {
 
   it('keeps independent clean build and requires standalone assets', () => {
     const workflow = read('.github/workflows/deploy.yml');
-    const predeploy = workflow.split('  pre-deploy-check:')[1].split('  # PARTE 3:')[0];
+    const predeploy = workflow.split('  pre-deploy-check:')[1].split('  # NOTIFICAÇÃO FINAL')[0];
     expect(predeploy).not.toContain('matrix:');
     expect(predeploy).toContain('npm ci');
     expect(predeploy).toContain('npm run build');
@@ -52,15 +52,22 @@ describe('local typography and reproducible deployment', () => {
     expect(predeploy).toContain('test -d .next/standalone/.next/static');
   });
 
-  it('deploys once on success, retries only failures, and does not hide SSH or HTTP errors', () => {
+  it('keeps GitHub Actions validation enabled without SSH deployment', () => {
     const workflow = read('.github/workflows/deploy.yml');
-    const deploy = workflow.split('  deploy:')[1].split('  # NOTIFICAÇÃO FINAL')[0];
-    expect(deploy).not.toContain('matrix:');
-    expect(deploy).toContain('set -o pipefail');
-    expect(deploy).toContain('for attempt in 1 2 3; do');
-    expect(deploy).toMatch(/if ssh[\s\S]*?tee -a deploy\.log; then[\s\S]*?exit 0/);
-    expect(deploy).toMatch(/done\s+echo "❌ Deployment failed[\s\S]*?exit 1/);
-    expect(deploy).toContain('curl --fail');
-    expect(deploy).not.toContain('Health check skipped');
+    expect(workflow).toContain('name: Build & Validate');
+    expect(workflow).toContain('branches:\n      - main');
+    expect(workflow).toContain('  validate:');
+    expect(workflow).toContain('needs: validate');
+    expect(workflow).toContain('needs: [validate, pre-deploy-check]');
+    expect(workflow).toContain('SSH deployment: disabled');
+    expect(workflow).not.toMatch(/^ {2}deploy:/m);
+    expect(workflow).not.toContain('needs.deploy');
+
+    const workflows = readdirSync(path.join(root, '.github/workflows'))
+      .filter(file => /\.ya?ml$/.test(file));
+    for (const file of workflows) {
+      const source = read('.github/workflows/' + file);
+      expect(source).not.toMatch(/GEEF_VPS_|SSH_PRIVATE_KEY|ssh-keyscan|\bssh\s+-|\bdeploy\.sh\b|uses:\s+[^\n]+ssh-action/);
+    }
   });
 });
