@@ -1,5 +1,14 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans, Dancing_Script } from "next/font/google";
+// Pinned, self-hosted font files bundled by Next.js (SIL OFL 1.1).
+import "@fontsource/fraunces/500.css";
+import "@fontsource/fraunces/600.css";
+import "@fontsource/fraunces/700.css";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/dancing-script/500.css";
+import "@fontsource/dancing-script/600.css";
 import { SiteShell } from "@/components/site-shell";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import { createClient } from "@/lib/supabase/server";
@@ -13,24 +22,6 @@ import { withTimeout } from "@/lib/admin/safe-supabase";
 import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/site-header.css";
-
-const headingFont = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-heading-next",
-});
-
-const bodyFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body-next",
-});
-
-const scriptFont = Dancing_Script({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-script-next",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -66,7 +57,6 @@ export default async function RootLayout({
   return (
     <html
       lang={getHtmlLang(locale)}
-      className={`${headingFont.variable} ${bodyFont.variable} ${scriptFont.variable}`}
       suppressHydrationWarning
     >
       <head>

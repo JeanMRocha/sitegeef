@@ -127,6 +127,9 @@
     "skills:health": "node scripts/geef-skills.mjs health"
   },
   "dependencies": {
+    "@fontsource/dancing-script": "5.3.1",
+    "@fontsource/fraunces": "5.3.2",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
     "@radix-ui/react-tabs": "^1.1.21",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.102.0",
