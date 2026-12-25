@@ -13,7 +13,7 @@ function invalidatePalestrantes() {
   revalidatePath('/admin/palestrantes');
   revalidatePath('/admin/escalas');
   revalidatePath('/reuniao-publica/escalas');
-  revalidateTag('public-escalas');
+  revalidateTag('public-escalas', { expire: 0 });
 }
 
 export async function getPalestrantes(onlyActive = false) {

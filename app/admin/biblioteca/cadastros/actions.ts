@@ -75,7 +75,7 @@ export async function createCatalogReference(kind: ReferenceKind, formData: Form
   if (error?.code === '23505') throw new Error('Já existe um cadastro com este nome.');
   if (error) throw new Error('Não foi possível criar o cadastro.');
   revalidatePath('/admin/biblioteca/cadastros');
-  if (kind === 'marcadores') revalidateTag('public-library-books');
+  if (kind === 'marcadores') revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function getWorkMarkers(obraId: string) {
@@ -102,7 +102,7 @@ export async function setWorkMarkers(obraId: string, markerIds: string[]) {
   if (error) throw new Error('Não foi possível salvar os marcadores da obra.');
   revalidatePath(`/admin/biblioteca/${obraId}/marcadores`);
   revalidatePath('/biblioteca/livros');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function setCatalogReferenceActive(kind: ReferenceKind, id: string, active: boolean) {
@@ -112,7 +112,7 @@ export async function setCatalogReferenceActive(kind: ReferenceKind, id: string,
   const { error } = await (supabase as any).from(references[kind]).update({ ativo: active }).eq('id', id);
   if (error) throw new Error('Não foi possível atualizar o cadastro.');
   revalidatePath('/admin/biblioteca/cadastros');
-  if (kind === 'marcadores') revalidateTag('public-library-books');
+  if (kind === 'marcadores') revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function getCatalogIdentifiers(obraId: string) {

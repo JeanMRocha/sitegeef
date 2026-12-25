@@ -44,7 +44,7 @@ export async function createSituacaoExemplar(formData: FormData) {
   revalidatePath('/admin/biblioteca/situacoes');
   revalidatePath('/admin/biblioteca/cadastros');
   revalidatePath('/admin/biblioteca');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
   revalidatePath('/admin/biblioteca');
 }
 
@@ -59,7 +59,7 @@ export async function setSituacaoExemplarActive(codigo: string, active: boolean)
   revalidatePath('/admin/biblioteca/situacoes');
   revalidatePath('/admin/biblioteca/cadastros');
   revalidatePath('/admin/biblioteca');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function updateSituacaoExemplar(codigo: string, formData: FormData) {
@@ -79,5 +79,5 @@ export async function updateSituacaoExemplar(codigo: string, formData: FormData)
   revalidatePath('/admin/biblioteca/situacoes');
   revalidatePath('/admin/biblioteca/cadastros');
   revalidatePath('/admin/biblioteca');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }
