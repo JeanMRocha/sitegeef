@@ -23,41 +23,66 @@ import { proxy } from '@/proxy';
 function findForms(node: any): any[] {
   if (Array.isArray(node)) return node.flatMap(findForms);
   if (!node || typeof node !== 'object') return [];
-  return [...(node.type === 'form' ? [node.props.action] : []), ...findForms(node.props?.children)];
+  // Formulários de publicação são componentes cliente (PublicacaoForm /
+  // PublicacaoDeleteForm) que recebem a server action via prop `action`;
+  // formulários comuns expõem a action em <form action>. Aceita os dois.
+  const action = node.props?.action;
+  return [...(typeof action === 'function' ? [action] : []), ...findForms(node.props?.children)];
 }
+const estadoInicial = () => ({
+  error: null,
+  values: { titulo: '', tipo: '', conteudo: '', autor_id: '', status: 'rascunho' },
+});
 async function detailForms() {
   const page: any = await PublicacaoPage({params:Promise.resolve({id:'qa-id'})});
   const component=page.props.children;
   return findForms(await component.type(component.props));
 }
-const formData=()=> {const d=new FormData();d.set('titulo','QA');d.set('status','publicado');return d;};
+const formData=()=> {const d=new FormData();d.set('titulo','QA');d.set('tipo','noticia');d.set('conteudo','Texto digitado');d.set('autor_id','autor-qa');d.set('status','publicado');return d;};
 describe('publicações e sessão',()=>{
   beforeEach(()=>{vi.clearAllMocks();mocks.pessoas.mockResolvedValue([]);mocks.get.mockResolvedValue({id:'qa-id',titulo:'QA'});});
   it('retorna sucesso após criar rascunho',async()=>{
-    mocks.create.mockResolvedValue({id:'qa-id'});
+    mocks.create.mockResolvedValue({success:true,data:{id:'qa-id'}});
     const [form]=findForms(await NovaPublicacaoPage({}));
-    await expect(form(formData())).rejects.toThrow(/qa-id.*success/);
+    await expect(form(estadoInicial(),formData())).rejects.toThrow(/qa-id.*success/);
   });
-  it('não indica sucesso quando criação falha',async()=>{
-    mocks.create.mockResolvedValue(null);
+  it('criação negada mostra mensagem específica e preserva o digitado, sem redirect',async()=>{
+    mocks.create.mockResolvedValue({success:false,error:{code:'permissao_negada',message:'Você não tem permissão para criar publicações. O texto digitado continua nesta tela.'}});
     const [form]=findForms(await NovaPublicacaoPage({}));
-    await expect(form(formData())).rejects.toThrow(/error/);
+    const estado=await form(estadoInicial(),formData());
+    expect(estado.error.code).toBe('permissao_negada');
+    expect(estado.error.message).toMatch(/permissão para criar/);
+    expect(estado.values).toEqual(expect.objectContaining({
+      titulo:'QA', tipo:'noticia', conteudo:'Texto digitado', autor_id:'autor-qa',
+    }));
   });
   it('salva uma notícia publicada',async()=>{
-    mocks.update.mockResolvedValue({success:true});
+    mocks.update.mockResolvedValue({success:true,data:undefined});
     const [form]=await detailForms();
-    await expect(form(formData())).rejects.toThrow(/success/);
+    await expect(form(estadoInicial(),formData())).rejects.toThrow(/success/);
     expect(mocks.update).toHaveBeenCalledWith('qa-id',expect.objectContaining({status:'publicado'}));
   });
-  it('não indica sucesso quando atualização falha',async()=>{
-    mocks.update.mockResolvedValue({success:false});
+  it('atualização negada mostra mensagem específica e preserva o digitado, sem redirect',async()=>{
+    mocks.update.mockResolvedValue({success:false,error:{code:'permissao_negada',message:'Você não tem permissão para salvar publicações. O texto digitado continua nesta tela.'}});
     const [form]=await detailForms();
-    await expect(form(formData())).rejects.toThrow(/error/);
+    const estado=await form(estadoInicial(),formData());
+    expect(estado.error.code).toBe('permissao_negada');
+    expect(estado.error.message).toMatch(/permissão para salvar/);
+    expect(estado.values).toEqual(expect.objectContaining({
+      titulo:'QA', conteudo:'Texto digitado', status:'publicado',
+    }));
   });
-  it('não indica sucesso quando exclusão falha',async()=>{
-    mocks.remove.mockResolvedValue({success:false});
+  it('exclusão negada mostra mensagem específica sem redirect',async()=>{
+    mocks.remove.mockResolvedValue({success:false,error:{code:'permissao_negada',message:'Você não tem permissão para excluir publicações.'}});
     const [,form]=await detailForms();
-    await expect(form()).rejects.toThrow(/error/);
+    const estado=await form({error:null},new FormData());
+    expect(estado.error.code).toBe('permissao_negada');
+    expect(estado.error.message).toMatch(/permissão para excluir/);
+  });
+  it('retorna sucesso após excluir',async()=>{
+    mocks.remove.mockResolvedValue({success:true,data:undefined});
+    const [,form]=await detailForms();
+    await expect(form({error:null},new FormData())).rejects.toThrow(/success/);
   });
   it('expira cookies na mesma resposta que redireciona ao login',async()=>{
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','http://localhost:54321');
