@@ -31,6 +31,7 @@ const routes: RouteTest[] = [
   { path: '/admin/instituicao', expectedStatus: 307, description: 'Instituição', type: 'admin' },
   { path: '/admin/pessoas', expectedStatus: 307, description: 'Pessoas', type: 'admin' },
   { path: '/admin/usuarios', expectedStatus: 307, description: 'Usuários', type: 'admin' },
+  { path: '/admin/usuarios/papeis', expectedStatus: 307, description: 'Papéis RBAC', type: 'admin' },
   { path: '/admin/departamentos', expectedStatus: 307, description: 'Departamentos', type: 'admin' },
   { path: '/admin/escalas', expectedStatus: 307, description: 'Escalas', type: 'admin' },
   { path: '/admin/funcoes', expectedStatus: 307, description: 'Funções', type: 'admin' },

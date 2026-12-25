@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getFamiliaById, updateFamilia, getAtendimentos, createAtendimento, getPessoasDisponiveis } from '../../actions';
@@ -13,15 +16,16 @@ async function handleSubmitFamilia(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateFamilia(id, {
+    assertMutationSucceeded(await updateFamilia(id, {
       endereco: (formData.get('endereco') as string) || undefined,
       membros: formData.get('membros') ? parseInt(formData.get('membros') as string) : undefined,
       situacao: (formData.get('situacao') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/apse/familias/${id}`, { variant: 'success', message: 'Família salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/apse/familias/${id}`, { variant: 'error', message: 'Não foi possível salvar a família.' }));
     return;
@@ -32,17 +36,18 @@ async function handleRegistrarAtendimento(id: string, formData: FormData) {
   'use server';
 
   try {
-    await createAtendimento({
+    assertMutationSucceeded(await createAtendimento({
       familia_id: id,
       pessoa_id: formData.get('pessoa_id') as string,
       data: formData.get('data') as string,
       tipo: formData.get('tipo') as string,
       descricao: (formData.get('descricao') as string) || undefined,
       responsavel_id: formData.get('responsavel_id') as string,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/apse/familias/${id}`, { variant: 'success', message: 'Atendimento registrado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/apse/familias/${id}`, { variant: 'error', message: 'Não foi possível registrar o atendimento.' }));
     return;
@@ -51,6 +56,7 @@ async function handleRegistrarAtendimento(id: string, formData: FormData) {
 
 async function FamiliaContent({ id }: { id: string }) {
   const familia = await getFamiliaById(id);
+  if (!familia) notFound();
   const atendimentos = await getAtendimentos(id);
   const pessoas = await getPessoasDisponiveis();
 
@@ -65,7 +71,7 @@ async function FamiliaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Família</h2>
-        <form action={(formData) => handleSubmitFamilia(id, formData)}>
+        <form action={handleSubmitFamilia.bind(null, id)}>
           <LgpdFormNotice text="Usamos estes dados para manter o cadastro e o histórico de atendimento da família." />
           <div className="admin-form-group">
             <label>Endereço</label>
@@ -147,7 +153,7 @@ async function FamiliaContent({ id }: { id: string }) {
           borderLeft: '4px solid #3b82f6',
         }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 600 }}>Registrar Atendimento</h3>
-          <form action={(formData) => handleRegistrarAtendimento(id, formData)} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+          <form action={handleRegistrarAtendimento.bind(null, id)} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
             <div style={{ gridColumn: '1 / -1' }}>
               <LgpdFormNotice text="Usamos os dados do atendimento para registrar o acompanhamento da família." />
             </div>

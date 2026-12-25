@@ -144,3 +144,146 @@ export async function submitTitularRequest(formData: FormData) {
     })
   );
 }
+
+export async function atualizarMinhaTarefaStatus(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const tarefaId = String(formData.get("tarefa_id") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
+  if (!tarefaId || !["pendente", "em_andamento", "concluida"].includes(status)) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Atualização de tarefa inválida.",
+      }),
+    );
+  }
+
+  const { data, error } = await supabase.rpc("tarefeiro_atualizar_status_tarefa", {
+    p_tarefa_id: tarefaId,
+    p_status: status,
+  });
+
+  if (error || data !== true) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Não foi possível atualizar a tarefa.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area", {
+      variant: "success",
+      message: status === "concluida" ? "Tarefa concluída!" : "Status da tarefa atualizado.",
+    }),
+  );
+}
+
+export async function assinarTermoDigital(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const modeloId = String(formData.get("modelo_id") ?? "").trim();
+  const finalidade = String(formData.get("finalidade") ?? "").trim() || null;
+  const ciencia = formData.get("ciencia") === "on";
+
+  if (!modeloId || !ciencia) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Marque a ciência do termo antes de assinar digitalmente.",
+      }),
+    );
+  }
+
+  const { data, error } = await supabase.rpc("titular_assinar_termo", {
+    p_modelo_id: modeloId,
+    p_finalidade_consentimento: finalidade,
+    p_canal_autorizado: "site",
+  });
+
+  if (error || !data) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area", {
+        variant: "error",
+        message: "Não foi possível registrar sua assinatura digital.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area", {
+      variant: "success",
+      message: "Termo assinado digitalmente e registrado no histórico LGPD.",
+    }),
+  );
+}
+
+export async function salvarOuEnviarCandidaturaTarefeiro(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/minha-area");
+  }
+
+  const enviar = String(formData.get("acao") ?? "rascunho") === "enviar";
+  const departamentoId = String(formData.get("departamento_id") ?? "").trim() || null;
+  const usaRotinaEspecial = formData.get("usa_rotina_especial") === "on";
+  const funcaoIds = Array.from(
+    new Set(
+      formData
+        .getAll("funcao_ids")
+        .map((v) => String(v).trim())
+        .filter(Boolean),
+    ),
+  );
+  const respostas = {
+    motivacao: String(formData.get("motivacao") ?? "").trim(),
+    disponibilidade: String(formData.get("disponibilidade") ?? "").trim(),
+    participa_estudo_terca: String(formData.get("participa_estudo_terca") ?? "").trim(),
+  };
+
+  const { data, error } = await supabase.rpc("titular_salvar_candidatura_tarefeiro", {
+    p_respostas: respostas,
+    p_departamento_id: departamentoId,
+    p_funcao_ids: funcaoIds,
+    p_usa_rotina_especial: usaRotinaEspecial,
+    p_enviar: enviar,
+  });
+
+  if (error || !data) {
+    redirect(
+      buildFlashNoticeUrl("/minha-area#quer-ser-tarefeiro", {
+        variant: "error",
+        message: error?.message || "Não foi possível salvar sua jornada de tarefeiro.",
+      }),
+    );
+  }
+
+  redirect(
+    buildFlashNoticeUrl("/minha-area#quer-ser-tarefeiro", {
+      variant: "success",
+      message: enviar
+        ? "Candidatura enviada! A Presidência foi notificada e o prazo de análise (sindicância e diretoria) foi aberto."
+        : "Rascunho salvo! Você pode continuar depois quando quiser.",
+    }),
+  );
+}

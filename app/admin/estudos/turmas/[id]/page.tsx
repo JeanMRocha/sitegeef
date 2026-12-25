@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTurmaById, updateTurma, getFrequencias, registrarFrequencia, updateFrequencia, getPessoasDisponiveis } from '../../actions';
@@ -12,16 +15,17 @@ async function handleSubmitTurma(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateTurma(id, {
+    assertMutationSucceeded(await updateTurma(id, {
       facilitador_id: (formData.get('facilitador_id') as string) || undefined,
       horario: (formData.get('horario') as string) || undefined,
       data_inicio: (formData.get('data_inicio') as string) || undefined,
       data_fim: (formData.get('data_fim') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${id}`, { variant: 'success', message: 'Turma salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${id}`, { variant: 'error', message: 'Não foi possível salvar a turma.' }));
     return;
@@ -32,15 +36,16 @@ async function handleRegistrarFrequencia(id: string, formData: FormData) {
   'use server';
 
   try {
-    await registrarFrequencia({
+    assertMutationSucceeded(await registrarFrequencia({
       turma_id: id,
       pessoa_id: formData.get('pessoa_id') as string,
       data: formData.get('data') as string,
       presente: formData.get('presente') === 'on',
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${id}`, { variant: 'success', message: 'Frequência registrada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${id}`, { variant: 'error', message: 'Não foi possível registrar a frequência.' }));
     return;
@@ -51,9 +56,10 @@ async function handleToggleFrequencia(turmaId: string, id: string, presente: boo
   'use server';
 
   try {
-    await updateFrequencia(id, !presente);
+    assertMutationSucceeded(await updateFrequencia(id, !presente));
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${turmaId}`, { variant: 'success', message: 'Frequência atualizada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/estudos/turmas/${turmaId}`, { variant: 'error', message: 'Não foi possível atualizar a frequência.' }));
     return;
@@ -62,6 +68,7 @@ async function handleToggleFrequencia(turmaId: string, id: string, presente: boo
 
 async function TurmaContent({ id }: { id: string }) {
   const turma = await getTurmaById(id);
+  if (!turma) notFound();
   const frequencias = await getFrequencias(id);
   const pessoas = await getPessoasDisponiveis();
 
@@ -76,7 +83,7 @@ async function TurmaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Turma</h2>
-        <form action={(formData) => handleSubmitTurma(id, formData)}>
+        <form action={handleSubmitTurma.bind(null, id)}>
           <div className="admin-form-group">
             <label>Facilitador</label>
             <select
@@ -170,7 +177,7 @@ async function TurmaContent({ id }: { id: string }) {
           borderLeft: '4px solid #3b82f6',
         }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 600 }}>Registrar Frequência</h3>
-          <form action={(formData) => handleRegistrarFrequencia(id, formData)} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'flex-end' }}>
+          <form action={handleRegistrarFrequencia.bind(null, id)} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.75rem', alignItems: 'flex-end' }}>
             <div>
               <label style={{ fontSize: '0.85rem', display: 'block', marginBottom: '0.25rem' }}>Pessoa</label>
               <select
@@ -257,7 +264,7 @@ async function TurmaContent({ id }: { id: string }) {
                       </span>
                     </td>
                     <td>
-                      <form action={() => handleToggleFrequencia(id, freq.id, freq.presente)} style={{ display: 'inline' }}>
+                      <form action={handleToggleFrequencia.bind(null, id, freq.id, freq.presente)} style={{ display: 'inline' }}>
                         <button type="submit" className="admin-btn admin-btn-small">
                           🔄 Alterar
                         </button>

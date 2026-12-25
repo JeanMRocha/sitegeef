@@ -1,16 +1,31 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { invalidateAdminDashboardCache } from '@/lib/admin/cache';
+import { checkModuleAccess } from '@/lib/auth/permissions';
+import { redirect } from 'next/navigation';
+import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 
-export async function getFuncoes() {
-  const supabase = await createClient();
+function redirectAfterFuncaoForm(variant: 'success' | 'error', message: string): never {
+  const url = buildFlashNoticeUrl('/admin/funcoes', { variant, message });
+  redirect(`${url}&cadastro=${Date.now()}`);
+}
 
-  const { data, error } = await supabase
-    .from('funcoes')
-    .select('*')
-    .eq('ativo', true)
-    .order('nome');
+async function requireFuncoesAccess() {
+  const allowed =
+    (await checkModuleAccess('pode_escalas', ['coord_passe'])) ||
+    (await checkModuleAccess('pode_pessoas', ['diretoria', 'secretaria']));
+  if (!allowed) throw new Error('Acesso negado: cadastro de funções');
+}
+
+export async function getFuncoes(onlyActive = true) {
+  const supabase = createServiceRoleClient();
+
+  let query = supabase.from('funcoes').select('*').order('nome');
+  if (onlyActive) query = query.eq('ativo', true);
+
+  const { data, error } = await query;
 
   if (error) return [];
 
@@ -18,7 +33,7 @@ export async function getFuncoes() {
 }
 
 export async function getFuncaoById(id: string) {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
     .from('funcoes')
@@ -28,15 +43,16 @@ export async function getFuncaoById(id: string) {
 
   if (error) return null;
 
-  invalidateAdminDashboardCache();
   return data;
 }
 
 export async function createFuncao(formData: {
   nome: string;
   descricao?: string;
+  escalavel?: boolean;
 }) {
-  const supabase = await createClient();
+  await requireFuncoesAccess();
+  const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
     .from('funcoes')
@@ -44,6 +60,7 @@ export async function createFuncao(formData: {
       {
         nome: formData.nome,
         descricao: formData.descricao || null,
+        escalavel: formData.escalavel ?? true,
         ativo: true,
       },
     ])
@@ -52,6 +69,10 @@ export async function createFuncao(formData: {
 
   if (error) return null;
 
+  revalidatePath('/admin/funcoes');
+  revalidatePath('/admin/pessoas/funcoes');
+  revalidatePath('/admin/escalas');
+  invalidateAdminDashboardCache();
   return data;
 }
 
@@ -60,9 +81,11 @@ export async function updateFuncao(
   formData: {
     nome?: string;
     descricao?: string;
+    escalavel?: boolean;
   }
 ) {
-  const supabase = await createClient();
+  await requireFuncoesAccess();
+  const supabase = createServiceRoleClient();
 
   const { error } = await supabase
     .from('funcoes')
@@ -73,12 +96,16 @@ export async function updateFuncao(
 
   if (error) return { success: false };
 
+  revalidatePath('/admin/funcoes');
+  revalidatePath('/admin/pessoas/funcoes');
+  revalidatePath('/admin/escalas');
   invalidateAdminDashboardCache();
   return { success: true };
 }
 
 export async function toggleFuncaoStatus(id: string, ativo: boolean) {
-  const supabase = await createClient();
+  await requireFuncoesAccess();
+  const supabase = createServiceRoleClient();
 
   const { error } = await supabase
     .from('funcoes')
@@ -87,12 +114,46 @@ export async function toggleFuncaoStatus(id: string, ativo: boolean) {
 
   if (error) return { success: false };
 
+  revalidatePath('/admin/funcoes');
+  revalidatePath('/admin/pessoas/funcoes');
+  revalidatePath('/admin/escalas');
   invalidateAdminDashboardCache();
   return { success: true };
 }
 
+export async function createFuncaoFromList(formData: FormData) {
+  const nome = String(formData.get('nome') ?? '').trim();
+  if (!nome) {
+    redirectAfterFuncaoForm('error', 'Informe o nome da função.');
+  }
+
+  try {
+    const funcao = await createFuncao({
+      nome,
+      descricao: String(formData.get('descricao') ?? '').trim() || undefined,
+      escalavel: formData.get('escalavel') === 'on',
+    });
+
+    if (!funcao) {
+      redirectAfterFuncaoForm('error', 'Não foi possível salvar a função.');
+    }
+
+    redirectAfterFuncaoForm('success', 'Função salva.');
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: string }).digest || '').startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
+    console.error('Erro ao criar função:', error);
+    redirectAfterFuncaoForm('error', 'Não foi possível salvar a função.');
+  }
+}
+
+export async function toggleFuncaoStatusFromList(formData: FormData) {
+  await toggleFuncaoStatus(String(formData.get('id') ?? ''), formData.get('ativo') === 'true');
+}
+
 export async function getTemasDourinarios() {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
     .from('temas_doutrinarios')
@@ -106,7 +167,7 @@ export async function getTemasDourinarios() {
 }
 
 export async function getTemaDoutrinarioById(id: string) {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
     .from('temas_doutrinarios')
@@ -116,7 +177,6 @@ export async function getTemaDoutrinarioById(id: string) {
 
   if (error) return null;
 
-  invalidateAdminDashboardCache();
   return data;
 }
 
@@ -124,7 +184,7 @@ export async function createTemaDoutrinario(formData: {
   titulo: string;
   categoria: string;
 }) {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { data, error } = await supabase
     .from('temas_doutrinarios')
@@ -140,6 +200,7 @@ export async function createTemaDoutrinario(formData: {
 
   if (error) return null;
 
+  invalidateAdminDashboardCache();
   return data;
 }
 
@@ -150,7 +211,7 @@ export async function updateTemaDoutrinario(
     categoria?: string;
   }
 ) {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { error } = await supabase
     .from('temas_doutrinarios')
@@ -166,7 +227,7 @@ export async function updateTemaDoutrinario(
 }
 
 export async function toggleTemaDoutrinarioStatus(id: string, ativo: boolean) {
-  const supabase = await createClient();
+  const supabase = createServiceRoleClient();
 
   const { error } = await supabase
     .from('temas_doutrinarios')

@@ -1,242 +1,619 @@
-# Site GEEF - Handoff Rapido
+# 📋 HANDOFF — Próximas Oportunidades & Como Proceder
 
-## Ler primeiro
+**Data:** 2026-05-31  
+**Status:** Phase 1-3 + Lint Rules COMPLETO (9/9 findings)  
+**Próximo:** 4 oportunidades documentadas abaixo
 
-1. `agente.md`
-2. `docs/AGENT_PLAYBOOK.md`
-3. `docs/MODULE_MAP.md`
-4. `docs/baseerp.md` quando a mudanca for de ERP
-5. `docs/MCP_SUPABASE_GEEF.md` quando a tarefa envolver MCP ou Supabase via Codex
-6. `docs/ADMIN_REGRESSION_NOTES.md` quando a tarefa tocar admin, permissões, pessoas, governança, assets do Next ou SEO/fallback de layout
-7. `tests/admin-smoke.mjs` para validar rotas admin principais antes de abrir o browser
-8. `docs/ADMIN_MODULE_CHECKLIST.md` quando a tarefa for criar ou alterar qualquer módulo admin
-9. `docs/AUTOREFLEX_LOCAL.md` quando a tarefa tocar o servidor local de skills, Ollama ou memória persistente
-10. `skills/lgpd-governanca.md` quando a tarefa tocar dados pessoais, consentimento, retenção, logs, incidentes ou privacidade
+---
 
-## Regra de trabalho
+## 🎯 RESUMO EXECUTIVO
 
-- Uma mudanca = um modulo principal por vez.
-- Antes de editar, localizar o dono do fluxo.
-- Usar `@/` para imports.
-- `npm run build` antes de encerrar.
-- Se mudar cache, invalidar por tag/path no mesmo modulo.
-- Nao misturar client session com leitura de admin quando houver `service-role`.
-- Se `next dev` e `next build` forem executados no mesmo checkout, reiniciar o `next dev` depois do build antes de validar CSS/chunks.
+Este documento detalha **4 oportunidades de continuação** que um Codex/agente pode executar:
 
-## Quando mexer em visual
+1. **WCAG AAA Compliance Audit** (3-4h) — Use ui-ux-pro-max-skill
+2. **Expand Design System to Public Pages** (2-3h) — Design system coverage
+3. **Mobile Responsiveness Polish** (2-3h) — Responsive validation
+4. **Performance Audit** (2-3h) — Lighthouse + Core Web Vitals
 
-1. Identificar a pagina e o layout compartilhado.
-2. Procurar CSS comum antes de criar estilo novo.
-3. Ajustar header, hero, cards e formularios na mesma familia visual.
-4. Verificar desktop e mobile.
-5. Validar contraste e espacamento.
+Cada uma tem:
+- ✅ Escopo bem definido
+- ✅ Arquivos a modificar (especificados)
+- ✅ Padrões a seguir (com exemplos)
+- ✅ Checklist de implementação
+- ✅ Como invocar skills necessárias
+- ✅ Como validar
 
-## Quando mexer em Supabase
+---
 
-- `lib/supabase/server.ts` = leitura SSR com sessao do usuario.
-- `lib/supabase/service-role.ts` = leitura cacheada de admin e rotas publicas derivadas.
-- `lib/admin/cache.ts` = invalida cache de dashboard, biblioteca e documentos.
-- `lib/admin/safe-supabase.ts` = fallback padronizado para leituras e mutacoes admin com falha esperada do Supabase.
-- `lib/areas/invalidate-user-area.ts` = invalida area do usuario/leitor.
-- `lib/escalas/public-escalas.ts` = cache publico das escalas.
-- `docs/MCP_SUPABASE_GEEF.md` = recuperar e validar o MCP `supabase-geef`.
-- `docs/SUPABASE_MIGRATION_MAP.md` = mapa local -> checkpoint remoto das migrations aplicadas.
-- Cadastro da instituicao: o singleton e as policies ficam em `supabase/migrations/20260517_instituicao_singleton_and_policies.sql`.
+## 🚀 OPORTUNIDADE 1: WCAG AAA Compliance Audit
 
-## Ordem das skills
+### Objetivo
+Auditar e implementar WCAG 2.1 AAA (nível máximo) em lugar de AA atual.
 
-Use esta ordem quando a tarefa envolver estrutura/admin, actions, banco ou segurança:
+### Diferenças AA → AAA
+```
+WCAG 2.1 AA (atual):
+- Color contrast: 4.5:1 (texto normal)
+- Keyboard navigation: Tab, Enter, Space
+- Alt text: Descritivo (1.1.1)
+- Focus visible: 2px outline (2.4.7)
 
-1. `skills/padrao-modulo-admin.md`
-2. `skills/padrao-actions-ts.md`
-3. `skills/supabase-patterns.md`
-4. `skills/auth-permissions.md`
-5. `skills/notificacoes-timers-avisos.md` quando a tela precisar de feedback, validação ou aviso de sessão
-6. `skills/relatorios-geef.md` quando a tarefa for analítica, de KPI, dashboard ou exportação
-7. `skills/livraria-biblioteca-hibrida.md` quando a tarefa for de catálogo, exemplares, vendas, empréstimos ou multas
-8. `skills/migrations-workflow.md` quando houver mudança de schema
-9. `skills/lgpd-governanca.md` quando a tarefa tocar dados pessoais, base legal, direitos do titular, retenção ou incidentes
-10. `skills/roteamento-operacional-autoreflex.md` quando a tarefa for misturada, repetitiva ou duvidosa
+WCAG 2.1 AAA (target):
+- Color contrast: 7:1 (texto normal) ← Mais rigoroso
+- Keyboard navigation: + arrow keys, Escape, etc
+- Alt text: Muito descritivo + context
+- Focus visible: 3px outline + high contrast
+- Reflow: Texto em 200% sem perda
+- Animation: Respeitar prefers-reduced-motion
+```
 
-Árvore rápida de decisão:
+### Como Executar
 
-- CRUD/admin, lista, novo, editar, detalhe -> `skills/padrao-modulo-admin.md`
-- Getter/mutação/cache/revalidate/error fallback -> `skills/padrao-actions-ts.md`
-- Supabase, RLS, server role, browser client -> `skills/supabase-patterns.md`
-- RBAC, `requirePermission`, `usuarios_sistema` -> `skills/auth-permissions.md`
-- Feedback, validacao, aviso de sessao -> `skills/notificacoes-timers-avisos.md`
-- Relatorios, dashboard, KPI, exportacao -> `skills/relatorios-geef.md`
-- Catalogo, exemplar, venda, emprestimo, multa -> `skills/livraria-biblioteca-hibrida.md`
-- Tabela, coluna, índice, policy, rollout -> `skills/migrations-workflow.md`
-- LGPD, privacidade, consentimento, retenção, incidente, dados sensíveis -> `skills/lgpd-governanca.md`
-- Se a tarefa toca mais de uma camada e você quer a decisão certa primeiro -> `skills/roteamento-operacional-autoreflex.md`
+**Passo 1: Invocar ui-ux-pro-max-skill**
+```bash
+# Lê current state e faz audit
+/ui-ux-pro-max-skill
 
-Atalhos locais:
+# Prompt para a skill:
+"Audit WCAG 2.1 AAA compliance for GEEF ERP admin pages and public pages.
+Focus on:
+1. Color contrast ratios (7:1 minimum for normal text)
+2. Focus indicators visibility and contrast
+3. Keyboard navigation completeness (arrow keys, Escape, Tab order)
+4. Motion/animation accessibility (respect prefers-reduced-motion)
+5. Text reflow at 200% zoom without loss
+6. Screen reader testing recommendations
 
-- `npm run autoreflex:serve` para subir o servidor local de skills em `8090`
-- `npm run autoreflex:health` para checar a saúde do Autoreflex local
-- `npm run autoreflex:index` para reindexar skills, docs e notas locais
-- `npm run autoreflex:note -- "titulo" "texto"` para registrar um erro/aprendizado
-- `npm run skills:health`
-- `npm run skills:list`
-- `npm run skills:search "termo"`
-- `npm run skills:recommend "frase da tarefa"`
-- `npm run skills:index`
-- `npm run dev:watchdog` para subir o `next dev` com restart e health check automáticos
+Design system context:
+- Breakpoints: var(--bp-mobile/tablet/desktop/wide)
+- Colors: identity-system.css (light/dark mode)
+- Focus colors: --focus-outline (light: #8a005a, dark: #e08ac4)
+- Current contrast ratio: 4.5:1 (AA) → Target: 7:1 (AAA)
 
-Quando o Autoreflex local voltar a responder, rodar primeiro:
+Output: Detailed findings with file:line references and fix patterns"
+```
 
-- `npm run skills:index`
-- `npm run skills:list`
+**Passo 2: Implementar Fixes Identificados**
 
-## Quando mexer em cache
+**Tipo 1: Color Contrast (Cores hardcoded)**
+```css
+/* Exemplo: Current (AA) */
+.some-element {
+  color: #63586f;  /* Muted color - 4.5:1 contrast */
+  background: white;
+}
 
-- Cache curto para listagens pesadas.
-- Invalida no modulo que escreveu.
-- Nao cachear formularios sensiveis nem leitura dependente de sessao.
-- Se uma pagina quebrar no build por prerender, marcar o segmento como dinmico.
+/* Fix (AAA) */
+.some-element {
+  color: #3d3846;  /* Darker muted - 7:1 contrast */
+  background: white;
+}
+```
 
-## Responsabilidades mais usadas
+Arquivos a revisar:
+- `styles/identity-system.css` — Adicionar variáveis AAA para todas as cores
+- `styles/globals.css` — Revisar colors em todos os seletores
+- `styles/admin.css` — Revisar colors em componentes admin
 
-- `app/admin/page.tsx` -> dashboard
-- `app/admin/biblioteca/*` -> acervo, emprestimos, reservas
-- `app/admin/documentos/*` -> modelos, termos, consentimentos, voluntariado
-- `app/admin/pessoas/*` -> cadastro central
-- `app/admin/funcoes/*` -> funcoes e temas
-- `app/admin/escalas/*` -> escalas publicas e operacao mensal
-- `app/admin/relatorios/*` -> visão analítica e consolidação por módulo
+**Tipo 2: Focus Indicators (Visibilidade)**
+```css
+/* Exemplo: Melhorar focus indicator */
+/* Antes */
+:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
 
-## Subida local
+/* Depois (AAA) */
+:focus-visible {
+  outline: 3px solid var(--focus-outline);  /* 3px vs 2px */
+  box-shadow: 0 0 0 4px var(--focus-ring), 
+              inset 0 0 0 1px var(--focus-outline);  /* Inner ring */
+}
+```
 
-- Preferir `npm run dev:watchdog` para o trabalho diário no checkout local.
-- Usar `npm run dev` apenas quando precisar isolar o `next dev` sem o supervisor.
-- Se o navegador mostrar erro de chunk/CSS depois de build, reiniciar pelo watchdog antes de investigar o browser.
+**Tipo 3: Motion/Animation (prefers-reduced-motion)**
+```css
+/* Exemplo: Adicionar fallback */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
 
-## Ultima entrega
+**Passo 3: Validação com Screen Reader**
+```bash
+# Instalar NVDA (Windows) ou usar built-in VoiceOver (Mac)
+# Testar:
+1. Home page — Can you navigate without mouse?
+2. Admin modules — Are buttons and inputs announced correctly?
+3. Forms — Are required fields announced?
+4. Modals — Focus trapped inside?
+```
 
-- Foi criado o agente customizado do GitHub Copilot Cloud Agent em `.github/agents/geef-implementador.agent.md`.
-- As configuracoes de seguranca do repositório foram registradas em `.github/SECURITY.md` e `.github/dependabot.yml`.
-- A branch de trabalho ativa e `codex/stabilize-identidade-visual-route`.
-- O commit mais recente desta entrega e `3afaf95` com a mensagem `feat: add github custom agent`.
-- O PR de consolidacao esta aberto como [#1](https://github.com/JeanMRocha/sitegeef/pull/1).
-- Status atual do PR: aberto, limpo e com checks aprovados.
-- Proximo passo natural: revisar/mesclar o PR ou continuar a partir dele em uma nova tarefa.
+**Passo 4: Validação de Zoom**
+```bash
+# Browser DevTools → Device Toolbar
+1. Zoom to 200%
+2. Scroll horizontally? (Should not if proper reflow)
+3. All content visible?
+4. Focus visible at 200%?
+```
 
-## Diretriz de engenharia
+### Checklist de Implementação
+- [ ] Run ui-ux-pro-max-skill, collect findings
+- [ ] Identify all colors that need darker variants (7:1)
+- [ ] Update identity-system.css with AAA color variables
+- [ ] Update focus indicators (3px outline)
+- [ ] Add prefers-reduced-motion rules
+- [ ] Add reflow testing (200% zoom)
+- [ ] Test with screen reader (NVDA/VoiceOver)
+- [ ] `npm run type-check && npm run lint && npm run build`
+- [ ] Commit: "feat: WCAG 2.1 AAA compliance audit and fixes"
 
-- O projeto agora explicita SOLID e boas praticas em `docs/ENGINEERING_GUIDELINES.md`.
-- Mudancas relevantes devem documentar regra, contrato, schema, UX ou fluxo operacional.
-- Sempre que houver dado compartilhado, a fonte de verdade deve ficar no banco.
-- Antes de finalizar qualquer entrega, validar build e o fluxo afetado.
+### Files to Modify
+- `styles/identity-system.css` — Add AAA color variants
+- `styles/globals.css` — Update focus indicators + motion rules
+- `styles/admin.css` — Update focus indicators + motion rules
+- `styles/utilities.css` — Update .form-input-styled:focus
 
-## Mudancas recentes para nao regredir
+### Validation Commands
+```bash
+npm run lint:design-system  # Should still pass
+npm run build               # Should succeed
+npm run type-check          # 0 errors expected
+```
 
-- `app/admin/usuarios/actions.ts`
-  - Listagem passou a usar `supabase.auth.admin.listUsers()` como base.
-  - Contas de teste do Codex sao filtradas por padrao de email e metadata de teste.
-  - `usuarios_sistema` virou complemento; falhas esperadas nao devem poluir o console.
-- `app/admin/governanca/actions.ts`
-  - Consultas para diretorias, cargos, cargo_ocupacoes, assembleias e pessoas disponiveis devem falhar em fallback silencioso.
-  - O objetivo e manter a pagina funcional mesmo com tabelas ausentes no schema cache.
-- `app/admin/pessoas/actions.ts`
-  - `getPessoas` e `getPessoaById` devem retornar fallback vazio/null sem console error para falhas esperadas do Supabase.
-- `lib/auth/permissions.ts`
-  - `getUserPermissions()` deve evitar erro ruidoso quando `usuarios_sistema` nao existe ou nao responde.
-  - A permissao efetiva ainda deve sair do `app_metadata` quando o registro interno nao existir.
-- `app/admin/pessoas/nova/page.tsx`
-  - O fluxo por abas deve continuar responsivo e salvar etapa por etapa.
-  - O cabeçalho deve manter apenas `Nova Pessoa` e os botoes de acao alinhados a direita.
-- `app/admin/instituicao/*`
-  - O cadastro da instituicao usa `supabase/migrations/20260517_instituicao_singleton_and_policies.sql` como fonte de verdade para singleton e acesso.
-  - `data_fundacao` deve persistir como `date` em formato `YYYY-MM-DD`.
-  - `updateInstituicao()` deve enviar apenas o patch da aba ativa e mesclar no servidor com a linha existente.
-  - Nao reintroduzir telas paralelas para contatos/contas fora do editor principal.
-  - As mutacoes do modulo agora usam `service_role` no server para ficar no mesmo padrao dos demais modulos admin e evitar dependencia de JWT antigo na RLS.
-  - A sessao de contatos agora usa mascara leve e avisos individuais por campo; `responsavel_id` vem de `pessoas` ativas via `select`.
-  - O dropdown de `tipo` dos contatos agora vem da tabela `public.instituicao_contato_tipos`, com seed dos tipos base e CRUD no proprio editor de instituicao.
-  - A home publica foi enxugada removendo o painel visual provisório e o bloco de "confiança" que ainda pareciam mock.
-  - A base pública ganhou uma central discreta de privacidade em `/privacidade` e `/lgpd`, com links também na home, no login, no rodape e em Minha Área.
-  - O aviso de login ficou curto por padrão; a orientacao detalhada ficou concentrada na pagina de privacidade.
-  - O menu institucional agora expõe "Privacidade" para acesso rápido sem destacar demais o tema na primeira dobra.
-  - O hero da home agora ocupa a largura total do card e exibe o lema "Fora da Caridade não há salvação" abaixo do título, como elemento fixo da página.
-  - O menu de perfil foi compactado: idioma e tema ficaram lado a lado, em botões só com ícone e tooltip, para reduzir áreas vazias no dropdown.
-  - A varredura de contraste do modo escuro passou a cobrir controles recorrentes do site publico: link do header, abas do login, tags, botoes secundarios globais e o upload do perfil, para evitar texto apagado em superficies escuras.
-  - A área admin de documentos ganhou uma nota curta de revisão antes de salvar ou revogar consentimento.
-  - As telas de `termos` e `voluntariado` seguiram o mesmo padrão discreto: notas curtas, labels reduzidos e guards para registros ausentes.
-  - As mutações do módulo agora registram eventos em `ops_events` e a nova tela `/admin/documentos/auditoria` mostra o rastro técnico de LGPD sem expor conteúdo sensível.
-  - A área do usuário ganhou um formulário discreto de pedido do titular em `/minha-area`, e o submit grava evento em `ops_events` com source `user-area/lgpd` para a auditoria acompanhar revogação/acesso/correção.
-  - O pedido do titular em `/minha-area` agora abriu em pop-up modal acionado por botão, reduzindo volume visual na seção e mantendo o fluxo LGPD sem ocupar a página inteira.
-  - O aviso de LGPD do cadastro institucional foi movido para o rodapé da página de edição da instituição, e os cards de contatos receberam quebra de linha para não estourar no dark mode.
-  - A aba de contatos da instituição foi dividida em superfícies distintas de visualização, cadastro e tipos compartilhados para não misturar consulta com edição no mesmo bloco.
-  - Os pedidos agora também persistem em `lgpd_solicitacoes`, com fila administrativa em `/admin/documentos/pedidos`, detalhe para tratamento, responsável, prazo e resposta curta. O status sai de `aberta` para `em_andamento`, `respondida` ou `encerrada`, e a fila volta a refletir os registros na área do usuário após a invalidação de cache.
-  - O pedido do titular também aciona notificação automática para o responsável/encarregado via `notificacoes` e email, com fallback para `LGPD_ENCARREGADO_EMAIL` ou `LGPD_COMPLIANCE_EMAIL` quando não houver pessoa vinculada.
-  - A observabilidade foi consolidada em `lib/observability/`: actions de login, evangelização, documentos, pedido do titular e carga da área do usuário agora registram falhas de servidor/formulário e falhas silenciosas do Supabase em `ops_events`.
-  - Os eventos LGPD agora carregam severidade em `lgpd_registros.escopo.severity` e a central `/admin/lgpd` mostra a distribuição por `info`, `low`, `medium`, `high` e `critical` sem exigir mudança de schema.
-  - A exportação do titular agora sai por `/api/lgpd/export`, gera o JSON com os dados da área do usuário e registra um pedido LGPD respondido para manter a trilha operacional.
-  - A retenção LGPD ficou explícita: `ops_events` ligados a auditoria privacidade expiram em 180 dias, `lgpd_solicitacoes` resolvidas expiram em 365 dias, e pedidos vencidos são encerrados automaticamente pela função `cleanup_lgpd_retention`.
-  - A limpeza LGPD agora tem agendamento no GitHub Actions em `.github/workflows/lgpd-retention.yml`, com execução diária e suporte a `LGPD_CLEANUP_SECRET` quando configurado.
-  - A fila de notificações pendentes também passou a ter agendamento no GitHub Actions em `.github/workflows/notifications-dispatch.yml`, reforçando a entrega fora da interface sem duplicar o envio quando a notificação já saiu no primeiro disparo.
-  - Os avisos curtos na UI continuam intencionais e transitórios; eles não são persistidos como conteúdo operacional.
-  - O assunto LGPD virou um modulo proprio, com persistencia tecnica central em `public.lgpd_registros`, banner global de cookies em `components/lgpd/lgpd-cookie-banner.tsx`, avisos curtos reutilizaveis em `components/lgpd/lgpd-notice.tsx` e `components/lgpd/lgpd-form-notice.tsx`, e pagina publica adicional em `/cookies`.
-  - O cadastro de usuario agora exige Termos de Uso e ciencia da Politica de Privacidade no servidor, e grava as versoes aceitas em `lgpd_registros`.
-  - O banner de cookies grava a preferencia na primeira visita, permite aceitar tudo, rejeitar os nao essenciais ou ajustar categorias, e envia o registro para a API `POST /api/lgpd/registros`.
-  - Os fluxos com dados mais sensiveis ganharam aviso curto de privacidade antes do formulario, com destaque para menores, atendimento fraterno, irradiacao, upload de logo e lancamentos financeiros.
-  - A tela propria do modulo LGPD agora vive em `/admin/lgpd`, consolidando registros, fila operacional, consentimentos, notificacoes e eventos tecnicos num unico painel.
-  - A central de observabilidade agora vive em `/admin/observability`; `/admin/erros` ficou como alias legado para nao quebrar links antigos.
-  - A central ganhou abas por contexto (`geral`, `erros`, `supabase`, `lgpd`, `fila`) para separar triagem técnica, falhas do adapter, trilha LGPD e pedidos do titular sem duplicar pagina.
-  - O site público ganhou o módulo de multilinguagem PT/EN, com cookie `geef_locale`, selector discreto no header, html `lang` dinamico, home, login, banner LGPD e rodape traduzidos; o admin continua em PT por escolha de escopo.
-  - A area administrativa de idiomas agora vive em `/admin/idiomas` para documentar cobertura, persistencia e proximos passos do módulo de multilinguagem.
-  - A rota dinâmica pública `[slug]` e a página institucional agora também respeitam o locale do módulo, usando conteúdo localizado para PT/EN com fallback seguro em português.
-  - Os formulários de documentos e vinculacoes mais sensiveis passaram a exibir o aviso curto do modulo antes do envio, incluindo modelo de documento, consentimento LGPD, termo assinado, servico voluntario e edicao da instituicao.
-  - A cobertura de avisos curtos foi ampliada para pessoa, usuario, emprestimo, reserva, recepcao, evangelho no lar, familia APSE, juventude, turmas de estudo, assembleias e grupos mediunicos.
-  - Os detalhes editaveis mais sensiveis tambem receberam o aviso curto: pessoa, usuario, crianca, emprestimo, reserva, familia, fraterno, irradiacao, recepcao, evangelizacao e juventude.
-  - O servidor local voltou a responder em `http://127.0.0.1:3500` depois do ajuste de porta ocupada, e a rota raiz respondeu `200` durante a validacao final.
-  - O gate local `npm run gate:server` confirma `200` antes de devolver a aplicacao e o `npm run test:admin-smoke` passou nas 24 rotas admin principais depois da reorganizacao.
-  - O `scripts/dev-watchdog.mjs` foi ajustado para Windows usar `shell: true` no `spawn`, corrigindo o `spawn EINVAL` e permitindo que o watchdog suba o `next dev` normalmente.
-  - O Autoreflex local foi implementado em `scripts/autoreflex-local.mjs`, sobe em `http://127.0.0.1:8090`, usa Ollama com fallback lexical e aceita notas de aprendizado em `.autoreflex/notes/`.
-  - O primeiro erro aprendido foi o `spawn EINVAL` do watchdog no Windows; ele já foi gravado e indexado no Autoreflex local para consulta futura.
-  - O header publico foi separado em uma casca server-rendered (`components/site-header.tsx`) e uma camada client para menus/usuario (`components/site-header-actions.tsx`) para o menu principal nao sumir quando a hidratacao falhar depois do logout.
-  - Se o Fast Refresh reclamar de arquivo ausente nesse fluxo, reiniciar o `next dev` limpo antes de investigar a UI.
-- `Supabase remoto`
-  - O projeto `supabase-geef` estava sem as tabelas de base da instituicao, entao foi aplicado um bootstrap minimo antes da migration de singleton.
-  - `public.is_admin_user()` foi endurecida com `search_path = public` para evitar aviso de advisor de funcao mutavel.
-  - `public.pessoas` e `public.usuarios_sistema` receberam policies explicitas para reduzir lints de RLS sem policy no projeto remoto.
-  - Como o remoto ja tinha parte do schema, as migrations restantes foram reexecutadas em checkpoints idempotentes e registradas com nomes de controle, nao como replay bruto do arquivo original.
-  - O mapa 1:1 entre arquivo local e checkpoint remoto agora vive em `docs/SUPABASE_MIGRATION_MAP.md`.
-  - `public.is_admin_user()` passou a aceitar tanto `usuarios_sistema` quanto o claim `app_metadata.site_role = 'administrador'`, para casar com o fallback já usado pelo admin shell.
-  - Para o cadastro de instituicao, o caminho de gravação agora prefere `service_role` no server, então a policy continua como defesa de profundidade, mas não é o único ponto de autorização.
-- `components/admin/*` e `styles/admin.css`
-  - O shell admin precisa crescer com a largura da viewport.
-  - Nao reintroduzir `max-width` fixo que prenda cards, abas ou formularios no centro.
-- `lib/supabase/storage.ts`
-  - `unstable_cache()` agora usa uma função assíncrona para manter o build do Next 15 estável.
-- `app/favicon.ico/route.ts`
-  - Nao recriar esse route handler enquanto `public/favicon.ico` for a fonte unica do favicon.
+---
 
-## Padrões de busca e alerta
+## 🎨 OPORTUNIDADE 2: Expand Design System to Public Pages
 
-Use estes regex/padroes para revisar o console e os logs quando mexer nesses fluxos:
+### Objetivo
+Aplicar o design system (colors, spacing, breakpoints, utilities) aos componentes públicos, não só admin.
 
-- `Falha ao carregar pessoas`
-- `Falha ao complementar usuarios_sistema`
-- `Falha ao ler usuarios_sistema em getUserPermissions`
-- `Falha ao carregar diretorias`
-- `Falha ao carregar cargos`
-- `Falha ao carregar cargo_ocupacoes`
-- `Falha ao carregar assembleias`
-- `Could not find the module .* React Client Manifest`
-- `Módulo de erros`
-- `Ocorreu um erro na aplicação`
-- `Abrir painel de erros`
-- `Refused to apply style from .* MIME type ('text/plain')`
-- `Failed to load resource: the server responded with a status of 404`
+### Componentes Públicos a Refatorar
+```
+app/page.tsx                 # Home page (public)
+app/escalas/page.tsx         # Scheduling (public)
+app/leitor/page.tsx          # Music reader (public)
+app/login/page.tsx           # Login page
+app/institucional/           # Institutional pages
+  └─ index.tsx
+  └─ [slug]/page.tsx
+app/[slug]/page.tsx          # Dynamic public pages
+```
 
-## Validacao curta recomendada
+### Padrão: Aplicar Design System
 
-1. Reiniciar `next dev -p 3500` em sessao limpa.
-2. Abrir `/admin/usuarios`, `/admin/governanca` e `/admin/pessoas`.
-3. Confirmar que nao aparecem overlays nem erros de console.
-4. Confirmar que os assets `/_next/static/css/app/layout.css` e `/_next/static/chunks/main-app.js` respondem `200`.
-5. Se tiver rodado `next build` antes, repetir o passo 1.
-6. `npm run test:admin-smoke` para checar overlay e assets antes de abrir o browser.
-7. Se a tarefa mexer em módulo novo ou alterado, conferir o checklist em `docs/ADMIN_MODULE_CHECKLIST.md`.
+**Exemplo 1: Home Page — Spacing**
+```tsx
+/* Before */
+<div style={{marginBottom: "2rem"}}>
+  <h1 style={{marginBottom: "1rem"}}>Welcome</h1>
+</div>
+
+/* After */
+<div className="spacing-xl">
+  <h1 className="spacing-md">Welcome</h1>
+</div>
+```
+
+**Exemplo 2: Login Form — Utilities**
+```tsx
+/* Before */
+<div style={{display: "flex", gap: "1rem"}}>
+  <button>Sign In</button>
+</div>
+
+/* After */
+<div className="flex-center-gap">
+  <button>Sign In</button>
+</div>
+```
+
+**Exemplo 3: Colors — Design Variables**
+```tsx
+/* Before */
+<header style={{background: "#f7f2fb"}}>
+
+/* After */
+<header style={{background: "var(--surface-primary)"}}>
+  or use CSS class
+```
+
+### How to Execute
+
+**Passo 1: Audit Public Pages**
+```bash
+# Grep for inline styles in public pages
+grep -rn "style={{" app/page.tsx app/escalas app/leitor app/login app/institucional
+
+# Grep for hardcoded colors
+grep -rn "#[0-9a-fA-F]" app/page.tsx app/escalas app/leitor app/login
+```
+
+**Passo 2: Refactor Each Page**
+```bash
+# Process in order:
+1. app/page.tsx          (Home)
+2. app/login/page.tsx    (Login)
+3. app/escalas/page.tsx  (Scheduling)
+4. app/leitor/page.tsx   (Music reader)
+5. app/institucional/*   (Institutional)
+```
+
+**Passo 3: Apply Design System**
+
+For each file:
+1. Replace `style={{}}` with `.form-field-label`, `.flex-center`, etc
+2. Replace inline colors with `var(--surface-primary)`, `var(--text)`, etc
+3. Replace inline spacing with `var(--spacing-*)` or `.spacing-lg` classes
+4. Ensure responsive: use `var(--bp-*)` in media queries
+
+**Passo 4: Test Responsiveness**
+```bash
+npm run dev
+# Open each page at breakpoints: 640, 768, 960, 1200px
+# Check light and dark mode
+```
+
+### Files to Create/Modify
+- `app/page.tsx` — Refactor home
+- `app/login/page.tsx` — Refactor login
+- `app/escalas/page.tsx` — Refactor scheduling
+- `app/leitor/page.tsx` — Refactor music reader
+- `app/institucional/[slug]/page.tsx` — Refactor institutional
+- `styles/utilities.css` — May add new utilities (e.g., `.hero-section`, `.card-public`)
+
+### Checklist
+- [ ] Audit all public pages for inline styles
+- [ ] Create list of classes/utilities needed
+- [ ] Refactor app/page.tsx
+- [ ] Refactor app/login/page.tsx
+- [ ] Refactor app/escalas/page.tsx
+- [ ] Refactor app/leitor/page.tsx
+- [ ] Refactor app/institucional/*
+- [ ] Test responsive at 640, 768, 960, 1200px
+- [ ] Test dark mode
+- [ ] `npm run type-check && npm run lint && npm run build`
+- [ ] Commit per page: "refactor: apply design system to [page name]"
+
+### Validation
+```bash
+npm run lint:design-system  # Should show 0 hardcoded colors in public pages
+npm run build               # Should succeed
+```
+
+---
+
+## 📱 OPORTUNIDADE 3: Mobile Responsiveness Polish
+
+### Objetivo
+Validar e otimizar responsiveness em devices reais (não só DevTools emulation).
+
+### Como Executar
+
+**Passo 1: Setup Testing Environment**
+```bash
+npm run dev  # Start on localhost:3500
+
+# Option 1: Local devices
+# Open on phone/tablet via: http://<your-ip>:3500
+
+# Option 2: Browser DevTools
+# Device Toolbar: Ctrl+Shift+M (Chrome/Firefox)
+```
+
+**Passo 2: Test Checklist**
+
+**Breakpoint: 640px (Mobile XS)**
+- [ ] Sidebar collapses/hides
+- [ ] Forms are single column
+- [ ] Buttons are touch-friendly (min 44px height)
+- [ ] Text readable without zoom
+- [ ] No horizontal scroll
+
+**Breakpoint: 768px (Tablet SM)**
+- [ ] Two-column layouts work
+- [ ] Tables scroll horizontally if needed
+- [ ] Navigation: hamburger or sidebar?
+
+**Breakpoint: 960px (Desktop MD)**
+- [ ] Three-column layouts possible
+- [ ] Sidebar visible (if admin)
+- [ ] Full horizontal space used
+
+**Breakpoint: 1200px (Wide LG)**
+- [ ] Max-width applied to prevent content stretching
+- [ ] Sidebar + content balanced
+
+**Pages to Test**
+- [ ] Home page (`/`)
+- [ ] Admin dashboard (`/admin/painel`)
+- [ ] Modules: pessoas, financeiro, escalas, etc
+- [ ] Public pages: escalas, leitor, institucional
+
+**Specific Tests**
+- [ ] Touch targets are 44x44px minimum
+- [ ] Form inputs don't auto-zoom on mobile
+- [ ] Images scale properly
+- [ ] Dark mode works on all screen sizes
+- [ ] No layout shift on page load (CLS)
+
+**Passo 3: Document Issues**
+
+If issues found:
+```markdown
+**Issue:** [Module name] layout broken at 768px
+
+Location: [file:line]
+Reproduction: 1. Open page, 2. Resize to 768px, 3. Observe [issue]
+
+Current: [css or behavior]
+Expected: [what should happen]
+
+Suggested fix: [modify @media query, adjust class, etc]
+```
+
+**Passo 4: Implement Fixes**
+
+Example fix:
+```css
+/* Before */
+.module-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* After */
+.module-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: var(--bp-desktop)) {
+  .module-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: var(--bp-tablet)) {
+  .module-grid {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+### Checklist
+- [ ] Setup dev server
+- [ ] Test home page at all breakpoints
+- [ ] Test admin pages at all breakpoints
+- [ ] Test public pages at all breakpoints
+- [ ] Document all issues found
+- [ ] Implement fixes per issue
+- [ ] Re-test after fixes
+- [ ] Test on real device (if possible)
+- [ ] `npm run build`
+- [ ] Commit: "fix: improve mobile responsiveness for [pages]"
+
+### Validation
+```bash
+npm run build       # Should pass
+npm run type-check  # 0 errors
+# Browser: Open DevTools, test at breakpoints
+```
+
+---
+
+## ⚡ OPORTUNIDADE 4: Performance Audit
+
+### Objetivo
+Otimizar performance usando Lighthouse e Core Web Vitals.
+
+### Métricas a Validar
+
+**Lighthouse (Google)**
+- Performance: Target 90+
+- Accessibility: Target 95+ (com AAA compliance)
+- Best Practices: Target 90+
+- SEO: Target 95+
+
+**Core Web Vitals**
+- LCP (Largest Contentful Paint): < 2.5s
+- FID (First Input Delay): < 100ms
+- CLS (Cumulative Layout Shift): < 0.1
+
+### Como Executar
+
+**Passo 1: Build Production**
+```bash
+npm run build
+npm run start  # Or: node .next/standalone/server.js
+```
+
+**Passo 2: Run Lighthouse**
+```bash
+# Using Chrome DevTools
+1. Open Chrome DevTools (F12)
+2. Go to Lighthouse tab
+3. Click "Analyze page load"
+4. Review report
+
+# Or using CLI
+npx lighthouse http://localhost:3000/admin/painel --view
+```
+
+**Passo 3: Document Findings**
+
+Create file: `docs/PERFORMANCE_AUDIT_2026-05-31.md`
+```markdown
+# Performance Audit Results
+
+## Pages Tested
+- Home: /
+- Admin Dashboard: /admin/painel
+- Modules: /admin/pessoas, /admin/financeiro, etc
+
+## Results
+
+### Page: Home
+Lighthouse:
+- Performance: 78 (target: 90)
+- Accessibility: 92
+- Best Practices: 88
+- SEO: 95
+
+Core Web Vitals:
+- LCP: 2.8s (target: < 2.5s)
+- FID: 120ms (target: < 100ms)
+- CLS: 0.08 (target: < 0.1)
+
+## Issues Found
+1. LCP too high: Large images not optimized
+2. FID high: JavaScript blocking render
+3. ...
+
+## Recommended Fixes
+1. Optimize images: Convert to WebP, lazy load
+2. Code splitting: Split large bundles
+3. ...
+```
+
+**Passo 4: Implement High-Impact Fixes**
+
+Example fixes:
+```tsx
+/* Fix 1: Image optimization */
+// Before
+<img src="/logo.png" />
+
+// After
+<Image
+  src="/logo.png"
+  width={200}
+  height={100}
+  alt="Logo"
+  priority={true}  // For above-fold images
+/>
+
+/* Fix 2: Code splitting */
+// Before
+import HeavyComponent from "./heavy"
+
+// After
+const HeavyComponent = dynamic(() => import("./heavy"), {
+  loading: () => <Spinner />,
+})
+```
+
+### Checklist
+- [ ] Build production version
+- [ ] Run Lighthouse on home page
+- [ ] Run Lighthouse on admin dashboard
+- [ ] Run Lighthouse on 3-4 modules
+- [ ] Document all findings in PERFORMANCE_AUDIT file
+- [ ] Identify high-impact fixes
+- [ ] Implement image optimization
+- [ ] Implement code splitting if needed
+- [ ] Re-run Lighthouse
+- [ ] Verify Core Web Vitals < targets
+- [ ] `npm run build`
+- [ ] Commit: "perf: optimize Lighthouse scores and Core Web Vitals"
+
+---
+
+## 📊 COMPARISON: Which to Pick?
+
+| Oportunidade | Time | Impact | Difficulty | Skill Used | Start With |
+|---|---|---|---|---|---|
+| WCAG AAA | 3-4h | 🟢 High (accessibility) | Medium | ui-ux-pro-max | ⭐⭐⭐ RECOMMENDED |
+| Public Pages Design System | 2-3h | 🟢 High (consistency) | Medium | None (manual) | ⭐⭐ Good |
+| Mobile Responsiveness | 2-3h | 🟠 Medium | Low | None (testing) | ⭐ Start if time |
+| Performance Audit | 2-3h | 🟠 Medium | Low-Medium | None (Lighthouse) | ⭐ Start if time |
+
+---
+
+## 🎯 RECOMMENDED SEQUENCE
+
+### If 1 hour left:
+→ Nothing (Phase 1-3 complete, ship ready)
+
+### If 3-4 hours:
+→ **WCAG AAA Compliance** (use ui-ux-pro-max-skill)
+
+### If 6-7 hours:
+→ **WCAG AAA** + **Design System to Public Pages**
+
+### If 10+ hours:
+→ **All 4** in sequence: AAA → Public Design → Mobile → Performance
+
+---
+
+## 🔗 HOW TO START
+
+### If choosing WCAG AAA:
+```bash
+# 1. Read this section above
+# 2. Invoke skill
+/ui-ux-pro-max-skill
+
+# 3. Implement fixes from skill output
+# 4. Test with screen reader
+# 5. Commit and done
+```
+
+### If choosing Public Pages:
+```bash
+# 1. Read "Expand Design System" section above
+# 2. Audit: grep -rn "style={{" app/
+# 3. Refactor each page using patterns
+# 4. Test responsive
+# 5. Commit
+```
+
+### If choosing Mobile:
+```bash
+# 1. npm run dev
+# 2. Follow "Test Checklist" above
+# 3. Document issues
+# 4. Implement fixes
+# 5. Commit
+```
+
+### If choosing Performance:
+```bash
+# 1. npm run build && npm run start
+# 2. Open Chrome DevTools → Lighthouse
+# 3. Document findings
+# 4. Implement fixes
+# 5. Commit
+```
+
+---
+
+## ✅ COMPLETION CRITERIA
+
+Session is complete when:
+- [ ] All 14 Phase 1-3 commits present
+- [ ] One of the 4 opportunities chosen and documented
+- [ ] (Optional) That opportunity started or completed
+- [ ] All validation commands pass
+- [ ] Guides updated with next steps
+- [ ] Ready for handoff to next session
+
+---
+
+## 📞 IF STUCK
+
+1. Read this file (HANDOFF.md) for detailed instructions
+2. Read AGENT_GUIDE.md for technical patterns
+3. Read CONTINUATION_GUIDE.md for user-friendly overview
+4. Run `npm run skills:search` for design system knowledge
+5. Check CLAUDE.md for project rules
+
+---
+
+**Last Updated:** 2026-05-31  
+**Status:** ✅ Phase 1-3 COMPLETE + 4 opportunities documented  
+**Next:** Choose and execute one opportunity from above

@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { Locale } from "@/lib/multilingual";
+
+type CarouselItem = {
+  href: string;
+  tagPt: string;
+  tagEn: string;
+  titlePt: string;
+  titleEn: string;
+  whenPt: string;
+  whenEn: string;
+};
+
+const ITEMS: CarouselItem[] = [
+  {
+    href: "/reuniao-publica/programacao",
+    tagPt: "Quintas-feiras",
+    tagEn: "Thursdays",
+    titlePt: "Reunião Pública",
+    titleEn: "Public Meeting",
+    whenPt: "Palestra, prece e passes · Entrada aberta",
+    whenEn: "Lecture, prayer & passes · Open doors",
+  },
+  {
+    href: "/estudos",
+    tagPt: "Terças-feiras",
+    tagEn: "Tuesdays",
+    titlePt: "Estudos Doutrinários",
+    titleEn: "Doctrinal Study",
+    whenPt: "Grupos de estudo e reflexão fraterna",
+    whenEn: "Open study and reflection groups",
+  },
+  {
+    href: "/evangelho-no-lar",
+    tagPt: "Em casa",
+    tagEn: "At home",
+    titlePt: "Evangelho no Lar",
+    titleEn: "Gospel at Home",
+    whenPt: "Guia simples e interativo para fazer com a família",
+    whenEn: "Simple interactive guide for your family",
+  },
+  {
+    href: "/atendimento-fraterno",
+    tagPt: "Acolhimento",
+    tagEn: "Support",
+    titlePt: "Atendimento Fraterno",
+    titleEn: "Fraternal Support",
+    whenPt: "Escuta respeitosa, orientação e diálogo",
+    whenEn: "Respectful listening, guidance & care",
+  },
+  {
+    href: "/evangelizacao",
+    tagPt: "Família",
+    tagEn: "Family",
+    titlePt: "Evangelização",
+    titleEn: "Youth & Child Study",
+    whenPt: "Atividades para crianças, jovens e pais",
+    whenEn: "Activities for children, youth & parents",
+  },
+];
+
+const AUTO_MS = 5200;
+
+export function HomeScheduleCarousel({ locale }: Readonly<{ locale: Locale }>) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const current = ITEMS[index];
+  const isEn = locale === "en";
+
+  useEffect(() => {
+    if (paused) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % ITEMS.length);
+    }, AUTO_MS);
+
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  return (
+    <aside
+      className="hero-carousel"
+      aria-label={isEn ? "Weekly gatherings carousel" : "Carrossel de encontros da casa"}
+      aria-roledescription="carousel"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <Link key={current.href} href={current.href} className="hero-carousel-link">
+        <strong className="hero-carousel-title">
+          {isEn ? current.titleEn : current.titlePt}
+        </strong>
+        <span className="hero-carousel-desc">
+          {isEn ? current.whenEn : current.whenPt}
+        </span>
+      </Link>
+
+      <div className="hero-carousel-bars" role="tablist" aria-label={isEn ? "Choose gathering" : "Escolha o encontro"}>
+        {ITEMS.map((item, i) => {
+          const isActive = i === index;
+          return (
+            <button
+              key={item.href}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-label={isEn ? item.titleEn : item.titlePt}
+              className={`hero-carousel-bar${isActive ? " is-active" : ""}${isActive && paused ? " is-paused" : ""}`}
+              onClick={() => setIndex(i)}
+            >
+              <span className="hero-carousel-bar-fill" />
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}

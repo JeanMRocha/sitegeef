@@ -1,5 +1,5 @@
 # Build stage
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -21,12 +21,13 @@ RUN echo "NEXT_PUBLIC_SITE_URL=https://geef.com.br" > .env.local && \
 RUN npm run build
 
 # Production stage
-FROM node:22-alpine
+FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# Install dumb-init and curl for healthcheck
-RUN apk add --no-cache dumb-init curl
+# Install YAZ for direct Z39.50 catalog searches and curl for healthcheck
+RUN apt-get update && apt-get install -y --no-install-recommends dumb-init curl yaz \
+  && rm -rf /var/lib/apt/lists/*
 
 # Copy package files
 COPY package*.json ./

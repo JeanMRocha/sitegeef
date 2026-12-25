@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getProdutoById, toggleProdutoStatus } from '../actions';
@@ -12,7 +15,7 @@ async function handleToggleStatus(id: string, ativo: boolean) {
   'use server';
 
   try {
-    await toggleProdutoStatus(id, !ativo);
+    assertMutationSucceeded(await toggleProdutoStatus(id, !ativo));
     redirect(
       buildFlashNoticeUrl(`/admin/livraria/${id}`, {
         variant: 'success',
@@ -20,6 +23,7 @@ async function handleToggleStatus(id: string, ativo: boolean) {
       }),
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao alternar status:', error);
     redirect(
       buildFlashNoticeUrl(`/admin/livraria/${id}`, {
@@ -32,6 +36,7 @@ async function handleToggleStatus(id: string, ativo: boolean) {
 
 async function ProdutoContent({ id }: { id: string }) {
   const produto = await getProdutoById(id);
+  if (!produto) notFound();
 
   const tiposMovimento: { [key: string]: string } = {
     'venda': '💰 Venda',
@@ -61,7 +66,7 @@ async function ProdutoContent({ id }: { id: string }) {
           <Link href={`/admin/livraria/${id}/editar`} className="profile-form-btn profile-form-btn-primary">
             Editar
           </Link>
-          <form action={() => handleToggleStatus(id, produto.ativo)}>
+          <form action={handleToggleStatus.bind(null, id, produto.ativo)}>
             <button
               type="submit"
               className="profile-form-btn profile-form-btn-secondary"

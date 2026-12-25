@@ -55,6 +55,21 @@ function getConfiguredOrigin() {
   return tryParseOrigin(process.env.NEXT_PUBLIC_SITE_URL);
 }
 
+export function getPublicSiteOrigin() {
+  const configuredOrigin = getConfiguredOrigin();
+  if (configuredOrigin && !isLocalhostHost(new URL(configuredOrigin).hostname)) {
+    if (process.env.NODE_ENV !== "production" || new URL(configuredOrigin).protocol === "https:") {
+      return configuredOrigin;
+    }
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    return "http://localhost:3500";
+  }
+
+  throw new Error("NEXT_PUBLIC_SITE_URL HTTPS is required for public metadata feeds.");
+}
+
 function getForwardedOrigin(headers: Headers) {
   const forwardedProto = headers.get("x-forwarded-proto");
   const forwardedHost = headers.get("x-forwarded-host");

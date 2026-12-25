@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getReuniaoById, updateReuniao, deleteReuniao, getPessoasDisponiveis } from '../actions';
@@ -12,7 +15,7 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateReuniao(id, {
+    assertMutationSucceeded(await updateReuniao(id, {
       titulo: (formData.get('titulo') as string) || undefined,
       plataforma: (formData.get('plataforma') as string) || undefined,
       link: (formData.get('link') as string) || undefined,
@@ -20,10 +23,11 @@ async function handleSubmit(id: string, formData: FormData) {
       anfitriao_id: (formData.get('anfitriao_id') as string) || undefined,
       data_hora: (formData.get('data_hora') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/reunioes-virtuais/${id}`, { variant: 'success', message: 'Reunião salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/reunioes-virtuais/${id}`, { variant: 'error', message: 'Não foi possível salvar a reunião.' }));
     return;
@@ -34,9 +38,10 @@ async function handleDelete(id: string) {
   'use server';
 
   try {
-    await deleteReuniao(id);
+    assertMutationSucceeded(await deleteReuniao(id));
     redirect(buildFlashNoticeUrl('/admin/reunioes-virtuais', { variant: 'success', message: 'Reunião excluída.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/reunioes-virtuais/${id}`, { variant: 'error', message: 'Não foi possível excluir a reunião.' }));
     return;
@@ -45,6 +50,7 @@ async function handleDelete(id: string) {
 
 async function ReuniaoContent({ id }: { id: string }) {
   const reuniao = await getReuniaoById(id);
+  if (!reuniao) notFound();
   const pessoas = await getPessoasDisponiveis();
 
   return (
@@ -68,7 +74,7 @@ async function ReuniaoContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Reunião</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Título *</label>
             <input
@@ -222,7 +228,7 @@ async function ReuniaoContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
         <h2 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 600, color: '#ef4444' }}>Zona de Perigo</h2>
-        <form action={() => handleDelete(id)}>
+        <form action={handleDelete.bind(null, id)}>
           <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--muted)' }}>
             Excluir esta reunião permanentemente.
           </p>

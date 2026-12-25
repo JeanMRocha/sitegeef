@@ -1,0 +1,11 @@
+{
+  "name": "biblioteca-busca-candidatos",
+  "title": "Busca do catálogo por candidatos",
+  "summary": "Padrão para otimizar a busca avançada do OPAC por conjuntos de IDs sem perder os filtros e a segurança existentes.",
+  "tags": ["biblioteca", "opac", "postgresql", "trigram", "performance", "sql"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/biblioteca-busca-candidatos.md",
+  "created_at": "2026-12-23T04:57:38Z",
+  "updated_at": "2026-12-23T04:57:38Z",
+  "version": 1
+}

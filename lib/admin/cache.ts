@@ -12,6 +12,7 @@ export const ADMIN_ATENDIMENTO_FRATERNO_CACHE_TAG = "admin-atendimento-fraterno"
 export const ADMIN_ATENDIMENTO_EVANGELHOS_LAR_CACHE_TAG = "admin-atendimento-evangelhos-lar";
 export const ADMIN_ATENDIMENTO_IRRADIACAO_CACHE_TAG = "admin-atendimento-irradiacao";
 export const ADMIN_ATENDIMENTO_PESSOAS_CACHE_TAG = "admin-atendimento-pessoas";
+export const MUSICAS_CACHE_TAG = "musicas";
 
 export function invalidateAdminDashboardCache() {
   revalidateTag(ADMIN_DASHBOARD_CACHE_TAG);
@@ -20,7 +21,9 @@ export function invalidateAdminDashboardCache() {
 
 export function invalidateAdminBibliotecaCache() {
   revalidateTag(ADMIN_BIBLIOTECA_CACHE_TAG);
+  revalidateTag("public-library-books");
   revalidatePath("/admin/biblioteca");
+  revalidatePath("/biblioteca/livros");
   revalidatePath("/admin/biblioteca/emprestimos");
   revalidatePath("/admin/biblioteca/reservas");
 }
@@ -56,4 +59,22 @@ export function invalidateAdminAtendimentoCache() {
   revalidatePath("/admin/atendimento/fraterno");
   revalidatePath("/admin/atendimento/evangelhos-lar");
   revalidatePath("/admin/atendimento/irradiacao");
+}
+
+export function invalidateMusicasCache() {
+  revalidateTag(MUSICAS_CACHE_TAG);
+  revalidatePath("/reuniao-publica/musicas");
+  revalidatePath("/reuniao-publica/musicas/[slug]");
+  revalidatePath("/reuniao-publica/musicas/exibir");
+  revalidatePath("/reuniao-publica/musicas/controle");
+  revalidatePath("/admin/reuniao-publica");
+  revalidatePath("/admin/reuniao-publica/musica/inicio");
+  revalidatePath("/admin/reuniao-publica/musica/catalogo");
+  revalidatePath("/admin/reuniao-publica/musica/sessoes");
+}
+
+export function invalidateReuniaoPublicaAvisosCache() {
+  revalidatePath("/admin/reuniao-publica/avisos");
+  revalidatePath("/reuniao-publica/avisos");
+  revalidatePath("/reuniao-publica/live");
 }

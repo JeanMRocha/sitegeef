@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAtendimentosFraterno } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Atendimento Fraterno - Admin GEEF',
@@ -8,32 +9,40 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-async function FraternoContent({ searchParams }: { searchParams: { mes?: string; ano?: string } }) {
+type FraternoItem = {
+  id: string;
+  data: string;
+  tipo?: string | null;
+  status?: string | null;
+  sigilo?: boolean | null;
+  pessoas?: { nome?: string | null } | null;
+  atendente?: { nome?: string | null } | null;
+};
+
+type FraternoSearchParams = {
+  mes?: string;
+  ano?: string;
+};
+
+function resolveStatusClass(status?: string | null) {
+  return status === 'em_aberto' ? 'inline-status inline-status-success' : 'inline-status inline-status-warning';
+}
+
+async function FraternoContent({ searchParams }: { searchParams: FraternoSearchParams }) {
   const hoje = new Date();
-  const mes = searchParams.mes ? parseInt(searchParams.mes) : hoje.getMonth() + 1;
-  const ano = searchParams.ano ? parseInt(searchParams.ano) : hoje.getFullYear();
+  const mes = searchParams.mes ? parseInt(searchParams.mes, 10) : hoje.getMonth() + 1;
+  const ano = searchParams.ano ? parseInt(searchParams.ano, 10) : hoje.getFullYear();
 
   const atendimentos = await getAtendimentosFraterno(mes, ano);
-  const mesTexto = new Date(ano, mes - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const atendimentoList = atendimentos as FraternoItem[];
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Atendimento fraterno</p>
-            <h1 className="area-hero-title">Fraterno</h1>
-          </div>
-          <Link href="/admin/atendimento/fraterno/novo" className="profile-form-btn profile-form-btn-primary">
-            Novo Atendimento
-          </Link>
-        </div>
-        <p className="area-subtitle">{mesTexto}</p>
-      </section>
+      <AdminPageTitleAdd title="Fraterno" href="/admin/atendimento/fraterno/novo" label="Adicionar atendimento" />
 
       <section className="area-section">
         <div className="table-surface">
-          <form method="get" className="module-grid" style={{ alignItems: 'end' }}>
+          <form method="get" className="module-grid align-end">
             <label className="profile-form-field">
               <span>Mês</span>
               <select name="mes" defaultValue={mes} className="profile-form-input">
@@ -50,7 +59,7 @@ async function FraternoContent({ searchParams }: { searchParams: { mes?: string;
                 ))}
               </select>
             </label>
-            <div className="area-panel-item">
+            <div className="area-panel-item area-panel-item-end">
               <button type="submit" className="profile-form-btn profile-form-btn-primary">Filtrar</button>
             </div>
           </form>
@@ -63,7 +72,7 @@ async function FraternoContent({ searchParams }: { searchParams: { mes?: string;
           <p>Registros do mês filtrado.</p>
         </div>
         <div className="table-surface">
-          {atendimentos.length > 0 ? (
+          {atendimentoList.length > 0 ? (
             <table className="admin-table">
               <thead>
                 <tr>
@@ -77,14 +86,14 @@ async function FraternoContent({ searchParams }: { searchParams: { mes?: string;
                 </tr>
               </thead>
               <tbody>
-                {atendimentos.map((atend: any) => (
+                {atendimentoList.map((atend) => (
                   <tr key={atend.id}>
-                    <td style={{ fontWeight: 500 }}>{new Date(atend.data).toLocaleDateString('pt-BR')}</td>
-                    <td style={{ fontWeight: 500 }}>{atend.pessoas?.nome}</td>
-                    <td style={{ color: 'var(--muted)' }}>{atend.atendente?.nome}</td>
+                    <td><strong>{new Date(atend.data).toLocaleDateString('pt-BR')}</strong></td>
+                    <td><strong>{atend.pessoas?.nome}</strong></td>
+                    <td className="text-sm-muted">{atend.atendente?.nome}</td>
                     <td>{atend.tipo}</td>
                     <td>
-                      <span className={atend.status === 'em_aberto' ? 'inline-status inline-status-success' : 'inline-status inline-status-warning'}>
+                      <span className={resolveStatusClass(atend.status)}>
                         {atend.status === 'em_aberto' ? 'Aberto' : 'Encerrado'}
                       </span>
                     </td>
@@ -111,10 +120,10 @@ async function FraternoContent({ searchParams }: { searchParams: { mes?: string;
   );
 }
 
-export default async function FraternoPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function FraternoPage({ searchParams }: { searchParams: Promise<FraternoSearchParams> }) {
   const resolvedSearchParams = await searchParams;
   return (
-    <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando...</div>}>
+    <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
       <FraternoContent searchParams={resolvedSearchParams} />
     </Suspense>
   );

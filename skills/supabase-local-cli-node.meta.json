@@ -1,0 +1,11 @@
+{
+  "name": "supabase-local-cli-node",
+  "title": "CLI Supabase local em scripts Node do GEEF",
+  "summary": "Invocar o shim npm do Supabase CLI de forma multiplataforma, validando localhost sem expor variáveis do modo env.",
+  "tags": ["supabase", "node", "windows", "docker", "qa", "segredos"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/supabase-local-cli-node.md",
+  "created_at": "2026-12-23T00:00:00-03:00",
+  "updated_at": "2026-12-23T00:00:00-03:00",
+  "version": 1
+}

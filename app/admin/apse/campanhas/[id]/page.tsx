@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCampanhaById, updateCampanha } from '../../actions';
@@ -12,17 +15,18 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateCampanha(id, {
+    assertMutationSucceeded(await updateCampanha(id, {
       nome: (formData.get('nome') as string) || undefined,
       descricao: (formData.get('descricao') as string) || undefined,
       data_inicio: (formData.get('data_inicio') as string) || undefined,
       data_fim: (formData.get('data_fim') as string) || undefined,
       meta: (formData.get('meta') as string) || undefined,
       status: (formData.get('status') as string) || undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/apse/campanhas/${id}`, { variant: 'success', message: 'Campanha salva.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl(`/admin/apse/campanhas/${id}`, { variant: 'error', message: 'Não foi possível salvar a campanha.' }));
     return;
@@ -31,6 +35,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
 async function CampanhaContent({ id }: { id: string }) {
   const campanha = await getCampanhaById(id);
+  if (!campanha) notFound();
 
   return (
     <div>
@@ -45,7 +50,7 @@ async function CampanhaContent({ id }: { id: string }) {
 
       <div className="admin-card" style={{ maxWidth: '700px', margin: '0 auto', marginBottom: '2rem' }}>
         <h2 style={{ margin: '0 0 1.5rem', fontSize: '1rem', fontWeight: 600 }}>Editar Campanha</h2>
-        <form action={(formData) => handleSubmit(id, formData)}>
+        <form action={handleSubmit.bind(null, id)}>
           <div className="admin-form-group">
             <label>Nome *</label>
             <input

@@ -1,0 +1,781 @@
+{
+  "format_version": 1,
+  "migrations": [
+    {
+      "source_file": "20260510_create_ops_events.sql",
+      "local_version": "20261220000000"
+    },
+    {
+      "source_file": "20260515_auth_profiles.sql",
+      "local_version": "20261220000001"
+    },
+    {
+      "source_file": "20260515_geef_erp.sql",
+      "local_version": "20261220000002"
+    },
+    {
+      "source_file": "20260515_rls_sensitive_modules.sql",
+      "local_version": "20261220000003"
+    },
+    {
+      "source_file": "20260516_fix_profiles_and_storage.sql",
+      "local_version": "20261220000004"
+    },
+    {
+      "source_file": "20260518_admin_user_jwt_fallback.sql",
+      "local_version": "20261220000005"
+    },
+    {
+      "source_file": "20260517_pessoas_usuarios_policies.sql",
+      "local_version": "20261220000006"
+    },
+    {
+      "source_file": "20260518_debug_rls_usuarios.sql",
+      "local_version": "20261220000007"
+    },
+    {
+      "source_file": "20260518_lgpd_modulo.sql",
+      "local_version": "20261220000008"
+    },
+    {
+      "source_file": "20260518_lgpd_solicitacoes_titular.sql",
+      "local_version": "20261220000009"
+    },
+    {
+      "source_file": "20260518_lgpd_retention_policy.sql",
+      "local_version": "20261220000010"
+    },
+    {
+      "source_file": "20260523_instituicao_modelagem_total.sql",
+      "local_version": "20261220000011"
+    },
+    {
+      "source_file": "20260524_instituicao_cleanup_legado.sql",
+      "local_version": "20261220000012"
+    },
+    {
+      "source_file": "20260525_instituicao_porte_cnpj_oficial.sql",
+      "local_version": "20261220000013"
+    },
+    {
+      "source_file": "20260526011410_musicas_institucionais.sql",
+      "local_version": "20261220000014"
+    },
+    {
+      "source_file": "20260526_musica_versoes.sql",
+      "local_version": "20261220000015"
+    },
+    {
+      "source_file": "20260527_musica_autores_normalizacao.sql",
+      "local_version": "20261220000016"
+    },
+    {
+      "source_file": "20260527_musica_media.sql",
+      "local_version": "20261220000017"
+    },
+    {
+      "source_file": "20260527030702_musica_creditos_unificados.sql",
+      "local_version": "20261220000018"
+    },
+    {
+      "source_file": "20260531_musica_exibicao_publica_realtime.sql",
+      "local_version": "20261220000019"
+    },
+    {
+      "source_file": "20260801010000_seed_ouco_deus.sql",
+      "local_version": "20261220000020"
+    },
+    {
+      "source_file": "20260801020000_calendario_publico.sql",
+      "local_version": "20261220000021"
+    },
+    {
+      "source_file": "20260802010000_musica_passes.sql",
+      "local_version": "20261220000022"
+    },
+    {
+      "source_file": "20260802010000_reuniao_publica_avisos.sql",
+      "local_version": "20261220000023"
+    },
+    {
+      "source_file": "20260802020000_musica_passes_ordem_unica.sql",
+      "local_version": "20261220000024"
+    },
+    {
+      "source_file": "20260803010000_pessoas_allowlist.sql",
+      "local_version": "20261220000025"
+    },
+    {
+      "source_file": "20260803020000_pessoas_allowlist_email_required.sql",
+      "local_version": "20261220000026"
+    },
+    {
+      "source_file": "20260803030000_seed_pessoas_allowlist_admins.sql",
+      "local_version": "20261220000027"
+    },
+    {
+      "source_file": "20260803040000_seed_funcoes_basicas.sql",
+      "local_version": "20261220000028"
+    },
+    {
+      "source_file": "20260805010000_tarefeiros_disponibilidade.sql",
+      "local_version": "20261220000029"
+    },
+    {
+      "source_file": "20260805020000_reconcile_pessoa_vinculos.sql",
+      "local_version": "20261220000030"
+    },
+    {
+      "source_file": "20260805030000_seed_visual_admin_allowlist.sql",
+      "local_version": "20261220000031"
+    },
+    {
+      "source_file": "20260809010000_tarefeiro_funcoes.sql",
+      "local_version": "20261220000032"
+    },
+    {
+      "source_file": "20260809020000_funcoes_escalaveis.sql",
+      "local_version": "20261220000033"
+    },
+    {
+      "source_file": "20260809030000_passe_quantidade_sorteio.sql",
+      "local_version": "20261220000034"
+    },
+    {
+      "source_file": "20260809040000_palestrantes_externos.sql",
+      "local_version": "20261220000035"
+    },
+    {
+      "source_file": "20260809050000_status_palestras.sql",
+      "local_version": "20261220000036"
+    },
+    {
+      "source_file": "20260809060000_historico_substituicoes.sql",
+      "local_version": "20261220000037"
+    },
+    {
+      "source_file": "20260809070000_historico_aplicadores_passe.sql",
+      "local_version": "20261220000038"
+    },
+    {
+      "source_file": "20261221000000_biblioteca_livraria_rls.sql",
+      "local_version": "20261220000039"
+    },
+    {
+      "source_file": "20261221010000_biblioteca_operacoes_atomicas.sql",
+      "local_version": "20261220000040"
+    },
+    {
+      "source_file": "20261221020000_livraria_movimentos_atomicos.sql",
+      "local_version": "20261220000041"
+    },
+    {
+      "source_file": "20261221030000_catalogo_livros_compartilhado.sql",
+      "local_version": "20261220000042"
+    },
+    {
+      "source_file": "20261221040000_biblioteca_associacoes.sql",
+      "local_version": "20261220000043"
+    },
+    {
+      "source_file": "20261221050000_financeiro_razao_por_origem.sql",
+      "local_version": "20261220000044"
+    },
+    {
+      "source_file": "20261221060000_rbac_roles_permissions.sql",
+      "local_version": "20261220000045"
+    },
+    {
+      "source_file": "20261221070000_rbac_profile_sync.sql",
+      "local_version": "20261220000046"
+    },
+    {
+      "source_file": "20261221080000_rbac_clear_override.sql",
+      "local_version": "20261220000047"
+    },
+    {
+      "source_file": "20261221090000_biblioteca_reserva_leitor.sql",
+      "local_version": "20261220000048"
+    },
+    {
+      "source_file": "20261221100000_biblioteca_auditoria_emprestimos.sql",
+      "local_version": "20261220000049"
+    },
+    {
+      "source_file": "20261221110000_biblioteca_regras_emprestimo.sql",
+      "local_version": "20261220000050"
+    },
+    {
+      "source_file": "20261221120000_livraria_recebimento_pendente.sql",
+      "local_version": "20261220000051"
+    },
+    {
+      "source_file": "20261221130000_financeiro_mapeamento_livraria.sql",
+      "local_version": "20261220000052"
+    },
+    {
+      "source_file": "20261221140000_biblioteca_multas_financeiro.sql",
+      "local_version": "20261220000053"
+    },
+    {
+      "source_file": "20261221150000_rbac_effective_permissions.sql",
+      "local_version": "20261220000054"
+    },
+    {
+      "source_file": "20261221160000_biblioteca_inventario_acervo.sql",
+      "local_version": "20261220000055"
+    },
+    {
+      "source_file": "20261221170000_catalogo_authorities.sql",
+      "local_version": "20261220000056"
+    },
+    {
+      "source_file": "20261221180000_biblioteca_vincular_autoridades.sql",
+      "local_version": "20261220000057"
+    },
+    {
+      "source_file": "20261221190000_catalogo_tipos_colecoes.sql",
+      "local_version": "20261220000058"
+    },
+    {
+      "source_file": "20261221200000_biblioteca_tipos_associacao.sql",
+      "local_version": "20261220000059"
+    },
+    {
+      "source_file": "20261221210000_biblioteca_renovar_associacao.sql",
+      "local_version": "20261220000100"
+    },
+    {
+      "source_file": "20261221220000_biblioteca_relatorios_salvos.sql",
+      "local_version": "20261220000101"
+    },
+    {
+      "source_file": "20261221230000_biblioteca_busca_catalogo_indexada.sql",
+      "local_version": "20261220000102"
+    },
+    {
+      "source_file": "20261221240000_catalogo_identificadores_alternativos.sql",
+      "local_version": "20261220000103"
+    },
+    {
+      "source_file": "20261221250000_biblioteca_inventario_filtros_snapshot.sql",
+      "local_version": "20261220000104"
+    },
+    {
+      "source_file": "20261221260000_biblioteca_inventario_situacao_exemplar.sql",
+      "local_version": "20261220000105"
+    },
+    {
+      "source_file": "20261221270000_biblioteca_relatorios_datasets.sql",
+      "local_version": "20261220000106"
+    },
+    {
+      "source_file": "20261221280000_biblioteca_relatorios_metricas.sql",
+      "local_version": "20261220000107"
+    },
+    {
+      "source_file": "20261221290000_biblioteca_relatorios_metricas_derivadas.sql",
+      "local_version": "20261220000108"
+    },
+    {
+      "source_file": "20261221300000_catalogo_idiomas.sql",
+      "local_version": "20261220000109"
+    },
+    {
+      "source_file": "20261221310000_biblioteca_relatorios_formulas.sql",
+      "local_version": "20261220000110"
+    },
+    {
+      "source_file": "20261221320000_catalogo_series.sql",
+      "local_version": "20261220000111"
+    },
+    {
+      "source_file": "20261221330000_biblioteca_relatorios_agregacoes.sql",
+      "local_version": "20261220000112"
+    },
+    {
+      "source_file": "20261221340000_biblioteca_auditoria_associacoes.sql",
+      "local_version": "20261220000113"
+    },
+    {
+      "source_file": "20261221350000_biblioteca_relatorios_tendencia_mensal.sql",
+      "local_version": "20261220000114"
+    },
+    {
+      "source_file": "20261221360000_biblioteca_vigencia_por_tipo.sql",
+      "local_version": "20261220000115"
+    },
+    {
+      "source_file": "20261221370000_biblioteca_controle_seriados.sql",
+      "local_version": "20261220000116"
+    },
+    {
+      "source_file": "20261221380000_biblioteca_seriados_auditoria.sql",
+      "local_version": "20261220000117"
+    },
+    {
+      "source_file": "20261221390000_biblioteca_relatorio_seriados.sql",
+      "local_version": "20261220000118"
+    },
+    {
+      "source_file": "20261221400000_biblioteca_seriados_desempenho.sql",
+      "local_version": "20261220000119"
+    },
+    {
+      "source_file": "20261221410000_biblioteca_relatorio_circulacao_associacao.sql",
+      "local_version": "20261220000120"
+    },
+    {
+      "source_file": "20261221420000_biblioteca_carteirinha_associacao.sql",
+      "local_version": "20261220000121"
+    },
+    {
+      "source_file": "20261221430000_biblioteca_relatorio_financeiro.sql",
+      "local_version": "20261220000122"
+    },
+    {
+      "source_file": "20261221440000_biblioteca_historico_status_associacao.sql",
+      "local_version": "20261220000123"
+    },
+    {
+      "source_file": "20261221450000_biblioteca_importar_catalogo_csv.sql",
+      "local_version": "20261220000124"
+    },
+    {
+      "source_file": "20261221460000_biblioteca_importar_exemplares_csv.sql",
+      "local_version": "20261220000125"
+    },
+    {
+      "source_file": "20261221470000_biblioteca_importar_autoridades_csv.sql",
+      "local_version": "20261220000126"
+    },
+    {
+      "source_file": "20261221480000_biblioteca_acervo_digital.sql",
+      "local_version": "20261220000127"
+    },
+    {
+      "source_file": "20261222000000_biblioteca_anexos_multiformato.sql",
+      "local_version": "20261220000128"
+    },
+    {
+      "source_file": "20261223000000_biblioteca_busca_avancada_opac.sql",
+      "local_version": "20261220000129"
+    },
+    {
+      "source_file": "20261223010000_catalogo_marcadores.sql",
+      "local_version": "20261220000130"
+    },
+    {
+      "source_file": "20261223020000_catalogo_campos_personalizados.sql",
+      "local_version": "20261220000131"
+    },
+    {
+      "source_file": "20261223030000_biblioteca_csv_campos_personalizados.sql",
+      "local_version": "20261220000132"
+    },
+    {
+      "source_file": "20261223040000_catalogo_dados_editoriais.sql",
+      "local_version": "20261220000133"
+    },
+    {
+      "source_file": "20261223050000_biblioteca_csv_dados_editoriais.sql",
+      "local_version": "20261220000134"
+    },
+    {
+      "source_file": "20261223060000_catalogo_locais_publicacao.sql",
+      "local_version": "20261220000135"
+    },
+    {
+      "source_file": "20261223070000_biblioteca_csv_local_publicacao.sql",
+      "local_version": "20261220000136"
+    },
+    {
+      "source_file": "20261223080000_catalogo_classificacao_chamada.sql",
+      "local_version": "20261220000137"
+    },
+    {
+      "source_file": "20261223090000_biblioteca_csv_classificacao_chamada.sql",
+      "local_version": "20261220000138"
+    },
+    {
+      "source_file": "20261223100000_biblioteca_dados_aquisicao_exemplares.sql",
+      "local_version": "20261220000139"
+    },
+    {
+      "source_file": "20261223110000_biblioteca_csv_dados_aquisicao_exemplares.sql",
+      "local_version": "20261220000140"
+    },
+    {
+      "source_file": "20261223120000_biblioteca_fornecedores_normalizados.sql",
+      "local_version": "20261220000141"
+    },
+    {
+      "source_file": "20261223130000_biblioteca_fornecedor_assinaturas_seriados.sql",
+      "local_version": "20261220000142"
+    },
+    {
+      "source_file": "20261223140000_biblioteca_status_exemplares_configuraveis.sql",
+      "local_version": "20261220000143"
+    },
+    {
+      "source_file": "20261223150000_biblioteca_periodicidades_seriados_configuraveis.sql",
+      "local_version": "20261220000144"
+    },
+    {
+      "source_file": "20261223160000_biblioteca_pedidos_aquisicao.sql",
+      "local_version": "20261220000145"
+    },
+    {
+      "source_file": "20261223170000_catalogo_relacoes_assuntos.sql",
+      "local_version": "20261220000146"
+    },
+    {
+      "source_file": "20261223180000_catalogo_multiplos_assuntos.sql",
+      "local_version": "20261220000147"
+    },
+    {
+      "source_file": "20261223190000_biblioteca_relatorios_multiplos_assuntos.sql",
+      "local_version": "20261220000148"
+    },
+    {
+      "source_file": "20261223200000_catalogo_termos_equivalentes.sql",
+      "local_version": "20261220000149"
+    },
+    {
+      "source_file": "20261223210000_biblioteca_cotacoes_aquisicao.sql",
+      "local_version": "20261220000150"
+    },
+    {
+      "source_file": "20261223220000_biblioteca_limite_emprestimos.sql",
+      "local_version": "20261220000151"
+    },
+    {
+      "source_file": "20261223230000_biblioteca_pagamentos_parciais_multas.sql",
+      "local_version": "20261220000152"
+    },
+    {
+      "source_file": "20261223240000_biblioteca_minimo_cotacoes_aquisicao.sql",
+      "local_version": "20261220000153"
+    },
+    {
+      "source_file": "20261223250000_biblioteca_oai_pmh_datestamps.sql",
+      "local_version": "20261220000154"
+    },
+    {
+      "source_file": "20261223260000_biblioteca_financeiro_aquisicoes.sql",
+      "local_version": "20261220000155"
+    },
+    {
+      "source_file": "20261223270000_rbac_user_administration_permission.sql",
+      "local_version": "20261220000156"
+    },
+    {
+      "source_file": "20261223280000_biblioteca_servidores_p2p.sql",
+      "local_version": "20261220000157"
+    },
+    {
+      "source_file": "20261223290000_biblioteca_calendario_fechamentos.sql",
+      "local_version": "20261220000158"
+    },
+    {
+      "source_file": "20261223300000_biblioteca_regras_circulacao_por_escopo.sql",
+      "local_version": "20261220000159"
+    },
+    {
+      "source_file": "20261223310000_biblioteca_politica_reservas_por_tipo.sql",
+      "local_version": "20261220000200"
+    },
+    {
+      "source_file": "20261223320000_biblioteca_anexos_por_tipo_associacao.sql",
+      "local_version": "20261220000201"
+    },
+    {
+      "source_file": "20261223330000_biblioteca_bloqueio_circulacao_associacao.sql",
+      "local_version": "20261220000202"
+    },
+    {
+      "source_file": "20261223340000_rbac_papeis_personalizados.sql",
+      "local_version": "20261220000203"
+    },
+    {
+      "source_file": "20261223350000_rbac_biblioteca_consulta_operacao.sql",
+      "local_version": "20261220000204"
+    },
+    {
+      "source_file": "20261223360000_rbac_aprovar_aquisicoes_biblioteca.sql",
+      "local_version": "20261220000205"
+    },
+    {
+      "source_file": "20261223370000_biblioteca_renovacao_pelo_leitor.sql",
+      "local_version": "20261220000206"
+    },
+    {
+      "source_file": "20261223380000_biblioteca_associacao_propria_leitor.sql",
+      "local_version": "20261220000207"
+    },
+    {
+      "source_file": "20261223390000_financeiro_proteger_origens_razao.sql",
+      "local_version": "20261220000208"
+    },
+    {
+      "source_file": "20261223400000_biblioteca_csv_capas.sql",
+      "local_version": "20261220000209"
+    },
+    {
+      "source_file": "20261224100000_biblioteca_lembretes_email.sql",
+      "local_version": "20261220000210"
+    },
+    {
+      "source_file": "20261224110000_biblioteca_encerrar_associacoes_vencidas.sql",
+      "local_version": "20261220000211"
+    },
+    {
+      "source_file": "20261224120000_biblioteca_paginacao_opac.sql",
+      "local_version": "20261220000212"
+    },
+    {
+      "source_file": "20261224130000_biblioteca_contador_visitas.sql",
+      "local_version": "20261220000213"
+    },
+    {
+      "source_file": "20261224140000_biblioteca_exportar_associacoes.sql",
+      "local_version": "20261220000214"
+    },
+    {
+      "source_file": "20261224150000_biblioteca_opac_filtrar_disponibilidade.sql",
+      "local_version": "20261220000215"
+    },
+    {
+      "source_file": "20261224160000_biblioteca_relatorio_classificacao.sql",
+      "local_version": "20261220000216"
+    },
+    {
+      "source_file": "20261224170000_biblioteca_listagem_admin_ordenacao.sql",
+      "local_version": "20261220000217"
+    },
+    {
+      "source_file": "20261224180000_biblioteca_opac_busca_aproximada.sql",
+      "local_version": "20261220000218"
+    },
+    {
+      "source_file": "20261224190000_biblioteca_opac_visibilidade_destaque.sql",
+      "local_version": "20261220000219"
+    },
+    {
+      "source_file": "20261224200000_biblioteca_multa_carencia.sql",
+      "local_version": "20261220000220"
+    },
+    {
+      "source_file": "20261224210000_biblioteca_importar_associacoes.sql",
+      "local_version": "20261220000221"
+    },
+    {
+      "source_file": "20261224220000_biblioteca_importar_pendente_slims.sql",
+      "local_version": "20261220000222"
+    },
+    {
+      "source_file": "20261224230000_biblioteca_interbibliotecas.sql",
+      "local_version": "20261220000223"
+    },
+    {
+      "source_file": "20261224240000_biblioteca_custodia_interbibliotecas.sql",
+      "local_version": "20261220000224"
+    },
+    {
+      "source_file": "20261224250000_biblioteca_copias_interbibliotecas.sql",
+      "local_version": "20261220000225"
+    },
+    {
+      "source_file": "20261224260000_biblioteca_alcadas_aquisicao.sql",
+      "local_version": "20261220000226"
+    },
+    {
+      "source_file": "20261224270000_biblioteca_inventario_excluir_copias_parceiras.sql",
+      "local_version": "20261220000227"
+    },
+    {
+      "source_file": "20261224280000_financeiro_orcamento_aquisicoes.sql",
+      "local_version": "20261220000228"
+    },
+    {
+      "source_file": "20261224290000_biblioteca_evento_cancelamento_aquisicao.sql",
+      "local_version": "20261220000229"
+    },
+    {
+      "source_file": "20261224300000_biblioteca_eventos_cotacao_cancelamento.sql",
+      "local_version": "20261220000230"
+    },
+    {
+      "source_file": "20261224310000_financeiro_auditar_compromissos_orcamentarios.sql",
+      "local_version": "20261220000231"
+    },
+    {
+      "source_file": "20261224320000_financeiro_consultar_historico_orcamento.sql",
+      "local_version": "20261220000232"
+    },
+    {
+      "source_file": "20261224330000_biblioteca_retirada_reserva_confirmada.sql",
+      "local_version": "20261220000233"
+    },
+    {
+      "source_file": "20261224340000_biblioteca_gerador_codigo_exemplar.sql",
+      "local_version": "20261220000234"
+    },
+    {
+      "source_file": "20261224350000_biblioteca_reserva_rodizio_exemplares.sql",
+      "local_version": "20261220000235"
+    },
+    {
+      "source_file": "20261224360000_biblioteca_auditar_storage_acervo_digital.sql",
+      "local_version": "20261220000236"
+    },
+    {
+      "source_file": "20261224370000_biblioteca_auditar_metadados_storage.sql",
+      "local_version": "20261220000237"
+    },
+    {
+      "source_file": "20261224380000_biblioteca_storage_somente_operacao.sql",
+      "local_version": "20261220000238"
+    },
+    {
+      "source_file": "20261224390000_biblioteca_visitas_idempotencia.sql",
+      "local_version": "20261220000239"
+    },
+    {
+      "source_file": "20261224400000_biblioteca_limitar_contador_visitas.sql",
+      "local_version": "20261220000240"
+    },
+    {
+      "source_file": "20261224410000_biblioteca_indice_slims_p2p.sql",
+      "local_version": "20261220000241"
+    },
+    {
+      "source_file": "20261224420000_biblioteca_reparar_metadados_storage.sql",
+      "local_version": "20261220000242"
+    },
+    {
+      "source_file": "20261224430000_biblioteca_historico_reparos_metadados_storage.sql",
+      "local_version": "20261220000243"
+    },
+    {
+      "source_file": "20261224440000_biblioteca_auditoria_restauracao_conteudo.sql",
+      "local_version": "20261220000244"
+    },
+    {
+      "source_file": "20261224450000_biblioteca_limpeza_orfaos_auditada.sql",
+      "local_version": "20261220000245"
+    },
+    {
+      "source_file": "20261224460000_biblioteca_reconciliar_historico_emprestimo.sql",
+      "local_version": "20261220000246"
+    },
+    {
+      "source_file": "20261224470000_biblioteca_auditoria_exclusao_anexo.sql",
+      "local_version": "20261220000247"
+    },
+    {
+      "source_file": "20261224480000_biblioteca_busca_opac_candidatos.sql",
+      "local_version": "20261220000248"
+    },
+    {
+      "source_file": "20261224490000_biblioteca_opac_busca_cql.sql",
+      "local_version": "20261220000249"
+    },
+    {
+      "source_file": "20261224491000_biblioteca_opac_cql_exact.sql",
+      "local_version": "20261220000250"
+    },
+    {
+      "source_file": "20261224492000_biblioteca_opac_cql_sort_multi.sql",
+      "local_version": "20261220000251"
+    },
+    {
+      "source_file": "20261224493000_biblioteca_opac_cql_prox_word.sql",
+      "local_version": "20261220000252"
+    },
+    {
+      "source_file": "20261224494000_biblioteca_opac_cql_all_window.sql",
+      "local_version": "20261220000253"
+    },
+    {
+      "source_file": "20261224495000_biblioteca_opac_cql_adj.sql",
+      "local_version": "20261220000254"
+    },
+    {
+      "source_file": "20261225000000_biblioteca_importar_marc_assuntos.sql",
+      "local_version": "20261220000255"
+    },
+    {
+      "source_file": "20261225010000_biblioteca_rate_limit_links_assinados.sql",
+      "local_version": "20261220000256"
+    },
+    {
+      "source_file": "20261225020000_biblioteca_inventario_importar_lista_codigos.sql",
+      "local_version": "20261220000257"
+    },
+    {
+      "source_file": "20261225030000_biblioteca_relatorio_inventario.sql",
+      "local_version": "20261220000258"
+    },
+    {
+      "source_file": "20261225040000_biblioteca_relatorios_seriados.sql",
+      "local_version": "20261220000259"
+    },
+    {
+      "source_file": "20261225050000_biblioteca_relatorios_aquisicoes.sql",
+      "local_version": "20261220000260"
+    },
+    {
+      "source_file": "20261225060000_rbac_papeis_permissoes_por_modulo.sql",
+      "local_version": "20261220000261"
+    },
+    {
+      "source_file": "20261225070000_biblioteca_opac_cql_sort_language_series.sql",
+      "local_version": "20261220000262"
+    },
+    {
+      "source_file": "20261225080000_biblioteca_oai_paginacao.sql",
+      "local_version": "20261220000263"
+    },
+    {
+      "source_file": "20261225090000_biblioteca_opac_cql_campos_editoriais.sql",
+      "local_version": "20261220000264"
+    },
+    {
+      "source_file": "20261225100000_biblioteca_opac_cql_tipo_local.sql",
+      "local_version": "20261220000265"
+    },
+    {
+      "source_file": "20261225110000_financeiro_stone_conciliacao_pix.sql",
+      "local_version": "20261220000266"
+    },
+    {
+      "source_file": "20261225120000_governanca_feb_departamentos_tarefas_rbac.sql",
+      "local_version": "20261220000267"
+    },
+    {
+      "source_file": "20261225130000_termos_assinatura_antecedentes_evangelizacao.sql",
+      "local_version": "20261220000268"
+    },
+    {
+      "source_file": "20261225140000_historico_funcoes_aniversariantes_noticias.sql",
+      "local_version": "20261220000269"
+    },
+    {
+      "source_file": "20261225150000_palestrantes_curriculo_fichas_reuniao.sql",
+      "local_version": "20261220000270"
+    },
+    {
+      "source_file": "20261225160000_normas_departamentos_funcoes_geef.sql",
+      "local_version": "20261220000271"
+    },
+    {
+      "source_file": "20261225170000_solicitacoes_voluntariado_aprovacao_diretoria.sql",
+      "local_version": "20261220000272"
+    },
+    {
+      "source_file": "20261225180000_jornada_tarefeiro_sindicancia_regras_estatuto.sql",
+      "local_version": "20261220000273"
+    }
+  ]
+}

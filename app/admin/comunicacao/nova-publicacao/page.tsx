@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createPublicacao, getPessoasDisponiveis } from '../actions';
@@ -5,6 +6,11 @@ import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
 
 export const metadata = {
   title: 'Nova Publicação - Admin GEEF',
+};
+
+type PessoaOption = {
+  id: string;
+  nome: string;
 };
 
 async function handleSubmit(formData: FormData) {
@@ -18,16 +24,24 @@ async function handleSubmit(formData: FormData) {
       autor_id: formData.get('autor_id') as string,
     });
 
+    if (!publicacao) throw new Error("Falha ao criar publicação");
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${publicacao.id}`, { variant: 'success', message: 'Publicação criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/comunicacao', { variant: 'error', message: 'Não foi possível criar a publicação.' }));
     return;
   }
 }
 
-export default async function NovaPublicacaoPage() {
-  const pessoas = await getPessoasDisponiveis();
+type PageProps = {
+  searchParams?: Promise<{ tipo?: string }>;
+};
+
+export default async function NovaPublicacaoPage({ searchParams }: PageProps) {
+  const pessoas = (await getPessoasDisponiveis()) as PessoaOption[];
+  const params = (await searchParams) ?? {};
+  const tipoInicial = params.tipo === 'aviso' ? 'aviso' : '';
 
   return (
     <div>
@@ -38,7 +52,7 @@ export default async function NovaPublicacaoPage() {
         </div>
       </div>
 
-      <div className="admin-card" style={{ maxWidth: '800px', margin: '0 auto' }}>
+      <div className="admin-card form-panel-centered-lg">
         <form action={handleSubmit}>
           <div className="admin-form-group">
             <label>Título *</label>
@@ -50,21 +64,13 @@ export default async function NovaPublicacaoPage() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="grid-auto-300">
             <div className="admin-form-group">
               <label>Tipo</label>
               <select
                 name="tipo"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem',
-                  border: '1px solid var(--admin-border)',
-                  borderRadius: '0.6rem',
-                  fontFamily: 'var(--font-body)',
-                  fontSize: '0.95rem',
-                  color: 'var(--text)',
-                  backgroundColor: '#fff',
-                }}
+                className="profile-form-input form-control-full"
+                defaultValue={tipoInicial}
               >
                 <option value="">Selecione um tipo</option>
                 <option value="noticia">📰 Notícia</option>
@@ -81,19 +87,10 @@ export default async function NovaPublicacaoPage() {
               <select
                 name="autor_id"
                 required
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem',
-                  border: '1px solid var(--admin-border)',
-                  borderRadius: '0.6rem',
-                  fontFamily: 'var(--font-body)',
-                  fontSize: '0.95rem',
-                  color: 'var(--text)',
-                  backgroundColor: '#fff',
-                }}
+                className="profile-form-input form-control-full"
               >
                 <option value="">Selecione um autor</option>
-                {pessoas.map((pessoa: any) => (
+                {pessoas.map((pessoa) => (
                   <option key={pessoa.id} value={pessoa.id}>
                     {pessoa.nome}
                   </option>
@@ -108,31 +105,17 @@ export default async function NovaPublicacaoPage() {
               name="conteudo"
               placeholder="Conteúdo da publicação..."
               rows={8}
-              style={{
-                width: '100%',
-                padding: '0.65rem 0.85rem',
-                border: '1px solid var(--admin-border)',
-                borderRadius: '0.6rem',
-                fontFamily: 'var(--font-body)',
-                fontSize: '0.95rem',
-                color: 'var(--text)',
-                resize: 'vertical',
-              }}
+              className="profile-input form-control-full"
             />
           </div>
 
-          <div className="admin-form-group" style={{
-            padding: '1rem',
-            backgroundColor: 'rgba(107, 114, 128, 0.05)',
-            borderRadius: '0.6rem',
-            borderLeft: '4px solid #6b7280',
-          }}>
-            <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: '#666' }}>
+          <div className="admin-form-group panel-accent-card">
+            <p className="text-xs-muted">
               ℹ️ Esta publicação será criada como rascunho. Você poderá revisar e publicar depois.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
+          <div className="form-actions-row">
             <button type="submit" className="admin-btn admin-btn-primary">
               ✅ Criar Rascunho
             </button>

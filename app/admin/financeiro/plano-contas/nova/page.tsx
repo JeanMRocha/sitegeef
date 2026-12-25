@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createConta } from '../../actions';
@@ -19,6 +20,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/financeiro/plano-contas/${conta.id}`, { variant: 'success', message: 'Conta criada.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao criar conta:', error);
     redirect(buildFlashNoticeUrl('/admin/financeiro/plano-contas', { variant: 'error', message: 'Não foi possível criar a conta.' }));
     return;

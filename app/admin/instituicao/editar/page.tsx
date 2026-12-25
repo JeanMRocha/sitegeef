@@ -21,6 +21,7 @@ import { DescritivoField } from '@/components/admin/instituicao-descritivo-field
 import { InstituicaoContatoFields, InstituicaoContatoTipoManager } from '@/components/admin/instituicao-contatos-fields';
 import { BrandAssetUpload } from '@/components/admin/brand-asset-upload';
 import { LgpdFormNotice } from '@/components/lgpd/lgpd-form-notice';
+import { PORTE_CNPJ_OPTIONS } from '@/lib/instituicao/porte';
 import { contentPages, site } from '@/lib/site-data';
 
 export const metadata = {
@@ -135,6 +136,7 @@ function buildInstituicaoPatch(instituicaoAtual: typeof FALLBACK_INSTITUICAO | n
       nome_curto: textValue(formData, 'nome_curto'),
       cnpj: normalizeCnpj(textValue(formData, 'cnpj')),
       natureza_juridica: textValue(formData, 'natureza_juridica'),
+      porte: textValue(formData, 'porte'),
       data_fundacao: textValue(formData, 'data_fundacao'),
     };
   }
@@ -497,6 +499,17 @@ async function EditInstituicaoContent({ searchParams }: { searchParams: { tab?: 
                 <label className="profile-form-field">
                   <span>Data de fundação</span>
                   <input type="date" name="data_fundacao" defaultValue={normalizeDateInput(instituicaoBase.data_fundacao)} className="profile-form-input" />
+                </label>
+                <label className="profile-form-field">
+                  <span>Porte do CNPJ</span>
+                  <select name="porte" defaultValue={instituicaoBase.porte || ''} className="profile-form-input">
+                    <option value="">Selecione o porte</option>
+                    {PORTE_CNPJ_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="profile-form-field" style={{ gridColumn: '1 / -1' }}>
                   <span>Natureza jurídica</span>

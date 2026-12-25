@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createGrupo, getPessoasDisponiveis } from '../actions';
@@ -20,6 +21,7 @@ async function handleSubmit(formData: FormData) {
 
     redirect(buildFlashNoticeUrl(`/admin/juventude/${grupo.id}`, { variant: 'success', message: 'Grupo criado.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro:', error);
     redirect(buildFlashNoticeUrl('/admin/juventude', { variant: 'error', message: 'Não foi possível criar o grupo.' }));
     return;

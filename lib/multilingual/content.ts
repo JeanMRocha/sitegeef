@@ -86,7 +86,19 @@ const englishContentPages: LocalizedContent = {
           "Lectures and doctrinal study.",
           "Evangelization for children and youth.",
           "Fraternal care and welcome.",
+          "Gospel at home for family study and fellowship.",
           "Live streams when there is an event.",
+        ],
+      },
+      {
+        heading: "Gospel at home",
+        text: "A regular family gathering, held on an agreed day and time, to cultivate Gospel study, fellowship and peace at home.",
+        bullets: [
+          "Begin with a simple, spontaneous prayer.",
+          "Read a passage from The Gospel According to Spiritism.",
+          "Briefly discuss how the moral teaching applies to daily life.",
+          "Close with fraternal thoughts and an ending prayer.",
+          "The house can guide families interested in starting this practice.",
         ],
       },
     ],
@@ -107,6 +119,31 @@ const englishContentPages: LocalizedContent = {
           "Spiritist doctrine study.",
           "Guided readings.",
         ],
+      },
+    ],
+  },
+  "evangelho-no-lar": {
+    title: "Gospel at home",
+    summary: "",
+    intro:
+      "Choose a day and time that work for the family and reserve a simple moment to study the Gospel, talk about its teachings and cultivate peace at home.",
+    ctaLabel: "Back to activities",
+    ctaHref: publicHref("/atividades"),
+    sections: [
+      {
+        heading: "Suggested gathering",
+        text: "Spiritist guidance suggests a regular gathering, with family participation and a duration suited to each home's reality.",
+        bullets: [
+          "A simple, spontaneous opening prayer.",
+          "Reading from The Gospel According to Spiritism.",
+          "Brief comments on applying the moral teaching to daily life.",
+          "Fraternal thoughts for peace and balance.",
+          "An ending prayer of gratitude.",
+        ],
+      },
+      {
+        heading: "Support from the house",
+        text: "Those who want to begin may contact GEEF for initial clarification and guidance, while respecting each family's autonomy and routine.",
       },
     ],
   },
@@ -173,15 +210,15 @@ const englishContentPages: LocalizedContent = {
   },
   contato: {
     title: "Contact",
-    summary: "How to talk to the house and reach the physical space.",
+    summary: "Official channels, social links and message form for the house.",
     intro:
-      "Initial contact should be easy, clear and available in the first click.",
-    ctaLabel: "View LGPD",
-    ctaHref: publicHref("/lgpd"),
+      "Contact flows should come from the institutional record and keep address, channels and internal receipt in one place.",
+    ctaLabel: "Send message",
+    ctaHref: publicHref("/contato#mensagem"),
     sections: [
       {
-        heading: "Information",
-        text: "Phone, email, address and social channels are gathered below for quick use.",
+        heading: "Official information",
+        text: "Phone, email, address and visible social channels are gathered from the institution record.",
       },
     ],
   },

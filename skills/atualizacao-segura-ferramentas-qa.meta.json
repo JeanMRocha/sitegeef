@@ -1,0 +1,11 @@
+{
+  "name": "atualizacao-segura-ferramentas-qa",
+  "title": "Atualização segura das ferramentas de QA do GEEF",
+  "summary": "Atualizar Vitest, Vite, ESLint e typescript-eslint com peers alinhados, auditoria e validação do projeto.",
+  "tags": ["vitest", "vite", "eslint", "typescript-eslint", "npm-audit", "qa", "dependencias"],
+  "language": "pt-BR",
+  "source_skill_path": "skills/atualizacao-segura-ferramentas-qa.md",
+  "created_at": "2026-12-23T00:00:00-03:00",
+  "updated_at": "2026-12-23T00:00:00-03:00",
+  "version": 1
+}

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useAdminShellArea } from '@/components/admin/use-admin-shell-area';
 
 type AdminSidebarProps = {
   usuarioSistema?: {
@@ -23,8 +24,15 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
   const pathname = usePathname();
   const currentPath = pathname ?? '';
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [mobileOpen, setMobileOpen] = useState(true);
+  const previousPathRef = useRef(pathname);
   const isAdministrador = usuarioSistema?.perfil === 'administrador';
   const currentPerfil = usuarioSistema?.perfil ?? '';
+  const { area } = useAdminShellArea();
+  const showUserArea = area === 'pessoas' || area === 'perfil';
+  const showDocumentsArea = area === 'documentos';
+  const showDashboardArea = area === 'painel';
+  const showReuniaoPublicaArea = area === 'reuniao-publica';
 
   const canAccess = (flag: keyof NonNullable<AdminSidebarProps['usuarioSistema']>) => {
     if (isAdministrador) {
@@ -49,6 +57,8 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
     return profiles.includes(currentPerfil);
   };
 
+  const showGeefArea = area === 'geef';
+
   useEffect(() => {
     // Load expanded groups from localStorage
     const saved = localStorage.getItem('admin-sidebar-expanded');
@@ -62,6 +72,28 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
       console.warn('Falha ao ler estado do menu lateral:', error);
     }
   }, []);
+
+  useEffect(() => {
+    setMobileOpen(!window.matchMedia('(max-width: 767px)').matches);
+  }, []);
+
+  useEffect(() => {
+    if (previousPathRef.current !== pathname) {
+      setMobileOpen(false);
+      previousPathRef.current = pathname;
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [mobileOpen]);
 
   const toggleGroup = (groupName: string) => {
     const newState = { ...expandedGroups, [groupName]: !expandedGroups[groupName] };
@@ -104,53 +136,139 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
   };
 
   return (
-    <aside className="admin-sidebar">
+    <div className={`admin-navigation ${mobileOpen ? 'is-open' : 'is-collapsed'}`}>
+      <button
+        type="button"
+        className="admin-navigation-toggle"
+        aria-expanded={mobileOpen}
+        aria-controls="admin-navigation"
+        aria-label={mobileOpen ? 'Recolher navegação' : 'Abrir navegação'}
+        title={mobileOpen ? 'Recolher navegação' : 'Abrir navegação'}
+        onClick={() => setMobileOpen((open) => !open)}
+      >
+        <span aria-hidden="true">{mobileOpen ? '‹' : '☰'}</span>
+      </button>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="admin-navigation-scrim"
+          aria-label="Fechar navegação"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+    <aside id="admin-navigation" className="admin-sidebar">
       <nav className="admin-nav">
         {/* Dashboard */}
-        <div className="admin-nav-section">
-          <Link
-            href="/admin"
-            className={`admin-nav-item ${isActive('/admin') && currentPath === '/admin' ? 'active' : ''}`}
-          >
-            📊 Dashboard
-          </Link>
-        </div>
-
-        {/* Instituição */}
-        {canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
+        {showDashboardArea && (
           <div className="admin-nav-section">
-            <h3 className="admin-nav-title">Instituição</h3>
             <Link
-              href="/admin/instituicao"
-              className={`admin-nav-item ${isActive('/admin/instituicao') ? 'active' : ''}`}
+              href="/admin/painel"
+              className={`admin-nav-item ${isActive('/admin/painel') ? 'active' : ''}`}
             >
-              🏛️ Dados Institucionais
+              <span aria-label="Painel de controle (dashboard)">📊</span> Painel
             </Link>
           </div>
         )}
 
-        {/* Pessoas */}
-        {canAccess('pode_pessoas') && (
-          <div className="admin-nav-section">
-            <h3 className="admin-nav-title">Pessoas</h3>
+        {/* Instituição (GEEF) */}
+        {showGeefArea && canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
+          <NavGroup name="instituicao" title="Instituição" collapsible>
             <Link
-              href="/admin/pessoas"
-              className={`admin-nav-item ${isActive('/admin/pessoas') ? 'active' : ''}`}
+              href="/admin/instituicao/identidade-visual"
+              className={`admin-nav-item ${isActive('/admin/instituicao/identidade-visual') ? 'active' : ''}`}
             >
-              👥 Cadastro
+              🎨 Identidade Visual
             </Link>
             <Link
-              href="/admin/usuarios"
-              className={`admin-nav-item ${isActive('/admin/usuarios') ? 'active' : ''}`}
+              href="/admin/instituicao/descritivo"
+              className={`admin-nav-item ${isActive('/admin/instituicao/descritivo') ? 'active' : ''}`}
             >
-              🔑 Usuários e Permissões
+              📝 Descritivo
             </Link>
-          </div>
+            <Link
+              href="/admin/instituicao/missao-valores"
+              className={`admin-nav-item ${isActive('/admin/instituicao/missao-valores') ? 'active' : ''}`}
+            >
+              ✨ Missão e Valores
+            </Link>
+            <Link
+              href="/admin/instituicao/documentos"
+              className={`admin-nav-item ${isActive('/admin/instituicao/documentos') ? 'active' : ''}`}
+            >
+              📄 Documentos
+            </Link>
+            <Link
+              href="/admin/instituicao/contatos"
+              className={`admin-nav-item ${isActive('/admin/instituicao/contatos') ? 'active' : ''}`}
+            >
+              📞 Contatos
+            </Link>
+          </NavGroup>
+        )}
+
+        {/* Reunião pública */}
+        {showReuniaoPublicaArea && canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
+          <>
+            <div className="admin-nav-section">
+              <h3 className="admin-nav-title">Reunião pública</h3>
+            </div>
+
+            <NavGroup name="reuniao-publica-avisos" title="Avisos e reunião" collapsible>
+              <Link
+                href="/admin/reuniao-publica"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica') && !isActive('/admin/reuniao-publica/musica') ? 'active' : ''}`}
+              >
+                Avisos
+              </Link>
+              <Link
+                href="/admin/reuniao-publica/reuniao"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/reuniao') ? 'active' : ''}`}
+              >
+                Reuniões
+              </Link>
+            </NavGroup>
+
+            <NavGroup name="reuniao-publica-musicas" title="Músicas" collapsible>
+              <Link
+                href="/admin/reuniao-publica/musica/inicio"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica') ? 'active' : ''}`}
+              >
+                Lista de músicas
+              </Link>
+              <Link
+                href="/admin/reuniao-publica/musica/autores"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica/autores') ? 'active' : ''}`}
+              >
+                Autores
+              </Link>
+            </NavGroup>
+
+            <NavGroup name="reuniao-publica-sessoes" title="Sessões" collapsible>
+              <Link
+                href="/admin/reuniao-publica/musica/sessoes"
+                className={`admin-nav-item ${isActive('/admin/reuniao-publica/musica/sessoes') ? 'active' : ''}`}
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/reuniao-publica/musicas/controle"
+                className={`admin-nav-item ${isActive('/musicas/controle') ? 'active' : ''}`}
+              >
+                Controle
+              </Link>
+              <Link
+                href="/reuniao-publica/musicas/exibir"
+                className={`admin-nav-item ${isActive('/musicas/exibir') ? 'active' : ''}`}
+              >
+                Exibição pública
+              </Link>
+            </NavGroup>
+          </>
         )}
 
         {/* Governança */}
-        {canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
-          <NavGroup name="governanca" title="Governança" collapsible>
+        {showGeefArea && canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
+          <NavGroup name="governanca-geef" title="Governança" collapsible>
             <Link
               href="/admin/governanca"
               className={`admin-nav-item ${isActive('/admin/governanca') ? 'active' : ''}`}
@@ -166,202 +284,67 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
           </NavGroup>
         )}
 
-        {/* Departamentos */}
-        {canAccessModule('pode_pessoas', ['diretoria', 'secretaria']) && (
-          <div className="admin-nav-section">
+        {/* Documentos */}
+        {showGeefArea && canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
+          <NavGroup name="documentos-geef" title="Documentos" collapsible>
             <Link
-              href="/admin/departamentos"
-              className={`admin-nav-item ${isActive('/admin/departamentos') ? 'active' : ''}`}
+              href="/admin/documentos"
+              className={`admin-nav-item ${isActive('/admin/documentos') ? 'active' : ''}`}
             >
-              🗂️ Departamentos
-            </Link>
-          </div>
-        )}
-
-        {/* Escalas */}
-        {canAccess('pode_escalas') && (
-        <NavGroup name="escalas" title="Escalas" collapsible>
-          <Link
-            href="/admin/escalas"
-            className={`admin-nav-item ${isActive('/admin/escalas') ? 'active' : ''}`}
-          >
-            📅 Montar Escala
-          </Link>
-          <Link
-            href="/admin/funcoes"
-            className={`admin-nav-item ${isActive('/admin/funcoes') ? 'active' : ''}`}
-          >
-            🎯 Funções
-          </Link>
-          <Link
-            href="/admin/funcoes/temas"
-            className={`admin-nav-item ${isActive('/admin/funcoes/temas') ? 'active' : ''}`}
-          >
-            📚 Temas
-          </Link>
-        </NavGroup>
-        )}
-
-        {/* Atendimento Espiritual */}
-        {canAccess('pode_atendimento') && (
-          <div className="admin-nav-section">
-            <h3 className="admin-nav-title">Atendimento Espiritual</h3>
-            <Link
-              href="/admin/atendimento"
-              className={`admin-nav-item ${isActive('/admin/atendimento') && currentPath === '/admin/atendimento' ? 'active' : ''}`}
-            >
-              🙏 Dashboard
+              📄 Documentos / LGPD
             </Link>
             <Link
-              href="/admin/atendimento/recepcao"
-              className={`admin-nav-item ${isActive('/admin/atendimento/recepcao') ? 'active' : ''}`}
+              href="/admin/lgpd"
+              className={`admin-nav-item ${isActive('/admin/lgpd') ? 'active' : ''}`}
             >
-              👋 Recepção
+              🛡️ Central LGPD
             </Link>
             <Link
-              href="/admin/atendimento/fraterno"
-              className={`admin-nav-item ${isActive('/admin/atendimento/fraterno') ? 'active' : ''}`}
+              href="/admin/documentos/pedidos"
+              className={`admin-nav-item ${isActive('/admin/documentos/pedidos') ? 'active' : ''}`}
             >
-              💬 Atendimento Fraterno
+              📮 Pedidos do Titular
             </Link>
             <Link
-              href="/admin/atendimento/evangelhos-lar"
-              className={`admin-nav-item ${isActive('/admin/atendimento/evangelhos-lar') ? 'active' : ''}`}
+              href="/admin/documentos/auditoria"
+              className={`admin-nav-item ${isActive('/admin/documentos/auditoria') ? 'active' : ''}`}
             >
-              🏠 Evangelhos no Lar
-            </Link>
-            <Link
-              href="/admin/atendimento/irradiacao"
-              className={`admin-nav-item ${isActive('/admin/atendimento/irradiacao') ? 'active' : ''}`}
-            >
-              ✨ Irradiação
-            </Link>
-          </div>
-        )}
-
-        {/* Evangelização */}
-        {canAccessModule('pode_publicar', ['evangelizador', 'coord_juventude']) && (
-          <div className="admin-nav-section">
-            <h3 className="admin-nav-title">Evangelização</h3>
-            <Link
-              href="/admin/evangelizacao"
-              className={`admin-nav-item ${isActive('/admin/evangelizacao') ? 'active' : ''}`}
-            >
-              ✝️ Infantil
-            </Link>
-            <Link
-              href="/admin/juventude"
-              className={`admin-nav-item ${isActive('/admin/juventude') ? 'active' : ''}`}
-            >
-              🧑 Juventude
-            </Link>
-          </div>
-        )}
-
-        {/* Estudos */}
-        {canAccessModule('pode_publicar', ['coord_estudos']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/estudos"
-              className={`admin-nav-item ${isActive('/admin/estudos') ? 'active' : ''}`}
-            >
-              📖 Estudos
-            </Link>
-          </div>
-        )}
-
-        {/* Mediunidade */}
-        {canAccessModule('pode_mediunidade') && (
-          <NavGroup name="mediunidade" title="Mediunidade" collapsible>
-            <Link
-              href="/admin/mediunidade"
-              className={`admin-nav-item ${isActive('/admin/mediunidade') ? 'active' : ''}`}
-            >
-              🔒 Grupos Mediúnicos
+              🧭 Auditoria LGPD
             </Link>
           </NavGroup>
         )}
 
-        {/* Biblioteca */}
-        {canAccessModule('pode_biblioteca', ['bibliotecario']) && (
-        <NavGroup name="biblioteca" title="Biblioteca" collapsible>
-          <Link
-            href="/admin/biblioteca"
-            className={`admin-nav-item ${isActive('/admin/biblioteca') && currentPath !== '/admin/biblioteca/emprestimos' ? 'active' : ''}`}
-          >
-            📚 Obras e Exemplares
-          </Link>
-          <Link
-            href="/admin/biblioteca/emprestimos"
-            className={`admin-nav-item ${isActive('/admin/biblioteca/emprestimos') ? 'active' : ''}`}
-          >
-            📤 Empréstimos
-          </Link>
-        </NavGroup>
-        )}
-
-        {/* Livraria */}
-        {canAccessModule('pode_livraria', ['livraria']) && (
-          <div className="admin-nav-section">
+        {/* Tarefeiros */}
+        {showUserArea && canAccess('pode_pessoas') && (
+          <NavGroup name="pessoas" title="Tarefeiros" collapsible>
             <Link
-              href="/admin/livraria"
-              className={`admin-nav-item ${isActive('/admin/livraria') ? 'active' : ''}`}
+              href="/admin/pessoas"
+              className={`admin-nav-item ${isActive('/admin/pessoas') ? 'active' : ''}`}
             >
-              🛒 Livraria
+              👥 Cadastro
             </Link>
-          </div>
-        )}
-
-        {/* APSE */}
-        {canAccessModule('pode_apse', ['coord_apse']) && (
-          <div className="admin-nav-section">
             <Link
-              href="/admin/apse"
-              className={`admin-nav-item ${isActive('/admin/apse') ? 'active' : ''}`}
+              href="/admin/usuarios"
+              className={`admin-nav-item ${isActive('/admin/usuarios') ? 'active' : ''}`}
             >
-              🤝 APSE
+              🔑 Usuários e Permissões
             </Link>
-          </div>
-        )}
-
-        {/* Comunicação */}
-        {canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
-          <div className="admin-nav-section">
             <Link
-              href="/admin/comunicacao"
-              className={`admin-nav-item ${isActive('/admin/comunicacao') ? 'active' : ''}`}
+              href="/admin/perfil"
+              className={`admin-nav-item ${isActive('/admin/perfil') ? 'active' : ''}`}
             >
-              📢 Comunicação
+              👤 Meu perfil
             </Link>
-          </div>
-        )}
-
-        {/* Financeiro */}
-        {canAccessModule('pode_financeiro', ['financeiro']) && (
-          <div className="admin-nav-section">
             <Link
-              href="/admin/financeiro"
-              className={`admin-nav-item ${isActive('/admin/financeiro') ? 'active' : ''}`}
+              href="/minha-area"
+              className={`admin-nav-item ${isActive('/minha-area') ? 'active' : ''}`}
             >
-              💰 Financeiro
+              🧭 Minha área
             </Link>
-          </div>
+          </NavGroup>
         )}
 
-        {/* Patrimônio */}
-        {canAccessModule('pode_financeiro', ['patrimonio']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/patrimonio"
-              className={`admin-nav-item ${isActive('/admin/patrimonio') ? 'active' : ''}`}
-            >
-              🏗️ Patrimônio
-            </Link>
-          </div>
-        )}
-
-        {/* Documentos */}
-        {canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
+        {showDocumentsArea && canAccessModule('pode_publicar', ['comunicacao', 'secretaria']) && (
           <div className="admin-nav-section">
             <Link
               href="/admin/documentos"
@@ -390,83 +373,23 @@ export function AdminSidebar({ usuarioSistema }: AdminSidebarProps) {
           </div>
         )}
 
-        {/* Reuniões Virtuais */}
-        {canAccessModule('pode_publicar', ['secretaria', 'diretoria']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/reunioes-virtuais"
-              className={`admin-nav-item ${isActive('/admin/reunioes-virtuais') ? 'active' : ''}`}
-            >
-              🎥 Reuniões Virtuais
-            </Link>
-          </div>
-        )}
-
-        {/* Planejamento */}
-        {canAccessModule('pode_publicar', ['diretoria']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/planejamento"
-              className={`admin-nav-item ${isActive('/admin/planejamento') ? 'active' : ''}`}
-            >
-              📈 Planejamento
-            </Link>
-          </div>
-        )}
-
-        {/* Notificações */}
-        {canAccessModule('pode_publicar', ['secretaria', 'comunicacao']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/notificacoes"
-              className={`admin-nav-item ${isActive('/admin/notificacoes') ? 'active' : ''}`}
-            >
-              🔔 Notificações
-            </Link>
-          </div>
-        )}
-
-        {/* Relatórios */}
-        {canAccessModule('pode_publicar', ['diretoria', 'secretaria']) && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/relatorios"
-              className={`admin-nav-item ${isActive('/admin/relatorios') ? 'active' : ''}`}
-            >
-              📊 Relatórios
-            </Link>
-          </div>
-        )}
-
-        {/* Observabilidade */}
-        {isAdministrador && (
-          <div className="admin-nav-section">
-            <Link
-              href="/admin/observability"
-              className={`admin-nav-item ${isActive('/admin/observability') ? 'active' : ''}`}
-            >
-              🧭 Observabilidade
-            </Link>
-          </div>
-        )}
-
         {/* Site */}
-        <div className="admin-nav-section">
-          <h3 className="admin-nav-title">Site</h3>
-          <Link href="/escalas" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
-            👁️ Escalas Públicas →
-          </Link>
-          <Link href="/leitor" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
-            📖 Área do Leitor →
-          </Link>
-          <Link href="/" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
-            🏠 Home →
-          </Link>
-          <Link href="/admin/idiomas" className={`admin-nav-item ${isActive('/admin/idiomas') ? 'active' : ''}`}>
-            🌐 Idiomas
-          </Link>
-        </div>
+        {showDashboardArea && (
+          <div className="admin-nav-section">
+            <h3 className="admin-nav-title">Site</h3>
+            <Link href="/reuniao-publica/escalas" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
+              👁️ Escalas Públicas →
+            </Link>
+            <Link href="/biblioteca/leitor" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
+              <span aria-label="Área do leitor e catálogo de músicas">📖</span> Área do Leitor →
+            </Link>
+            <Link href="/" target="_blank" rel="noopener noreferrer" className="admin-nav-item">
+              🏠 Home →
+            </Link>
+          </div>
+        )}
       </nav>
     </aside>
+    </div>
   );
 }

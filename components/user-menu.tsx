@@ -24,6 +24,7 @@ export function UserMenu({
   hasAdminAccess,
 }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { theme, toggleTheme } = useTheme();
   const copy = getMultilingualCopy(locale);
@@ -32,6 +33,10 @@ export function UserMenu({
     normalizedEmail === "contatogeef@gmail.com" ||
     normalizedEmail === "app.jmr@gmail.com";
   const canAccessAdmin = Boolean(hasAdminAccess || isAdminByEmail);
+
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [avatarUrl]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -56,7 +61,12 @@ export function UserMenu({
           aria-label={copy.header.account}
           aria-expanded={menuOpen}
         >
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         </button>
 
         {menuOpen && (
@@ -79,7 +89,7 @@ export function UserMenu({
                 <span>🔐</span> {copy.header.enter}
               </Link>
               <Link
-                href="/login?next=/perfil&popup=1"
+                href="/login?next=/minha-area&popup=1"
                 className="site-header-user-item"
                 onClick={() => setMenuOpen(false)}
               >
@@ -93,22 +103,25 @@ export function UserMenu({
                 <span>🛡️</span> {copy.header.privacy}
               </Link>
               <div className="site-header-user-controls">
-                <LanguageSwitcher
-                  locale={locale}
-                  onLocaleChange={() => setMenuOpen(false)}
-                />
-                <button
-                  onClick={toggleTheme}
-                  className="site-icon-toggle"
-                  title={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
-                  aria-label={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
-                >
-                  {theme === "light" ? (
-                    <MoonIcon className="site-icon-toggle-svg" />
-                  ) : (
-                    <SunIcon className="site-icon-toggle-svg" />
-                  )}
-                </button>
+                <div className="site-header-user-controls-label">Idioma e tema</div>
+                <div className="site-header-user-controls-row">
+                  <LanguageSwitcher
+                    locale={locale}
+                    onLocaleChange={() => setMenuOpen(false)}
+                  />
+                  <button
+                    onClick={toggleTheme}
+                    className="site-icon-toggle"
+                    title={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
+                    aria-label={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
+                  >
+                    {theme === "light" ? (
+                      <MoonIcon className="site-icon-toggle-svg" />
+                    ) : (
+                      <SunIcon className="site-icon-toggle-svg" />
+                    )}
+                  </button>
+                </div>
               </div>
             </nav>
           </div>
@@ -127,24 +140,30 @@ export function UserMenu({
         aria-label={locale === "en" ? "User menu" : "Menu de usuário"}
         aria-expanded={menuOpen}
       >
-        {avatarUrl ? (
+        {avatarUrl && !avatarLoadFailed ? (
           <Image
             src={avatarUrl}
             alt="Avatar"
-            width={44}
-            height={44}
+            width={34}
+            height={34}
             className="site-header-user-avatar"
             unoptimized
+            onError={() => setAvatarLoadFailed(true)}
           />
         ) : (
-          <div className="site-header-user-initial">👤</div>
+          <div className="site-header-user-initial" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21a8 8 0 0 0-16 0" />
+              <circle cx="12" cy="8" r="4" />
+            </svg>
+          </div>
         )}
       </button>
 
       {menuOpen && (
         <div className="site-header-user-dropdown">
           <div className="site-header-user-info site-header-user-info-compact">
-            {avatarUrl ? (
+            {avatarUrl && !avatarLoadFailed ? (
               <Image
                 src={avatarUrl}
                 alt="Avatar"
@@ -152,9 +171,15 @@ export function UserMenu({
                 height={48}
                 className="site-header-user-avatar-lg"
                 unoptimized
+                onError={() => setAvatarLoadFailed(true)}
               />
             ) : (
-              <div className="site-header-user-initial-lg">👤</div>
+              <div className="site-header-user-initial-lg" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21a8 8 0 0 0-16 0" />
+                  <circle cx="12" cy="8" r="4" />
+                </svg>
+              </div>
             )}
             <div className="site-header-user-details">
               <strong>{nomeCompleto || (locale === "en" ? "User" : "Usuário")}</strong>
@@ -165,7 +190,7 @@ export function UserMenu({
           <nav className="site-header-user-nav">
             {canAccessAdmin && (
               <Link
-                href="/admin"
+                href="/admin/painel"
                 className="site-header-user-item"
                 onClick={() => setMenuOpen(false)}
               >
@@ -188,26 +213,29 @@ export function UserMenu({
             </Link>
 
             <div className="site-header-user-controls">
-              <LanguageSwitcher
-                locale={locale}
-                onLocaleChange={() => setMenuOpen(false)}
-              />
-              <button
-                onClick={toggleTheme}
-                className="site-icon-toggle"
-                title={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
-                aria-label={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
-              >
-                {theme === "light" ? (
-                  <MoonIcon className="site-icon-toggle-svg" />
-                ) : (
-                  <SunIcon className="site-icon-toggle-svg" />
-                )}
-              </button>
+              <div className="site-header-user-controls-label">Idioma e tema</div>
+              <div className="site-header-user-controls-row">
+                <LanguageSwitcher
+                  locale={locale}
+                  onLocaleChange={() => setMenuOpen(false)}
+                />
+                <button
+                  onClick={toggleTheme}
+                  className="site-icon-toggle"
+                  title={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
+                  aria-label={theme === "light" ? copy.header.themeLight : copy.header.themeDark}
+                >
+                  {theme === "light" ? (
+                    <MoonIcon className="site-icon-toggle-svg" />
+                  ) : (
+                    <SunIcon className="site-icon-toggle-svg" />
+                  )}
+                </button>
+              </div>
             </div>
-            <a href="/logout" className="site-header-user-logout">
+            <Link href="/logout" className="site-header-user-logout">
               <span>🚪</span> {copy.header.signOut}
-            </a>
+            </Link>
           </nav>
         </div>
       )}

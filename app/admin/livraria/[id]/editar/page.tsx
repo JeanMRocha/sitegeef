@@ -1,3 +1,6 @@
+import { notFound } from 'next/navigation';
+import { assertMutationSucceeded } from '@/lib/admin/mutation-result';
+import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getProdutoById, updateProduto } from '../../actions';
@@ -12,19 +15,21 @@ async function handleSubmit(id: string, formData: FormData) {
   'use server';
 
   try {
-    await updateProduto(id, {
+    assertMutationSucceeded(await updateProduto(id, {
       titulo: formData.get('titulo') as string,
       autor: (formData.get('autor') as string) || undefined,
+      isbn: (formData.get('isbn') as string) || undefined,
       categoria: (formData.get('categoria') as string) || undefined,
       capa_url: (formData.get('capa_url') as string) || undefined,
       qtd_estoque: parseInt((formData.get('qtd_estoque') as string) || '0'),
       estoque_minimo: parseInt((formData.get('estoque_minimo') as string) || '2'),
       valor_custo: formData.get('valor_custo') ? parseFloat((formData.get('valor_custo') as string)) : undefined,
       valor_venda: formData.get('valor_venda') ? parseFloat((formData.get('valor_venda') as string)) : undefined,
-    });
+    }));
 
     redirect(buildFlashNoticeUrl(`/admin/livraria/${id}`, { variant: 'success', message: 'Produto salvo.' }));
   } catch (error) {
+    unstable_rethrow(error);
     console.error('Erro ao atualizar produto:', error);
     redirect(buildFlashNoticeUrl(`/admin/livraria/${id}`, { variant: 'error', message: 'Não foi possível salvar o produto.' }));
     return;
@@ -33,6 +38,7 @@ async function handleSubmit(id: string, formData: FormData) {
 
 async function EditarContent({ id }: { id: string }) {
   const produto = await getProdutoById(id);
+  if (!produto) notFound();
   const categorias = ['Espiritismo', 'Religião', 'Filosofia', 'Autoajuda', 'Infantil', 'Juventude', 'Ficção', 'Outro'];
 
   return (
@@ -52,7 +58,7 @@ async function EditarContent({ id }: { id: string }) {
 
       <section className="area-section">
         <div className="table-surface" style={{ maxWidth: '760px', margin: '0 auto' }}>
-          <form action={(formData) => handleSubmit(id, formData)}>
+          <form action={handleSubmit.bind(null, id)}>
             <div className="module-grid">
               <label className="profile-form-field" style={{ gridColumn: '1 / -1' }}>
                 <span>Título *</span>
@@ -61,6 +67,10 @@ async function EditarContent({ id }: { id: string }) {
               <label className="profile-form-field">
                 <span>Autor</span>
                 <input type="text" name="autor" placeholder="Ex: Allan Kardec" defaultValue={produto.autor || ''} className="profile-form-input" />
+              </label>
+              <label className="profile-form-field">
+                <span>ISBN da edição</span>
+                <input type="text" name="isbn" defaultValue={produto.livro?.isbn || ''} className="profile-form-input" />
               </label>
               <label className="profile-form-field">
                 <span>Categoria</span>

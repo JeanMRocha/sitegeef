@@ -1,29 +1,31 @@
 import Link from 'next/link';
 import { getDiretorias } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Diretorias - Admin GEEF',
 };
 
+type DiretoriaItem = {
+  id: string;
+  nome: string;
+  data_inicio?: string | null;
+  data_fim?: string | null;
+  status?: string | null;
+};
+
 async function DiretoriasContent() {
   const diretorias = await getDiretorias();
+  const diretoriaList = diretorias as DiretoriaItem[];
 
   return (
     <div>
-      <div className="admin-page-header">
-        <div>
-          <h1 className="admin-page-title">Diretorias</h1>
-          <p className="admin-page-subtitle">Gestão de gestões e mandatos</p>
-        </div>
-        <Link href="/admin/governanca/diretorias/nova" className="admin-btn admin-btn-primary" style={{ width: 'auto' }}>
-          ➕ Nova Diretoria
-        </Link>
-      </div>
+      <AdminPageTitleAdd title="Diretorias" href="/admin/governanca/diretorias/nova" label="Adicionar diretoria" />
 
       <div className="admin-card">
-        {diretorias.length > 0 ? (
-          <div style={{ overflowX: 'auto' }}>
+        {diretoriaList.length > 0 ? (
+          <div className="overflow-x-auto">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -34,23 +36,18 @@ async function DiretoriasContent() {
                 </tr>
               </thead>
               <tbody>
-                {diretorias.map((diretoria: any) => (
+                {diretoriaList.map((diretoria) => (
                   <tr key={diretoria.id}>
-                    <td style={{ fontWeight: 500 }}>
+                    <td>
+                      <strong>
                       {diretoria.nome}
+                      </strong>
                     </td>
-                    <td style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
+                    <td className="text-sm-muted">
                       {diretoria.data_inicio ? new Date(diretoria.data_inicio).toLocaleDateString('pt-BR') : '—'} a {diretoria.data_fim ? new Date(diretoria.data_fim).toLocaleDateString('pt-BR') : '—'}
                     </td>
                     <td>
-                      <span style={{
-                        display: 'inline-block',
-                        padding: '0.25rem 0.6rem',
-                        backgroundColor: diretoria.status === 'ativa' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(107, 114, 128, 0.1)',
-                        color: diretoria.status === 'ativa' ? '#22c55e' : '#6b7280',
-                        borderRadius: '0.3rem',
-                        fontSize: '0.85rem',
-                      }}>
+                      <span className={diretoria.status === 'ativa' ? 'inline-status inline-status-success' : 'inline-status inline-status-neutral'}>
                         {diretoria.status === 'ativa' ? '✓ Ativa' : '✕ Inativa'}
                       </span>
                     </td>
@@ -65,7 +62,7 @@ async function DiretoriasContent() {
             </table>
           </div>
         ) : (
-          <p style={{ color: 'var(--muted)', textAlign: 'center' }}>Nenhuma diretoria cadastrada.</p>
+          <p className="text-center-muted">Nenhuma diretoria cadastrada.</p>
         )}
       </div>
     </div>
@@ -74,7 +71,7 @@ async function DiretoriasContent() {
 
 export default function DiretoriasPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando...</div>}>
+    <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
       <DiretoriasContent />
     </Suspense>
   );

@@ -1,31 +1,31 @@
 import Link from 'next/link';
 import { getTurmas, getCriancas } from './actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Evangelização Infantil - Admin GEEF',
 };
 
+type TurmaItem = {
+  id: string;
+  nome: string;
+  faixa_etaria?: string | null;
+  horario?: string | null;
+  sala?: string | null;
+  capacidade?: number | null;
+  status?: string | null;
+};
+
 async function EvangelizacaoContent() {
   const turmas = await getTurmas();
   const criancas = await getCriancas();
-
-  const turmasAtivas = turmas.filter((t: any) => t.status === 'ativa');
+  const turmaList = turmas as TurmaItem[];
+  const turmasAtivas = turmaList.filter((t) => t.status === 'ativa');
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Formação infantil</p>
-            <h1 className="area-hero-title">Evangelização Infantil</h1>
-          </div>
-          <Link href="/admin/evangelizacao/turmas/nova" className="profile-form-btn profile-form-btn-primary">
-            Nova Turma
-          </Link>
-        </div>
-        <p className="area-subtitle">Catequese, turmas e acompanhamento das crianças.</p>
-      </section>
+      <AdminPageTitleAdd title="Evangelização Infantil" href="/admin/evangelizacao/turmas/nova" label="Adicionar turma" />
 
       <section className="stat-grid">
         <article className="stat-card">
@@ -44,30 +44,13 @@ async function EvangelizacaoContent() {
 
       <section className="area-section">
         <div className="area-section-title">
-          <h2>Acessos rápidos</h2>
-          <p>Atalhos para os cadastros mais usados do módulo.</p>
-        </div>
-        <div className="module-grid">
-          <Link href="/admin/evangelizacao/turmas" className="module-card">
-            <h3 className="module-title">Turmas</h3>
-            <p>Gerencie encontros, horários e responsáveis.</p>
-          </Link>
-          <Link href="/admin/evangelizacao/criancas" className="module-card">
-            <h3 className="module-title">Crianças</h3>
-            <p>Cadastre e acompanhe os participantes.</p>
-          </Link>
-        </div>
-      </section>
-
-      <section className="area-section">
-        <div className="area-section-title">
           <h2>Turmas ativas</h2>
           <p>Cards de acesso rápido para abrir cada turma.</p>
         </div>
         <div className="table-surface">
           {turmasAtivas.length > 0 ? (
-            <div className="module-grid">
-              {turmasAtivas.map((turma: any) => (
+            <div className="module-grid grid-auto-300">
+              {turmasAtivas.map((turma) => (
                 <Link key={turma.id} href={`/admin/evangelizacao/turmas/${turma.id}`} className="module-card">
                   <h3 className="module-title">{turma.nome}</h3>
                   <div className="tag-list">
@@ -89,7 +72,7 @@ async function EvangelizacaoContent() {
 
 export default function EvangelizacaoPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando...</div>}>
+    <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
       <EvangelizacaoContent />
     </Suspense>
   );

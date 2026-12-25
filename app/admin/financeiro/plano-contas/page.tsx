@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getPlanoContas, toggleContaStatus } from '../actions';
 import { redirect } from 'next/navigation';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Plano de Contas - Admin GEEF',
@@ -34,16 +35,7 @@ async function PlanoContasPage() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="admin-page-header">
-        <div>
-          <h1 className="admin-page-title">Plano de Contas</h1>
-          <p className="admin-page-subtitle">Estrutura contábil da instituição</p>
-        </div>
-        <Link href="/admin/financeiro/plano-contas/nova" className="admin-btn admin-btn-primary">
-          ➕ Nova Conta
-        </Link>
-      </div>
+      <AdminPageTitleAdd title="Plano de Contas" href="/admin/financeiro/plano-contas/nova" label="Adicionar conta" />
 
       {/* Contas por Tipo */}
       <div style={{ display: 'grid', gap: '2rem' }}>
@@ -93,10 +85,10 @@ async function PlanoContasPage() {
                           <Link href={`/admin/financeiro/plano-contas/${conta.id}`} className="admin-btn admin-btn-small">
                             ✏️ Editar
                           </Link>
-                          <form action={() => handleToggle(conta.id, conta.status === 'ativo')}>
+                          <form action={handleToggle.bind(null, conta.id, conta.status === 'ativo')}>
                             <button type="submit" className="admin-btn admin-btn-small" style={{
-                              backgroundColor: conta.status === 'ativo' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                              color: conta.status === 'ativo' ? '#ef4444' : '#22c55e',
+                              backgroundColor: conta.status === 'ativo' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                              color: conta.status === 'ativo' ? '#dc2626' : '#16a34a',
                             }}>
                               {conta.status === 'ativo' ? '🗑️ Inativar' : '✓ Ativar'}
                             </button>

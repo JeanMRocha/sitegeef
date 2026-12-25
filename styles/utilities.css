@@ -1,0 +1,126 @@
+/**
+ * Utility Classes — Design System Compliance
+ * Substitui inline styles em componentes, garantindo DRY e manutenibilidade
+ */
+
+/* Form Labels & Text Styles */
+.form-field-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.form-field-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.form-field-link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.form-field-link:hover {
+  text-decoration: underline;
+}
+
+/* Text Utilities */
+.text-strong {
+  font-weight: 600;
+}
+
+.text-muted {
+  color: var(--text-secondary);
+}
+
+/* Spacing Utilities */
+.spacing-md {
+  margin-bottom: var(--spacing-md);
+}
+
+.spacing-lg {
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Form Input Styles */
+.form-input-styled {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  background: var(--input-bg);
+  color: var(--input-text);
+  transition: all var(--transition-fast);
+}
+
+.form-input-styled:focus {
+  outline: 2px solid var(--focus-outline);
+  border-color: var(--input-border-focus);
+  box-shadow: 0 0 0 4px var(--input-focus-ring);
+}
+
+/* Flex Utilities */
+.flex-center {
+  display: flex;
+  align-items: center;
+}
+
+.flex-center-gap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.flex-space-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.flex-end-gap {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Status Badges (for music catalog) */
+.inline-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.inline-status--ativa {
+  background-color: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.inline-status--rascunho {
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+
+.inline-status--inativa {
+  background-color: var(--surface-secondary-hover);
+  color: var(--text-primary);
+}
+
+/* Dark Mode Adjustments */
+:root.dark .form-input-styled {
+  background: var(--input-bg);
+  color: var(--input-text);
+  border-color: var(--input-border);
+}
+
+:root.dark .form-input-styled:focus {
+  border-color: var(--input-border-focus);
+  outline-color: var(--focus-outline);
+  box-shadow: 0 0 0 4px var(--input-focus-ring);
+}

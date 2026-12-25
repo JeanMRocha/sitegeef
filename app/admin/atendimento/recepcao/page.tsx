@@ -1,37 +1,35 @@
 import Link from 'next/link';
 import { getRecepcoes } from '../actions';
 import { Suspense } from 'react';
+import { AdminPageTitleAdd } from '@/components/admin/admin-page-title-add';
 
 export const metadata = {
   title: 'Recepção - Admin GEEF',
 };
 
+type RecepcaoItem = {
+  id: string;
+  data: string;
+  pessoas_atendidas: number;
+  motivo_geral: string;
+  encaminhamento?: string | null;
+};
+
 async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string; ano?: string } }) {
   const hoje = new Date();
-  const mes = searchParams.mes ? parseInt(searchParams.mes) : hoje.getMonth() + 1;
-  const ano = searchParams.ano ? parseInt(searchParams.ano) : hoje.getFullYear();
+  const mes = searchParams.mes ? parseInt(searchParams.mes, 10) : hoje.getMonth() + 1;
+  const ano = searchParams.ano ? parseInt(searchParams.ano, 10) : hoje.getFullYear();
 
   const recepcoes = await getRecepcoes(mes, ano);
-  const mesTexto = new Date(ano, mes - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const recepcaoList = recepcoes as RecepcaoItem[];
 
   return (
     <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="area-subtitle">Atendimento presencial</p>
-            <h1 className="area-hero-title">Recepção</h1>
-          </div>
-          <Link href="/admin/atendimento/recepcao/novo" className="profile-form-btn profile-form-btn-primary">
-            Novo Atendimento
-          </Link>
-        </div>
-        <p className="area-subtitle">{mesTexto}</p>
-      </section>
+      <AdminPageTitleAdd title="Recepção" href="/admin/atendimento/recepcao/novo" label="Adicionar atendimento" />
 
       <section className="area-section">
         <div className="table-surface">
-          <form method="get" className="module-grid" style={{ alignItems: 'end' }}>
+          <form method="get" className="module-grid align-end">
             <label className="profile-form-field">
               <span>Mês</span>
               <select name="mes" defaultValue={mes} className="profile-form-input">
@@ -61,7 +59,7 @@ async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string;
           <p>Registros do mês filtrado.</p>
         </div>
         <div className="table-surface">
-          {recepcoes.length > 0 ? (
+          {recepcaoList.length > 0 ? (
             <table className="admin-table">
               <thead>
                 <tr>
@@ -73,12 +71,12 @@ async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string;
                 </tr>
               </thead>
               <tbody>
-                {recepcoes.map((rec: any) => (
+                {recepcaoList.map((rec) => (
                   <tr key={rec.id}>
-                    <td style={{ fontWeight: 500 }}>{new Date(rec.data).toLocaleDateString('pt-BR')}</td>
-                    <td style={{ fontWeight: 600, textAlign: 'center' }}>{rec.pessoas_atendidas}</td>
+                    <td><strong>{new Date(rec.data).toLocaleDateString('pt-BR')}</strong></td>
+                    <td className="table-cell-center"><strong>{rec.pessoas_atendidas}</strong></td>
                     <td>{rec.motivo_geral}</td>
-                    <td style={{ color: 'var(--muted)' }}>{rec.encaminhamento || '—'}</td>
+                    <td className="text-sm-muted">{rec.encaminhamento || '—'}</td>
                     <td>
                       <Link href={`/admin/atendimento/recepcao/${rec.id}`} className="profile-form-btn profile-form-btn-secondary">
                         Editar
@@ -97,10 +95,10 @@ async function RecepcaoContent({ searchParams }: { searchParams: { mes?: string;
   );
 }
 
-export default async function RecepcaoPage({ searchParams }: { searchParams: Promise<any> }) {
+export default async function RecepcaoPage({ searchParams }: { searchParams: Promise<{ mes?: string; ano?: string }> }) {
   const resolvedSearchParams = await searchParams;
   return (
-    <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Carregando...</div>}>
+    <Suspense fallback={<div className="suspense-center">Carregando...</div>}>
       <RecepcaoContent searchParams={resolvedSearchParams} />
     </Suspense>
   );
