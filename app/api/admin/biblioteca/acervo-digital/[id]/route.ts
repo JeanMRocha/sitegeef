@@ -34,7 +34,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await supabase.from('biblioteca_acervo_digital').update(previous).eq('id', id);
       throw new Error(accessError.message);
     }
-    revalidateTag('public-library-books');
+    revalidateTag('public-library-books', { expire: 0 });
     revalidatePath('/biblioteca/livros');
     return Response.json({ document: data });
   } catch (error) {
@@ -92,7 +92,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     }
     const { error: auditFinishError } = await supabase.rpc('biblioteca_finalizar_remocao_documento_digital', { p_auditoria_id: auditId, p_resultado: 'concluido', p_registro_removido: true, p_objeto_removido: true });
     if (auditFinishError) return Response.json({ deleted: true, audit: 'em_andamento' }, { status: 202 });
-    revalidateTag('public-library-books');
+    revalidateTag('public-library-books', { expire: 0 });
     revalidatePath('/biblioteca/livros');
     return new Response(null, { status: 204 });
   } catch (error) {

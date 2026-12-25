@@ -15,7 +15,7 @@ async function requireEscalasAccess() {
 }
 
 function invalidateEscalasCache() {
-  revalidateTag('public-escalas');
+  revalidateTag('public-escalas', { expire: 0 });
   revalidatePath('/reuniao-publica/escalas');
   revalidatePath('/admin/escalas');
   invalidateUserAreaCache();

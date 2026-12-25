@@ -84,7 +84,7 @@ export async function setBibliotecaOpacSettings(obraId: string, opacVisivel: boo
   });
   if (error || data !== true) throw new Error('Não foi possível atualizar a exibição pública da obra.');
   invalidateAdminBibliotecaCache();
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
   revalidatePath('/');
   revalidatePath('/biblioteca/livros');
   revalidatePath(`/biblioteca/livros/${obraId}`);

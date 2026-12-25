@@ -36,5 +36,5 @@ export async function setSubjectRelation(formData: FormData, active: boolean) {
   if (error) throw new Error('Não foi possível salvar a relação. Verifique se a hierarquia não cria um ciclo.');
   revalidatePath(route);
   revalidatePath('/admin/biblioteca/cadastros');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }

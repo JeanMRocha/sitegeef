@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 }));
 import NovaPublicacaoPage from '@/app/admin/comunicacao/nova-publicacao/page';
 import PublicacaoPage from '@/app/admin/comunicacao/[id]/page';
-import { updateSession } from '@/lib/supabase/middleware';
+import { proxy } from '@/proxy';
 function findForms(node: any): any[] {
   if (Array.isArray(node)) return node.flatMap(findForms);
   if (!node || typeof node !== 'object') return [];
@@ -64,7 +64,7 @@ describe('publicações e sessão',()=>{
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','qa');
     mocks.claims.mockResolvedValue({error:new Error('Invalid Refresh Token')});
     const req=new NextRequest('http://localhost:3500/admin/comunicacao',{headers:{cookie:'sb-qa-auth-token=expired'}});
-    const res=await updateSession(req);
+    const res=await proxy(req);
     expect(res.headers.get('location')).toContain('/login?error=session_expired');
     expect(res.headers.get('set-cookie')).toContain('sb-qa-auth-token=');
     expect(res.headers.get('set-cookie')).toContain('Max-Age=0');

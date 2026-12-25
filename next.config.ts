@@ -108,8 +108,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@supabase/supabase-js", "@supabase/ssr", "pdfkit"],
   experimental: {
-    devtoolSegmentExplorer: false,
-    middlewareClientMaxBodySize: "50mb",
+    proxyClientMaxBodySize: "50mb",
     serverActions: {
       bodySizeLimit: "50mb",
     },

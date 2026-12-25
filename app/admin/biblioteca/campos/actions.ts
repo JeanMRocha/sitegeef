@@ -29,7 +29,7 @@ export async function createCustomCatalogField(formData: FormData) {
   if (error?.code === '23505') throw new Error('Já existe um campo personalizado com este nome.');
   if (error) throw new Error('Não foi possível criar o campo personalizado.');
   revalidatePath('/admin/biblioteca/campos');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function updateCustomCatalogFieldVisibility(id: string, active: boolean, publicVisible: boolean) {
@@ -40,7 +40,7 @@ export async function updateCustomCatalogFieldVisibility(id: string, active: boo
     .update({ ativo: active, exibir_no_opac: publicVisible }).eq('id', id);
   if (error) throw new Error('Não foi possível atualizar o campo personalizado.');
   revalidatePath('/admin/biblioteca/campos');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }
 
 export async function getWorkCustomFields(obraId: string) {
@@ -80,5 +80,5 @@ export async function setWorkCustomFields(obraId: string, values: Record<string,
   if (error) throw new Error('Não foi possível salvar os campos personalizados.');
   revalidatePath(`/admin/biblioteca/${obraId}/campos`);
   revalidatePath('/biblioteca/livros');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }

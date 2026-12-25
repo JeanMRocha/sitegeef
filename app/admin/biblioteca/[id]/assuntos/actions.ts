@@ -38,5 +38,5 @@ export async function setWorkSubjects(workId: string, formData: FormData) {
   revalidatePath(`/admin/biblioteca/${workId}/assuntos`);
   revalidatePath('/admin/biblioteca');
   revalidatePath('/biblioteca/livros');
-  revalidateTag('public-library-books');
+  revalidateTag('public-library-books', { expire: 0 });
 }

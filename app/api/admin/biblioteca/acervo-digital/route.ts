@@ -86,7 +86,7 @@ export async function POST(request: Request) {
         throw new Error(accessError.message);
       }
     }
-    revalidateTag('public-library-books');
+    revalidateTag('public-library-books', { expire: 0 });
     revalidatePath('/biblioteca/livros');
     return Response.json({ document: data }, { status: 201 });
   } catch (error) {
