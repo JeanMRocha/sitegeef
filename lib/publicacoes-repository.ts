@@ -19,11 +19,14 @@ export function insertPublicacao(supabase: SupabaseClient, input: PublicacaoInpu
 
 export function updatePublicacaoRecord(supabase: SupabaseClient, id: string, input: PublicacaoUpdate) {
   const payload = { ...input, ...(input.status === "publicado" ? { publicado_em: new Date().toISOString() } : {}) };
-  return supabase.from("publicacoes").update(payload).eq("id", id);
+  // .select("id") para o chamador distinguir "salvou" de "0 linhas afetadas"
+  // (id inexistente ou RLS filtrando a linha), que sem isso volta sem erro.
+  return supabase.from("publicacoes").update(payload).eq("id", id).select("id");
 }
 
 export function deletePublicacaoRecord(supabase: SupabaseClient, id: string) {
-  return supabase.from("publicacoes").delete().eq("id", id);
+  // Idem: excluir id inexistente/sem permissão não gera erro sem o retorno.
+  return supabase.from("publicacoes").delete().eq("id", id).select("id");
 }
 
 export function listPessoasDisponiveis(supabase: SupabaseClient) {
