@@ -51,11 +51,20 @@ export function ContentPageView({
   sequenceDiagram = false,
 }: Readonly<ContentPageViewProps>) {
   const isAgenda = slug === "agenda";
+  // Corpo com efeitos sobre foto (cenas do EditorialStory, padrão de
+  // Quem Somos — decisão de Jean, 26/12/2026): toda tela de conteúdo
+  // com seção entra, inclusive as de uma seção só. Fora, documentado:
+  // evangelho-no-lar (guia próprio), programacao (diagrama de
+  // sequência) e agenda (quadro semanal, fatia própria).
   const useEditorialStory =
     slug !== "evangelho-no-lar" &&
     !sequenceDiagram &&
     !isAgenda &&
-    page.sections.length >= 2;
+    page.sections.length >= 1;
+  // Herói amplo (410–590px) só com 2+ cenas, como Quem Somos hoje.
+  // Com uma cena, o herói segue compacto e o intro continua visível
+  // nele — nenhum texto some na troca do corpo.
+  const heroAmplo = useEditorialStory && page.sections.length >= 2;
   const heroImage = resolveHeroImage(slug);
   const rota = rotaProp ?? `/${slug}`;
   const migrada = rotaUsaMenuIcones(rota);
@@ -76,7 +85,7 @@ export function ContentPageView({
         image={heroImage}
         title={page.title}
         subtitle={page.summary || undefined}
-        intro={!compactHero && !useEditorialStory ? page.intro || undefined : undefined}
+        intro={!compactHero && !heroAmplo ? page.intro || undefined : undefined}
         breadcrumb={
           rotaExibeBreadcrumb(rota)
             ? {
@@ -86,14 +95,14 @@ export function ContentPageView({
             : undefined
         }
         action={heroAction}
-        compact={!useEditorialStory}
+        compact={!heroAmplo}
         menuIcones={migrada}
       />
 
       {slug === "evangelho-no-lar" ? (
         <EvangelhoLarGuide locale={locale} />
       ) : useEditorialStory ? (
-        <EditorialStory sections={page.sections} locale={locale} />
+        <EditorialStory sections={page.sections} locale={locale} slug={slug} />
       ) : (
         <section
           className="content-grid"

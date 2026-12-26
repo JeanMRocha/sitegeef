@@ -7,6 +7,12 @@ import type { Locale } from "@/lib/multilingual";
 type EditorialStoryProps = {
   sections: PageSection[];
   locale: Locale;
+  /**
+   * Slug da tela: só desloca o início da rotação de fotos das cenas,
+   * para telas de uma cena não caírem todas na mesma foto. A foto
+   * definitiva por tela vem da fatia de fotos (fotos-por-tela.md).
+   */
+  slug?: string;
 };
 
 const STORY_IMAGES = [
@@ -36,7 +42,11 @@ const STORY_IMAGES = [
   },
 ];
 
-export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProps>) {
+export function EditorialStory({ sections, locale, slug }: Readonly<EditorialStoryProps>) {
+  const deslocamento = slug
+    ? [...slug].reduce((soma, letra) => soma + letra.charCodeAt(0), 0) % STORY_IMAGES.length
+    : 0;
+  const cenaUnica = sections.length === 1;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,13 +115,13 @@ export function EditorialStory({ sections, locale }: Readonly<EditorialStoryProp
       {sections.map((section, index) => {
         const isRight = index % 2 === 1;
         const isDarkGlass = index % 2 === 1;
-        const image = STORY_IMAGES[index % STORY_IMAGES.length];
+        const image = STORY_IMAGES[(index + deslocamento) % STORY_IMAGES.length];
         const num = String(index + 1).padStart(2, "0");
 
         return (
           <section
             key={section.heading}
-            className={`story-scene${isRight ? " story-scene--right" : " story-scene--left"}`}
+            className={`story-scene${isRight ? " story-scene--right" : " story-scene--left"}${cenaUnica ? " story-scene--compacta" : ""}`}
           >
             <img
               src={image.src}
