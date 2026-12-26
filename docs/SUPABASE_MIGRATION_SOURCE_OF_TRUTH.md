@@ -29,7 +29,10 @@ O gate valida:
 - sintaxe básica do `.env`;
 - configuração aceita pela Supabase CLI;
 - leitura real do histórico remoto via `supabase migration list --linked`;
-- checkpoints remotos não registrados ou sem fonte local.
+- versões remotas sem arquivo ou alias registrado, e checkpoints remotos
+  sem fonte local. As versões remotas esperadas são derivadas dos arquivos
+  do manifesto; `remote_checkpoints` e `remote_version` antigos são aliases
+  históricos aceitos, não lista exaustiva (ver auditoria de 2026-12-26).
 
 Se houver falha, nenhuma aplicação deve ser feita. O comando existente
 `npm run apply-migration -- <arquivo.sql>` executa o mesmo gate antes de abrir
@@ -120,3 +123,43 @@ arquivo já aplicado no remoto.
 
 Depois da reconciliação, atualizar este documento e o manifesto no mesmo
 commit da etapa. Só então o gate poderá liberar a aplicação de novas migrations.
+
+## Auditoria e reconciliação de 2026-12-26
+
+Leitura somente-leitura do banco (186 migrations aplicadas, última
+`20261225180000`) comparada com os arquivos da main: 195 arquivos em
+`supabase/migrations/` (187 versões únicas; 4 versões duplicadas históricas
+documentadas), 186 aplicadas e **uma única migration de arquivo ainda não
+aplicada**: `20261225190000_publicacoes_escrita_editor.sql` (PR #32). Nenhuma
+versão aplicada está sem arquivo.
+
+O histórico remoto foi normalizado em algum momento após a auditoria de
+2026-08-05: hoje as versões aplicadas são exatamente os prefixos dos arquivos
+locais, e nenhum dos 21 checkpoints de agosto consta no histórico atual. Os
+checkpoints e os 10 `remote_version` antigos foram mantidos no manifesto como
+aliases históricos documentados; o gate (`scripts/migration-gate.mjs`, núcleo
+em `scripts/migration-gate-core.mjs`) passou a derivar as versões remotas
+esperadas dos arquivos registrados, em vez de comparar somente com os
+checkpoints — que reprovariam o histórico atual mesmo com o manifesto de
+arquivos correto.
+
+Na mesma reconciliação, as 9 entradas faltantes foram registradas
+(`20261225110000`–`20261225180000` como `applied_remote`, já aplicadas sem
+registro; `20261225190000` como única `pending`) e os estados defasados
+(10 `pending`, 136 `prepared_local`, 1 `validated_local`, todos conferidos
+aplicados) passaram a `applied_remote`. `legacy_bundle` (29) permanece como
+designação histórica.
+
+### Exceção documentada aprovada para a `20261225190000`
+
+Jean aprovou em 26/12/2026 aplicar **somente**
+`20261225190000_publicacoes_escrita_editor.sql` via MCP `apply_migration`,
+porque o ambiente de aplicação não tem a Supabase CLI linkada que o gate
+exige (`supabase migration list --linked`). A exceção vale para essa
+migration, com o SQL exato do arquivo da main, depois do merge desta
+reconciliação. Como o MCP registra a migration com versão gerada no momento
+da aplicação (não `20261225190000`), o `remote_version` retornado deve ser
+gravado na entrada do manifesto em commit/PR seguinte, junto com a mudança de
+`pending` para `applied_remote`, após validar policies e o fluxo de
+publicação. Fora essa exceção, o fluxo gated continua sendo a regra; nada de
+`db push` ou `migration repair`.
