@@ -3,6 +3,7 @@ import { getRequestLocale } from "@/lib/multilingual/server";
 import { getInstitutionBrand } from "@/lib/institution-brand";
 import { BrandLogoDisclosure } from "@/components/brand-logo-disclosure";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -155,10 +156,15 @@ export default async function IdentidadeVisualPage() {
       <PublicHero
         image="fachada"
         title={copy.title}
-        breadcrumb={{
-          homeLabel: locale === "en" ? "Home" : "Início",
-          currentLabel: locale === "en" ? "Visual identity" : "Identidade visual",
-        }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/identidade-visual")
+            ? {
+                homeLabel: locale === "en" ? "Home" : "Início",
+                currentLabel: locale === "en" ? "Visual identity" : "Identidade visual",
+              }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/identidade-visual")}
         compact
       />
 

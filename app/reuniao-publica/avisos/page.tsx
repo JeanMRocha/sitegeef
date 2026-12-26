@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listReuniaoPublicaAvisos } from "@/lib/reuniao-publica/avisos";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export const metadata: Metadata = {
   title: "Avisos da reunião pública | GEEF",
@@ -15,7 +16,12 @@ export default async function ReuniaoPublicaAvisosPage() {
       <PublicHero
         image="salao"
         title="Avisos"
-        breadcrumb={{ homeLabel: "Início", currentLabel: "Avisos" }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/reuniao-publica/avisos")
+            ? { homeLabel: "Início", currentLabel: "Avisos" }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/reuniao-publica/avisos")}
         compact
       />
 

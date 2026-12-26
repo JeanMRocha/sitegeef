@@ -17,6 +17,7 @@ export default async function ParticipeVoluntariadoPage() {
     <ContentPageView
       locale={locale}
       slug="participe-voluntariado"
+      rota="/participe/voluntariado"
       page={{
         title: english ? "Volunteering" : "Voluntariado",
         summary: english ? "Offer your time, care and skills to the house." : "Ofereça seu tempo, cuidado e habilidades à casa.",

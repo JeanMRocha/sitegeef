@@ -16,6 +16,7 @@ export default async function ReuniaoPublicaLeituraPage() {
     <ContentPageView
       locale={locale}
       slug="reuniao-publica-leitura"
+      rota="/reuniao-publica/leitura"
       page={{
         title: locale === "en" ? "Meeting readings" : "Leituras da reunião pública",
         summary: locale === "en" ? "Selected texts connected to the theme of each meeting." : "Seleções de textos relacionadas ao tema de cada reunião.",

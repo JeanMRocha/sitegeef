@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PublicHero } from '@/components/public-hero';
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 export const metadata: Metadata = {
   title: 'Estatuto e Regras | GEEF',
@@ -60,7 +61,12 @@ export default async function EstatutoERegrasPage() {
       <PublicHero
         image="fachada"
         title="Estatuto e Regras"
-        breadcrumb={{ homeLabel: 'Início', currentLabel: 'Estatuto e Regras' }}
+        breadcrumb={
+          rotaExibeBreadcrumb('/estatuto-e-regras')
+            ? { homeLabel: 'Início', currentLabel: 'Estatuto e Regras' }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones('/estatuto-e-regras')}
         action={
           <Link className="content-hero-action" href="/minha-area#quer-ser-tarefeiro">
             Minha Área

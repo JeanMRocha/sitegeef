@@ -13,5 +13,5 @@ export default async function ParticipeDoacoesPage() {
   const locale = await getRequestLocale();
   const page = getLocalizedContentPage("doacoes", locale);
   if (!page) return null;
-  return <ContentPageView page={page} locale={locale} slug="participe-doacoes" />;
+  return <ContentPageView page={page} locale={locale} slug="participe-doacoes" rota="/participe/doacoes" />;
 }
