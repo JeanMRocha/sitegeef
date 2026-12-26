@@ -6,6 +6,7 @@ import { BookIcon, GroupIcon, HeartIcon, MailIcon } from "@/components/site-icon
 import { EvangelhoLarGuide } from "@/components/evangelho-lar-guide";
 import { EditorialStory } from "@/components/editorial-story";
 import { PublicHero, type PublicHeroImageKey } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type ContentPageViewProps = {
   page: ContentPage;
@@ -48,6 +49,8 @@ export function ContentPageView({
     !isAgenda &&
     page.sections.length >= 2;
   const heroImage = resolveHeroImage(slug);
+  const rota = `/${slug}`;
+  const migrada = rotaUsaMenuIcones(rota);
   const heroAction =
     slug === "evangelho-no-lar" ? (
       <Link className="content-hero-action" href="/evangelho-no-lar/guia">
@@ -66,12 +69,17 @@ export function ContentPageView({
         title={page.title}
         subtitle={page.summary || undefined}
         intro={!compactHero && !useEditorialStory ? page.intro || undefined : undefined}
-        breadcrumb={{
-          homeLabel: locale === "en" ? "Home" : "Início",
-          currentLabel: page.title,
-        }}
+        breadcrumb={
+          rotaExibeBreadcrumb(rota)
+            ? {
+                homeLabel: locale === "en" ? "Home" : "Início",
+                currentLabel: page.title,
+              }
+            : undefined
+        }
         action={heroAction}
         compact={!useEditorialStory}
+        menuIcones={migrada}
       />
 
       {slug === "evangelho-no-lar" ? (
