@@ -115,8 +115,9 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
   it("fatia 1a monta o menu pela fonte única, sem lista própria", () => {
     for (const [rota, fonte] of Object.entries(fatia1a)) {
       expect(fonte).toContain("@/lib/menu-icones");
-      expect(fonte).toContain(`menuIcones={rotaUsaMenuIcones("${rota}")}`);
-      expect(fonte).toContain(`rotaExibeBreadcrumb("${rota}")`);
+      // Aspas simples ou duplas conforme o estilo do arquivo da tela.
+      expect(fonte).toMatch(new RegExp(`menuIcones=\\{rotaUsaMenuIcones\\(["']${rota}["']\\)\\}`));
+      expect(fonte).toMatch(new RegExp(`rotaExibeBreadcrumb\\(["']${rota}["']\\)`));
     }
   });
 
