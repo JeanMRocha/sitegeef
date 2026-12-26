@@ -5,7 +5,8 @@ import { IconMusic } from "@/components/icons";
 import { BookIcon, GroupIcon, HeartIcon, MailIcon } from "@/components/site-icons";
 import { EvangelhoLarGuide } from "@/components/evangelho-lar-guide";
 import { EditorialStory } from "@/components/editorial-story";
-import { PublicHero, type PublicHeroImageKey } from "@/components/public-hero";
+import { PublicHero } from "@/components/public-hero";
+import { resolveHeroImage } from "@/lib/hero-images";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type ContentPageViewProps = {
@@ -22,15 +23,6 @@ type ContentPageViewProps = {
   compactHero?: boolean;
   sequenceDiagram?: boolean;
 };
-
-function resolveHeroImage(slug: string): PublicHeroImageKey {
-  if (slug.startsWith("participe")) return "acao";
-  if (slug === "atividades" || slug === "estudos" || slug === "agenda" || slug === "programacao" || slug === "reuniao-publica-leitura") {
-    return "salao";
-  }
-  if (slug === "quem-somos") return "fachada";
-  return "fachada";
-}
 
 function ProgramacaoStepIcon({ label }: { label: string }) {
   if (label.startsWith("Música")) return <IconMusic size={20} />;
