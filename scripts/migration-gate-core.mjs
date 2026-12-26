@@ -15,28 +15,36 @@ function versaoDoArquivo(file) {
 export function avaliarHistoricoRemoto(manifest, remoteVersions) {
   const remote = new Set(remoteVersions);
   const expected = new Set();
-  const appliedVersions = new Set();
-  const pendingVersions = new Set();
+  const missingApplied = new Set();
+  const pendingJaAplicadas = new Set();
 
   for (const item of manifest.local_files || []) {
     const version = versaoDoArquivo(item.file);
-    if (version) {
-      expected.add(version);
-      if (item.state === 'pending') pendingVersions.add(version);
-      else appliedVersions.add(version);
+    const alias = item.remote_version ? String(item.remote_version) : null;
+    if (alias) expected.add(alias);
+    if (!version) continue;
+
+    expected.add(version);
+    const found = remote.has(version) || (alias !== null && remote.has(alias));
+    if (item.state === 'pending') {
+      if (found) pendingJaAplicadas.add(version);
+    } else if (!found) {
+      missingApplied.add(version);
     }
-    if (item.remote_version) expected.add(String(item.remote_version));
   }
   for (const checkpoint of manifest.remote_checkpoints || []) {
     if (checkpoint.version) expected.add(String(checkpoint.version));
   }
 
   const unexpectedRemote = [...remote].filter((version) => !expected.has(version)).sort();
-  const missingApplied = [...appliedVersions].filter((version) => !remote.has(version)).sort();
-  const pendingJaAplicadas = [...pendingVersions].filter((version) => remote.has(version)).sort();
   const unmappedRemote = (manifest.remote_checkpoints || [])
     .filter((item) => item.state === 'unmapped_remote' && remote.has(String(item.version)))
     .map((item) => String(item.version));
 
-  return { unexpectedRemote, missingApplied, pendingJaAplicadas, unmappedRemote };
+  return {
+    unexpectedRemote,
+    missingApplied: [...missingApplied].sort(),
+    pendingJaAplicadas: [...pendingJaAplicadas].sort(),
+    unmappedRemote,
+  };
 }

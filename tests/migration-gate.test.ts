@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { avaliarHistoricoRemoto } from '../scripts/migration-gate-core.mjs';
 
@@ -39,6 +39,24 @@ describe('gate de migrations — comparação do histórico remoto', () => {
       '20260527024607',
     ]);
     expect(resultado.unexpectedRemote).toEqual([]);
+    expect(resultado.missingApplied).toEqual([]);
+  });
+
+  it('aplicação com alias MCP não gera falso aviso de migration ausente', () => {
+    const item = {
+      file: '20261225190000_publicacoes_escrita_editor.sql',
+      state: 'applied_remote',
+      remote_version: '20261226031731',
+    };
+    const manifesto = { local_files: [item] };
+    expect(avaliarHistoricoRemoto(manifesto, ['20261226031731'])).toEqual({
+      unexpectedRemote: [], missingApplied: [], pendingJaAplicadas: [], unmappedRemote: [],
+    });
+    expect(avaliarHistoricoRemoto(manifesto, ['20261225190000']).missingApplied).toEqual([]);
+    expect(avaliarHistoricoRemoto(manifesto, []).missingApplied).toEqual(['20261225190000']);
+    expect(avaliarHistoricoRemoto(
+      { local_files: [{ ...item, state: 'pending' }] }, ['20261226031731'],
+    ).pendingJaAplicadas).toEqual(['20261225190000']);
   });
 
   it('versão remota desconhecida reprova', () => {
@@ -69,15 +87,14 @@ describe('gate de migrations — comparação do histórico remoto', () => {
     expect(resultado.unmappedRemote).toEqual(['20260527031336']);
   });
 
-  it('manifesto real está reconciliado: 195 arquivos e nenhuma pending', () => {
+  it('manifesto real registra os arquivos e a aplicação da escrita de publicações', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../supabase/MIGRATION_MANIFEST.json', import.meta.url), 'utf8'),
     );
-    expect(manifest.local_files).toHaveLength(195);
-    const pendentes = manifest.local_files.filter(
-      (item: { state: string }) => item.state === 'pending',
-    );
-    expect(pendentes).toEqual([]);
+    const arquivos = readdirSync(new URL('../supabase/migrations', import.meta.url))
+      .filter((file) => file.endsWith('.sql'))
+      .sort();
+    expect(manifest.local_files.map((item: { file: string }) => item.file).sort()).toEqual(arquivos);
     const escrita = manifest.local_files.find(
       (item: { file: string }) =>
         item.file === '20261225190000_publicacoes_escrita_editor.sql',
