@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export const metadata = {
   title: "Reunião pública | GEEF",
@@ -21,7 +22,12 @@ export default function ReuniaoPublicaPage() {
       <PublicHero
         image="salao"
         title="Reunião pública"
-        breadcrumb={{ homeLabel: "Início", currentLabel: "Reunião pública" }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/reuniao-publica")
+            ? { homeLabel: "Início", currentLabel: "Reunião pública" }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/reuniao-publica")}
         compact
       />
 
