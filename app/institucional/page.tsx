@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -67,7 +68,15 @@ export default async function InstitucionalPage() {
       <PublicHero
         image="pioneiros"
         title={copy.title}
-        breadcrumb={{ homeLabel: isEn ? "Home" : "Início", currentLabel: isEn ? "Affiliations" : "Credibilidade" }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/institucional")
+            ? {
+                homeLabel: isEn ? "Home" : "Início",
+                currentLabel: isEn ? "Affiliations" : "Credibilidade",
+              }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/institucional")}
         compact
       />
 

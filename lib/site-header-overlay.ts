@@ -1,5 +1,6 @@
 /**
- * Cabeçalho sobre a foto (protótipo Home + Quem Somos).
+ * Cabeçalho sobre a foto (Home + Quem Somos; fatia 1a: notícias,
+ * reunião pública, contato, institucional e livros).
  *
  * Fonte única de verdade do opt-in e dos estados: o componente só lê daqui,
  * o CSS só reage às classes. Replicar para outra tela = adicionar a rota
@@ -10,8 +11,17 @@
  * limiar de rolagem e histerese abaixo.
  */
 
-/** Rotas com herói fotográfico aprovadas para o protótipo. */
-export const ROTAS_CABECALHO_SOBRE_FOTO = ["/", "/quem-somos"] as const;
+/** Rotas com herói fotográfico aprovadas (foto conferida por tela). */
+export const ROTAS_CABECALHO_SOBRE_FOTO = [
+  "/",
+  "/quem-somos",
+  // Fatia 1a (26/12/2026): herói compacto com foto nas cinco.
+  "/noticias",
+  "/reuniao-publica",
+  "/contato",
+  "/institucional",
+  "/biblioteca/livros",
+] as const;
 
 /** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */
 export const LIMIAR_ROLAGEM_FUNDO_PX = 24;
