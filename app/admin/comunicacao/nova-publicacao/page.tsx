@@ -17,6 +17,7 @@ export const metadata = {
 type PessoaOption = {
   id: string;
   nome: string;
+  email?: string | null;
 };
 
 function valoresDoFormulario(formData: FormData): PublicacaoFormValues {
