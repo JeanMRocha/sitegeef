@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MenuIcones } from "@/components/menu-icones";
 
 export type PublicHeroImageKey = "fachada" | "salao" | "pioneiros" | "acao" | "sede";
 
@@ -22,6 +23,12 @@ type PublicHeroProps = {
   };
   action?: ReactNode;
   compact?: boolean;
+  /**
+   * Menu de ícones único, no topo do herói (telas migradas, sem frase).
+   * Com menu de ícones não há breadcrumb: o menu é a navegação e o
+   * título identifica a página (decisão de Jean, 26/12/2026).
+   */
+  menuIcones?: boolean;
 };
 
 export function PublicHero({
@@ -32,6 +39,7 @@ export function PublicHero({
   breadcrumb,
   action,
   compact = false,
+  menuIcones = false,
 }: Readonly<PublicHeroProps>) {
   const media = HERO_IMAGE_MAP[image];
 
@@ -48,8 +56,9 @@ export function PublicHero({
         aria-hidden="true"
       />
       <div className="story-hero-overlay" aria-hidden="true" />
+      {menuIcones && <MenuIcones posicao="topo" />}
       <div className="story-hero-inner">
-        {breadcrumb && (
+        {breadcrumb && !menuIcones && (
           <nav
             className="content-breadcrumb story-breadcrumb"
             aria-label={breadcrumb.homeLabel === "Home" ? "Breadcrumb" : "Navegação estrutural"}

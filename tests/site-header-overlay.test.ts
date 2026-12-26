@@ -118,10 +118,10 @@ describe("cabeçalho sobre a foto: contrato visual no CSS", () => {
 });
 
 describe("ajuste 26/12/2026: mesmo cabeçalho, fundo total, logo legível", () => {
-  it("abas de contexto viram barra flutuante fora do fluxo do cabeçalho", () => {
-    expect(css).toContain(".site-header--overlay .site-context-tabs");
-    expect(css).toContain("position: absolute");
-    expect(css).toContain("border-radius: 999px");
+  it("abas de palavras flutuantes saíram: tela migrada usa menu de ícones", () => {
+    // Decisão de Jean em 26/12/2026; ver lib/menu-icones.ts e
+    // tests/menu-icones.test.ts. A barra flutuante da #42 foi removida.
+    expect(css).not.toContain(".site-header--overlay .site-context-tabs");
   });
 
   it("altura do cabeçalho mobile é de uma fileira nas duas telas", () => {

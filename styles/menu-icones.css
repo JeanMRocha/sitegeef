@@ -1,0 +1,241 @@
+/* ===== Menu de ícones em duas linhas (padrão único, 26/12/2026) =====
+   Extraído de styles/globals.css sem mudança visual na Home.
+   Componente: components/menu-icones.tsx; itens: lib/public-nav.ts;
+   rotas migradas: lib/menu-icones.ts. Mesmo desenho em todas as telas;
+   posicao="topo" só sobe o menu nas telas sem frase/subtítulo. */
+.menu-icones {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.15rem;
+}
+
+.menu-icones::-webkit-scrollbar {
+  display: none;
+}
+
+.menu-icones-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 1 0 54px;
+  max-width: 72px;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 248, 243, 0.9);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.menu-icones-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 0;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(14, 4, 10, 0.18);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.menu-icones-btn:hover .menu-icones-circle,
+.menu-icones-btn:focus-visible .menu-icones-circle,
+.menu-icones-btn.is-open .menu-icones-circle {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-2px);
+}
+
+.menu-icones-btn:focus-visible {
+  outline: 2px solid #fffaf5;
+  outline-offset: 2px;
+  border-radius: 15px;
+}
+
+.menu-icones-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: rgba(255, 248, 243, 0.92);
+  white-space: nowrap;
+}
+
+/* Floating frosted icon submenu matching the main icon nav */
+.menu-icones-popover {
+  position: fixed;
+  z-index: 4000;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem 0.35rem;
+  padding: 0.6rem 0.55rem;
+  border-radius: 18px;
+  background: rgba(255, 251, 247, 0.56);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 0;
+  box-shadow: 0 18px 44px rgba(14, 4, 10, 0.22);
+  animation: menu-icones-popover-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root.dark .menu-icones-popover {
+  background: rgba(20, 12, 18, 0.48);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.42);
+}
+
+.menu-icones-popover-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 58px;
+  min-height: 44px;
+  width: auto;
+  padding: 0.05rem 0.1rem;
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--font-body);
+}
+
+.menu-icones-popover-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(110, 18, 73, 0.12);
+  border: 0;
+  color: var(--uva);
+  transition: transform 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.menu-icones-popover-item:hover .menu-icones-popover-circle,
+.menu-icones-popover-item:focus-visible .menu-icones-popover-circle {
+  background: var(--uva);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.menu-icones-popover-item:focus-visible {
+  outline: 2px solid var(--uva-700, #6e1249);
+  outline-offset: 2px;
+  border-radius: 11px;
+}
+
+.menu-icones-popover-label {
+  font-size: 0.63rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+:root.dark .menu-icones-popover-circle {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+:root.dark .menu-icones-popover-item:hover .menu-icones-popover-circle,
+:root.dark .menu-icones-popover-item:focus-visible .menu-icones-popover-circle {
+  background: rgba(143, 29, 98, 0.88);
+  color: #ffffff;
+}
+
+:root.dark .menu-icones-popover-label {
+  color: rgba(255, 248, 243, 0.92);
+}
+
+@media (min-width: 720px) {
+  .menu-icones,
+  .menu-icones-popover {
+    display: none;
+  }
+}
+
+@keyframes menu-icones-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* Grupo da rota atual: mesmo vidro clareado do estado aberto, sem
+   depender só de cor (rótulo em peso maior). */
+.menu-icones-btn.is-route-active .menu-icones-circle {
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 8px 20px rgba(14, 4, 10, 0.18),
+    inset 0 0 0 1px rgba(255, 250, 245, 0.55);
+}
+
+.menu-icones-btn.is-route-active .menu-icones-label {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Subpágina atual dentro do popover do grupo. */
+.menu-icones-popover-item.is-active .menu-icones-popover-circle {
+  background: var(--uva);
+  color: #ffffff;
+}
+
+.menu-icones-popover-item.is-active .menu-icones-popover-label {
+  font-weight: 700;
+}
+
+/* Telas sem frase/subtítulo: o mesmo menu sobe para logo abaixo do
+   cabeçalho sobre a foto (Quem Somos; depois, as demais migradas). */
+.menu-icones--topo {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--site-header-overlay-height, 60px) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1160px, calc(100% - 2.5rem));
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-icones-circle,
+  .menu-icones-popover,
+  .menu-icones-popover-circle {
+    animation: none;
+    transition: none;
+  }
+
+  .menu-icones-btn:hover .menu-icones-circle,
+  .menu-icones-btn:focus-visible .menu-icones-circle,
+  .menu-icones-popover-item:hover .menu-icones-popover-circle,
+  .menu-icones-popover-item:focus-visible .menu-icones-popover-circle {
+    transform: none;
+  }
+}
+
+/* Herói com menu no topo ganha a altura do herói da Home no celular,
+   para menu, título e resumo não se sobreporem. */
+@media (max-width: 719px) {
+  .story-hero:has(> .menu-icones--topo) {
+    min-height: clamp(480px, 74vh, 660px);
+  }
+}

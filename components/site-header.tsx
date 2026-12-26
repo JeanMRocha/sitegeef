@@ -19,6 +19,7 @@ import {
   rotaTemCabecalhoSobreFoto,
   type EstadoCabecalho,
 } from "@/lib/site-header-overlay";
+import { rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type SiteHeaderProps = {
   locale: Locale;
@@ -53,24 +54,28 @@ export function SiteHeader({
     { href: "/reuniao-publica/musicas/passes", label: "Passes", shortLabel: "Passes" },
   ];
 
-  const contextTabs: PublicNavLink[] = onMusicPath
-    ? musicLinks
-    : routeGroup
-      ? [{ href: "/", label: "Início", shortLabel: "Início" }, ...routeGroup.links]
-      : pathname === "/contato" || pathname.startsWith("/contato/")
-        ? [
-            { href: "/", label: "Início", shortLabel: "Início" },
-            { href: "/contato", label: "Contato", shortLabel: "Contato" },
-          ]
-        : pathname !== "/"
+  // Tela migrada para o menu de ícones não tem abas de palavras
+  // (decisão de Jean, 26/12/2026): subpáginas ficam no popover do grupo.
+  const contextTabs: PublicNavLink[] = rotaUsaMenuIcones(pathname)
+    ? []
+    : onMusicPath
+      ? musicLinks
+      : routeGroup
+        ? [{ href: "/", label: "Início", shortLabel: "Início" }, ...routeGroup.links]
+        : pathname === "/contato" || pathname.startsWith("/contato/")
           ? [
               { href: "/", label: "Início", shortLabel: "Início" },
-              { href: "/quem-somos", label: "A Casa", shortLabel: "A Casa" },
-              { href: "/reuniao-publica", label: "Reunião", shortLabel: "Reunião" },
-              { href: "/biblioteca/livros", label: "Biblioteca", shortLabel: "Livros" },
-              { href: "/noticias", label: "Notícias", shortLabel: "Notícias" },
+              { href: "/contato", label: "Contato", shortLabel: "Contato" },
             ]
-          : [];
+          : pathname !== "/"
+            ? [
+                { href: "/", label: "Início", shortLabel: "Início" },
+                { href: "/quem-somos", label: "A Casa", shortLabel: "A Casa" },
+                { href: "/reuniao-publica", label: "Reunião", shortLabel: "Reunião" },
+                { href: "/biblioteca/livros", label: "Biblioteca", shortLabel: "Livros" },
+                { href: "/noticias", label: "Notícias", shortLabel: "Notícias" },
+              ]
+            : [];
 
   function clearCloseTimer() {
     if (closeTimerRef.current !== null) {

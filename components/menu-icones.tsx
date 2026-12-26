@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { PUBLIC_NAV_GROUPS, type PublicNavGroup, type PublicNavGroupKey } from "@/lib/public-nav";
+import { usePathname } from "next/navigation";
+import {
+  PUBLIC_NAV_GROUPS,
+  findActiveNavGroup,
+  isMusicRoute,
+  isNavLinkActive,
+  type PublicNavGroup,
+  type PublicNavGroupKey,
+} from "@/lib/public-nav";
 
 type PopoverPos = {
   top: number;
@@ -193,7 +201,25 @@ function SublinkIcon({ href }: { href: string }) {
   );
 }
 
-export function HeroIconNav() {
+export type MenuIconesProps = {
+  /**
+   * "hero": dentro do herói, abaixo do título/frase (Home).
+   * "topo": logo abaixo do cabeçalho, para telas sem frase/subtítulo
+   * (Quem Somos e demais telas migradas). Mesmo desenho, só sobe.
+   */
+  posicao?: "hero" | "topo";
+};
+
+/**
+ * Menu único de ícones em duas linhas (cápsula de vidro + rótulo).
+ * Itens, ícones de grupo e subpáginas vêm de lib/public-nav.ts (fonte
+ * única). Tocar num grupo abre o popover com as subpáginas dele — é assim
+ * que Credibilidade/Estatuto/Marca seguem alcançáveis sem abas de palavras.
+ */
+export function MenuIcones({ posicao = "hero" }: MenuIconesProps) {
+  const pathname = usePathname();
+  const grupoDaRota = findActiveNavGroup(pathname);
+  const onMusicPath = isMusicRoute(pathname);
   const [activeGroup, setActiveGroup] = useState<PublicNavGroup | null>(null);
   const [popoverPos, setPopoverPos] = useState<PopoverPos>({ top: 0, left: 12, width: 340 });
   const navRef = useRef<HTMLElement>(null);
@@ -264,22 +290,24 @@ export function HeroIconNav() {
 
   return (
     <>
-      <nav ref={navRef} className="hero-icon-nav" aria-label="Navegação rápida">
+      <nav ref={navRef} className={`menu-icones${posicao === "topo" ? " menu-icones--topo" : ""}`} aria-label="Navegação rápida">
         {PUBLIC_NAV_GROUPS.map((group) => {
           const isOpen = activeGroup?.key === group.key;
+          const isRouteActive = grupoDaRota?.key === group.key;
           return (
             <button
               key={group.key}
               type="button"
-              className={`hero-icon-btn${isOpen ? " is-active" : ""}`}
+              className={`menu-icones-btn${isOpen ? " is-open" : ""}${isRouteActive ? " is-route-active" : ""}`}
               aria-expanded={isOpen}
               aria-haspopup="menu"
+              aria-current={isRouteActive ? "true" : undefined}
               onClick={() => toggleGroup(group)}
             >
-              <span className="hero-icon-circle" aria-hidden="true">
+              <span className="menu-icones-circle" aria-hidden="true">
                 <GroupIcon groupKey={group.key} />
               </span>
-              <span className="hero-icon-label">{group.shortLabel}</span>
+              <span className="menu-icones-label">{group.shortLabel}</span>
             </button>
           );
         })}
@@ -288,7 +316,7 @@ export function HeroIconNav() {
       {activeGroup && typeof document !== "undefined" && createPortal(
         <div
           ref={popoverRef}
-          className="hero-icon-popover"
+          className="menu-icones-popover"
           role="menu"
           aria-label={activeGroup.label}
           style={{
@@ -302,15 +330,16 @@ export function HeroIconNav() {
               key={`${activeGroup.key}-${item.href}`}
               href={item.href}
               role="menuitem"
-              className="hero-icon-popover-item"
+              className={`menu-icones-popover-item${isNavLinkActive(pathname, item.href, onMusicPath) ? " is-active" : ""}`}
+              aria-current={isNavLinkActive(pathname, item.href, onMusicPath) ? "page" : undefined}
               target={item.openInNewTab ? "_blank" : undefined}
               rel={item.openInNewTab ? "noopener noreferrer" : undefined}
               onClick={() => setActiveGroup(null)}
             >
-              <span className="hero-icon-popover-circle" aria-hidden="true">
+              <span className="menu-icones-popover-circle" aria-hidden="true">
                 <SublinkIcon href={item.href} />
               </span>
-              <span className="hero-icon-popover-label">
+              <span className="menu-icones-popover-label">
                 {item.shortLabel ?? item.label}
               </span>
             </Link>

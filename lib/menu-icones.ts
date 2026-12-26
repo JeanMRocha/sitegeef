@@ -1,0 +1,41 @@
+/**
+ * Menu de ícones em duas linhas (ícone em cápsula de vidro + rótulo):
+ * padrão visual único de navegação rápida, decisão de Jean em 26/12/2026.
+ *
+ * Fonte única de verdade de ONDE o menu de ícones substitui as abas de
+ * palavras: o componente (components/menu-icones.tsx) lê os itens de
+ * lib/public-nav.ts, e o cabeçalho lê daqui para não renderizar as abas
+ * de contexto nas telas já migradas. Nenhuma tela cria variante própria:
+ * migrar uma tela = adicionar a rota aqui + montar <MenuIcones> no herói
+ * dela (posicao="topo" quando não há frase/subtítulo, como em Quem Somos).
+ *
+ * Base pensada para TODAS as telas, em fatias revisáveis:
+ * 1. Home + Quem Somos (esta PR);
+ * 2. públicas com foto (fatia 1a/1b do plano de identidade);
+ * 3. públicas sem foto: mesmo menu, cabeçalho nasce com fundo;
+ * 4. Minha Área/perfil: mesmo menu, resolvendo o mobile (E3) na origem;
+ * 5. admin: mesma base de ícones/estado ativo no shell, sem foto.
+ * Telas especiais (músicas de palco, login) só entram com desenho próprio
+ * aprovado, reusando esta base — nunca uma cópia dela.
+ *
+ * Breadcrumb: tela migrada NÃO tem breadcrumb ("Início / Quem somos") —
+ * decisão de Jean em 26/12/2026: o menu de ícones é a navegação e o
+ * título identifica a página. Quem renderiza breadcrumb consulta
+ * rotaExibeBreadcrumb() aqui, nunca uma lista própria.
+ */
+
+/** Rotas já migradas para o menu de ícones (sem abas de palavras). */
+export const ROTAS_MENU_ICONES = ["/", "/quem-somos"] as const;
+
+export function rotaUsaMenuIcones(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (ROTAS_MENU_ICONES as readonly string[]).includes(pathname);
+}
+
+/**
+ * Breadcrumb só em tela ainda não migrada. Na migrada, o menu de ícones
+ * é a navegação e o título é a identificação da página (Jean, 26/12/2026).
+ */
+export function rotaExibeBreadcrumb(pathname: string | null): boolean {
+  return !rotaUsaMenuIcones(pathname);
+}

@@ -21,6 +21,7 @@ import { getRequestLocale } from "@/lib/multilingual/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
 import "@/styles/theme.css";
 import "@/styles/globals.css";
+import "@/styles/menu-icones.css";
 import "@/styles/site-header.css";
 
 export async function generateMetadata(): Promise<Metadata> {
