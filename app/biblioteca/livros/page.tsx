@@ -84,7 +84,7 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
   return (
     <main className="content-page content-page--public-flow biblioteca-books-page">
       <PublicHero
-        image="salao"
+        image="historia-estudo"
         title="Livros"
         breadcrumb={
           rotaExibeBreadcrumb("/biblioteca/livros")

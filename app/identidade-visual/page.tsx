@@ -154,7 +154,7 @@ export default async function IdentidadeVisualPage() {
         }
       `}</style>
       <PublicHero
-        image="fachada"
+        image="missao-luz"
         title={copy.title}
         breadcrumb={
           rotaExibeBreadcrumb("/identidade-visual")

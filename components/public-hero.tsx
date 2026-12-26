@@ -2,15 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MenuIcones } from "@/components/menu-icones";
 
-export type PublicHeroImageKey = "fachada" | "salao" | "pioneiros" | "acao" | "sede";
+import { heroImageMedia, type HeroImageKey } from "@/lib/hero-images";
 
-const HERO_IMAGE_MAP: Record<PublicHeroImageKey, { src: string; position: string }> = {
-  fachada: { src: "/images/geef/geef-fachada-2026.jpg", position: "center 30%" },
-  salao: { src: "/images/geef/geef-salao-2026.jpg", position: "center 52%" },
-  pioneiros: { src: "/images/geef/pioneiros-geef.jpg", position: "center 24%" },
-  acao: { src: "/images/geef/acao-fraterna.jpg", position: "center 28%" },
-  sede: { src: "/images/geef/sede-geef.jpg", position: "center 42%" },
-};
+/** Compatibilidade: a fonte única das fotos é lib/hero-images.ts. */
+export type PublicHeroImageKey = HeroImageKey;
 
 type PublicHeroProps = {
   image?: PublicHeroImageKey;
@@ -41,7 +36,7 @@ export function PublicHero({
   compact = false,
   menuIcones = false,
 }: Readonly<PublicHeroProps>) {
-  const media = HERO_IMAGE_MAP[image];
+  const media = heroImageMedia(image);
 
   return (
     <section
