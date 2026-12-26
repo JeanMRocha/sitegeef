@@ -1,0 +1,69 @@
+name: Supabase GEEF - Read-only access check
+
+on:
+  push:
+    branches:
+      - 'qa/supabase-readonly-access-20261226'
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify GEEF migration-history read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check repository secret via read-only Management API
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+          import urllib.error
+
+          token = os.environ.get("SUPABASE_ACCESS_TOKEN", "")
+          if not token:
+              print("Credential unavailable in this workflow.")
+              sys.exit(1)
+
+          # Read-only endpoint; never log headers, body, rows or credential.
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+          request = urllib.request.Request(
+              "https://api.supabase.com/v1/projects/nycgpokqlmrfzegjlrwa/database/migrations",
+              headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+              method="GET",
+          )
+          try:
+              with opener.open(request, timeout=30) as response:
+                  if response.status != 200:
+                      print("Unexpected HTTP status:", response.status)
+                      sys.exit(1)
+                  result = json.load(response)
+          except urllib.error.HTTPError as err:
+              print("Supabase HTTP status:", err.code)
+              sys.exit(1)
+          except Exception:
+              print("Supabase read failed (transport or response error).")
+              sys.exit(1)
+
+          if not isinstance(result, list) or any(
+              not isinstance(item, dict) or not isinstance(item.get("version"), str)
+              for item in result
+          ):
+              print("Unexpected migration-history response.")
+              sys.exit(1)
+
+          print("GEEF: HTTP 200, migration-history read verified.")
+          print("Number of registered migrations:", len(result))
+          print("Publication migration registered:", any(
+              item["version"] in ("20261225190000", "20261226031731")
+              for item in result
+          ))
+          PY
