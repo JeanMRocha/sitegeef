@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin, normalizeInternalPath } from "@/lib/security";
 import { isEmailAllowlisted } from "@/lib/auth/allowlist";
+import { sincronizarNomePessoaDoPerfil } from "@/lib/auth/sync-pessoa-nome";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -17,6 +18,13 @@ export async function GET(request: NextRequest) {
       const { data: userData } = await supabase.auth.getUser();
       const userEmail = userData.user?.email;
       if (userEmail && (await isEmailAllowlisted(userEmail))) {
+        // Nome do perfil Google preenche pessoas.nome se ainda for o
+        // prefixo do e-mail; nunca sobrescreve nome manual nem bloqueia.
+        try {
+          if (userData.user) await sincronizarNomePessoaDoPerfil(userData.user);
+        } catch {
+          // sincronização é best-effort; o login segue normalmente
+        }
         return NextResponse.redirect(new URL(next, appOrigin));
       }
 
