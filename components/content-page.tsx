@@ -12,6 +12,13 @@ type ContentPageViewProps = {
   page: ContentPage;
   locale: Locale;
   slug: string;
+  /**
+   * Rota real da tela, quando difere de `/${slug}` (ex.: slug
+   * "participe-doacoes" mora em /participe/doacoes). A decisão de
+   * migrar continua só nas listas de lib/menu-icones.ts e
+   * lib/site-header-overlay.ts — aqui entra só o fato da rota.
+   */
+  rota?: string;
   compactHero?: boolean;
   sequenceDiagram?: boolean;
 };
@@ -39,6 +46,7 @@ export function ContentPageView({
   page,
   locale,
   slug,
+  rota: rotaProp,
   compactHero = false,
   sequenceDiagram = false,
 }: Readonly<ContentPageViewProps>) {
@@ -49,7 +57,7 @@ export function ContentPageView({
     !isAgenda &&
     page.sections.length >= 2;
   const heroImage = resolveHeroImage(slug);
-  const rota = `/${slug}`;
+  const rota = rotaProp ?? `/${slug}`;
   const migrada = rotaUsaMenuIcones(rota);
   const heroAction =
     slug === "evangelho-no-lar" ? (
