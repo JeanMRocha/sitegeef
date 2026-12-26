@@ -20,7 +20,7 @@ export default function ReuniaoPublicaPage() {
   return (
     <main className="content-page content-page--public-flow">
       <PublicHero
-        image="salao"
+        image="reuniao-noite"
         title="Reunião pública"
         breadcrumb={
           rotaExibeBreadcrumb("/reuniao-publica")
