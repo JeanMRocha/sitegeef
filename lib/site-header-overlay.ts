@@ -1,6 +1,7 @@
 /**
  * Cabeçalho sobre a foto (Home + Quem Somos; fatia 1a: notícias,
- * reunião pública, contato, institucional e livros).
+ * reunião pública, contato, institucional e livros; fatia 1b: restante
+ * das públicas com herói fotográfico, incl. slugs de conteúdo).
  *
  * Fonte única de verdade do opt-in e dos estados: o componente só lê daqui,
  * o CSS só reage às classes. Replicar para outra tela = adicionar a rota
@@ -21,6 +22,26 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   "/contato",
   "/institucional",
   "/biblioteca/livros",
+  // Fatia 1b (26/12/2026): herói fotográfico conferido por tela.
+  "/estatuto-e-regras",
+  "/identidade-visual",
+  "/escalas",
+  "/reuniao-publica/avisos",
+  "/reuniao-publica/leitura",
+  "/participe/doacoes",
+  "/participe/voluntariado",
+  "/programacao",
+  "/atividades",
+  "/evangelizacao",
+  "/atendimento-fraterno",
+  "/estudos",
+  "/evangelho-no-lar",
+  "/participe",
+  "/doacoes",
+  "/ao-vivo",
+  "/lgpd",
+  "/cookies",
+  "/privacidade",
 ] as const;
 
 /** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */
