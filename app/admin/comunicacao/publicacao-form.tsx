@@ -7,6 +7,7 @@ import type {
   PublicacaoFormState,
   PublicacaoFormValues,
 } from '@/lib/publicacoes-resultado';
+import { nomeExibicaoAutor } from '@/lib/pessoa-nome';
 
 export type PublicacaoFormAction = (
   prevState: PublicacaoFormState,
@@ -16,6 +17,7 @@ export type PublicacaoFormAction = (
 type PessoaOption = {
   id: string;
   nome: string;
+  email?: string | null;
 };
 
 type PublicacaoFormProps = {
@@ -124,7 +126,7 @@ export function PublicacaoForm({
               <option value="">Selecione um autor</option>
               {pessoas.map((pessoa) => (
                 <option key={pessoa.id} value={pessoa.id}>
-                  {pessoa.nome}
+                  {nomeExibicaoAutor(pessoa)}
                 </option>
               ))}
             </select>
