@@ -104,3 +104,48 @@ project ref indicado e aguarda a conclusão da autenticação no navegador. Até
 esta versão da verificação, não houve leitura nem escrita remota. Não compartilhar
 nem registrar a URL OAuth temporária; após concluir o login, abrir uma sessão
 Codex nova e repetir a leitura mínima antes de qualquer operação remota.
+
+## Token no GitHub Actions (outro agente / CI)
+
+Para um agente ou workflow editar o banco sem depender da sessão MCP local,
+o repositório guarda um token de acesso pessoal do Supabase como secret do
+GitHub Actions:
+
+- Secret: `SUPABASE_ACCESS_TOKEN` (Settings → Secrets and variables →
+  Actions, neste repositório).
+- Projeto: `nycgpokqlmrfzegjlrwa` (não é segredo; pode ir como variável
+  `SUPABASE_PROJECT_REF` ou direto no workflow).
+- O valor nunca aparece no código, em log, em PR ou em chat. Quem cadastra
+  ou troca o valor é o dono da conta, colando direto na tela do GitHub.
+- Usar um token próprio para o GitHub (nome sugerido no Supabase:
+  `github-actions-sitegeef`), separado do token de qualquer agente local,
+  para poder revogar um sem derrubar o outro. Token de acesso pessoal é da
+  conta: tratar como credencial ampla e restringir o uso ao projeto acima.
+- Validade registrada do token atual: até julho de 2027. Renovar antes do
+  vencimento: gerar token novo no Supabase (Account → Access Tokens),
+  atualizar o secret no GitHub, validar com uma leitura e só então revogar
+  o antigo.
+
+Uso em workflow (exemplo; o secret só existe dentro do Actions, nenhum
+agente local lê o valor de volta):
+
+```yaml
+env:
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_PROJECT_REF: nycgpokqlmrfzegjlrwa
+steps:
+  - name: Validar acesso (somente leitura)
+    run: |
+      curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+        "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF" \
+        -o /dev/null && echo "acesso ok"
+```
+
+Regras para quem usar:
+
+- Leitura de conferência é livre; escrita e migration só com aprovação
+  explícita do Jean para aquela operação, seguindo o manifesto de
+  migrations e o gate do repositório.
+- Nunca imprimir o token (`echo`, `set -x` com o valor, artefato, log).
+- Se o secret faltar ou expirar, parar e avisar o Jean; não criar token
+  novo por conta própria nem reaproveitar token de outro projeto.
