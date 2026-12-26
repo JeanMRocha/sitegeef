@@ -14,6 +14,11 @@ import {
   type PublicNavLink,
 } from "@/lib/public-nav";
 import { SiteHeaderActions } from "@/components/site-header-actions";
+import {
+  resolverEstadoCabecalho,
+  rotaTemCabecalhoSobreFoto,
+  type EstadoCabecalho,
+} from "@/lib/site-header-overlay";
 
 type SiteHeaderProps = {
   locale: Locale;
@@ -34,6 +39,10 @@ export function SiteHeader({
   const headerRef = useRef<HTMLElement>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const sobreFoto = rotaTemCabecalhoSobreFoto(pathname);
+  const [estado, setEstado] = useState<EstadoCabecalho>(() =>
+    resolverEstadoCabecalho({ pathname, scrollY: 0, menuAberto: false }),
+  );
 
   const onMusicPath = isMusicRoute(pathname);
   const routeGroup = findActiveNavGroup(pathname);
@@ -84,7 +93,44 @@ export function SiteHeader({
 
   useEffect(() => {
     setOpenGroup(null);
+    setEstado(
+      resolverEstadoCabecalho({
+        pathname,
+        scrollY: typeof window === "undefined" ? 0 : window.scrollY,
+        menuAberto: false,
+      }),
+    );
   }, [pathname]);
+
+  // Só nas rotas opt-in: fundo entra ao rolar, sem custo nas demais telas.
+  useEffect(() => {
+    if (!sobreFoto) return;
+    let raf = 0;
+    function atualizar() {
+      raf = 0;
+      setEstado((anterior) =>
+        resolverEstadoCabecalho({
+          pathname,
+          scrollY: window.scrollY,
+          menuAberto: false,
+          estadoAnterior: anterior,
+        }),
+      );
+    }
+    function aoRolar() {
+      if (!raf) raf = window.requestAnimationFrame(atualizar);
+    }
+    atualizar();
+    window.addEventListener("scroll", aoRolar, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", aoRolar);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [pathname, sobreFoto]);
+
+  // Menu aberto sustenta o fundo; fora do opt-in, estado é "sem-foto".
+  const estadoExibido: EstadoCabecalho =
+    sobreFoto && openGroup !== null ? "rolado" : estado;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -113,7 +159,13 @@ export function SiteHeader({
   }
 
   return (
-    <header ref={headerRef} className="site-header">
+    <header
+      ref={headerRef}
+      className={`site-header${sobreFoto ? " site-header--overlay" : ""}${
+        estadoExibido === "sobre-foto" ? " is-over-photo" : ""
+      }${estadoExibido === "rolado" ? " is-scrolled" : ""}`}
+      data-header-state={estadoExibido}
+    >
       <div className="site-header-row">
         <Link href="/" className="site-header-brand" aria-label={site.name}>
           <span className="site-header-brand-logo">
