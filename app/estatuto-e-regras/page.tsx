@@ -59,7 +59,7 @@ export default async function EstatutoERegrasPage() {
   return (
     <main className="content-page content-page--public-flow">
       <PublicHero
-        image="fachada"
+        image="hero-casa"
         title="Estatuto e Regras"
         breadcrumb={
           rotaExibeBreadcrumb('/estatuto-e-regras')
