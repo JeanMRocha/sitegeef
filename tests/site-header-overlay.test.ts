@@ -116,3 +116,26 @@ describe("cabeçalho sobre a foto: contrato visual no CSS", () => {
     expect(header).toContain('pathname.startsWith("/admin")');
   });
 });
+
+describe("ajuste 26/12/2026: mesmo cabeçalho, fundo total, logo legível", () => {
+  it("abas de contexto viram barra flutuante fora do fluxo do cabeçalho", () => {
+    expect(css).toContain(".site-header--overlay .site-context-tabs");
+    expect(css).toContain("position: absolute");
+    expect(css).toContain("border-radius: 999px");
+  });
+
+  it("altura do cabeçalho mobile é de uma fileira nas duas telas", () => {
+    expect(css).not.toContain("0.35rem + 44px + env(safe-area-inset-top");
+  });
+
+  it("fundo ao rolar e véu ocupam a largura total da tela", () => {
+    expect(css).toContain(".site-header--overlay.is-scrolled::after");
+    expect(css).toContain("width: 100vw");
+    expect(css).toContain(":root.dark .site-header--overlay.is-scrolled::after");
+  });
+
+  it("logo tem sombra e vidro semitransparente sobre foto e no escuro", () => {
+    expect(css).toContain("drop-shadow(0 1px 6px rgba(0, 0, 0, 0.55))");
+    expect(css).toContain(":root.dark .site-header--overlay .site-header-brand");
+  });
+});
