@@ -732,51 +732,16 @@
 }
 
 /* ===== Ajuste 26/12/2026 (feedback de Jean após a #41 no ar) =====
-   1. Quem Somos ≠ Home: no mobile, Quem Somos tinha a fileira de abas de
-      contexto dentro do cabeçalho (Home não tem: contextTabs vazio em "/"
-      e a navegação rápida é o HeroIconNav). O cabeçalho em si fica igual
-      nas duas: as abas saem do fluxo do cabeçalho e viram barra flutuante
-      logo abaixo dele — navegação preservada, sem duplicar a da Home.
+   1. Quem Somos ≠ Home (superado pelo menu de ícones único, 26/12/2026):
+      as abas de palavras saíram das telas migradas; ver lib/menu-icones.ts.
    2. Fundo ao rolar em largura total (antes só o container central).
    3. Logo legível no tema escuro e sobre a foto: sombra + vidro
       semitransparente atrás da marca, sem redesenhar a logo. */
 
-/* Abas de contexto: barra flutuante abaixo do cabeçalho, só no opt-in.
-   No desktop seguem ocultas pela regra atual (min-width: 720px). */
-.site-header--overlay .site-context-tabs {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  right: 0;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(18, 8, 14, 0.42);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 250, 245, 0.22);
-  box-shadow: 0 8px 24px rgba(15, 4, 10, 0.28);
-}
-
-.site-header--overlay .site-context-tab {
-  color: #fffaf5;
-  text-shadow: 0 1px 8px rgba(15, 4, 10, 0.45);
-}
-
-.site-header--overlay .site-context-tab.is-active {
-  color: #ffffff;
-}
-
-.site-header--overlay .site-context-tab::after {
-  background: #fffaf5;
-}
-
-/* Conteúdo do herói desce o espaço da barra flutuante quando ela existe
-   (Quem Somos mobile), para nada ficar atrás dela. */
-@media (max-width: 719px) {
-  .site-shell:has(> .site-header--overlay .site-context-tabs) .story-hero-inner {
-    padding-top: calc(var(--site-header-overlay-height) + 44px + 0.5rem + clamp(1.5rem, 4vw, 3rem));
-  }
-}
+/* Abas de palavras flutuantes (ajuste da #42) removidas em 26/12/2026:
+   tela migrada usa o menu de ícones único (lib/menu-icones.ts) e o
+   cabeçalho não renderiza abas de contexto nela. As abas seguem só nas
+   telas ainda não migradas, dentro da faixa antiga. */
 
 /* Véu e fundo rolado em largura total da tela, não só do container. */
 .site-header--overlay.is-over-photo::before {
