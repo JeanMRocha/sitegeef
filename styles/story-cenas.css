@@ -1,0 +1,62 @@
+/*
+ * Cenas do corpo sobre foto (EditorialStory) — ajustes da base.
+ *
+ * As regras das cenas vivem em styles/globals.css (.story-scene,
+ * .story-glass, parallax via --parallax). Este arquivo, no mesmo
+ * padrão de menu-icones.css/site-header.css, só acrescenta:
+ * 1. cena compacta para tela de uma seção só;
+ * 2. prefers-reduced-motion das cenas e do herói (o JS já mostra
+ *    tudo sem animar; faltava desligar as transições/animações CSS).
+ * Nenhuma regra existente é alterada.
+ */
+
+/* Tela de uma seção: mesma cena de Quem Somos, altura menor para o
+ * corpo não virar só foto. O cartão de vidro segue legível no
+ * celular (alinhado embaixo, largura total — regra de globals.css). */
+.story-scene--compacta {
+  min-height: clamp(360px, 54vh, 500px);
+}
+
+@media (max-width: 860px) {
+  .story-scene--compacta {
+    min-height: clamp(340px, 52vh, 460px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-hero-bg {
+    animation: none;
+    transform: none;
+  }
+
+  .story-scene-bg,
+  .story-scene-scrim,
+  .story-glass,
+  .story-points li {
+    transition: none;
+  }
+
+  .story-scene-glow {
+    animation: none;
+  }
+
+  /* Sem movimento, nada fica escondido esperando a entrada:
+   * o conteúdo aparece direto, sem parallax nem deslocamento. */
+  .story-glass,
+  .story-scene--right .story-glass {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .story-points li {
+    opacity: 0.94;
+    transform: none;
+  }
+
+  .story-scene-bg,
+  .story-scene.is-visible .story-scene-bg,
+  .story-scene.is-visible:hover .story-scene-bg {
+    transform: none;
+  }
+}
