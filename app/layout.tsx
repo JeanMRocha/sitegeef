@@ -23,6 +23,7 @@ import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/menu-icones.css";
 import "@/styles/site-header.css";
+import "@/styles/story-cenas.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
