@@ -1,10 +1,20 @@
 import { unstable_rethrow } from 'next/navigation';
 import { redirect } from 'next/navigation';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { getPublicacaoById, updatePublicacao, deletePublicacao } from '../actions';
+import {
+  PublicacaoDeleteForm,
+  PublicacaoForm,
+  type PublicacaoDeleteState,
+} from '../publicacao-form';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import {
+  mensagemErroInesperado,
+  registrarErroPublicacao,
+  type PublicacaoFormState,
+  type PublicacaoFormValues,
+} from '@/lib/publicacoes-resultado';
 
 export const metadata = {
   title: 'Publicação - Admin GEEF',
@@ -22,39 +32,79 @@ type PublicacaoDetalhe = {
   } | null;
 };
 
-async function handleSubmit(id: string, formData: FormData) {
+function valoresDoFormulario(formData: FormData): PublicacaoFormValues {
+  return {
+    titulo: (formData.get('titulo') as string) ?? '',
+    tipo: (formData.get('tipo') as string) ?? '',
+    conteudo: (formData.get('conteudo') as string) ?? '',
+    autor_id: '',
+    status: (formData.get('status') as string) ?? 'rascunho',
+  };
+}
+
+async function handleSubmit(
+  id: string,
+  _prevState: PublicacaoFormState,
+  formData: FormData,
+): Promise<PublicacaoFormState> {
   'use server';
+
+  const values = valoresDoFormulario(formData);
 
   try {
     const result = await updatePublicacao(id, {
-      titulo: (formData.get('titulo') as string) || undefined,
-      tipo: (formData.get('tipo') as string) || undefined,
-      conteudo: (formData.get('conteudo') as string) || undefined,
-      status: (formData.get('status') as string) || undefined,
+      titulo: values.titulo || undefined,
+      tipo: values.tipo || undefined,
+      conteudo: values.conteudo || undefined,
+      status: values.status || undefined,
     });
 
-    if (!result.success) throw new Error("Falha ao salvar publicação");
+    if (!result.success) {
+      // Sem redirect: a tela mostra a mensagem específica e mantém o digitado.
+      return { error: result.error, values };
+    }
+
     redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'success', message: 'Publicação salva.' }));
   } catch (error) {
     unstable_rethrow(error);
-    console.error('Erro:', error);
-    redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'error', message: 'Não foi possível salvar a publicação.' }));
-    return;
+    registrarErroPublicacao({
+      operacao: 'atualizar',
+      categoria: 'erro_inesperado',
+      publicacaoId: id,
+    });
+    return {
+      error: { code: 'erro_inesperado', message: mensagemErroInesperado('atualizar') },
+      values,
+    };
   }
 }
 
-async function handleDelete(id: string) {
+async function handleDelete(
+  id: string,
+  _prevState: PublicacaoDeleteState,
+  _formData: FormData,
+): Promise<PublicacaoDeleteState> {
   'use server';
 
   try {
     const result = await deletePublicacao(id);
-    if (!result.success) throw new Error("Falha ao excluir publicação");
+
+    if (!result.success) {
+      // Sem redirect: não perde edições ainda não salvas no formulário acima.
+      return { error: result.error };
+    }
+
     redirect(buildFlashNoticeUrl('/admin/comunicacao', { variant: 'success', message: 'Publicação excluída.' }));
   } catch (error) {
     unstable_rethrow(error);
-    console.error('Erro:', error);
-    redirect(buildFlashNoticeUrl(`/admin/comunicacao/${id}`, { variant: 'error', message: 'Não foi possível excluir a publicação.' }));
-    return;
+    registrarErroPublicacao({
+      operacao: 'excluir',
+      categoria: 'erro_inesperado',
+      publicacaoId: id,
+    });
+    return {
+      error: { code: 'erro_inesperado', message: mensagemErroInesperado('excluir') },
+    };
   }
 }
 
@@ -75,90 +125,32 @@ async function PublicacaoContent({ id }: { id: string }) {
 
       <div className="admin-card form-panel-centered-lg mb-2">
         <h2 className="form-card-title">Editar Publicação</h2>
-        <form action={handleSubmit.bind(null, id)}>
-          <div className="admin-form-group">
-            <label>Título *</label>
-            <input
-              type="text"
-              name="titulo"
-              defaultValue={publicacao.titulo}
-              required
-            />
+        <PublicacaoForm
+          action={handleSubmit.bind(null, id)}
+          initialValues={{
+            titulo: publicacao.titulo,
+            tipo: publicacao.tipo || '',
+            conteudo: publicacao.conteudo || '',
+            autor_id: '',
+            status: publicacao.status || 'rascunho',
+          }}
+          mostrarStatus
+          submitLabel="✅ Salvar"
+          cancelHref="/admin/comunicacao"
+          cancelLabel="← Voltar"
+        />
+        {publicacao.publicado_em && (
+          <div className="admin-form-group panel-accent-card content-surface-note-danger">
+            <p className="text-sm-muted">
+              ✓ Publicado em {new Date(publicacao.publicado_em).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            </p>
           </div>
-
-          <div className="grid-auto-300">
-            <div className="admin-form-group">
-              <label>Tipo</label>
-              <select
-                name="tipo"
-                defaultValue={publicacao.tipo || ''}
-                className="profile-form-input form-control-full"
-              >
-                <option value="">Selecione um tipo</option>
-                <option value="noticia">📰 Notícia</option>
-                <option value="aviso">📢 Aviso</option>
-                <option value="evento">📅 Evento</option>
-                <option value="devotional">📖 Devocional</option>
-                <option value="testemunho">💭 Testemunho</option>
-                <option value="outro">📄 Outro</option>
-              </select>
-            </div>
-
-            <div className="admin-form-group">
-              <label>Status</label>
-              <select
-                name="status"
-                defaultValue={publicacao.status || 'rascunho'}
-                className="profile-form-input form-control-full"
-              >
-                <option value="rascunho">📝 Rascunho</option>
-                <option value="revisao">🔍 Revisão</option>
-                <option value="aprovado">✓ Aprovado</option>
-                <option value="publicado">🔔 Publicado</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-form-group">
-            <label>Conteúdo</label>
-            <textarea
-              name="conteudo"
-              defaultValue={publicacao.conteudo || ''}
-              placeholder="Conteúdo da publicação..."
-              rows={8}
-              className="profile-input form-control-full"
-            />
-          </div>
-
-          {publicacao.publicado_em && (
-            <div className="admin-form-group panel-accent-card content-surface-note-danger">
-              <p className="text-sm-muted">
-                ✓ Publicado em {new Date(publicacao.publicado_em).toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </p>
-            </div>
-          )}
-
-          <div className="form-actions-row">
-            <button type="submit" className="admin-btn admin-btn-primary">
-              ✅ Salvar
-            </button>
-            <Link href="/admin/comunicacao" className="admin-btn admin-btn-secondary">
-              ← Voltar
-            </Link>
-          </div>
-        </form>
+        )}
       </div>
 
       <div className="admin-card form-panel-centered-lg content-surface-note-danger">
         <h2 className="form-card-title text-danger">Zona de Perigo</h2>
-        <form action={handleDelete.bind(null, id)}>
-          <p className="text-sm-muted">
-            Excluir esta publicação permanentemente.
-          </p>
-          <button type="submit" className="admin-btn admin-btn-secondary admin-btn-danger">
-            🗑️ Excluir Publicação
-          </button>
-        </form>
+        <PublicacaoDeleteForm action={handleDelete.bind(null, id)} />
       </div>
     </div>
   );
