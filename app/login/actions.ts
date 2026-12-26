@@ -10,6 +10,7 @@ import { recordLgpdEvents } from "@/lib/lgpd/persistence";
 import { LGPD_VERSIONS } from "@/lib/lgpd/constants";
 import { recordActionFailureEvent, recordSupabaseFailureEvent } from "@/lib/observability";
 import { isEmailAllowlisted, normalizeAllowlistEmail } from "@/lib/auth/allowlist";
+import { gravarNomeManualPessoa } from "@/lib/auth/sync-pessoa-nome";
 
 async function getRequestHeadersOrigin() {
   const requestHeaders = await headers();
@@ -274,6 +275,14 @@ export async function updateProfile(formData: FormData) {
       payload: { userId: user.id },
     });
     // Don't throw - this is not critical if profiles table doesn't exist yet
+  }
+
+  // Nome editado manualmente é a fonte única: grava também em
+  // pessoas.nome para o autor refletir o cadastro em todas as telas.
+  try {
+    await gravarNomeManualPessoa(user.id, user.email, nomeCompleto);
+  } catch {
+    // best-effort: perfil já atualizado no provedor
   }
 
   revalidatePath("/perfil");
