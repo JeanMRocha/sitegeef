@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PublicHero } from '@/components/public-hero';
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 export const metadata: Metadata = {
   title: 'Notícias e Eventos | GEEF',
@@ -34,7 +35,12 @@ export default async function NoticiasPage() {
       <PublicHero
         image="acao"
         title="Notícias e Eventos"
-        breadcrumb={{ homeLabel: 'Início', currentLabel: 'Notícias' }}
+        breadcrumb={
+          rotaExibeBreadcrumb('/noticias')
+            ? { homeLabel: 'Início', currentLabel: 'Notícias' }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones('/noticias')}
         action={
           <Link className="content-hero-action" href="/agenda">
             Ver agenda
