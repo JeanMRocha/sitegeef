@@ -15,14 +15,31 @@ const header = read("components/site-header.tsx");
 const home = read("app/page.tsx");
 const contentPage = read("components/content-page.tsx");
 const publicHero = read("components/public-hero.tsx");
+// Fatia 1a: telas diretas que montam o PublicHero fora do ContentPage.
+const fatia1a: Record<string, string> = {
+  "/noticias": read("app/noticias/page.tsx"),
+  "/reuniao-publica": read("app/reuniao-publica/page.tsx"),
+  "/contato": read("components/contact-page.tsx"),
+  "/institucional": read("app/institucional/page.tsx"),
+  "/biblioteca/livros": read("app/biblioteca/livros/page.tsx"),
+};
 
 describe("menu de ícones: base única para todas as telas", () => {
-  it("primeira fatia migra só Home e Quem Somos", () => {
-    expect([...ROTAS_MENU_ICONES]).toEqual(["/", "/quem-somos"]);
-    expect(rotaUsaMenuIcones("/")).toBe(true);
-    expect(rotaUsaMenuIcones("/quem-somos")).toBe(true);
+  it("fatias migradas: Home, Quem Somos e a 1a com foto", () => {
+    expect([...ROTAS_MENU_ICONES]).toEqual([
+      "/",
+      "/quem-somos",
+      "/noticias",
+      "/reuniao-publica",
+      "/contato",
+      "/institucional",
+      "/biblioteca/livros",
+    ]);
+    for (const rota of ROTAS_MENU_ICONES) {
+      expect(rotaUsaMenuIcones(rota)).toBe(true);
+    }
     // Próximas fatias entram aqui, uma a uma, sem variante por tela.
-    expect(rotaUsaMenuIcones("/noticias")).toBe(false);
+    expect(rotaUsaMenuIcones("/estatuto-e-regras")).toBe(false);
     expect(rotaUsaMenuIcones("/minha-area")).toBe(false);
     expect(rotaUsaMenuIcones("/admin/painel")).toBe(false);
     expect(rotaUsaMenuIcones(null)).toBe(false);
@@ -83,13 +100,33 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
     // título identifica a página — "Início / Quem somos" sai.
     expect(rotaExibeBreadcrumb("/")).toBe(false);
     expect(rotaExibeBreadcrumb("/quem-somos")).toBe(false);
-    expect(rotaExibeBreadcrumb("/noticias")).toBe(true);
+    for (const rota of Object.keys(fatia1a)) {
+      expect(rotaExibeBreadcrumb(rota)).toBe(false);
+    }
+    expect(rotaExibeBreadcrumb("/estatuto-e-regras")).toBe(true);
     expect(rotaExibeBreadcrumb("/minha-area")).toBe(true);
     expect(rotaExibeBreadcrumb(null)).toBe(true);
     // Ligação pela fonte única, sem lista própria na tela.
     expect(contentPage).toContain("rotaExibeBreadcrumb(rota)");
     // Trava no contrato do herói: com menu de ícones, sem breadcrumb.
     expect(publicHero).toContain("{breadcrumb && !menuIcones && (");
+  });
+
+  it("fatia 1a monta o menu pela fonte única, sem lista própria", () => {
+    for (const [rota, fonte] of Object.entries(fatia1a)) {
+      expect(fonte).toContain("@/lib/menu-icones");
+      expect(fonte).toContain(`menuIcones={rotaUsaMenuIcones("${rota}")}`);
+      expect(fonte).toContain(`rotaExibeBreadcrumb("${rota}")`);
+    }
+  });
+
+  it("grupo ativo da fatia 1a (contato não pertence a grupo)", () => {
+    expect(findActiveNavGroup("/noticias")?.key).toBe("participe");
+    expect(findActiveNavGroup("/reuniao-publica")?.key).toBe("reuniao-publica");
+    expect(findActiveNavGroup("/institucional")?.key).toBe("quem-somos");
+    expect(findActiveNavGroup("/biblioteca/livros")?.key).toBe("biblioteca");
+    // /contato não está em PUBLIC_NAV_GROUPS: nenhum ícone aceso, sem erro.
+    expect(findActiveNavGroup("/contato")).toBeUndefined();
   });
 
   it("componente antigo não existe mais (sem cópia/variante)", () => {
