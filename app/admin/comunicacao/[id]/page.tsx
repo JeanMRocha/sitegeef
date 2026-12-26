@@ -9,6 +9,7 @@ import {
 } from '../publicacao-form';
 import { Suspense } from 'react';
 import { buildFlashNoticeUrl } from '@/lib/notificacoes/flash-notice';
+import { nomeExibicaoAutor } from '@/lib/pessoa-nome';
 import {
   mensagemErroInesperado,
   registrarErroPublicacao,
@@ -29,6 +30,7 @@ type PublicacaoDetalhe = {
   publicado_em?: string | null;
   autor?: {
     nome?: string | null;
+    email?: string | null;
   } | null;
 };
 
@@ -119,7 +121,7 @@ async function PublicacaoContent({ id }: { id: string }) {
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">{publicacao.titulo}</h1>
-          <p className="admin-page-subtitle">Por {publicacao.autor?.nome}</p>
+          <p className="admin-page-subtitle">Por {nomeExibicaoAutor(publicacao.autor)}</p>
         </div>
       </div>
 

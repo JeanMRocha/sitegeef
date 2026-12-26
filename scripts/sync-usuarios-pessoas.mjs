@@ -73,7 +73,7 @@ async function syncUsuariosPessoas() {
 
     for (const authUser of realUsers) {
       const email = authUser.email || '';
-      const nome = authUser.user_metadata?.nome || email.split('@')[0] || 'Sem nome';
+      const nome = authUser.user_metadata?.full_name || authUser.user_metadata?.name || authUser.user_metadata?.nome || null;
 
       // Verificar se já tem pessoa_id
       const { data: usuarioData } = await supabase

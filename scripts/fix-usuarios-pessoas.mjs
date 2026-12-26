@@ -70,7 +70,7 @@ console.log('\n🔄 Sincronizando...\n');
 
 for (const authUser of realAuthUsers) {
   const email = authUser.email;
-  const nome = authUser.user_metadata?.nome || email.split('@')[0];
+  const nome = authUser.user_metadata?.full_name || authUser.user_metadata?.name || authUser.user_metadata?.nome || null;
 
   // Verificar se pessoa existe
   const { data: pessoaExistente } = await supabase
