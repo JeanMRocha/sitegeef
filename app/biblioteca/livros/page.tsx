@@ -6,6 +6,7 @@ import { countAvailableLibraryCopies, listPublicLibraryBooksPage, type PublicLib
 import { parsePublicCatalogCqlQuery, PublicCatalogCqlError } from "@/lib/biblioteca/public-cql";
 import { getPublicBookCoverUrl } from "@/lib/biblioteca/public-cover";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export const metadata: Metadata = {
   title: "Livros | Biblioteca GEEF",
@@ -85,7 +86,12 @@ export default async function BibliotecaLivrosPage({ searchParams }: { searchPar
       <PublicHero
         image="salao"
         title="Livros"
-        breadcrumb={{ homeLabel: "Início", currentLabel: "Biblioteca" }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/biblioteca/livros")
+            ? { homeLabel: "Início", currentLabel: "Biblioteca" }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/biblioteca/livros")}
         action={
           <Link href="/biblioteca/leitor" className="content-hero-action">
             Área do leitor

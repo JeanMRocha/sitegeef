@@ -10,8 +10,9 @@
  * dela (posicao="topo" quando não há frase/subtítulo, como em Quem Somos).
  *
  * Base pensada para TODAS as telas, em fatias revisáveis:
- * 1. Home + Quem Somos (esta PR);
- * 2. públicas com foto (fatia 1a/1b do plano de identidade);
+ * 1. Home + Quem Somos (PR #43);
+ * 2. públicas com foto: fatia 1a nesta PR (notícias, reunião pública,
+ *    contato, institucional, livros); 1b depois (restante com foto);
  * 3. públicas sem foto: mesmo menu, cabeçalho nasce com fundo;
  * 4. Minha Área/perfil: mesmo menu, resolvendo o mobile (E3) na origem;
  * 5. admin: mesma base de ícones/estado ativo no shell, sem foto.
@@ -25,7 +26,16 @@
  */
 
 /** Rotas já migradas para o menu de ícones (sem abas de palavras). */
-export const ROTAS_MENU_ICONES = ["/", "/quem-somos"] as const;
+export const ROTAS_MENU_ICONES = [
+  "/",
+  "/quem-somos",
+  // Fatia 1a (26/12/2026): públicas com foto de maior uso.
+  "/noticias",
+  "/reuniao-publica",
+  "/contato",
+  "/institucional",
+  "/biblioteca/livros",
+] as const;
 
 export function rotaUsaMenuIcones(pathname: string | null): boolean {
   if (!pathname) return false;

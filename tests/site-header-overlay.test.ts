@@ -14,19 +14,28 @@ const header = readFileSync(
   "utf8",
 );
 
-describe("cabeçalho sobre a foto: opt-in só Home e Quem Somos", () => {
-  it("aceita apenas as duas rotas do protótipo", () => {
-    expect(rotaTemCabecalhoSobreFoto("/")).toBe(true);
-    expect(rotaTemCabecalhoSobreFoto("/quem-somos")).toBe(true);
-    expect(rotaTemCabecalhoSobreFoto("/noticias")).toBe(false);
-    expect(rotaTemCabecalhoSobreFoto("/institucional")).toBe(false);
+describe("cabeçalho sobre a foto: opt-in Home, Quem Somos e fatia 1a", () => {
+  it("aceita as rotas migradas com foto conferida", () => {
+    for (const rota of [
+      "/",
+      "/quem-somos",
+      "/noticias",
+      "/reuniao-publica",
+      "/contato",
+      "/institucional",
+      "/biblioteca/livros",
+    ]) {
+      expect(rotaTemCabecalhoSobreFoto(rota)).toBe(true);
+    }
+    // Fatia 1b ainda fora: foto não conferida nesta PR.
+    expect(rotaTemCabecalhoSobreFoto("/estatuto-e-regras")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/admin/painel")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto(null)).toBe(false);
   });
 
   it("tela sem opt-in nasce sem-foto, mesmo no topo", () => {
     expect(
-      resolverEstadoCabecalho({ pathname: "/noticias", scrollY: 0, menuAberto: false }),
+      resolverEstadoCabecalho({ pathname: "/estatuto-e-regras", scrollY: 0, menuAberto: false }),
     ).toBe("sem-foto");
     expect(
       resolverEstadoCabecalho({ pathname: "/admin", scrollY: 0, menuAberto: false }),
@@ -35,6 +44,21 @@ describe("cabeçalho sobre a foto: opt-in só Home e Quem Somos", () => {
 });
 
 describe("cabeçalho sobre a foto: estados", () => {
+  it("fatia 1a nasce sobre-foto no topo, fundo ao rolar", () => {
+    for (const rota of ["/noticias", "/contato", "/biblioteca/livros"]) {
+      expect(
+        resolverEstadoCabecalho({ pathname: rota, scrollY: 0, menuAberto: false }),
+      ).toBe("sobre-foto");
+      expect(
+        resolverEstadoCabecalho({
+          pathname: rota,
+          scrollY: LIMIAR_ROLAGEM_FUNDO_PX + 1,
+          menuAberto: false,
+        }),
+      ).toBe("rolado");
+    }
+  });
+
   it("topo é sobre-foto; passou do limiar, fundo entra", () => {
     expect(
       resolverEstadoCabecalho({ pathname: "/", scrollY: 0, menuAberto: false }),
