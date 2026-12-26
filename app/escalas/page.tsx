@@ -3,6 +3,7 @@ import { schedule } from "@/lib/site-data";
 import { getPublicEscalas } from "@/lib/escalas/public-escalas";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -137,10 +138,15 @@ export default async function EscalasPage() {
       <PublicHero
         image="salao"
         title={locale === "en" ? "Public activity schedule" : "Escalas e Agenda"}
-        breadcrumb={{
-          homeLabel: locale === "en" ? "Home" : "Início",
-          currentLabel: locale === "en" ? "Schedules" : "Escalas",
-        }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/escalas")
+            ? {
+                homeLabel: locale === "en" ? "Home" : "Início",
+                currentLabel: locale === "en" ? "Schedules" : "Escalas",
+              }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/escalas")}
         compact
       />
 
