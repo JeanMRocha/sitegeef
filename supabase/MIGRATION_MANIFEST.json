@@ -10,7 +10,7 @@
     "block_unmapped_remote_checkpoints": true
   },
   "local_files": [
-    { "file": "20261225190000_publicacoes_escrita_editor.sql", "state": "pending" },
+    { "file": "20261225190000_publicacoes_escrita_editor.sql", "state": "applied_remote", "remote_version": "20261226031731" },
     { "file": "20261225180000_jornada_tarefeiro_sindicancia_regras_estatuto.sql", "state": "applied_remote" },
     { "file": "20261225170000_solicitacoes_voluntariado_aprovacao_diretoria.sql", "state": "applied_remote" },
     { "file": "20261225160000_normas_departamentos_funcoes_geef.sql", "state": "applied_remote" },

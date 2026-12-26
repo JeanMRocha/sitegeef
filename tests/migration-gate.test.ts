@@ -69,7 +69,7 @@ describe('gate de migrations — comparação do histórico remoto', () => {
     expect(resultado.unmappedRemote).toEqual(['20260527031336']);
   });
 
-  it('manifesto real está reconciliado: 195 arquivos e uma única pending', () => {
+  it('manifesto real está reconciliado: 195 arquivos e nenhuma pending', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('../supabase/MIGRATION_MANIFEST.json', import.meta.url), 'utf8'),
     );
@@ -77,8 +77,12 @@ describe('gate de migrations — comparação do histórico remoto', () => {
     const pendentes = manifest.local_files.filter(
       (item: { state: string }) => item.state === 'pending',
     );
-    expect(pendentes.map((item: { file: string }) => item.file)).toEqual([
-      '20261225190000_publicacoes_escrita_editor.sql',
-    ]);
+    expect(pendentes).toEqual([]);
+    const escrita = manifest.local_files.find(
+      (item: { file: string }) =>
+        item.file === '20261225190000_publicacoes_escrita_editor.sql',
+    );
+    expect(escrita.state).toBe('applied_remote');
+    expect(escrita.remote_version).toBe('20261226031731');
   });
 });
