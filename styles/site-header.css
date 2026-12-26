@@ -578,13 +578,9 @@
   --site-header-overlay-height: calc(46px + 0.9rem + env(safe-area-inset-top, 0px));
 }
 
-@media (max-width: 719px) {
-  :root {
-    /* Marca/ações + abas de contexto (Quem Somos); Home não tem abas,
-       o respiro a mais só afasta o conteúdo do herói, sem sobrepor. */
-    --site-header-overlay-height: calc(46px + 0.9rem + 0.35rem + 44px + env(safe-area-inset-top, 0px));
-  }
-}
+/* Mobile: mesma altura nas duas telas — as abas de contexto de Quem
+   Somos viram barra flutuante abaixo do cabeçalho (ajuste 26/12/2026),
+   fora do fluxo, então não somam na altura. */
 
 .site-header--overlay {
   position: fixed;
@@ -733,4 +729,112 @@
   .site-header--overlay .site-context-tab {
     transition: none;
   }
+}
+
+/* ===== Ajuste 26/12/2026 (feedback de Jean após a #41 no ar) =====
+   1. Quem Somos ≠ Home: no mobile, Quem Somos tinha a fileira de abas de
+      contexto dentro do cabeçalho (Home não tem: contextTabs vazio em "/"
+      e a navegação rápida é o HeroIconNav). O cabeçalho em si fica igual
+      nas duas: as abas saem do fluxo do cabeçalho e viram barra flutuante
+      logo abaixo dele — navegação preservada, sem duplicar a da Home.
+   2. Fundo ao rolar em largura total (antes só o container central).
+   3. Logo legível no tema escuro e sobre a foto: sombra + vidro
+      semitransparente atrás da marca, sem redesenhar a logo. */
+
+/* Abas de contexto: barra flutuante abaixo do cabeçalho, só no opt-in.
+   No desktop seguem ocultas pela regra atual (min-width: 720px). */
+.site-header--overlay .site-context-tabs {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(18, 8, 14, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 250, 245, 0.22);
+  box-shadow: 0 8px 24px rgba(15, 4, 10, 0.28);
+}
+
+.site-header--overlay .site-context-tab {
+  color: #fffaf5;
+  text-shadow: 0 1px 8px rgba(15, 4, 10, 0.45);
+}
+
+.site-header--overlay .site-context-tab.is-active {
+  color: #ffffff;
+}
+
+.site-header--overlay .site-context-tab::after {
+  background: #fffaf5;
+}
+
+/* Conteúdo do herói desce o espaço da barra flutuante quando ela existe
+   (Quem Somos mobile), para nada ficar atrás dela. */
+@media (max-width: 719px) {
+  .site-shell:has(> .site-header--overlay .site-context-tabs) .story-hero-inner {
+    padding-top: calc(var(--site-header-overlay-height) + 44px + 0.5rem + clamp(1.5rem, 4vw, 3rem));
+  }
+}
+
+/* Véu e fundo rolado em largura total da tela, não só do container. */
+.site-header--overlay.is-over-photo::before {
+  left: 50%;
+  right: auto;
+  width: 100vw;
+  transform: translateX(-50%);
+}
+
+.site-header--overlay.is-scrolled {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+
+.site-header--overlay.is-scrolled::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(250, 248, 245, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+:root.dark .site-header--overlay.is-scrolled::after {
+  background: rgba(17, 16, 15, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Logo: sombra + vidro semitransparente sobre a foto (dois temas) e no
+   tema escuro também com o fundo rolado. */
+.site-header--overlay.is-over-photo .site-header-brand,
+:root.dark .site-header--overlay .site-header-brand {
+  background: rgba(18, 8, 14, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 250, 245, 0.2);
+  border-radius: 12px;
+  padding: 0.2rem 0.55rem;
+  box-shadow: 0 6px 20px rgba(15, 4, 10, 0.35);
+}
+
+.site-header--overlay.is-over-photo .site-header-brand-logo img,
+:root.dark .site-header--overlay .site-header-brand-logo img {
+  filter:
+    drop-shadow(0 1px 6px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 14px rgba(255, 250, 245, 0.28));
+}
+
+/* Logo um pouco maior no opt-in (antes 40px, detalhes não liam). */
+.site-header--overlay .site-header-brand-logo {
+  height: 42px;
 }
