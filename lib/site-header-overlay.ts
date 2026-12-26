@@ -1,0 +1,47 @@
+/**
+ * Cabeçalho sobre a foto (protótipo Home + Quem Somos).
+ *
+ * Fonte única de verdade do opt-in e dos estados: o componente só lê daqui,
+ * o CSS só reage às classes. Replicar para outra tela = adicionar a rota
+ * aqui depois de conferir a foto dela (ver
+ * docs/CABECALHO_TRANSPARENTE_ESPECIFICACAO.md).
+ *
+ * Valores de protótipo (a validar visualmente, não são fato de design):
+ * limiar de rolagem e histerese abaixo.
+ */
+
+/** Rotas com herói fotográfico aprovadas para o protótipo. */
+export const ROTAS_CABECALHO_SOBRE_FOTO = ["/", "/quem-somos"] as const;
+
+/** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */
+export const LIMIAR_ROLAGEM_FUNDO_PX = 24;
+
+/** Abaixo disto (px), voltando ao topo, o estado sobre-foto retorna. */
+export const LIMIAR_RETORNO_TOPO_PX = 8;
+
+export type EstadoCabecalho = "sobre-foto" | "rolado" | "sem-foto";
+
+export function rotaTemCabecalhoSobreFoto(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (ROTAS_CABECALHO_SOBRE_FOTO as readonly string[]).includes(pathname);
+}
+
+/**
+ * Estado visual do cabeçalho.
+ * - Sem opt-in (demais telas e admin, que nem renderiza o header): "sem-foto",
+ *   comportamento atual intocado.
+ * - Menu aberto sustenta o fundo ("rolado") para o painel não flutuar solto.
+ * - Histerese entre os limiares evita piscada em rolagem curta.
+ */
+export function resolverEstadoCabecalho(input: {
+  pathname: string | null;
+  scrollY: number;
+  menuAberto: boolean;
+  estadoAnterior?: EstadoCabecalho;
+}): EstadoCabecalho {
+  if (!rotaTemCabecalhoSobreFoto(input.pathname)) return "sem-foto";
+  if (input.menuAberto) return "rolado";
+  if (input.scrollY > LIMIAR_ROLAGEM_FUNDO_PX) return "rolado";
+  if (input.scrollY <= LIMIAR_RETORNO_TOPO_PX) return "sobre-foto";
+  return input.estadoAnterior === "rolado" ? "rolado" : "sobre-foto";
+}

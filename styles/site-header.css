@@ -567,3 +567,170 @@
     padding: 0.45rem 0;
   }
 }
+
+/* ===== Protótipo: cabeçalho sobre a foto (Home + Quem Somos) =====
+   Opt-in por rota em lib/site-header-overlay.ts; sem a classe
+   .site-header--overlay nada aqui se aplica. Valores de véu/altura são
+   de protótipo, a validar nos screenshots (docs/QA_CABECALHO_TRANSPARENTE_2026-12-26.md). */
+
+:root {
+  /* Linha 46px + padding vertical; mobile com abas soma abaixo. */
+  --site-header-overlay-height: calc(46px + 0.9rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 719px) {
+  :root {
+    /* Marca/ações + abas de contexto (Quem Somos); Home não tem abas,
+       o respiro a mais só afasta o conteúdo do herói, sem sobrepor. */
+    --site-header-overlay-height: calc(46px + 0.9rem + 0.35rem + 44px + env(safe-area-inset-top, 0px));
+  }
+}
+
+.site-header--overlay {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1200px, calc(100% - 2rem));
+  margin-bottom: 0;
+  padding-top: calc(0.45rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 767px) {
+  .site-header--overlay {
+    width: min(100%, calc(100% - 1rem));
+  }
+}
+
+/* Foto encosta no topo: sem respiro do shell nem margem do herói,
+   só nas telas opt-in. */
+.site-shell:has(> .site-header--overlay) {
+  padding-top: 0;
+}
+
+.site-shell:has(> .site-header--overlay) .story-hero {
+  margin-top: 0;
+}
+
+/* Conteúdo do herói nunca atrás do cabeçalho. */
+.site-shell:has(> .site-header--overlay) .story-hero-inner {
+  padding-top: calc(var(--site-header-overlay-height) + clamp(1.5rem, 4vw, 3rem));
+}
+
+/* Âncora não para atrás do cabeçalho sobreposto. */
+.site-shell:has(> .site-header--overlay) [id] {
+  scroll-margin-top: calc(var(--site-header-overlay-height) + 1rem);
+}
+
+/* Estado sobre-foto: transparente, texto claro, véu de topo atrás. */
+.site-header--overlay.is-over-photo {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+
+.site-header--overlay.is-over-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + 3.5rem);
+  z-index: -1;
+  pointer-events: none;
+  /* Véu de protótipo: mais forte que o overlay atual no topo
+     (rgba(18,8,14,.25)) para o menu ler no trecho claro da foto. */
+  background: linear-gradient(
+    180deg,
+    rgba(18, 8, 14, 0.55) 0%,
+    rgba(18, 8, 14, 0.32) 55%,
+    rgba(18, 8, 14, 0) 100%
+  );
+}
+
+.site-header--overlay.is-over-photo .site-nav-link,
+.site-header--overlay.is-over-photo .site-nav-group-trigger,
+.site-header--overlay.is-over-photo .site-context-tab {
+  color: #fffaf5;
+  text-shadow: 0 1px 10px rgba(15, 4, 10, 0.45);
+}
+
+.site-header--overlay.is-over-photo .site-nav-link:hover,
+.site-header--overlay.is-over-photo .site-nav-group-trigger:hover,
+.site-header--overlay.is-over-photo .site-context-tab:hover {
+  background: rgba(255, 250, 245, 0.16);
+  color: #ffffff;
+}
+
+.site-header--overlay.is-over-photo .site-nav-link.is-active,
+.site-header--overlay.is-over-photo .site-nav-group-trigger.is-active,
+.site-header--overlay.is-over-photo .site-context-tab.is-active {
+  background: rgba(255, 250, 245, 0.2);
+  color: #ffffff;
+}
+
+.site-header--overlay.is-over-photo .site-context-tab::after {
+  background: #fffaf5;
+}
+
+/* Logo: vidro escuro atrás da marca garante leitura sem redesenhar
+   nem exigir variante clara (decisão do protótipo). */
+.site-header--overlay.is-over-photo .site-header-brand {
+  background: rgba(18, 8, 14, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 0.2rem 0.55rem;
+}
+
+.site-header--overlay.is-over-photo .site-header-user-btn,
+.site-header--overlay.is-over-photo .site-icon-toggle,
+.site-header--overlay.is-over-photo .site-language-switcher {
+  background: rgba(18, 8, 14, 0.35);
+  border-color: rgba(255, 250, 245, 0.35);
+  color: #fffaf5;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Foco visível sobre a foto. */
+.site-header--overlay.is-over-photo :focus-visible {
+  outline: 2px solid #fffaf5;
+  outline-offset: 2px;
+}
+
+/* Alvos de toque ≥44px nas rotas opt-in, iguais nos dois estados
+   (altura do cabeçalho não muda ao rolar). */
+.site-header--overlay .site-header-brand,
+.site-header--overlay .site-nav-link,
+.site-header--overlay .site-nav-group-trigger,
+.site-header--overlay .site-context-tab {
+  min-height: 44px;
+  align-items: center;
+}
+
+.site-header--overlay .site-context-tab {
+  display: inline-flex;
+}
+
+.site-header--overlay .site-header-user-btn,
+.site-header--overlay .site-icon-toggle,
+.site-header--overlay .site-language-switcher {
+  width: 44px;
+  height: 44px;
+}
+
+/* Dropdown/menu do usuário seguem sólidos (regras atuais), acima do véu. */
+.site-header--overlay .site-nav-group-dropdown,
+.site-header--overlay .site-header-user-dropdown {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header--overlay,
+  .site-header--overlay .site-nav-link,
+  .site-header--overlay .site-nav-group-trigger,
+  .site-header--overlay .site-context-tab {
+    transition: none;
+  }
+}
