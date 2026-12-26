@@ -11,10 +11,13 @@ import {
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-// Fatia 1 de fotos por tela (26/12/2026, editoriais aprovadas por Jean):
-// 11 telas com foto própria. Diretas passam a chave ao PublicHero;
-// de conteúdo resolvem pelo mapa slug→chave.
+// Fotos por tela: fatia 1 (26/12/2026, editoriais aprovadas por Jean,
+// 11 telas) + fatia fotos geradas (26/12/2026, imagens geradas
+// provisórias por assunto nas 15 telas restantes; legais dividem uma).
+// Diretas passam a chave ao PublicHero; de conteúdo resolvem pelo
+// mapa slug→chave.
 const diretas: Record<string, HeroImageKey> = {
+  "app/reuniao-publica/avisos/page.tsx": "avisos",
   "app/reuniao-publica/page.tsx": "reuniao-noite",
   "app/biblioteca/livros/page.tsx": "historia-estudo",
   "app/identidade-visual/page.tsx": "missao-luz",
@@ -36,14 +39,48 @@ describe("fotos por tela: fonte única em lib/hero-images", () => {
   });
 
   it("as 11 telas da fatia 1 têm foto própria (sem repetição entre elas)", () => {
+    const { "app/reuniao-publica/avisos/page.tsx": _avisos, ...diretasFatia1 } = diretas;
     const chaves = [
       "fachada", // Home mantém
       resolveHeroImage("quem-somos"),
       resolveHeroImage("evangelho-no-lar"),
-      ...Object.values(diretas),
+      ...Object.values(diretasFatia1),
     ];
     expect(chaves).toHaveLength(11);
     expect(new Set(chaves).size).toBe(11);
+  });
+
+  it("fatia fotos geradas: 15 telas com foto por assunto (legais dividem uma)", () => {
+    const porSlug: Record<string, HeroImageKey> = {
+      "reuniao-publica-leitura": "leitura",
+      programacao: "programacao",
+      atividades: "atividades",
+      estudos: "estudos",
+      evangelizacao: "evangelizacao",
+      "atendimento-fraterno": "atendimento-fraterno",
+      participe: "participe",
+      "participe-doacoes": "participe-doacoes",
+      "participe-voluntariado": "voluntariado",
+      doacoes: "doacoes",
+      "ao-vivo": "ao-vivo",
+      lgpd: "legais",
+      cookies: "legais",
+      privacidade: "legais",
+    };
+    for (const [slug, chave] of Object.entries(porSlug)) {
+      expect(HERO_IMAGE_POR_SLUG[slug], slug).toBe(chave);
+      expect(resolveHeroImage(slug), slug).toBe(chave);
+    }
+    // 14 de conteúdo + avisos (direta) = 15 telas, 13 imagens.
+    const chaves = [...Object.values(porSlug), diretas["app/reuniao-publica/avisos/page.tsx"]];
+    expect(chaves).toHaveLength(15);
+    expect(new Set(chaves).size).toBe(13);
+    // Provisórias: arquivo gerada-*.jpg até a foto real substituir.
+    for (const chave of new Set(chaves)) {
+      expect(HERO_IMAGE_MAP[chave].src, chave).toMatch(
+        /^\/images\/geef\/gerada-[a-z-]+\.jpg$/,
+      );
+    }
   });
 
   it("telas diretas passam a chave da fonte única (aspas simples ou duplas)", () => {
@@ -61,16 +98,9 @@ describe("fotos por tela: fonte única em lib/hero-images", () => {
     expect(resolveHeroImage("evangelho-no-lar")).toBe("valores-fraternidade");
   });
 
-  it("demais telas de conteúdo inalteradas (regra anterior preservada)", () => {
-    expect(resolveHeroImage("participe")).toBe("acao");
-    expect(resolveHeroImage("participe-doacoes")).toBe("acao");
-    expect(resolveHeroImage("participe-voluntariado")).toBe("acao");
-    for (const slug of ["atividades", "estudos", "agenda", "programacao", "reuniao-publica-leitura"]) {
-      expect(resolveHeroImage(slug), slug).toBe("salao");
-    }
-    for (const slug of ["evangelizacao", "atendimento-fraterno", "doacoes", "ao-vivo", "lgpd", "cookies", "privacidade"]) {
-      expect(resolveHeroImage(slug), slug).toBe("fachada");
-    }
+  it("telas sem foto própria mantêm a regra anterior", () => {
+    expect(resolveHeroImage("agenda")).toBe("salao");
+    expect(resolveHeroImage("participe-qualquer-outro")).toBe("acao");
   });
 
   it("slug/chave desconhecidos não quebram: fallback fachada", () => {
