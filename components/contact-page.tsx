@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/multilingual";
 import type { PublicContactData } from "@/lib/site-contact";
 import { ContactMessageForm } from "@/components/contact-message-form";
 import { PublicHero } from "@/components/public-hero";
+import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type ContactPageProps = {
   page: ContentPage;
@@ -70,7 +71,15 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
       <PublicHero
         image="sede"
         title={page.title}
-        breadcrumb={{ homeLabel: locale === "en" ? "Home" : "Início", currentLabel: page.title }}
+        breadcrumb={
+          rotaExibeBreadcrumb("/contato")
+            ? {
+                homeLabel: locale === "en" ? "Home" : "Início",
+                currentLabel: page.title,
+              }
+            : undefined
+        }
+        menuIcones={rotaUsaMenuIcones("/contato")}
         compact
       />
 
