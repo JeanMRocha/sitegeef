@@ -16,6 +16,35 @@ const home = read("app/page.tsx");
 const contentPage = read("components/content-page.tsx");
 const publicHero = read("components/public-hero.tsx");
 // Fatia 1a: telas diretas que montam o PublicHero fora do ContentPage.
+// Fatia 1b: telas diretas com PublicHero fora do ContentPage.
+const fatia1bDiretas: Record<string, string> = {
+  "/estatuto-e-regras": read("app/estatuto-e-regras/page.tsx"),
+  "/identidade-visual": read("app/identidade-visual/page.tsx"),
+  "/escalas": read("app/escalas/page.tsx"),
+  "/reuniao-publica/avisos": read("app/reuniao-publica/avisos/page.tsx"),
+};
+// Fatia 1b via ContentPage: slug é chave de conteúdo; a rota real vai
+// explícita na prop `rota` (decisão de migrar só nas listas-fonte).
+const fatia1bContentPage: Record<string, string> = {
+  "/reuniao-publica/leitura": read("app/reuniao-publica/leitura/page.tsx"),
+  "/participe/doacoes": read("app/participe/doacoes/page.tsx"),
+  "/participe/voluntariado": read("app/participe/voluntariado/page.tsx"),
+  "/programacao": read("app/programacao/page.tsx"),
+};
+// Fatia 1b slugs de conteúdo ([slug]): rota = /<slug>, sem lista na tela.
+const fatia1bSlugs = [
+  "/atividades",
+  "/evangelizacao",
+  "/atendimento-fraterno",
+  "/estudos",
+  "/evangelho-no-lar",
+  "/participe",
+  "/doacoes",
+  "/ao-vivo",
+  "/lgpd",
+  "/cookies",
+  "/privacidade",
+];
 const fatia1a: Record<string, string> = {
   "/noticias": read("app/noticias/page.tsx"),
   "/reuniao-publica": read("app/reuniao-publica/page.tsx"),
@@ -25,7 +54,7 @@ const fatia1a: Record<string, string> = {
 };
 
 describe("menu de ícones: base única para todas as telas", () => {
-  it("fatias migradas: Home, Quem Somos e a 1a com foto", () => {
+  it("fatias migradas: Home, Quem Somos, 1a e 1b com foto", () => {
     expect([...ROTAS_MENU_ICONES]).toEqual([
       "/",
       "/quem-somos",
@@ -34,12 +63,32 @@ describe("menu de ícones: base única para todas as telas", () => {
       "/contato",
       "/institucional",
       "/biblioteca/livros",
+      "/estatuto-e-regras",
+      "/identidade-visual",
+      "/escalas",
+      "/reuniao-publica/avisos",
+      "/reuniao-publica/leitura",
+      "/participe/doacoes",
+      "/participe/voluntariado",
+      "/programacao",
+      "/atividades",
+      "/evangelizacao",
+      "/atendimento-fraterno",
+      "/estudos",
+      "/evangelho-no-lar",
+      "/participe",
+      "/doacoes",
+      "/ao-vivo",
+      "/lgpd",
+      "/cookies",
+      "/privacidade",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
     }
     // Próximas fatias entram aqui, uma a uma, sem variante por tela.
-    expect(rotaUsaMenuIcones("/estatuto-e-regras")).toBe(false);
+    expect(rotaUsaMenuIcones("/agenda")).toBe(false);
+    expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
     expect(rotaUsaMenuIcones("/minha-area")).toBe(false);
     expect(rotaUsaMenuIcones("/admin/painel")).toBe(false);
     expect(rotaUsaMenuIcones(null)).toBe(false);
@@ -103,7 +152,14 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
     for (const rota of Object.keys(fatia1a)) {
       expect(rotaExibeBreadcrumb(rota)).toBe(false);
     }
-    expect(rotaExibeBreadcrumb("/estatuto-e-regras")).toBe(true);
+    for (const rota of [
+      ...Object.keys(fatia1bDiretas),
+      ...Object.keys(fatia1bContentPage),
+      ...fatia1bSlugs,
+    ]) {
+      expect(rotaExibeBreadcrumb(rota)).toBe(false);
+    }
+    expect(rotaExibeBreadcrumb("/agenda")).toBe(true);
     expect(rotaExibeBreadcrumb("/minha-area")).toBe(true);
     expect(rotaExibeBreadcrumb(null)).toBe(true);
     // Ligação pela fonte única, sem lista própria na tela.
@@ -118,6 +174,39 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
       // Aspas simples ou duplas conforme o estilo do arquivo da tela.
       expect(fonte).toMatch(new RegExp(`menuIcones=\\{rotaUsaMenuIcones\\(["']${rota}["']\\)\\}`));
       expect(fonte).toMatch(new RegExp(`rotaExibeBreadcrumb\\(["']${rota}["']\\)`));
+    }
+  });
+
+  it("fatia 1b monta o menu pela fonte única, sem lista própria", () => {
+    for (const [rota, fonte] of Object.entries(fatia1bDiretas)) {
+      expect(fonte).toContain("@/lib/menu-icones");
+      // Aspas simples ou duplas conforme o estilo do arquivo da tela.
+      expect(fonte).toMatch(new RegExp(`menuIcones=\\{rotaUsaMenuIcones\\(["']${rota}["']\\)\\}`));
+      expect(fonte).toMatch(new RegExp(`rotaExibeBreadcrumb\\(["']${rota}["']\\)`));
+    }
+    // Via ContentPage: rota real explícita; menu/breadcrumb derivados
+    // das listas dentro do ContentPageView, sem regra na tela.
+    for (const [rota, fonte] of Object.entries(fatia1bContentPage)) {
+      expect(fonte).toMatch(new RegExp(`rota=["']${rota}["']`));
+    }
+    expect(contentPage).toContain("rotaProp ?? `/${slug}`");
+    expect(contentPage).toContain("menuIcones={migrada}");
+  });
+
+  it("grupo ativo da fatia 1b (sem grupo: escalas, programação, legais)", () => {
+    expect(findActiveNavGroup("/estatuto-e-regras")?.key).toBe("quem-somos");
+    expect(findActiveNavGroup("/identidade-visual")?.key).toBe("quem-somos");
+    expect(findActiveNavGroup("/reuniao-publica/avisos")?.key).toBe("reuniao-publica");
+    expect(findActiveNavGroup("/reuniao-publica/leitura")?.key).toBe("reuniao-publica");
+    expect(findActiveNavGroup("/participe/doacoes")?.key).toBe("participe");
+    expect(findActiveNavGroup("/participe/voluntariado")?.key).toBe("participe");
+    expect(findActiveNavGroup("/participe")?.key).toBe("participe");
+    for (const rota of ["/atividades", "/evangelizacao", "/atendimento-fraterno", "/estudos", "/evangelho-no-lar"]) {
+      expect(findActiveNavGroup(rota)?.key).toBe("oferecemos");
+    }
+    // Fora de PUBLIC_NAV_GROUPS: nenhum ícone aceso, sem erro (como /contato).
+    for (const rota of ["/escalas", "/programacao", "/doacoes", "/ao-vivo", "/lgpd", "/cookies", "/privacidade"]) {
+      expect(findActiveNavGroup(rota)).toBeUndefined();
     }
   });
 
