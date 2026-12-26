@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { avaliarHistoricoRemoto } from './migration-gate-core.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const manifestPath = join(root, 'supabase', 'MIGRATION_MANIFEST.json');
@@ -89,16 +90,15 @@ for (const line of statusOutput.split(/\r?\n/)) {
   if (/^\d+$/.test(remoteVersion)) remoteVersions.add(remoteVersion);
 }
 
-const expectedRemote = new Set(manifest.remote_checkpoints.map((item) => item.version));
-const unexpectedRemote = [...remoteVersions].filter((version) => !expectedRemote.has(version));
-const missingRemote = [...expectedRemote].filter((version) => !remoteVersions.has(version));
-check('todos os checkpoints remotos estão registrados no manifesto', unexpectedRemote.length === 0 && missingRemote.length === 0);
-if (unexpectedRemote.length) failures.push(`checkpoints remotos novos não registrados: ${unexpectedRemote.join(', ')}`);
-if (missingRemote.length) warnings.push(`checkpoints previstos não retornaram na leitura remota: ${missingRemote.join(', ')}`);
+const { unexpectedRemote, missingApplied, pendingJaAplicadas, unmappedRemote } =
+  avaliarHistoricoRemoto(manifest, remoteVersions);
+check('todas as versões remotas correspondem a arquivos ou aliases registrados', unexpectedRemote.length === 0);
+if (unexpectedRemote.length) failures.push(`versões remotas não registradas: ${unexpectedRemote.join(', ')}`);
+if (missingApplied.length) warnings.push(`versões aplicadas no manifesto não retornaram na leitura remota: ${missingApplied.join(', ')}`);
+if (pendingJaAplicadas.length) warnings.push(`migrations pending já presentes no histórico remoto; atualizar o manifesto: ${pendingJaAplicadas.join(', ')}`);
 
-const unmappedRemote = manifest.remote_checkpoints.filter((item) => item.state === 'unmapped_remote' && remoteVersions.has(item.version));
 check('não existem checkpoints remotos sem reconciliação', unmappedRemote.length === 0);
-if (unmappedRemote.length) failures.push(`checkpoints remotos sem fonte local: ${unmappedRemote.map((item) => item.version).join(', ')}`);
+if (unmappedRemote.length) failures.push(`checkpoints remotos sem fonte local: ${unmappedRemote.join(', ')}`);
 
 if (undocumentedDuplicateVersions.length || unmappedRemote.length) {
   warnings.push('o gate permanecerá bloqueado até a reconciliação manual do histórico; não usar migration repair automaticamente');

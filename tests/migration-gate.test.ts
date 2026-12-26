@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { avaliarHistoricoRemoto } from '../scripts/migration-gate-core.mjs';
+
+const manifestoReconciliado = {
+  local_files: [
+    { file: '20261225010000_aplicada.sql', state: 'applied_remote' },
+    { file: '20261225020000_bundle_historico.sql', state: 'legacy_bundle' },
+    {
+      file: '20260805010000_alias_antigo.sql',
+      state: 'applied_remote',
+      remote_version: '20260806001407',
+    },
+    { file: '20261225190000_publicacoes_escrita_editor.sql', state: 'pending' },
+  ],
+  remote_checkpoints: [
+    { version: '20260527024607', state: 'mapped_remote' },
+  ],
+};
+
+describe('gate de migrations — comparação do histórico remoto', () => {
+  it('manifesto reconciliado passa com o histórico normalizado', () => {
+    const resultado = avaliarHistoricoRemoto(manifestoReconciliado, [
+      '20261225010000',
+      '20261225020000',
+      '20260805010000',
+    ]);
+    expect(resultado.unexpectedRemote).toEqual([]);
+    expect(resultado.missingApplied).toEqual([]);
+    expect(resultado.pendingJaAplicadas).toEqual([]);
+    expect(resultado.unmappedRemote).toEqual([]);
+  });
+
+  it('aliases históricos são aceitos sem serem exigidos', () => {
+    const resultado = avaliarHistoricoRemoto(manifestoReconciliado, [
+      '20261225010000',
+      '20261225020000',
+      '20260806001407',
+      '20260527024607',
+    ]);
+    expect(resultado.unexpectedRemote).toEqual([]);
+  });
+
+  it('versão remota desconhecida reprova', () => {
+    const resultado = avaliarHistoricoRemoto(manifestoReconciliado, [
+      '20261225010000',
+      '20990101000000',
+    ]);
+    expect(resultado.unexpectedRemote).toEqual(['20990101000000']);
+  });
+
+  it('pending antiga já aplicada não bloqueia, só avisa para atualizar o manifesto', () => {
+    const resultado = avaliarHistoricoRemoto(manifestoReconciliado, [
+      '20261225010000',
+      '20261225020000',
+      '20260805010000',
+      '20261225190000',
+    ]);
+    expect(resultado.unexpectedRemote).toEqual([]);
+    expect(resultado.pendingJaAplicadas).toEqual(['20261225190000']);
+  });
+
+  it('checkpoint unmapped presente no remoto continua bloqueando', () => {
+    const manifesto = {
+      ...manifestoReconciliado,
+      remote_checkpoints: [{ version: '20260527031336', state: 'unmapped_remote' }],
+    };
+    const resultado = avaliarHistoricoRemoto(manifesto, ['20260527031336']);
+    expect(resultado.unmappedRemote).toEqual(['20260527031336']);
+  });
+
+  it('manifesto real está reconciliado: 195 arquivos e uma única pending', () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('../supabase/MIGRATION_MANIFEST.json', import.meta.url), 'utf8'),
+    );
+    expect(manifest.local_files).toHaveLength(195);
+    const pendentes = manifest.local_files.filter(
+      (item: { state: string }) => item.state === 'pending',
+    );
+    expect(pendentes.map((item: { file: string }) => item.file)).toEqual([
+      '20261225190000_publicacoes_escrita_editor.sql',
+    ]);
+  });
+});
