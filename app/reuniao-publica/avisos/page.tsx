@@ -14,7 +14,7 @@ export default async function ReuniaoPublicaAvisosPage() {
   return (
     <main className="content-page content-page--public-flow reuniao-publica-avisos-page">
       <PublicHero
-        image="salao"
+        image="avisos"
         title="Avisos"
         breadcrumb={
           rotaExibeBreadcrumb("/reuniao-publica/avisos")
