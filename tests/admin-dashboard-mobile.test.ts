@@ -109,7 +109,7 @@ describe("admin mobile: menu superior sem corte escondido", () => {
     expect(css).toContain("scroll-snap-type: x proximity");
     expect(css).toContain(".admin-user-menu-trigger");
     expect(css).toContain("width: 2.75rem");
-    expect(css).toContain("calc(100vw - 1.5rem)");
+    expect(css).toContain("100vw - 1.5rem - env(safe-area-inset-left");
   });
 
   it("popover do perfil não vaza à direita (print de Jean, 27/12/2026)", () => {
