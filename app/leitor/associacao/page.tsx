@@ -6,6 +6,8 @@ import { MembershipCardPrintButton } from '@/components/biblioteca/membership-ca
 import { getLibraryAssociationVigency, libraryAssociationVigencyLabels } from '@/lib/biblioteca/association-vigency';
 import { createClient } from '@/lib/supabase/server';
 import { getRequestLocale } from '@/lib/multilingual/server';
+import { PublicHero } from '@/components/public-hero';
+import { rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -25,32 +27,22 @@ export default async function LeitorAssociacaoPage() {
   const title = locale === 'en' ? 'My Library Membership' : 'Minha associação à Biblioteca';
   if (error) {
     return (
-      <div className="area-page">
-        <section className="area-hero">
-          <h1 className="area-hero-title">{title}</h1>
-          <p className="area-subtitle">{locale === 'en' ? 'Your membership could not be loaded. Try again later.' : 'Não foi possível carregar sua associação. Tente novamente mais tarde.'}</p>
-        </section>
-      </div>
+      <main className="area-page area-page--base">
+        <PublicHero compact image="historia-estudo" title={title} menuIcones={rotaUsaMenuIcones('/leitor/associacao')} />
+        <section className="area-section"><div className="lista-cartao" role="alert">{locale === 'en' ? 'Your membership could not be loaded. Try again later.' : 'Não foi possível carregar sua associação. Tente novamente mais tarde.'}</div></section>
+      </main>
     );
   }
 
   const associations = (data ?? []) as MembershipCardData[];
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="eyebrow">Biblioteca</p>
-            <h1 className="area-hero-title">{title}</h1>
-            <p className="area-subtitle">{locale === 'en' ? 'Only you can see the memberships linked to your GEEF account.' : 'Esta consulta mostra apenas as associações ligadas à sua conta GEEF.'}</p>
-          </div>
-          <div className="module-grid align-start">
-            {associations.length > 0 && <MembershipCardPrintButton label={locale === 'en' ? 'Print my cards' : 'Imprimir minhas carteirinhas'} />}
-            <Link href="/leitor" className="profile-form-btn profile-form-btn-secondary">{locale === 'en' ? 'Back to reader area' : 'Voltar à área do leitor'}</Link>
-          </div>
-        </div>
-      </section>
+    <main className="area-page area-page--base">
+      <PublicHero compact image="historia-estudo" title={title} menuIcones={rotaUsaMenuIcones('/leitor/associacao')} />
+      <nav className="leitor-acoes">
+        {associations.length > 0 && <MembershipCardPrintButton label={locale === 'en' ? 'Print my cards' : 'Imprimir minhas carteirinhas'} />}
+        <Link href="/leitor" className="leitor-acao">{locale === 'en' ? 'Back to reader area' : 'Voltar à área do leitor'}</Link>
+      </nav>
 
       {associations.length ? (
         <section className="library-membership-card-print" aria-label={locale === 'en' ? 'Your library membership cards' : 'Suas carteirinhas da Biblioteca'}>
@@ -60,8 +52,8 @@ export default async function LeitorAssociacaoPage() {
           })}
         </section>
       ) : (
-        <section className="area-section"><div className="area-empty">{locale === 'en' ? 'No library memberships are linked to your account.' : 'Sua conta ainda não tem associação à Biblioteca vinculada.'}</div></section>
+        <section className="area-section"><div className="lista-cartao">{locale === 'en' ? 'No library memberships are linked to your account.' : 'Sua conta ainda não tem associação à Biblioteca vinculada.'}</div></section>
       )}
-    </div>
+    </main>
   );
 }
