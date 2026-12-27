@@ -91,6 +91,9 @@ describe("menu de ícones: base única para todas as telas", () => {
       // Fatia 2 (26/12/2026): foto de assunto por tela (decisão de Jean).
       "/agenda",
       "/evangelho-no-lar/guia",
+      // Área interna (print de Jean, 27/12/2026).
+      "/minha-area",
+      "/perfil",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
@@ -98,7 +101,9 @@ describe("menu de ícones: base única para todas as telas", () => {
     // Próximas fatias entram aqui, uma a uma, sem variante por tela.
     expect(rotaUsaMenuIcones("/agenda")).toBe(true);
     expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
-    expect(rotaUsaMenuIcones("/minha-area")).toBe(false);
+    expect(rotaUsaMenuIcones("/minha-area")).toBe(true);
+    expect(rotaUsaMenuIcones("/perfil")).toBe(true);
+    expect(rotaUsaMenuIcones("/leitor")).toBe(false);
     expect(rotaUsaMenuIcones("/admin/painel")).toBe(false);
     expect(rotaUsaMenuIcones(null)).toBe(false);
   });
@@ -169,7 +174,8 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
       expect(rotaExibeBreadcrumb(rota)).toBe(false);
     }
     expect(rotaExibeBreadcrumb("/agenda")).toBe(false);
-    expect(rotaExibeBreadcrumb("/minha-area")).toBe(true);
+    expect(rotaExibeBreadcrumb("/minha-area")).toBe(false);
+    expect(rotaExibeBreadcrumb("/perfil")).toBe(false);
     expect(rotaExibeBreadcrumb(null)).toBe(true);
     // Ligação pela fonte única, sem lista própria na tela.
     expect(contentPage).toContain("rotaExibeBreadcrumb(rota)");
