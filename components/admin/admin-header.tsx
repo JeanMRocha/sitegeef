@@ -50,7 +50,7 @@ export function AdminHeader({ locale, user }: AdminHeaderProps) {
         <Link href="/admin/painel" className="admin-brand" aria-label="GEEF — home administrativa">
           <Image
             className="admin-brand-logo"
-            src="/brand/logo-oficial-transparent.png"
+            src="/brand/logo-oficial-transparent-web.png"
             alt="GEEF"
             width={360}
             height={156}
