@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/multilingual";
 import type { PublicContactData } from "@/lib/site-contact";
 import { ContactMessageForm } from "@/components/contact-message-form";
 import { PublicHero } from "@/components/public-hero";
+import { ListaSobreFoto } from "@/components/lista-sobre-foto";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type ContactPageProps = {
@@ -83,6 +84,10 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
         compact
       />
 
+      <ListaSobreFoto
+        image="sede"
+        ariaLabel={locale === "en" ? "Contact channels and message" : "Canais de contato e mensagem"}
+      >
       <section className="contact-details-band" aria-label={locale === "en" ? "Official contact channels" : "Canais oficiais de contato"}>
         {socials.length > 0 ? (
           <div className="contact-social-rail" aria-label={locale === "en" ? "Social channels" : "Canais sociais"}>
@@ -169,7 +174,7 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
       </section>
 
       <section className="contact-layout" aria-labelledby="contact-message-title">
-        <article className="content-card contact-message-panel">
+        <article className="lista-cartao contact-message-panel">
           <div className="contact-message-panel-head">
             <div className="contact-message-panel-head-copy">
               <h2 id="contact-message-title">{locale === "en" ? "Talk to the house" : "Fale com a casa"}</h2>
@@ -192,6 +197,7 @@ export function ContactPageView({ page, locale, contact }: Readonly<ContactPageP
           </div>
         </article>
       </section>
+      </ListaSobreFoto>
     </main>
   );
 }
