@@ -57,10 +57,10 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
     // Área interna (print de Jean, 27/12/2026): foto discreta da sede.
     expect(rotaTemCabecalhoSobreFoto("/minha-area")).toBe(true);
     expect(rotaTemCabecalhoSobreFoto("/perfil")).toBe(true);
-    expect(rotaTemCabecalhoSobreFoto("/leitor")).toBe(false);
+    expect(rotaTemCabecalhoSobreFoto("/leitor")).toBe(true);
     // Detalhe do livro: rota dinâmica por prefixo, sem casar irmãs.
     expect(rotaTemCabecalhoSobreFoto("/biblioteca/livros/abc-123")).toBe(true);
-    expect(rotaTemCabecalhoSobreFoto("/biblioteca/leitor")).toBe(false);
+    expect(rotaTemCabecalhoSobreFoto("/biblioteca/leitor")).toBe(true);
     expect(rotaTemCabecalhoSobreFoto("/biblioteca")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/admin/painel")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto(null)).toBe(false);
