@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import type { CSSProperties } from 'react';
 import { PublicHero } from '@/components/public-hero';
+import { ListaSobreFoto } from '@/components/lista-sobre-foto';
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 export const metadata: Metadata = {
@@ -49,9 +51,10 @@ export default async function NoticiasPage() {
         compact
       />
 
-      <section className="content-grid" aria-label="Publicações recentes">
+      <ListaSobreFoto image="acao" ariaLabel="Publicações recentes">
+      <div className="lista-grade lista-grade--cartoes">
         {publicacoes.length === 0 ? (
-          <article className="content-card content-card--glass">
+          <article className="lista-cartao">
             <h2>Nenhuma notícia publicada no momento</h2>
             <p>
               Em breve publicaremos aqui os próximos eventos, comemorações e novidades da casa.
@@ -59,12 +62,16 @@ export default async function NoticiasPage() {
             </p>
           </article>
         ) : (
-          publicacoes.map((item) => {
+          publicacoes.map((item, index) => {
             const refDate = item.publicado_em ?? item.criado_em;
             return (
-              <article key={item.id} className="content-card content-card--glass">
+              <article
+                key={item.id}
+                className="lista-cartao"
+                style={{ "--i": index } as CSSProperties}
+              >
                 {refDate && (
-                  <span className="book-feature-tag">
+                  <span className="lista-selo">
                     {new Date(refDate).toLocaleDateString('pt-BR')}
                   </span>
                 )}
@@ -74,7 +81,8 @@ export default async function NoticiasPage() {
             );
           })
         )}
-      </section>
+      </div>
+      </ListaSobreFoto>
     </main>
   );
 }
