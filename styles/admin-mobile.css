@@ -157,14 +157,11 @@
 }
 
 @media (max-width: 767px) {
-  /* Cabeçalho em duas linhas: logo + avatar, menu abaixo em
-     faixa rolável de largura cheia — nada espremido nem cortado
-     sem sinal: o degradê nas bordas indica que rola. */
+  /* Topo limpo (Jean, 27/12/2026): logo, título e avatar;
+     o menu principal é a aba lateral. */
   .admin-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "brand user"
-      "tabs tabs";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand titulo user";
     gap: 0.45rem 0.6rem;
     margin: 0.45rem 0.45rem 0;
     padding: 0.55rem 0.7rem;
@@ -181,30 +178,16 @@
     grid-area: user;
   }
   .admin-header-middle {
-    grid-area: tabs;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+    grid-area: titulo;
+    min-width: 0;
+    padding: 0 0.4rem;
+    border: 0;
   }
-  .admin-header-middle::-webkit-scrollbar {
-    display: none;
-  }
-  .admin-shell-tabs {
-    display: flex;
-    width: max-content;
-    min-width: 100%;
-    padding-inline: 0.15rem;
-    scroll-snap-type: x proximity;
-  }
-  .admin-shell-tab {
-    flex: 0 0 auto;
-    scroll-snap-align: start;
-  }
-  .admin-shell-tab-label {
-    display: inline;
+  .admin-header-titulo {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .admin-context-menu {
     margin-inline: 0.45rem;
@@ -261,171 +244,5 @@
   .admin-header-middle,
   .admin-context-menu {
     scroll-behavior: auto;
-  }
-}
-
-/* --- Menu de ícones do admin (Jean, 27/12/2026) ---
-   Mesmo padrão dos menus públicos: cápsula de vidro + rótulo,
-   grupo ativo aceso, faixa que puxa para o lado e popover de
-   ícones ao tocar. Só no celular; desktop mantém as abas de
-   palavras atuais (decisão registrada). */
-.admin-menu-icones,
-.admin-menu-icones-popover {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  /* Palavras saem no celular: quem navega é o menu de ícones,
-     e o submenu abre no popover — sem fileira de contexto. */
-  .admin-header-middle .admin-shell-tabs,
-  .admin-context-menu {
-    display: none;
-  }
-  .admin-menu-icones {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.35rem;
-    width: max-content;
-    min-width: 100%;
-    padding: 0.15rem 0.15rem 0.3rem;
-    scroll-snap-type: x proximity;
-  }
-  .admin-menu-icones-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    flex: 0 0 auto;
-    min-width: 58px;
-    min-height: 44px;
-    padding: 0.1rem 0.15rem;
-    border: 0;
-    background: transparent;
-    color: var(--text-primary, inherit);
-    font-family: inherit;
-    text-decoration: none;
-    cursor: pointer;
-    scroll-snap-align: start;
-  }
-  .admin-menu-icones-capsula {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 15px;
-    background: rgba(255, 252, 248, 0.88);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: 0 8px 20px rgba(24, 10, 18, 0.12);
-    color: var(--uva-700, #6e1249);
-    transition: transform 200ms ease, background-color 200ms ease;
-  }
-  .admin-menu-icones-btn.is-open .admin-menu-icones-capsula,
-  .admin-menu-icones-btn.is-route-active .admin-menu-icones-capsula {
-    background: var(--nav-tab-active-bg);
-    color: var(--nav-tab-active-text);
-    box-shadow: var(--nav-tab-active-shadow);
-  }
-  .admin-menu-icones-rotulo {
-    font-size: 0.68rem;
-    font-weight: 600;
-    line-height: 1.15;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .admin-menu-icones-btn.is-route-active .admin-menu-icones-rotulo {
-    font-weight: 800;
-  }
-  .admin-menu-icones-btn:focus-visible {
-    outline: 2px solid var(--focus-outline, #7a1f4d);
-    outline-offset: 2px;
-    border-radius: 15px;
-  }
-
-  /* Submenu de ícones: grade de vidro abaixo do cabeçalho,
-     rolável quando o grupo é grande (Operação). */
-  .admin-menu-icones-popover {
-    position: fixed;
-    z-index: 4000;
-    top: 8.75rem;
-    left: 0.75rem;
-    right: 0.75rem;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.6rem 0.35rem;
-    max-height: min(62vh, 34rem);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 0.8rem 0.6rem;
-    border-radius: 20px;
-    background: rgba(255, 251, 247, 0.82);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    box-shadow: 0 18px 44px rgba(24, 10, 18, 0.22);
-    animation: admin-menu-icones-popover-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  :root.dark .admin-menu-icones-popover {
-    background: rgba(32, 24, 30, 0.88);
-  }
-  .admin-menu-icones-popover-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    min-height: 44px;
-    padding: 0.15rem 0.1rem;
-    color: var(--text-primary, inherit);
-    text-decoration: none;
-    font-family: inherit;
-  }
-  .admin-menu-icones-popover-capsula {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 13px;
-    background: rgba(110, 18, 73, 0.12);
-    color: var(--uva-700, #6e1249);
-    transition: transform 180ms ease, background-color 180ms ease, color 180ms ease;
-  }
-  .admin-menu-icones-popover-item.is-active .admin-menu-icones-popover-capsula {
-    background: var(--nav-tab-active-bg);
-    color: var(--nav-tab-active-text);
-  }
-  .admin-menu-icones-popover-rotulo {
-    font-size: 0.64rem;
-    font-weight: 500;
-    line-height: 1.15;
-    text-align: center;
-  }
-  .admin-menu-icones-popover-item.is-active .admin-menu-icones-popover-rotulo {
-    font-weight: 800;
-  }
-  .admin-menu-icones-popover-item:focus-visible {
-    outline: 2px solid var(--focus-outline, #7a1f4d);
-    outline-offset: 2px;
-    border-radius: 13px;
-  }
-}
-
-@keyframes admin-menu-icones-popover-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-menu-icones-capsula,
-  .admin-menu-icones-popover,
-  .admin-menu-icones-popover-capsula {
-    animation: none;
-    transition: none;
   }
 }

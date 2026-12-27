@@ -13,6 +13,12 @@ export const ADMIN_SHELL_AREAS: AdminShellAreaItem[] = [
 ];
 
 export const ADMIN_SHELL_TOP_AREAS = ADMIN_SHELL_AREAS.filter((item) => item.key !== "perfil");
+// Menu lateral (Jean, 27/12/2026): grupos de trabalho na aba
+// lateral; Sistema sai daqui e vai para dentro do perfil, para
+// reduzir o menu. Perfil nunca foi grupo do menu principal.
+export const ADMIN_SHELL_LATERAL_AREAS = ADMIN_SHELL_AREAS.filter(
+  (item) => item.key !== "perfil" && item.key !== "sistema",
+);
 export const ADMIN_SHELL_ROUTES: Record<AdminShellArea, string> = {
   painel: "/admin/painel", perfil: "/admin/perfil", geef: "/admin/geef", pessoas: "/admin/pessoas",
   "reuniao-publica": "/admin/reuniao-publica", governanca: "/admin/governanca", documentos: "/admin/documentos",

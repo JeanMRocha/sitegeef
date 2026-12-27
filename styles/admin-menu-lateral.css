@@ -1,0 +1,237 @@
+/* ===== Menu lateral do admin (Jean, 27/12/2026) =====
+   Menu principal como aba lateral: recolhida em ícones,
+   expande com rótulos, escolher um grupo fecha a barra e o
+   submenu abre em ícones no topo, como nos menus públicos.
+   Logo e avatar ficam no topo. Importado depois de
+   admin-mobile.css no layout do admin. */
+
+/* Conteúdo deslocado pela aba: nunca coberto de forma
+   permanente. Celular: aba fina; desktop: lateral aberta. */
+.admin-layout {
+  padding-left: 3.75rem;
+}
+.admin-header-shell .admin-header,
+.admin-header-shell .admin-context-menu {
+  margin-left: 0.45rem;
+}
+
+.admin-lateral {
+  position: fixed;
+  z-index: 300;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  width: 3.5rem;
+  padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 0.35rem
+    calc(0.6rem + env(safe-area-inset-bottom, 0px))
+    calc(0.35rem + env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: rgba(255, 251, 247, 0.88);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-right: 1px solid rgba(110, 18, 73, 0.14);
+  box-shadow: 8px 0 24px rgba(24, 10, 18, 0.08);
+  transition: width 200ms ease;
+}
+:root.dark .admin-lateral {
+  background: rgba(32, 24, 30, 0.92);
+}
+
+.admin-lateral-toggle,
+.admin-lateral-item,
+.admin-lateral-recolher {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text-primary, inherit);
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.admin-lateral-recolher {
+  margin-top: auto;
+  display: none;
+}
+.admin-lateral-capsula {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: rgba(255, 252, 248, 0.88);
+  box-shadow: 0 8px 20px rgba(24, 10, 18, 0.1);
+  color: var(--uva-700, #6e1249);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.admin-lateral-item.is-open .admin-lateral-capsula,
+.admin-lateral-item.is-route-active .admin-lateral-capsula {
+  background: var(--nav-tab-active-bg);
+  color: var(--nav-tab-active-text);
+  box-shadow: var(--nav-tab-active-shadow);
+}
+.admin-lateral-rotulo {
+  display: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.admin-lateral-item.is-route-active .admin-lateral-rotulo {
+  font-weight: 800;
+}
+.admin-lateral-toggle:focus-visible,
+.admin-lateral-item:focus-visible,
+.admin-lateral-recolher:focus-visible {
+  outline: 2px solid var(--focus-outline, #7a1f4d);
+  outline-offset: 2px;
+}
+
+/* Expandida no celular: painel com rótulos sobre o conteúdo,
+   com véu; fecha ao tocar fora, Esc ou escolher um grupo. */
+.admin-lateral-veu {
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  border: 0;
+  background: rgba(24, 10, 18, 0.42);
+  cursor: pointer;
+}
+.admin-lateral.is-expandida {
+  width: min(15rem, calc(100vw - 3rem));
+  box-shadow: 18px 0 44px rgba(24, 10, 18, 0.24);
+}
+.admin-lateral.is-expandida .admin-lateral-rotulo {
+  display: inline;
+}
+
+/* Submenu em ícones no topo, como nos públicos: cápsula +
+   rótulo, faixa que puxa para o lado com degradê. */
+.admin-context-menu {
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.45rem 0.5rem 0.35rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+.admin-context-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  background: transparent;
+  scroll-snap-align: start;
+}
+.admin-context-menu-item:hover,
+.admin-context-menu-item:focus-visible,
+.admin-context-menu-item.active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-primary, inherit);
+}
+.admin-context-menu-capsula {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: rgba(255, 252, 248, 0.88);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 8px 20px rgba(24, 10, 18, 0.12);
+  color: var(--uva-700, #6e1249);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.admin-context-menu-item.active .admin-context-menu-capsula {
+  background: var(--nav-tab-active-bg);
+  color: var(--nav-tab-active-text);
+  box-shadow: var(--nav-tab-active-shadow);
+}
+.admin-context-menu-rotulo {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+.admin-context-menu-item.active .admin-context-menu-rotulo {
+  font-weight: 800;
+}
+.admin-context-menu-item:focus-visible {
+  outline: 2px solid var(--focus-outline, #7a1f4d);
+  outline-offset: 2px;
+  border-radius: 15px;
+}
+
+/* Sistema dentro do perfil. */
+.admin-user-menu-sistema-label {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem 0;
+}
+.admin-user-menu-item-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  color: var(--uva-700, #6e1249);
+}
+
+/* Desktop: lateral aberta fixa com rótulos, recolhível para a
+   aba de ícones; submenu segue no topo, sem duplicar. */
+@media (min-width: 1024px) {
+  .admin-layout {
+    padding-left: 14rem;
+  }
+  .admin-layout:has(.admin-lateral.is-recolhida) {
+    padding-left: 3.75rem;
+  }
+  .admin-lateral {
+    width: 13.5rem;
+  }
+  .admin-lateral .admin-lateral-rotulo {
+    display: inline;
+  }
+  .admin-lateral-recolher {
+    display: flex;
+  }
+  .admin-lateral.is-recolhida {
+    width: 3.5rem;
+  }
+  .admin-lateral.is-recolhida .admin-lateral-rotulo {
+    display: none;
+  }
+  .admin-lateral-veu {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-lateral,
+  .admin-lateral-capsula,
+  .admin-context-menu-capsula {
+    transition: none;
+  }
+  .admin-context-menu {
+    scroll-behavior: auto;
+  }
+}

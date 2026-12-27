@@ -91,24 +91,16 @@ describe("admin mobile: menu superior sem corte escondido", () => {
     expect(css).toContain("prefers-reduced-motion");
   });
 
-  it("menu em ícones como os públicos, submenu de ícones ao tocar (Jean, 27/12/2026)", () => {
-    expect(header).toContain("AdminMenuIcones");
-    expect(menuIcones).toContain("admin-menu-icones-capsula");
-    expect(menuIcones).toContain("admin-menu-icones-popover");
-    expect(menuIcones).toContain("aria-expanded");
-    expect(menuIcones).toContain('aria-haspopup="menu"');
-    expect(menuIcones).toContain("Escape");
-    expect(menuIcones).toContain("scrollIntoView");
-    // Ícones só do registro único, sem emoji nem conjunto paralelo.
+  it("ícones só do registro único, sem emoji nem conjunto paralelo", () => {
     expect(menuIcones).toContain('from "@/components/site-icons"');
     expect(menuIcones).not.toContain("<svg");
     expect(menuPublico).toContain('from "@/components/site-icons"');
     expect(menuPublico).not.toContain("<svg");
     expect(registroIcones).toContain("IconeGrupoPublico");
     expect(registroIcones).toContain("DashboardIcon");
-    // Celular esconde palavras; desktop mantém o menu atual.
-    expect(css).toContain(".admin-header-middle .admin-shell-tabs");
-    expect(css).toContain(".admin-menu-icones-popover");
+    // Menu principal virou aba lateral (tests/admin-menu-lateral).
+    expect(header).toContain("AdminMenuLateral");
+    expect(header).not.toContain("AdminShellTabs");
   });
 
   it("celular: menu em faixa rolável indicada, logo e avatar acessíveis", () => {

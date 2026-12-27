@@ -5,12 +5,11 @@ import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useAdminShellArea } from '@/components/admin/use-admin-shell-area';
 import { AdminUserMenu } from '@/components/admin/admin-user-menu';
-import { AdminContextMenu } from '@/components/admin/admin-context-menu';
+import { AdminMenuLateral } from '@/components/admin/admin-menu-lateral';
 import type { Locale } from '@/lib/multilingual';
 import { musicContextMenuItems } from '@/lib/admin-music-navigation';
 import { contextMenus } from '@/lib/admin-context-navigation';
-import { AdminShellTabs } from '@/components/admin/admin-shell-tabs';
-import { AdminMenuIcones } from '@/components/admin/admin-menu-icones';
+import { ADMIN_SHELL_LATERAL_AREAS } from '@/lib/admin-shell-navigation';
 
 interface AdminHeaderProps {
   locale: Locale;
@@ -21,18 +20,25 @@ interface AdminHeaderProps {
   };
 }
 
+/**
+ * Topo do admin (Jean, 27/12/2026): logo e avatar ficam, menus
+ * diferentes — o ícone do GEEF leva à home administrativa e o
+ * perfil tem seus próprios botões (com as opções de sistema
+ * dentro, para reduzir o menu). O menu principal é a aba
+ * lateral; o submenu do grupo abre em ícones no topo.
+ */
 export function AdminHeader({ locale, user }: AdminHeaderProps) {
   const displayName = user.fullName || user.email || 'Usuário';
-  const { area, topAreas, routes } = useAdminShellArea();
+  const { area, areas, routes } = useAdminShellArea();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const contextMenuItems = contextMenus[area];
   const isMusicContext = area === 'reuniao-publica' && pathname.startsWith('/admin/reuniao-publica/musica');
+  const titulo = areas.find((item) => item.key === area)?.label ?? 'Painel';
 
   return (
     <div className="admin-header-shell">
       <header className="admin-header">
-        <Link href="/admin/painel" className="admin-brand">
+        <Link href="/admin/painel" className="admin-brand" aria-label="GEEF — home administrativa">
           <Image
             className="admin-brand-logo"
             src="/brand/logo-oficial-transparent.png"
@@ -44,22 +50,7 @@ export function AdminHeader({ locale, user }: AdminHeaderProps) {
         </Link>
 
         <div className="admin-header-middle">
-          {/* Desktop: abas de palavras atuais. Celular: menu de
-              ícones como os públicos, com submenu de ícones
-              (Jean, 27/12/2026). CSS decide qual aparece. */}
-          <AdminShellTabs items={topAreas} activeKey={area} routes={routes} />
-          <AdminMenuIcones
-            area={area}
-            topAreas={topAreas}
-            routes={routes}
-            submenus={
-              isMusicContext
-                ? { ...contextMenus, 'reuniao-publica': musicContextMenuItems }
-                : contextMenus
-            }
-            pathname={pathname}
-            searchParams={searchParams}
-          />
+          <strong className="admin-header-titulo">{titulo}</strong>
         </div>
 
         <div className="admin-header-right">
@@ -67,12 +58,15 @@ export function AdminHeader({ locale, user }: AdminHeaderProps) {
         </div>
       </header>
 
-      {contextMenuItems && (
-        <AdminContextMenu items={contextMenuItems} pathname={pathname} searchParams={searchParams} label={`Menu de contexto de ${area}`} />
-      )}
-      {isMusicContext && (
-        <AdminContextMenu items={musicContextMenuItems} pathname={pathname} searchParams={searchParams} nested label="Submenu de músicas" />
-      )}
+      <AdminMenuLateral
+        area={area}
+        areas={ADMIN_SHELL_LATERAL_AREAS}
+        routes={routes}
+        submenus={contextMenus}
+        submenuAninhado={isMusicContext ? musicContextMenuItems : null}
+        pathname={pathname}
+        searchParams={searchParams}
+      />
     </div>
   );
 }

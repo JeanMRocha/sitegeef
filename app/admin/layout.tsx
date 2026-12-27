@@ -9,6 +9,7 @@ import { NotificationFlashBridge } from '@/components/notification-flash-bridge'
 import { getRequestLocale } from '@/lib/multilingual/server';
 import '@/styles/admin.css';
 import '@/styles/admin-mobile.css';
+import '@/styles/admin-menu-lateral.css';
 
 export const metadata = {
   title: 'Admin - GEEF',
