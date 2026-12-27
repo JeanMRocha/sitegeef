@@ -24,6 +24,7 @@ import "@/styles/globals.css";
 import "@/styles/menu-icones.css";
 import "@/styles/site-header.css";
 import "@/styles/story-cenas.css";
+import "@/styles/lista-sobre-foto.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
