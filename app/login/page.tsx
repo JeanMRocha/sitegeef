@@ -31,7 +31,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const nextUrl = resolvedSearchParams?.next || "/minha-area";
   const initialError = resolvedSearchParams?.error === "not_allowed"
     ? (locale === "en" ? "This email is not authorized to access GEEF." : "Este email não está autorizado para acessar o GEEF.")
-    : undefined;
+    : resolvedSearchParams?.error === "session_expired"
+      ? (locale === "en" ? "Your session expired. Sign in again to continue." : "Sua sessão expirou. Entre de novo para continuar.")
+      : undefined;
 
   return (
     <main className={`login-page login-page--immersive login-page--compacta${isPopup ? " login-page-popup" : ""}`}>
