@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PublicHero } from "@/components/public-hero";
+import { ListaSobreFoto } from "@/components/lista-sobre-foto";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export const metadata = {
@@ -31,14 +32,16 @@ export default function ReuniaoPublicaPage() {
         compact
       />
 
-      <section className="public-glass-grid" aria-label="Áreas da reunião pública">
-        {LINKS.map((item) => (
-          <Link key={item.href} href={item.href} className="public-glass-tile">
-            <h2>{item.title}</h2>
-            <p>{item.desc}</p>
-          </Link>
-        ))}
-      </section>
+      <ListaSobreFoto image="reuniao-noite" ariaLabel="Áreas da reunião pública">
+        <div className="lista-grade lista-grade--cartoes">
+          {LINKS.map((item) => (
+            <Link key={item.href} href={item.href} className="lista-cartao lista-cartao--link">
+              <h2>{item.title}</h2>
+              <p>{item.desc}</p>
+            </Link>
+          ))}
+        </div>
+      </ListaSobreFoto>
     </main>
   );
 }
