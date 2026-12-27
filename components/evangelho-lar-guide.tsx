@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PublicHero } from "@/components/public-hero";
+import { rotaUsaMenuIcones } from "@/lib/menu-icones";
 import type { Locale } from "@/lib/multilingual";
 import { evangelhoReferences, EVANGELHO_REFERENCE_COUNT, EVANGELHO_REFERENCE_SOURCE, type EvangelhoReference } from "@/lib/evangelho-references";
 
@@ -245,11 +247,16 @@ export function EvangelhoLarSession({ locale }: Readonly<{ locale: Locale }>) {
 
   return (
     <main className="evangelho-session">
+      <PublicHero
+        image="guia-evangelho"
+        title={english ? "Let's do it together" : "Vamos fazer juntos"}
+        subtitle={english ? "Follow one slide at a time. The clock is only a reference: there is no alarm and no saved session." : "Siga um slide por vez. O contador é apenas uma referência: não há alarme nem registro da sessão."}
+        menuIcones={rotaUsaMenuIcones("/evangelho-no-lar/guia")}
+        compact
+      />
       <section className="evangelho-session-header">
         <div className="evangelho-session-heading">
           <Link href="/evangelho-no-lar" className="evangelho-session-back">← {english ? "Back to overview" : "Voltar para a visão geral"}</Link>
-          <h1>{english ? "Let's do it together" : "Vamos fazer juntos"}</h1>
-          <p>{english ? "Follow one slide at a time. The clock is only a reference: there is no alarm and no saved session." : "Siga um slide por vez. O contador é apenas uma referência: não há alarme nem registro da sessão."}</p>
         </div>
         <div className="evangelho-session-timer" aria-label={english ? "Reference timer" : "Contador de referência"}>
           <span>{english ? "Reference time" : "Tempo de referência"}</span>
