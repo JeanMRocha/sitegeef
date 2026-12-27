@@ -22,12 +22,15 @@ export function AdminContextMenu({
   searchParams,
   nested = false,
   label,
+  onMais,
 }: {
   items: readonly AdminContextItem[];
   pathname: string;
   searchParams: { get(name: string): string | null };
   nested?: boolean;
   label: string;
+  /** Abre a gaveta lateral no grupo, onde ficam todos os itens. */
+  onMais?: () => void;
 }) {
   const navRef = useRef<HTMLElement>(null);
 
@@ -59,6 +62,19 @@ export function AdminContextMenu({
           </Link>
         );
       })}
+      {onMais && (
+        <button
+          type="button"
+          className="admin-context-menu-item admin-context-menu-mais"
+          aria-label="Mais itens deste grupo, na gaveta lateral"
+          onClick={onMais}
+        >
+          <span className="admin-context-menu-capsula" aria-hidden="true">
+            <IconeItem label="Mais" />
+          </span>
+          <span className="admin-context-menu-rotulo">Mais</span>
+        </button>
+      )}
     </nav>
   );
 }

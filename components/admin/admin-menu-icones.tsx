@@ -47,25 +47,30 @@ import type { AdminShellArea } from "@/lib/admin-shell-navigation";
  */
 
 export function IconeArea({ area }: { area: AdminShellArea }) {
+  const size = 20;
   switch (area) {
     case "painel":
-      return <DashboardIcon />;
+      return <DashboardIcon size={size} />;
     case "perfil":
-      return <UserIcon />;
+      return <UserIcon size={size} />;
     case "geef":
-      return <HomeIcon />;
+      return <HomeIcon size={size} />;
     case "pessoas":
-      return <GroupIcon />;
+      return <GroupIcon size={size} />;
     case "reuniao-publica":
-      return <CalendarIcon />;
+      return <CalendarIcon size={size} />;
+    case "biblioteca":
+      return <BookIcon size={size} />;
+    case "financeiro":
+      return <CoinsIcon size={size} />;
     case "governanca":
-      return <ScaleIcon />;
+      return <ScaleIcon size={size} />;
     case "documentos":
-      return <FolderIcon />;
+      return <FolderIcon size={size} />;
     case "operacao":
-      return <SettingsIcon />;
+      return <SettingsIcon size={size} />;
     case "sistema":
-      return <CpuIcon />;
+      return <CpuIcon size={size} />;
   }
 }
 
