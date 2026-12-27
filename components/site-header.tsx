@@ -175,7 +175,7 @@ export function SiteHeader({
         <Link href="/" className="site-header-brand" aria-label={site.name}>
           <span className="site-header-brand-logo">
             <Image
-              src="/brand/logo-oficial-transparent.png"
+              src="/brand/logo-oficial-transparent-web.png"
               alt="GEEF - Grupo Espírita Elias Francis"
               width={360}
               height={156}
