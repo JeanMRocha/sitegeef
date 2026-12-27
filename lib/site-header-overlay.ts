@@ -1,7 +1,9 @@
 /**
  * Cabeçalho sobre a foto (Home + Quem Somos; fatia 1a: notícias,
  * reunião pública, contato, institucional e livros; fatia 1b: restante
- * das públicas com herói fotográfico, incl. slugs de conteúdo).
+ * das públicas com herói fotográfico, incl. slugs de conteúdo;
+ * fatia 2 do menu: agenda, detalhe do livro e guia do Evangelho
+ * no Lar, com foto de assunto provisória — decisão de Jean).
  *
  * Fonte única de verdade do opt-in e dos estados: o componente só lê daqui,
  * o CSS só reage às classes. Replicar para outra tela = adicionar a rota
@@ -49,7 +51,17 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   // Login compacto (print de Jean, 26/12/2026): a foto da fachada já
   // é o fundo da tela; cabeçalho transparente sobre ela, sem faixa clara.
   "/login",
+  // Fatia 2 do menu (26/12/2026): foto de assunto provisória.
+  "/agenda",
+  "/evangelho-no-lar/guia",
 ] as const;
+
+/**
+ * Prefixos com cabeçalho sobre foto (rota dinâmica): detalhe do
+ * livro é /biblioteca/livros/[id]. Prefixo termina em "/" para
+ * não casar rota irmã (mesmo desenho de lib/menu-icones.ts).
+ */
+export const PREFIXOS_CABECALHO_SOBRE_FOTO = ["/biblioteca/livros/"] as const;
 
 /** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */
 export const LIMIAR_ROLAGEM_FUNDO_PX = 24;
@@ -61,7 +73,8 @@ export type EstadoCabecalho = "sobre-foto" | "rolado" | "sem-foto";
 
 export function rotaTemCabecalhoSobreFoto(pathname: string | null): boolean {
   if (!pathname) return false;
-  return (ROTAS_CABECALHO_SOBRE_FOTO as readonly string[]).includes(pathname);
+  if ((ROTAS_CABECALHO_SOBRE_FOTO as readonly string[]).includes(pathname)) return true;
+  return PREFIXOS_CABECALHO_SOBRE_FOTO.some((prefixo) => pathname.startsWith(prefixo));
 }
 
 /**
