@@ -1,8 +1,13 @@
 import { getInstitutionBrandRecord } from "@/lib/institution-brand-repository";
 
 export type InstitutionBrand = {
+  // Exibição: cópia leve para tela. Download: arquivo original da
+  // marca, sem redução — otimizar a tela não degrada o download
+  // da Identidade Visual (Jean, 27/12/2026).
   logoSemFundoUrl: string;
   logoComFundoUrl: string;
+  logoSemFundoDownloadUrl: string;
+  logoComFundoDownloadUrl: string;
   descricao: string;
   letrasDescricao: string;
   visualDescricao: string;
@@ -23,8 +28,10 @@ type InstitutionBrandRow = {
 };
 
 const FALLBACK_BRAND: InstitutionBrand = {
-  logoSemFundoUrl: "/brand/logo-oficial-transparent.png",
-  logoComFundoUrl: "/brand/logo-oficial.jpg",
+  logoSemFundoUrl: "/brand/logo-oficial-transparent-web.png",
+  logoComFundoUrl: "/brand/logo-oficial-web.jpg",
+  logoSemFundoDownloadUrl: "/brand/logo-oficial-transparent.png",
+  logoComFundoDownloadUrl: "/brand/logo-oficial.jpg",
   descricao:
     "A marca do GEEF foi desenhada para comunicar acolhimento, sobriedade e clareza. O símbolo deve permanecer legível, com respiro adequado e sem distorções.",
   letrasDescricao:
@@ -68,8 +75,14 @@ export async function getInstitutionBrand(): Promise<InstitutionBrand> {
     }
 
     return {
+      // Logo enviada pelo admin: exibição e download são o mesmo
+      // arquivo enviado, como antes.
       logoSemFundoUrl: data.logo_url || FALLBACK_BRAND.logoSemFundoUrl,
       logoComFundoUrl: data.logo_com_fundo_url || FALLBACK_BRAND.logoComFundoUrl,
+      logoSemFundoDownloadUrl:
+        data.logo_url || FALLBACK_BRAND.logoSemFundoDownloadUrl,
+      logoComFundoDownloadUrl:
+        data.logo_com_fundo_url || FALLBACK_BRAND.logoComFundoDownloadUrl,
       descricao: data.identidade_visual_descricao || FALLBACK_BRAND.descricao,
       letrasDescricao: data.identidade_visual_letras_descricao || FALLBACK_BRAND.letrasDescricao,
       visualDescricao: data.identidade_visual_visual_descricao || FALLBACK_BRAND.visualDescricao,
