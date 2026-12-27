@@ -37,14 +37,59 @@ describe("sessão do admin: falha transitória não é logout", () => {
     );
   });
 
-  it("AdminLayout não usa mais fallback de usuário nulo no timeout", () => {
+  it("401 com cookie de sessão é corrida de refresh, não logout", () => {
+    // Print de Jean 27/12/2026: logado, admin pediu login sem
+    // aviso de sessão expirada.
+    expect(
+      classificarSessaoAdmin({
+        user: null,
+        error: { status: 401 },
+        temCookieSessao: true,
+      }).tipo,
+    ).toBe("transitorio");
+    expect(
+      classificarSessaoAdmin({
+        user: null,
+        error: { name: "AuthSessionMissingError" },
+        temCookieSessao: true,
+      }).tipo,
+    ).toBe("transitorio");
+    // Sem cookie, continua sendo login.
+    expect(
+      classificarSessaoAdmin({
+        user: null,
+        error: { name: "AuthSessionMissingError" },
+        temCookieSessao: false,
+      }).tipo,
+    ).toBe("sem-sessao");
+  });
+
+  it("AdminLayout usa a sessão única, sem fallback de usuário nulo", () => {
     const layout = read("app/admin/layout.tsx");
-    expect(layout).toContain("classificarSessaoAdmin");
-    expect(layout).not.toContain(
-      "supabase.auth.getUser() as PromiseLike<AdminAuthResult>,\n      4500,\n      { data: { user: null }, error: null }",
-    );
-    expect(layout).toContain("Não foi possível confirmar sua sessão");
+    expect(layout).toContain("resolverSessaoAdmin");
+    expect(layout).not.toContain("supabase.auth.getUser()");
+    expect(layout).toContain("SessaoTransitoria");
     expect(layout).toContain("redirect('/login?next=/admin')");
+    const tela = read("components/admin/sessao-transitoria.tsx");
+    expect(tela).toContain("Não foi possível confirmar sua sessão");
+    expect(tela).toContain("Você continua logado");
+    expect(tela).toContain("Tentar de novo");
+  });
+
+  it("gate e permissões leem a mesma sessão, sem segundo getUser", () => {
+    const gate = read("components/admin/admin-module-gate.tsx");
+    expect(gate).toContain("getUserPermissionsComSessao");
+    expect(gate).toContain("sessao.tipo === 'transitorio'");
+    expect(gate).toContain("SessaoTransitoria");
+    const permissoes = read("lib/auth/permissions.ts");
+    expect(permissoes).toContain("resolverSessaoAdmin");
+    expect(permissoes).not.toContain("auth.getUser()");
+    const resolvedor = read("lib/auth/sessao-requisicao.ts");
+    expect(resolvedor).toContain("cache(");
+    expect(resolvedor).toContain("classificarSessaoAdmin");
+    // Log sem PII: nome/status/código, nunca e-mail ou mensagem crua.
+    expect(resolvedor).toContain("sessao_admin_nao_confirmada");
+    expect(resolvedor).not.toContain("user.email");
   });
 
   it("login explica sessão expirada em vez de pedir login sem motivo", () => {
