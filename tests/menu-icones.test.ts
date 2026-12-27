@@ -94,6 +94,10 @@ describe("menu de ícones: base única para todas as telas", () => {
       // Área interna (print de Jean, 27/12/2026).
       "/minha-area",
       "/perfil",
+      "/leitor",
+      "/leitor/historico",
+      "/leitor/associacao",
+      "/biblioteca/leitor",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
@@ -103,7 +107,7 @@ describe("menu de ícones: base única para todas as telas", () => {
     expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
     expect(rotaUsaMenuIcones("/minha-area")).toBe(true);
     expect(rotaUsaMenuIcones("/perfil")).toBe(true);
-    expect(rotaUsaMenuIcones("/leitor")).toBe(false);
+    expect(rotaUsaMenuIcones("/leitor")).toBe(true);
     expect(rotaUsaMenuIcones("/admin/painel")).toBe(false);
     expect(rotaUsaMenuIcones(null)).toBe(false);
   });
@@ -318,7 +322,7 @@ describe("menu de ícones: fatia 2 — foto de assunto (decisão de Jean)", () =
     expect(rotaUsaMenuIcones("/biblioteca/livros/abc-123")).toBe(true);
     expect(rotaUsaMenuIcones("/biblioteca/livros")).toBe(true);
     expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
-    expect(rotaUsaMenuIcones("/biblioteca/leitor")).toBe(false);
+    expect(rotaUsaMenuIcones("/biblioteca/leitor")).toBe(true);
     expect(rotaExibeBreadcrumb("/biblioteca/livros/abc-123")).toBe(false);
     expect(rotaExibeBreadcrumb("/evangelho-no-lar/guia")).toBe(false);
     expect(rotaExibeBreadcrumb("/agenda")).toBe(false);

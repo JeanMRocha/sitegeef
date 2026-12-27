@@ -28,6 +28,7 @@ import "@/styles/lista-sobre-foto.css";
 import "@/styles/login.css";
 import "@/styles/area-interna.css";
 import "@/styles/carrossel-indicadores.css";
+import "@/styles/programacao-mobile.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();

@@ -116,8 +116,8 @@ describe("área interna na base: Minha Área e Perfil", () => {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
       expect(rotaTemCabecalhoSobreFoto(rota)).toBe(true);
     }
-    // Leitor fica para o próximo corte, fora das listas por ora.
-    expect(rotaUsaMenuIcones("/leitor")).toBe(false);
+    // Leitor entrou na base no corte seguinte (27/12/2026).
+    expect(rotaUsaMenuIcones("/leitor")).toBe(true);
   });
 
   it("herói da base com foto discreta da sede e título curto", () => {

@@ -88,3 +88,41 @@
     transition: none;
   }
 }
+
+/* Área do leitor na base (27/12/2026): mesmo herói/carrossel da
+   Minha Área; listas em cartões de vidro (.lista-cartao), ações
+   em cápsulas de 44px. Só sob .area-page--base. */
+.area-page--base .leitor-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  width: min(100% - 2rem, 72rem);
+  margin: 1rem auto 0;
+}
+.area-page--base .leitor-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 252, 248, 0.92);
+  box-shadow: 0 8px 22px rgba(24, 10, 18, 0.1);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.area-page--base .leitor-acao:focus-visible,
+.area-page--base .lista-cartao a:focus-visible {
+  outline: 3px solid var(--uva, #8a005a);
+  outline-offset: 2px;
+}
+.area-page--base .area-section { scroll-margin-top: 5rem; }
+.area-page--base .lista-cartao { overflow-wrap: anywhere; }
+.area-page--base .leitor-cartao--alerta {
+  outline: 2px solid rgba(176, 0, 32, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .area-page--base .leitor-acao { transition: none; }
+}

@@ -57,6 +57,12 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   // Área interna (27/12/2026): foto discreta da sede nas duas.
   "/minha-area",
   "/perfil",
+  // Área do leitor (27/12/2026): última área logada na base;
+  // /biblioteca/leitor reexporta /leitor (alias, mesmo desenho).
+  "/leitor",
+  "/leitor/historico",
+  "/leitor/associacao",
+  "/biblioteca/leitor",
 ] as const;
 
 /**

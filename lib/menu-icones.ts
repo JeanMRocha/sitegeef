@@ -80,6 +80,12 @@ export const ROTAS_MENU_ICONES = [
   // estatísticas em carrossel (destaque só com número/pendência).
   "/minha-area",
   "/perfil",
+  // Área do leitor (27/12/2026): última área logada na base;
+  // /biblioteca/leitor reexporta /leitor (alias, mesmo desenho).
+  "/leitor",
+  "/leitor/historico",
+  "/leitor/associacao",
+  "/biblioteca/leitor",
 ] as const;
 
 /**

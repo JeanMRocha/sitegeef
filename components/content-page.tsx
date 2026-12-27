@@ -1,8 +1,7 @@
 import { type ContentPage } from "@/lib/site-data";
 import { type Locale } from "@/lib/multilingual";
 import Link from "next/link";
-import { IconMusic } from "@/components/icons";
-import { BookIcon, GroupIcon, HeartIcon, MailIcon } from "@/components/site-icons";
+import { BookIcon, GroupIcon, HeartIcon, MailIcon, MusicIcon } from "@/components/site-icons";
 import { EvangelhoLarGuide } from "@/components/evangelho-lar-guide";
 import { EditorialStory } from "@/components/editorial-story";
 import { PublicHero } from "@/components/public-hero";
@@ -25,7 +24,7 @@ type ContentPageViewProps = {
 };
 
 function ProgramacaoStepIcon({ label }: { label: string }) {
-  if (label.startsWith("Música")) return <IconMusic size={20} />;
+  if (label.startsWith("Música")) return <MusicIcon size={20} />;
   if (label.startsWith("Avisos")) return <MailIcon />;
   if (label.startsWith("Leitura")) return <BookIcon />;
   if (label.startsWith("Prece")) return <HeartIcon />;
