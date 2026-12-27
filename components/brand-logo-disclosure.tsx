@@ -5,6 +5,7 @@ import { useState } from "react";
 type BrandLogoDisclosureProps = {
   title: string;
   src: string;
+  downloadSrc?: string;
   description: string;
   previewBackground: string;
   downloadName: string;
@@ -18,6 +19,7 @@ type BrandLogoDisclosureProps = {
 export function BrandLogoDisclosure({
   title,
   src,
+  downloadSrc,
   description,
   previewBackground,
   downloadName,
@@ -56,10 +58,10 @@ export function BrandLogoDisclosure({
 
       {expanded ? (
         <div className="brand-disclosure-actions">
-          <a href={src} download={downloadName} className="button button-secondary brand-disclosure-btn">
+          <a href={downloadSrc ?? src} download={downloadName} className="button button-secondary brand-disclosure-btn">
             {downloadLabel}
           </a>
-          <a href={src} target="_blank" rel="noreferrer" className="button button-secondary brand-disclosure-btn">
+          <a href={downloadSrc ?? src} target="_blank" rel="noreferrer" className="button button-secondary brand-disclosure-btn">
             {openLabel}
           </a>
         </div>

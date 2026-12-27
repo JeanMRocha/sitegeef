@@ -6,7 +6,7 @@ type Aviso = { id: string; titulo: string; conteudo?: string | null };
 
 export function ReuniaoPublicaSlide({ slideId, avisos }: { slideId: string; avisos: Aviso[] }) {
   if (slideId === "abertura") {
-    return <div className="reuniao-publica-opening"><Image src="/brand/logo-oficial-transparent.png" alt="GEEF" width={540} height={234} priority /><p>Grupo de Estudos Espíritas Elias Francis</p></div>;
+    return <div className="reuniao-publica-opening"><Image src="/brand/logo-oficial-transparent-web.png" alt="GEEF" width={540} height={234} priority /><p>Grupo de Estudos Espíritas Elias Francis</p></div>;
   }
 
   if (slideId === "musicas") {
