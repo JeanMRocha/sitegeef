@@ -40,11 +40,31 @@ export function classificarSessaoAdmin(resultado: {
   user: unknown | null;
   error?: ErroAuth;
   timeout?: boolean;
+  /** Cookie de sessão presente na requisição. */
+  temCookieSessao?: boolean;
 }): ResultadoSessaoAdmin {
   if (resultado.user) return { tipo: "autenticado" };
   if (resultado.timeout) return { tipo: "transitorio" };
   if (erroTransitorioDeSessao(resultado.error)) return { tipo: "transitorio" };
+  // Print de Jean 27/12/2026 (admin pedindo login já logado, sem
+  // aviso de sessão expirada): 401/sessão ausente COM cookie de
+  // sessão presente é corrida de refresh, não logout — quem não
+  // tem sessão de verdade não tem cookie. Transitório: tenta de
+  // novo, nunca login direto. Sem cookie, 401 é login.
+  if (resultado.temCookieSessao && erroDeSessaoAusente(resultado.error)) {
+    return { tipo: "transitorio" };
+  }
   // Sem usuário e sem erro transitório (sem cookie, token inválido ou
   // expirado de verdade): aí sim é login.
   return { tipo: "sem-sessao" };
+}
+
+function erroDeSessaoAusente(error: ErroAuth): boolean {
+  if (!error) return false;
+  if (error.status === 401 || error.status === 403) return true;
+  if (error.name === "AuthSessionMissingError") return true;
+  const codigo = error.code ?? "";
+  return /session_not_found|session_expired|refresh_token_not_found|invalid.*token/i.test(
+    codigo,
+  );
 }
