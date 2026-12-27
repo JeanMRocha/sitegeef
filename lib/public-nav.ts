@@ -52,7 +52,7 @@ export const PUBLIC_NAV_GROUPS: PublicNavGroup[] = [
     label: "Reunião pública",
     shortLabel: "Reunião",
     links: [
-      { href: "/reuniao-publica", label: "Visão geral", shortLabel: "Início" },
+      { href: "/reuniao-publica", label: "Visão geral", shortLabel: "Visão geral" },
       { href: "/reuniao-publica/programacao", label: "Programação", shortLabel: "Programação" },
       { href: "/reuniao-publica/musicas", label: "Músicas", shortLabel: "Músicas" },
       { href: "/reuniao-publica/avisos", label: "Avisos", shortLabel: "Avisos" },

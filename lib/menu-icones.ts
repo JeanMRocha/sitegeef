@@ -58,6 +58,12 @@ export const ROTAS_MENU_ICONES = [
   "/lgpd",
   "/cookies",
   "/privacidade",
+  // Aliases que reexportam tela migrada (correção do print de Jean,
+  // 26/12/2026: menu duplicado em /reuniao-publica/escalas — a tela
+  // montava os ícones de /escalas, mas a rota não estava nas listas,
+  // então o cabeçalho mantinha as abas de palavras por cima).
+  "/reuniao-publica/escalas",
+  "/reuniao-publica/programacao",
 ] as const;
 
 export function rotaUsaMenuIcones(pathname: string | null): boolean {
