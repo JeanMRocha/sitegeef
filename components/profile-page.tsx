@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/admin/safe-supabase";
 import { updateProfile, uploadAvatar } from "@/app/login/actions";
 import { LgpdFormNotice } from "@/components/lgpd/lgpd-form-notice";
+import { PublicHero } from "@/components/public-hero";
+import { rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type ProfilePageViewProps = {
   locale?: Locale;
@@ -52,48 +54,22 @@ export async function ProfilePageView({ locale = "pt" }: Readonly<ProfilePageVie
   const initials = getInitials(displayName);
 
   return (
-    <main className="profile-page-compact profile-page-modern">
+    <main className="profile-page-compact profile-page-modern profile-page--base">
+      <PublicHero
+        compact
+        image="sede"
+        title={displayName}
+        subtitle={user.email ?? undefined}
+        menuIcones={rotaUsaMenuIcones("/perfil")}
+        action={
+          avatarUrl ? (
+            <img src={avatarUrl} alt="Avatar" className="profile-compact-avatar-img" width={56} height={56} />
+          ) : (
+            <span className="profile-compact-avatar-placeholder" aria-hidden="true">{initials}</span>
+          )
+        }
+      />
       <div className="profile-compact-container profile-shell">
-        <section className="profile-shell-hero">
-          <div className="profile-compact-header">
-            <div className="profile-compact-avatar">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt="Avatar"
-                  className="profile-compact-avatar-img"
-                />
-              ) : (
-                <div className="profile-compact-avatar-placeholder">{initials}</div>
-              )}
-            </div>
-            <div className="profile-compact-header-info">
-              <span className="profile-section-kicker">
-                {locale === "en" ? "Account" : "Minha conta"}
-              </span>
-              <h1>{displayName}</h1>
-              <p>{user.email}</p>
-              <div className="tag-list profile-role-row">
-                <span className="tag">{roleLabel}</span>
-                <span className="tag">{locale === "en" ? "Secure access" : "Acesso seguro"}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="profile-shell-intro">
-            <p>
-              {locale === "en"
-                ? "Keep your identity clean and current. Update only what changes, in a simple and readable flow."
-                : "Mantenha sua identidade limpa e atualizada. Edite só o que mudar, em um fluxo simples e legível."}
-            </p>
-            <div className="profile-chip-row">
-              <span className="profile-chip">{locale === "en" ? "Name" : "Nome"}</span>
-              <span className="profile-chip">{locale === "en" ? "Avatar" : "Avatar"}</span>
-              <span className="profile-chip">{locale === "en" ? "Privacy" : "Privacidade"}</span>
-            </div>
-          </div>
-        </section>
-
         <div className="profile-shell-grid">
           <section className="profile-shell-main">
             <div className="profile-section-heading">
@@ -101,11 +77,6 @@ export async function ProfilePageView({ locale = "pt" }: Readonly<ProfilePageVie
                 {locale === "en" ? "Quick update" : "Atualização rápida"}
               </span>
               <h2>{locale === "en" ? "Basic data" : "Dados básicos"}</h2>
-              <p>
-                {locale === "en"
-                  ? "Use the fields below to keep your account aligned with the current record."
-                  : "Use os campos abaixo para manter seu cadastro alinhado com o registro atual."}
-              </p>
             </div>
 
             <div className="profile-compact-forms">
@@ -167,55 +138,6 @@ export async function ProfilePageView({ locale = "pt" }: Readonly<ProfilePageVie
                 <span className="profile-chip">{roleLabel}</span>
                 <span className="profile-chip">{user.user_metadata?.avatar_url ? (locale === "en" ? "Photo on" : "Foto ativa") : (locale === "en" ? "Photo missing" : "Foto ausente")}</span>
               </div>
-            </div>
-
-            <div className="profile-summary-card">
-              <p className="profile-summary-kicker">
-                {locale === "en" ? "How it works" : "Como funciona"}
-              </p>
-              <ul className="profile-flow">
-                <li>
-                  <span className="profile-flow-step">1</span>
-                  <div>
-                    <span className="profile-flow-title">{locale === "en" ? "Edit name" : "Editar nome"}</span>
-                    <span className="profile-flow-text">
-                      {locale === "en"
-                        ? "Keep the display name consistent across internal screens."
-                        : "Mantenha o nome exibido consistente nas telas internas."}
-                    </span>
-                  </div>
-                </li>
-                <li>
-                  <span className="profile-flow-step">2</span>
-                  <div>
-                    <span className="profile-flow-title">{locale === "en" ? "Update photo" : "Atualizar foto"}</span>
-                    <span className="profile-flow-text">
-                      {locale === "en"
-                        ? "Use a clear avatar to make the account easier to identify."
-                        : "Use uma foto clara para identificar a conta com mais rapidez."}
-                    </span>
-                  </div>
-                </li>
-                <li>
-                  <span className="profile-flow-step">3</span>
-                  <div>
-                    <span className="profile-flow-title">{locale === "en" ? "Protect access" : "Proteger acesso"}</span>
-                    <span className="profile-flow-text">
-                      {locale === "en"
-                        ? "Logout and session handling remain in the floating menu."
-                        : "Logout e sessão continuam no menu flutuante."}
-                    </span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            <div className="profile-compact-info">
-              <p>
-                {locale === "en"
-                  ? "💡 Use the floating menu in the upper-right corner for settings, theme and logout."
-                  : "💡 Use o menu flutuante no canto superior direito para configurações, tema e logout."}
-              </p>
             </div>
 
             <div className="profile-compact-info profile-compact-info--action">

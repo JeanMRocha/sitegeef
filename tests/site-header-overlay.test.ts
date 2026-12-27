@@ -54,6 +54,10 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
     // Fatia 2 do menu: foto de assunto (decisão de Jean).
     expect(rotaTemCabecalhoSobreFoto("/agenda")).toBe(true);
     expect(rotaTemCabecalhoSobreFoto("/evangelho-no-lar/guia")).toBe(true);
+    // Área interna (print de Jean, 27/12/2026): foto discreta da sede.
+    expect(rotaTemCabecalhoSobreFoto("/minha-area")).toBe(true);
+    expect(rotaTemCabecalhoSobreFoto("/perfil")).toBe(true);
+    expect(rotaTemCabecalhoSobreFoto("/leitor")).toBe(false);
     // Detalhe do livro: rota dinâmica por prefixo, sem casar irmãs.
     expect(rotaTemCabecalhoSobreFoto("/biblioteca/livros/abc-123")).toBe(true);
     expect(rotaTemCabecalhoSobreFoto("/biblioteca/leitor")).toBe(false);

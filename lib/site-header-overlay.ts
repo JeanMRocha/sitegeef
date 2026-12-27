@@ -54,6 +54,9 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   // Fatia 2 do menu (26/12/2026): foto de assunto provisória.
   "/agenda",
   "/evangelho-no-lar/guia",
+  // Área interna (27/12/2026): foto discreta da sede nas duas.
+  "/minha-area",
+  "/perfil",
 ] as const;
 
 /**

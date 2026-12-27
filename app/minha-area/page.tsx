@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EnsureUserSystem } from "@/components/ensure-user-system";
 import { LgpdRequestModal } from "@/components/lgpd/lgpd-request-modal";
+import { MinhaAreaResumo } from "@/components/minha-area-resumo";
+import { PublicHero } from "@/components/public-hero";
+import { rotaUsaMenuIcones } from "@/lib/menu-icones";
 import { getCachedUserArea } from "@/lib/areas/user-area";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
@@ -230,10 +233,7 @@ async function MinhaAreaContent() {
   const copy =
     locale === "en"
       ? {
-          eyebrow: "User area",
           title: "My Area",
-          subtitle:
-            "Centralized access to personal data, library, books, schedules, volunteering and consents.",
           summary: [
             ["Active loans", "Library"],
             ["Reservations", "Waiting list"],
@@ -280,10 +280,7 @@ async function MinhaAreaContent() {
           rolePublic: "Public user",
         }
       : {
-          eyebrow: "Área do usuário",
           title: "Minha Área",
-          subtitle:
-            "Centralizada para consultar dados pessoais, biblioteca, livraria, escalas, voluntariado e consentimentos.",
           summary: [
             ["Empréstimos ativos", "Biblioteca"],
             ["Reservas", "Fila de espera"],
@@ -330,13 +327,25 @@ async function MinhaAreaContent() {
           rolePublic: "Usuário público",
         };
 
+  // Estatísticas dinâmicas (Jean, 27/12/2026): destaque só com
+  // número/pendência; zeros recolhidos. Vencido é pendência e
+  // aparece primeiro, mesmo sem estar entre os 6 indicadores.
   const summaryCards = [
-    { label: copy.summary[0][0], value: emprestimosAtivos.length, note: copy.summary[0][1] },
-    { label: copy.summary[1][0], value: reservasTyped.length, note: copy.summary[1][1] },
-    { label: copy.summary[2][0], value: movimentosTyped.length, note: copy.summary[2][1] },
-    { label: copy.summary[3][0], value: escalasTyped.length, note: copy.summary[3][1] },
-    { label: copy.summary[4][0], value: voluntariadosTyped.length, note: copy.summary[4][1] },
-    { label: copy.summary[5][0], value: consentimentosTyped.length, note: copy.summary[5][1] },
+    ...(emprestimosVencidos.length > 0
+      ? [{
+          href: "#biblioteca",
+          label: copy.overdue,
+          value: emprestimosVencidos.length,
+          note: copy.summary[0][1],
+          pendencia: true,
+        }]
+      : []),
+    { href: "#biblioteca", label: copy.summary[0][0], value: emprestimosAtivos.length, note: copy.summary[0][1] },
+    { href: "#biblioteca", label: copy.summary[1][0], value: reservasTyped.length, note: copy.summary[1][1] },
+    { href: "#livraria", label: copy.summary[2][0], value: movimentosTyped.length, note: copy.summary[2][1] },
+    { href: "#escalas", label: copy.summary[3][0], value: escalasTyped.length, note: copy.summary[3][1] },
+    { href: "#voluntariado", label: copy.summary[4][0], value: voluntariadosTyped.length, note: copy.summary[4][1] },
+    { href: "#consentimentos", label: copy.summary[5][0], value: consentimentosTyped.length, note: copy.summary[5][1] },
   ];
 
   const menuItems = [
@@ -353,36 +362,21 @@ async function MinhaAreaContent() {
   ].filter(Boolean) as { href: string; label: string; note: string }[];
 
   return (
-    <main className="area-page">
+    <main className="area-page area-page--base">
       <EnsureUserSystem />
-      <section className="area-hero" id="resumo">
-        <div className="area-hero-top">
-          <div>
-            <p className="eyebrow">{copy.eyebrow}</p>
-            <h1 className="area-hero-title">{copy.title}</h1>
-            <p className="area-subtitle">{copy.subtitle}</p>
-          </div>
-        </div>
-
-        <div className="area-summary-grid">
-          {summaryCards.map((item) => (
-            <div key={item.label} className="area-summary-card">
-              <strong>{item.value}</strong>
-              <span>
-                {item.label}
-                <br />
-                {item.note}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div id="resumo">
+        <PublicHero
+          compact
+          image="sede"
+          title={copy.title}
+          menuIcones={rotaUsaMenuIcones("/minha-area")}
+        />
+      </div>
+      <MinhaAreaResumo indicadores={summaryCards} locale={locale} />
 
       <div className="area-body">
         <aside className="area-menu" aria-label={locale === "en" ? "Area menu" : "Menu da área"}>
           <div className="area-menu-card">
-            <span className="area-menu-kicker">{locale === "en" ? "Quick menu" : "Menu rápido"}</span>
-            <h2>{locale === "en" ? "Sections" : "Seções"}</h2>
             <nav className="area-menu-nav">
               {menuItems.map((item) => (
                 <Link key={item.href} href={item.href} className="area-menu-link">

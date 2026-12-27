@@ -75,6 +75,11 @@ export const ROTAS_MENU_ICONES = [
   // para o conteúdo funcional não descer demais.
   "/agenda",
   "/evangelho-no-lar/guia",
+  // Área interna (print de Jean, 27/12/2026): Minha Área e Perfil
+  // na mesma base, foto discreta da sede, texto limpo e
+  // estatísticas em carrossel (destaque só com número/pendência).
+  "/minha-area",
+  "/perfil",
 ] as const;
 
 /**
