@@ -67,6 +67,7 @@ export default async function IdentidadeVisualPage() {
     {
       title: copy.mainLogo,
       src: brand.logoSemFundoUrl,
+      downloadSrc: brand.logoSemFundoDownloadUrl,
       description:
         locale === "en"
           ? "Preferred version for light backgrounds, headers and documents."
@@ -78,6 +79,7 @@ export default async function IdentidadeVisualPage() {
     {
       title: copy.altLogo,
       src: brand.logoComFundoUrl,
+      downloadSrc: brand.logoComFundoDownloadUrl,
       description:
         locale === "en"
           ? "Alternative version for busy backgrounds or when extra contrast is needed."
@@ -201,6 +203,7 @@ export default async function IdentidadeVisualPage() {
               key={item.title}
               title={item.title}
               src={item.src}
+              downloadSrc={item.downloadSrc}
               description={item.description}
               previewBackground={item.previewBackground}
               downloadName={item.downloadName}
