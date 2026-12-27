@@ -235,6 +235,77 @@
   }
 }
 
+/* --- Fatia 3 do corpo: glass próprio -> base (26/12/2026) --- */
+
+/* Cartão que é o próprio link (áreas da Reunião): alvo inteiro
+ * clicável, bem acima de 44px, foco visível como nos demais links. */
+.lista-cartao--link {
+  display: block;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.lista-cartao--link:hover h2 {
+  color: var(--uva-700);
+}
+
+.lista-cartao--link:focus-visible {
+  outline: 2px solid var(--uva-700);
+  outline-offset: 2px;
+}
+
+/* Listas dentro do cartão (Estatuto, Identidade) leem como o texto. */
+.lista-cartao ul {
+  margin: 0.55rem 0 0;
+  padding-left: 1.15rem;
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 0.95rem;
+}
+
+.lista-cartao li + li {
+  margin-top: 0.4rem;
+}
+
+:root.dark .lista-cartao ul {
+  color: #d6cec4;
+}
+
+/* Contato sobre a foto: canais e formulário em cartão opaco da base;
+ * mapa/telefone/e-mail seguem acionáveis, nada de texto sobre foto. */
+.lista-cena .contact-details-band,
+.lista-cena .contact-layout {
+  width: 100%;
+  margin: 0;
+}
+
+.lista-cena .contact-mini-card {
+  background: rgba(255, 251, 247, 0.92);
+}
+
+.lista-cena .contact-social-rail-link {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+:root.dark .lista-cena .contact-mini-card {
+  background: rgba(34, 24, 30, 0.92);
+}
+
+/* Prévia da logo (Identidade) em cartão opaco da base; o fundo da
+ * prévia (xadrez/branco) não muda — é o que mostra a transparência. */
+.lista-cena .brand-disclosure-item {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  background: rgba(255, 251, 247, 0.92);
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+}
+
+:root.dark .lista-cena .brand-disclosure-item {
+  background: rgba(34, 24, 30, 0.92);
+  border-color: rgba(255, 224, 240, 0.22);
+}
+
 /* Tema escuro: mesmo vidro, versão escura (como .story-glass). */
 :root.dark .lista-cartao {
   background: rgba(34, 24, 30, 0.88);
