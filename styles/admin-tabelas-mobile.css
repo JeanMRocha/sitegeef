@@ -1,0 +1,176 @@
+/* ===== Tabelas do admin no celular (27/12/2026) =====
+   Print/verificação de Jean: .admin-table com min-width de
+   38rem (globals.css) dentro de wrapper com overflow-x auto
+   e scrollbar oculta — cortava à direita sem sinal de que
+   puxa. Correção na base, sem reescrever as ~99 telas:
+
+   - Listagem operacional vira CARTÃO empilhado: cada linha é
+     um cartão, cada campo com o rótulo do cabeçalho
+     (data-rotulo posto pelo realçador único no layout, que lê
+     o thead da própria tabela). Sem rolagem horizontal.
+   - Relatório/impressão, tabela larga (>7 colunas) e estrutura
+     complexa ficam TABELA rolável, mas com sinal claro:
+     degradê na borda direita, primeira coluna fixa e
+     scrollbar visível fina.
+   - Ação de linha com alvo de 44px em qualquer modo.
+   Desktop inalterado: tudo aqui mora em max-width 767px,
+   o breakpoint do admin. Importado depois de admin.css e
+   admin-mobile.css no layout do admin. */
+
+@media (max-width: 767px) {
+  /* --- Ações de linha: 44px, mesmo com emoji + texto --- */
+  .admin-layout .admin-table td a,
+  .admin-layout .admin-table td button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .admin-layout .admin-table td a:focus-visible,
+  .admin-layout .admin-table td button:focus-visible {
+    outline: 2px solid var(--focus-outline, #7a1f4d);
+    outline-offset: 2px;
+  }
+
+  /* --- Cartão: linha vira cartão, campo com rótulo --- */
+  .admin-layout table.admin-table.admin-tabela-cartao {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    border-radius: 0;
+    overflow: visible;
+    background: transparent;
+  }
+  /* Cabeçalho some da vista, não do leitor de tela: o rótulo
+     de cada campo vem dele (data-rotulo). */
+  .admin-layout .admin-tabela-cartao > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-layout .admin-tabela-cartao > tbody,
+  .admin-layout .admin-tabela-cartao > tfoot {
+    display: block;
+  }
+  .admin-layout .admin-tabela-cartao > tbody > tr,
+  .admin-layout .admin-tabela-cartao > tfoot > tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 18px;
+    background: var(--surface-primary);
+  }
+  .admin-layout .admin-tabela-cartao > tbody > tr:hover {
+    background: var(--surface-primary);
+  }
+  .admin-layout .admin-tabela-cartao td,
+  .admin-layout .admin-tabela-cartao > tbody th {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px dashed var(--border-medium);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .admin-layout .admin-tabela-cartao td:last-child,
+  .admin-layout .admin-tabela-cartao > tbody th:last-child {
+    border-bottom: 0;
+  }
+  .admin-layout .admin-tabela-cartao td::before,
+  .admin-layout .admin-tabela-cartao > tbody th::before {
+    content: attr(data-rotulo);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  /* Sem rótulo (cabeçalho vazio no meio): valor ocupa tudo. */
+  .admin-layout .admin-tabela-cartao td:not([data-rotulo]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-layout .admin-tabela-cartao td:not([data-rotulo])::before {
+    content: none;
+  }
+  /* O cartão não precisa do wrapper rolável em volta. */
+  .admin-layout .table-surface:has(> .admin-tabela-cartao),
+  .admin-layout .overflow-x-auto:has(> .admin-tabela-cartao),
+  .admin-layout .admin-table-wrapper:has(> .admin-tabela-cartao) {
+    overflow-x: visible;
+  }
+
+  /* --- Rolagem sinalizada: degradê + 1ª coluna fixa --- */
+  .admin-layout .admin-tabela-rolagem-wrap,
+  .admin-layout .table-surface:has(> .admin-tabela-rolagem),
+  .admin-layout .overflow-x-auto:has(> .admin-tabela-rolagem),
+  .admin-layout .admin-table-wrapper:has(> .admin-tabela-rolagem) {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+  .admin-layout .admin-tabela-rolagem {
+    min-width: 38rem;
+  }
+  .admin-layout .admin-tabela-rolagem th:first-child,
+  .admin-layout .admin-tabela-rolagem td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface-primary);
+    box-shadow: 0.5rem 0 0.75rem -0.5rem rgba(0, 0, 0, 0.25);
+  }
+  .admin-layout .admin-tabela-rolagem thead th:first-child {
+    background: var(--surface-tertiary);
+    z-index: 2;
+  }
+
+  /* Sem JS o realçador não marca nada: a tabela segue rolável
+     como hoje, mas o wrapper ganha o mesmo sinal de rolagem
+     em vez de cortar em silêncio. */
+  .admin-layout .table-surface:has(> table.admin-table),
+  .admin-layout .overflow-x-auto:has(> table.admin-table),
+  .admin-layout .admin-table-wrapper:has(> table.admin-table) {
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+  .admin-layout .table-surface:has(> .admin-tabela-cartao),
+  .admin-layout .overflow-x-auto:has(> .admin-tabela-cartao),
+  .admin-layout .admin-table-wrapper:has(> .admin-tabela-cartao) {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout .admin-table td a,
+  .admin-layout .admin-table td button {
+    transition: none;
+  }
+}
