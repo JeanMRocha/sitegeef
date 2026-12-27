@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { schedule } from "@/lib/site-data";
 import { getPublicEscalas } from "@/lib/escalas/public-escalas";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { PublicHero } from "@/components/public-hero";
+import { ListaSobreFoto } from "@/components/lista-sobre-foto";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -54,28 +56,15 @@ function getMonthName(mes: number, locale: "pt" | "en"): string {
 
 function PublicFallback({ locale }: { locale: "pt" | "en" }) {
   return (
-    <section style={{ marginTop: "1rem", display: "grid", gap: "0.75rem" }}>
-      {schedule.map((item) => (
+    <div className="lista-grade lista-grade--leitura">
+      {schedule.map((item, index) => (
         <article
           key={item.title}
-          style={{
-            padding: "1rem",
-            borderRadius: "18px",
-            border: "1px solid rgba(225, 212, 238, 0.92)",
-            background:
-              "linear-gradient(180deg, rgba(249, 242, 255, 0.98), rgba(236, 223, 248, 0.96))",
-          }}
+          className="lista-cartao"
+          style={{ "--i": index } as CSSProperties}
         >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "0.6rem",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, color: "var(--text)" }}>
+          <div className="lista-cabecalho">
+            <h3>
               {locale === "en"
                 ? item.title === "Estudo doutrinário"
                   ? "Doctrinal study"
@@ -88,16 +77,7 @@ function PublicFallback({ locale }: { locale: "pt" | "en" }) {
                         : item.title
                 : item.title}
             </h3>
-            <span
-              style={{
-                padding: "0.3rem 0.65rem",
-                borderRadius: "999px",
-                background: "rgba(138, 0, 90, 0.08)",
-                color: "var(--uva-700)",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-              }}
-            >
+            <span className="lista-selo">
               {locale === "en"
                 ? item.when
                     .replace("Terças", "Tuesdays")
@@ -107,7 +87,7 @@ function PublicFallback({ locale }: { locale: "pt" | "en" }) {
                 : item.when}
             </span>
           </div>
-          <p style={{ margin: "0.55rem 0 0", color: "var(--muted)", lineHeight: 1.6 }}>
+          <p>
             {locale === "en"
               ? item.description
                   .replace("Leitura, conversa e reflexão sobre a Doutrina Espírita.", "Reading, conversation and reflection on Spiritist Doctrine.")
@@ -118,7 +98,7 @@ function PublicFallback({ locale }: { locale: "pt" | "en" }) {
           </p>
         </article>
       ))}
-    </section>
+    </div>
   );
 }
 
@@ -150,49 +130,26 @@ export default async function EscalasPage() {
         compact
       />
 
+      <ListaSobreFoto
+        image="salao"
+        ariaLabel={locale === "en" ? "Public activity schedule" : "Escalas e agenda"}
+      >
       {escalas.length > 0 ? (
-        <section style={{ marginTop: "1rem", display: "grid", gap: "1rem" }}>
-          {escalas.map((escala) => (
+        <div className="lista-grade lista-grade--leitura">
+          {escalas.map((escala, index) => (
             <article
               key={escala.id}
-              style={{
-                padding: "1rem",
-                borderRadius: "22px",
-                border: "1px solid rgba(225, 212, 238, 0.92)",
-                background: "rgba(247, 239, 252, 0.98)",
-              }}
+              className="lista-cartao"
+              style={{ "--i": index } as CSSProperties}
             >
-              <h2
-                style={{
-                  margin: 0,
-                  fontFamily: "var(--font-heading)",
-                  fontSize: "1.2rem",
-                  color: "var(--text)",
-                }}
-              >
+              <h2 className="escala-mes-titulo">
                 {getMonthName(escala.mes, locale)} {locale === "en" ? "of" : "de"} {escala.ano}
               </h2>
 
-              <div style={{ display: "grid", gap: "1rem", marginTop: "1rem" }}>
+              <div className="escala-reunioes">
                 {escala.reunioes?.map((reuniao) => (
-                  <div
-                    key={reuniao.id}
-                    style={{
-                      padding: "1rem",
-                      borderRadius: "18px",
-                      border: "1px solid rgba(225, 212, 238, 0.92)",
-                      background:
-                        "linear-gradient(180deg, rgba(249, 242, 255, 0.98), rgba(236, 223, 248, 0.96))",
-                    }}
-                  >
-                    <h3
-                      style={{
-                        margin: "0 0 0.85rem",
-                        fontSize: "1rem",
-                        fontWeight: 700,
-                        color: "var(--text)",
-                      }}
-                    >
+                  <div key={reuniao.id} className="escala-reuniao">
+                    <h3 className="escala-reuniao-titulo">
                       {locale === "en"
                         ? new Date(`${reuniao.data}T00:00:00`).toLocaleDateString("en-US", {
                             weekday: "long",
@@ -206,22 +163,15 @@ export default async function EscalasPage() {
                           })}`}
                     </h3>
 
-                    <div style={{ display: "grid", gap: "0.65rem" }}>
+                    <div className="escala-linhas">
                       {(reuniao.escala_funcoes ?? []).slice(0, 3).map((ef) => (
                         <div
                           key={String(ef.id ?? `${ef.funcao_id}-${ef.pessoa_id}`)}
-                          style={{
-                            display: "grid",
-                            gap: "0.25rem",
-                            gridTemplateColumns: "minmax(130px, 0.7fr) 1fr 1fr",
-                            padding: "0.8rem",
-                            borderRadius: "14px",
-                            background: "rgba(247, 239, 252, 0.98)",
-                          }}
+                          className="escala-linha escala-linha--funcoes"
                         >
                           <strong>{ef.funcoes?.nome ?? (locale === "en" ? "Role" : "Função")}</strong>
                           <span>{ef.pessoas?.nome ?? (locale === "en" ? "Unnamed" : "Sem nome")}</span>
-                          <span style={{ color: "var(--muted)", fontSize: "0.86rem" }}>
+                          <span className="escala-linha-detalhe">
                             {ef.substitutos?.nome ? `${locale === "en" ? "Sub" : "Sub"}: ${ef.substitutos.nome}` : ""}
                           </span>
                         </div>
@@ -230,14 +180,7 @@ export default async function EscalasPage() {
                       {(reuniao.escala_passe ?? []).slice(0, 3).map((ep) => (
                         <div
                           key={String(ep.id ?? `${ep.posicao}-${ep.pessoa_id}`)}
-                          style={{
-                            display: "grid",
-                            gap: "0.25rem",
-                            gridTemplateColumns: "60px 1fr",
-                            padding: "0.8rem",
-                            borderRadius: "14px",
-                            background: "rgba(247, 239, 252, 0.98)",
-                          }}
+                          className="escala-linha escala-linha--passe"
                         >
                           <strong>#{ep.posicao}</strong>
                           <span>{ep.pessoas?.nome ?? (locale === "en" ? "Unnamed" : "Sem nome")}</span>
@@ -247,18 +190,11 @@ export default async function EscalasPage() {
                       {(reuniao.escala_evangelizacao ?? []).slice(0, 3).map((ee) => (
                         <div
                           key={String(ee.id ?? `${ee.pessoa_id}-${ee.tema_id}`)}
-                          style={{
-                            display: "grid",
-                            gap: "0.25rem",
-                            gridTemplateColumns: "1fr 1fr 120px",
-                            padding: "0.8rem",
-                            borderRadius: "14px",
-                            background: "rgba(247, 239, 252, 0.98)",
-                          }}
+                          className="escala-linha escala-linha--evangelizacao"
                         >
                           <span>{ee.pessoas?.nome ?? (locale === "en" ? "Unnamed" : "Sem nome")}</span>
                           <span>{ee.temas_doutrinarios?.titulo ?? ee.tema_livre ?? (locale === "en" ? "Topic" : "Tema")}</span>
-                          <span style={{ color: "var(--muted)", fontSize: "0.86rem" }}>
+                          <span className="escala-linha-detalhe">
                             {ee.turma ? `(${ee.turma})` : ""}
                           </span>
                         </div>
@@ -267,18 +203,11 @@ export default async function EscalasPage() {
                       {(reuniao.escala_palestras ?? []).slice(0, 3).map((ep) => (
                         <div
                           key={String(ep.id ?? `${ep.expositor_id}-${ep.tema_id}`)}
-                          style={{
-                            display: "grid",
-                            gap: "0.25rem",
-                            gridTemplateColumns: "120px 1fr 1fr",
-                            padding: "0.8rem",
-                            borderRadius: "14px",
-                            background: "rgba(247, 239, 252, 0.98)",
-                          }}
+                          className="escala-linha escala-linha--palestras"
                         >
                           <strong>{ep.palestrantes?.nome ?? ep.expositores?.nome ?? (locale === "en" ? "Speaker" : "Expositor")}</strong>
                           <span>{ep.temas_doutrinarios?.titulo ?? ep.tema_livre ?? (locale === "en" ? "Topic" : "Tema")}</span>
-                          <span style={{ color: "var(--muted)", fontSize: "0.86rem" }}>
+                          <span className="escala-linha-detalhe">
                             {ep.palestrantes?.cidade ?? ep.cidade_origem ?? ep.tipo_palestra ?? ""}
                           </span>
                         </div>
@@ -289,10 +218,11 @@ export default async function EscalasPage() {
               </div>
             </article>
           ))}
-        </section>
+        </div>
       ) : (
         <PublicFallback locale={locale} />
       )}
+      </ListaSobreFoto>
     </main>
   );
 }

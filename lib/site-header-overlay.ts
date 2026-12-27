@@ -42,6 +42,10 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   "/lgpd",
   "/cookies",
   "/privacidade",
+  // Aliases de tela migrada (print de Jean, 26/12/2026): mesma foto
+  // e mesmo herói da tela original, cabeçalho transparente também.
+  "/reuniao-publica/escalas",
+  "/reuniao-publica/programacao",
 ] as const;
 
 /** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */

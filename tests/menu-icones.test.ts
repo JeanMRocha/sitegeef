@@ -82,6 +82,10 @@ describe("menu de ícones: base única para todas as telas", () => {
       "/lgpd",
       "/cookies",
       "/privacidade",
+      // Aliases que reexportam tela migrada (print de Jean,
+      // 26/12/2026: menu duplicado em /reuniao-publica/escalas).
+      "/reuniao-publica/escalas",
+      "/reuniao-publica/programacao",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
@@ -250,5 +254,36 @@ describe("menu de ícones: contrato visual e acessibilidade", () => {
 
   it("desktop: menu de ícones some e o cabeçalho de palavras assume", () => {
     expect(css).toContain("@media (min-width: 720px)");
+  });
+});
+
+describe("menu de ícones: aliases sem menu duplicado (print de Jean)", () => {
+  it("alias de tela migrada usa ícones, sem abas nem breadcrumb", () => {
+    // /reuniao-publica/escalas reexporta /escalas e
+    // /reuniao-publica/programacao reexporta /programacao: a tela
+    // monta os ícones, então a rota precisa estar nas listas-fonte,
+    // senão o cabeçalho mantém as abas de palavras por cima.
+    for (const rota of ["/reuniao-publica/escalas", "/reuniao-publica/programacao"]) {
+      expect(rotaUsaMenuIcones(rota)).toBe(true);
+      expect(rotaExibeBreadcrumb(rota)).toBe(false);
+      expect(findActiveNavGroup(rota)?.key).toBe("reuniao-publica");
+    }
+    expect(read("app/reuniao-publica/escalas/page.tsx")).toContain(
+      'from "@/app/escalas/page"',
+    );
+    expect(read("app/reuniao-publica/programacao/page.tsx")).toContain(
+      'from "@/app/programacao/page"',
+    );
+  });
+
+  it("abas de contexto não repetem rótulo (Início duplicado)", () => {
+    // O cabeçalho prefixa "Início" (/) às abas do grupo; nenhum link
+    // do grupo pode usar o mesmo rótulo curto.
+    for (const group of PUBLIC_NAV_GROUPS) {
+      const rotulos = ["Início", ...group.links.map((l) => l.shortLabel ?? l.label)];
+      expect(new Set(rotulos).size).toBe(rotulos.length);
+    }
+    const reuniao = PUBLIC_NAV_GROUPS.find((g) => g.key === "reuniao-publica");
+    expect(reuniao?.links[0].shortLabel).toBe("Visão geral");
   });
 });

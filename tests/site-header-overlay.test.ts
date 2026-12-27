@@ -43,13 +43,15 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
       "/lgpd",
       "/cookies",
       "/privacidade",
+      // Aliases de tela migrada (print de Jean, 26/12/2026).
+      "/reuniao-publica/escalas",
+      "/reuniao-publica/programacao",
     ]) {
       expect(rotaTemCabecalhoSobreFoto(rota)).toBe(true);
     }
     // Sem foto no topo: fatia 2, ainda fora.
     expect(rotaTemCabecalhoSobreFoto("/agenda")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/biblioteca")).toBe(false);
-    expect(rotaTemCabecalhoSobreFoto("/reuniao-publica/escalas")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/admin/painel")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto(null)).toBe(false);
   });
