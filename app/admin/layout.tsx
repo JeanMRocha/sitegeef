@@ -3,11 +3,13 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { withTimeout } from '@/lib/admin/safe-supabase';
+import { classificarSessaoAdmin } from '@/lib/auth/sessao-admin';
 import { AdminHeader } from '@/components/admin/admin-header';
 import { NotificationFlashBridge } from '@/components/notification-flash-bridge';
 import { getRequestLocale } from '@/lib/multilingual/server';
 import '@/styles/admin.css';
 import '@/styles/admin-mobile.css';
+import '@/styles/admin-menu-lateral.css';
 
 export const metadata = {
   title: 'Admin - GEEF',
@@ -61,20 +63,58 @@ export default async function AdminLayout({
   const supabase = await createClient();
   let user: AdminAuthUser | null = null;
 
-  try {
-    const authResult = await withTimeout(
-      supabase.auth.getUser() as PromiseLike<AdminAuthResult>,
-      4500,
-      { data: { user: null }, error: null },
-    );
-    user = authResult.data.user;
-  } catch (error) {
-    console.error('Falha ao obter usuário autenticado no AdminLayout:', error);
+  // Timeout ou falha de rede ao confirmar a sessão NÃO é logout
+  // (erro de 27/12/2026: logado na Minha Área, admin pedia login).
+  // Só vai para /login quem comprovadamente não tem sessão; falha
+  // transitória tenta de novo uma vez e depois oferece tentar de
+  // novo, sem pedir login para quem já está logado.
+  const TIMEOUT_SESSAO = Symbol('timeout-sessao');
+  let sessao = classificarSessaoAdmin({ user: null, timeout: true });
+
+  for (let tentativa = 0; tentativa < 2 && sessao.tipo === 'transitorio'; tentativa += 1) {
+    try {
+      const authResult = await withTimeout(
+        supabase.auth.getUser() as PromiseLike<AdminAuthResult>,
+        4500,
+        TIMEOUT_SESSAO as unknown as AdminAuthResult,
+      );
+      if ((authResult as unknown) === TIMEOUT_SESSAO) {
+        sessao = classificarSessaoAdmin({ user: null, timeout: true });
+      } else {
+        user = authResult.data.user;
+        sessao = classificarSessaoAdmin({
+          user,
+          error: authResult.error as { name?: string; status?: number; message?: string } | null,
+        });
+      }
+    } catch (error) {
+      console.error('Falha ao obter usuário autenticado no AdminLayout:', error);
+      sessao = classificarSessaoAdmin({
+        user: null,
+        error: error as { name?: string; status?: number; message?: string },
+      });
+    }
+  }
+
+  if (sessao.tipo === 'sem-sessao') {
     redirect('/login?next=/admin');
   }
 
-  if (!user) {
-    redirect('/login?next=/admin');
+  if (sessao.tipo === 'transitorio' || !user) {
+    return (
+      <div className="admin-access-denied">
+        <div className="admin-access-denied-content">
+          <h1>Não foi possível confirmar sua sessão</h1>
+          <p className="text-center-muted">
+            Você continua logado. A confirmação com o servidor demorou ou
+            falhou agora; tente de novo em instantes.
+          </p>
+          <Link href="/admin" className="text-primary">
+            Tentar de novo
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const appMetadata = (user.app_metadata ?? {}) as Record<string, unknown>;
