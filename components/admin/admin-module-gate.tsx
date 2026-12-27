@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
-import { getUserPermissions, type PermissionFlag } from '@/lib/auth/permissions';
+import { getUserPermissionsComSessao, type PermissionFlag } from '@/lib/auth/permissions';
 import { AccessDenied } from '@/components/admin/access-denied';
+import { SessaoTransitoria } from '@/components/admin/sessao-transitoria';
 
 type AdminModuleGateProps = {
   children: React.ReactNode;
@@ -23,7 +24,15 @@ export async function AdminModuleGate({
   title,
   message = 'Acesso negado',
 }: AdminModuleGateProps) {
-  const permissions = await getUserPermissions();
+  // Sessão da fonte única por requisição, mesma classificação
+  // do layout (print de Jean 27/12/2026): falha transitória ao
+  // confirmar a sessão mostra tentar de novo — nunca pede
+  // login para quem já está logado. Só sem sessão vai ao login.
+  const { permissions, sessao } = await getUserPermissionsComSessao();
+
+  if (sessao.tipo === 'transitorio') {
+    return <SessaoTransitoria href={redirectPath} />;
+  }
 
   if (!permissions) {
     redirect(`/login?next=${encodeURIComponent(redirectPath)}`);

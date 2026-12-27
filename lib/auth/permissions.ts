@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { resolverSessaoAdmin } from '@/lib/auth/sessao-requisicao';
+import type { ResultadoSessaoAdmin } from '@/lib/auth/sessao-admin';
 
 export type PermissionFlag =
   | 'pode_escalas'
@@ -42,20 +44,33 @@ async function applyEffectiveRbacPermissions<T extends Record<string, unknown>>(
   return effectivePermissions as T;
 }
 
+/**
+ * Permissões + classificação da sessão, da fonte única por
+ * requisição (lib/auth/sessao-requisicao.ts). Quem precisa
+ * distinguir "sem sessão" de "falha transitória" — o
+ * AdminModuleGate — usa esta; transitório nunca vira login.
+ * A decisão de permissão em si não muda.
+ */
+export async function getUserPermissionsComSessao(): Promise<{
+  permissions: Awaited<ReturnType<typeof carregarPermissoes>> | null;
+  sessao: ResultadoSessaoAdmin;
+}> {
+  const { user, sessao, supabase } = await resolverSessaoAdmin();
+  if (sessao.tipo !== 'autenticado' || !user) {
+    return { permissions: null, sessao };
+  }
+  return { permissions: await carregarPermissoes(supabase, user), sessao };
+}
+
 export async function getUserPermissions() {
-  const supabase = await createClient();
-  let user = null;
+  const { permissions } = await getUserPermissionsComSessao();
+  return permissions;
+}
 
-  try {
-    const authResult = await supabase.auth.getUser();
-    user = authResult.data.user;
-  } catch (_error) {
-    return null;
-  }
-
-  if (!user) {
-    return null;
-  }
+async function carregarPermissoes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: { id: string; app_metadata?: Record<string, unknown> },
+) {
 
   try {
     const { data: usuarioSistema } = await supabase

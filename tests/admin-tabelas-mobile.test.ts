@@ -45,7 +45,7 @@ describe("tabelas do admin no celular (Jean, 27/12/2026)", () => {
     expect(layout).toContain("AdminTabelasMobile");
     expect(layout).toContain("import '@/styles/admin-tabelas-mobile.css';");
     /* Correção de sessão da #54 preservada no layout. */
-    expect(layout).toContain("classificarSessaoAdmin");
+    expect(layout).toContain("resolverSessaoAdmin");
     expect(realcador).toContain("table.admin-table");
     expect(realcador).toContain("thead th");
     expect(realcador).toContain("dataset.rotulo");

@@ -17,6 +17,7 @@ const perfil = read("components/admin/admin-user-menu.tsx");
 const submenu = read("components/admin/admin-context-menu.tsx");
 const css = read("styles/admin-menu-lateral.css");
 const layout = read("app/admin/layout.tsx");
+const sessaoRequisicao = read("lib/auth/sessao-requisicao.ts");
 
 // Desenho aprovado por Jean em 27/12/2026: menu principal como
 // aba lateral, submenu em ícones no topo, logo e avatar no
@@ -100,7 +101,13 @@ describe("admin: menu lateral (Jean, 27/12/2026)", () => {
     expect(layout.indexOf("admin-mobile.css")).toBeLessThan(
       layout.indexOf("admin-menu-lateral.css"),
     );
-    // Correção de sessão (#54) não regride neste pacote.
-    expect(layout).toContain("classificarSessaoAdmin");
+    // Correção de sessão (#54) não regride: a classificação
+    // vive no resolvedor único (fatia 1) e o layout só decide
+    // pelo tipo — transitório nunca vai para o login.
+    expect(sessaoRequisicao).toContain("classificarSessaoAdmin");
+    expect(layout).toContain("resolverSessaoAdmin");
+    expect(layout).toContain("sessao.tipo === 'sem-sessao'");
+    expect(layout).toContain("sessao.tipo === 'transitorio'");
+    expect(layout).toContain("SessaoTransitoria");
   });
 });

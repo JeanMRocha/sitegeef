@@ -13,6 +13,25 @@
 .area-page--base,
 .profile-page--base {
   padding-top: 0;
+  /* Print de Jean 27/12/2026 (Minha Área quebrada): .area-page é
+     grade sem colunas no globals.css e a coluna implícita era
+     dimensionada pela faixa de cápsulas sem quebra (~700px),
+     esticando a página, cortando campos e deslocando o herói
+     100vw para a direita. Coluna única que pode encolher +
+     itens com min-width 0: a faixa rola dentro dela mesma e
+     nada vaza da tela. Vale para Minha Área, Perfil e leitor,
+     que reusam a mesma base. */
+  grid-template-columns: minmax(0, 1fr);
+}
+.area-page--base > *,
+.profile-page--base > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.area-page--base .area-menu-card,
+.area-page--base .area-menu-nav {
+  min-width: 0;
+  max-width: 100%;
 }
 @media (max-width: 719px) {
   .area-page--base .story-hero:has(> .menu-icones--topo),
