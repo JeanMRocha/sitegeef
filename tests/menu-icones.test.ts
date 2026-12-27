@@ -88,12 +88,15 @@ describe("menu de ícones: base única para todas as telas", () => {
       "/reuniao-publica/programacao",
       // Login compacto (print de Jean, 26/12/2026).
       "/login",
+      // Fatia 2 (26/12/2026): foto de assunto por tela (decisão de Jean).
+      "/agenda",
+      "/evangelho-no-lar/guia",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
     }
     // Próximas fatias entram aqui, uma a uma, sem variante por tela.
-    expect(rotaUsaMenuIcones("/agenda")).toBe(false);
+    expect(rotaUsaMenuIcones("/agenda")).toBe(true);
     expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
     expect(rotaUsaMenuIcones("/minha-area")).toBe(false);
     expect(rotaUsaMenuIcones("/admin/painel")).toBe(false);
@@ -165,7 +168,7 @@ describe("menu de ícones: sem abas de palavras nas telas migradas", () => {
     ]) {
       expect(rotaExibeBreadcrumb(rota)).toBe(false);
     }
-    expect(rotaExibeBreadcrumb("/agenda")).toBe(true);
+    expect(rotaExibeBreadcrumb("/agenda")).toBe(false);
     expect(rotaExibeBreadcrumb("/minha-area")).toBe(true);
     expect(rotaExibeBreadcrumb(null)).toBe(true);
     // Ligação pela fonte única, sem lista própria na tela.
@@ -287,5 +290,71 @@ describe("menu de ícones: aliases sem menu duplicado (print de Jean)", () => {
     }
     const reuniao = PUBLIC_NAV_GROUPS.find((g) => g.key === "reuniao-publica");
     expect(reuniao?.links[0].shortLabel).toBe("Visão geral");
+  });
+});
+
+describe("menu de ícones: fatia 2 — foto de assunto (decisão de Jean)", () => {
+  const fatia2: Record<string, string> = {
+    "/agenda": read("components/agenda/agenda-view.tsx"),
+    "/evangelho-no-lar/guia": read("components/evangelho-lar-guide.tsx"),
+    "/biblioteca/livros/[id]": read("app/biblioteca/livros/[id]/page.tsx"),
+  };
+  const chaves: Record<string, string> = {
+    "/agenda": "agenda",
+    "/evangelho-no-lar/guia": "guia-evangelho",
+    "/biblioteca/livros/[id]": "livro-detalhe",
+  };
+
+  it("rotas exatas e prefixo dinâmico do detalhe do livro", () => {
+    expect(rotaUsaMenuIcones("/agenda")).toBe(true);
+    expect(rotaUsaMenuIcones("/evangelho-no-lar/guia")).toBe(true);
+    // Rota dinâmica: qualquer id casa pelo prefixo, sem casar irmãs.
+    expect(rotaUsaMenuIcones("/biblioteca/livros/abc-123")).toBe(true);
+    expect(rotaUsaMenuIcones("/biblioteca/livros")).toBe(true);
+    expect(rotaUsaMenuIcones("/biblioteca")).toBe(false);
+    expect(rotaUsaMenuIcones("/biblioteca/leitor")).toBe(false);
+    expect(rotaExibeBreadcrumb("/biblioteca/livros/abc-123")).toBe(false);
+    expect(rotaExibeBreadcrumb("/evangelho-no-lar/guia")).toBe(false);
+    expect(rotaExibeBreadcrumb("/agenda")).toBe(false);
+  });
+
+  it("as três telas entram na base completa: herói compacto com foto", () => {
+    for (const [rota, fonte] of Object.entries(fatia2)) {
+      expect(fonte, rota).toContain("@/components/public-hero");
+      expect(fonte, rota).toContain("@/lib/menu-icones");
+      expect(fonte, rota).toMatch(new RegExp(`image=["']${chaves[rota]}["']`));
+      expect(fonte, rota).toContain("compact");
+      // Sem variante de menu com fundo: decisão foi foto de assunto.
+      expect(fonte, rota).not.toContain('posicao="fundo"');
+    }
+    expect(fatia2["/agenda"]).toContain("menuIcones={rotaUsaMenuIcones('/agenda')}");
+    expect(fatia2["/evangelho-no-lar/guia"]).toContain(
+      'menuIcones={rotaUsaMenuIcones("/evangelho-no-lar/guia")}',
+    );
+    expect(fatia2["/biblioteca/livros/[id]"]).toContain(
+      "menuIcones={rotaUsaMenuIcones(`/biblioteca/livros/${book.id}`)}",
+    );
+    expect(css).not.toContain(".menu-icones--fundo");
+    // Cabeçalho transparente sobre a foto nas três (overlay).
+    const overlay = read("lib/site-header-overlay.ts");
+    expect(overlay).toContain('"/agenda"');
+    expect(overlay).toContain('"/evangelho-no-lar/guia"');
+    expect(overlay).toContain('"/biblioteca/livros/"');
+  });
+
+  it("grupo aceso pela rota (agenda sem grupo, como contato)", () => {
+    expect(findActiveNavGroup("/evangelho-no-lar/guia")?.key).toBe("oferecemos");
+    expect(findActiveNavGroup("/biblioteca/livros/abc-123")?.key).toBe("biblioteca");
+    expect(findActiveNavGroup("/agenda")).toBeUndefined();
+  });
+
+  it("nenhuma função some (busca da agenda, reserva, contador do guia)", () => {
+    expect(fatia2["/agenda"]).toContain("Buscar atividade");
+    expect(fatia2["/agenda"]).toContain("agenda-toolbar");
+    expect(fatia2["/biblioteca/livros/[id]"]).toContain("Reservar");
+    expect(fatia2["/biblioteca/livros/[id]"]).toContain("Voltar ao catálogo");
+    expect(fatia2["/biblioteca/livros/[id]"]).toContain("Ficha MODS XML");
+    expect(fatia2["/evangelho-no-lar/guia"]).toContain("evangelho-session-timer");
+    expect(fatia2["/evangelho-no-lar/guia"]).toContain("Voltar para a visão geral");
   });
 });

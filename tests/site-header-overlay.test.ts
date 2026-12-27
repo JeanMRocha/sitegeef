@@ -51,8 +51,12 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
     ]) {
       expect(rotaTemCabecalhoSobreFoto(rota)).toBe(true);
     }
-    // Sem foto no topo: fatia 2, ainda fora.
-    expect(rotaTemCabecalhoSobreFoto("/agenda")).toBe(false);
+    // Fatia 2 do menu: foto de assunto (decisão de Jean).
+    expect(rotaTemCabecalhoSobreFoto("/agenda")).toBe(true);
+    expect(rotaTemCabecalhoSobreFoto("/evangelho-no-lar/guia")).toBe(true);
+    // Detalhe do livro: rota dinâmica por prefixo, sem casar irmãs.
+    expect(rotaTemCabecalhoSobreFoto("/biblioteca/livros/abc-123")).toBe(true);
+    expect(rotaTemCabecalhoSobreFoto("/biblioteca/leitor")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/biblioteca")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto("/admin/painel")).toBe(false);
     expect(rotaTemCabecalhoSobreFoto(null)).toBe(false);
@@ -60,7 +64,7 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
 
   it("tela sem opt-in nasce sem-foto, mesmo no topo", () => {
     expect(
-      resolverEstadoCabecalho({ pathname: "/agenda", scrollY: 0, menuAberto: false }),
+      resolverEstadoCabecalho({ pathname: "/biblioteca", scrollY: 0, menuAberto: false }),
     ).toBe("sem-foto");
     expect(
       resolverEstadoCabecalho({ pathname: "/admin", scrollY: 0, menuAberto: false }),
@@ -70,7 +74,7 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
 
 describe("cabeçalho sobre a foto: estados", () => {
   it("fatias 1a/1b nascem sobre-foto no topo, fundo ao rolar", () => {
-    for (const rota of ["/noticias", "/contato", "/biblioteca/livros", "/estatuto-e-regras", "/participe/doacoes", "/atividades", "/privacidade"]) {
+    for (const rota of ["/noticias", "/contato", "/biblioteca/livros", "/estatuto-e-regras", "/participe/doacoes", "/atividades", "/privacidade", "/agenda", "/evangelho-no-lar/guia", "/biblioteca/livros/abc-123"]) {
       expect(
         resolverEstadoCabecalho({ pathname: rota, scrollY: 0, menuAberto: false }),
       ).toBe("sobre-foto");
