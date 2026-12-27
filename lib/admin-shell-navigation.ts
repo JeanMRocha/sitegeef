@@ -2,12 +2,12 @@ export type AdminShellArea =
   | "painel" | "perfil" | "geef" | "pessoas" | "reuniao-publica"
   | "governanca" | "documentos" | "operacao" | "sistema";
 
-export type AdminShellAreaItem = { key: AdminShellArea; label: string; note: string };
+export type AdminShellAreaItem = { key: AdminShellArea; label: string; shortLabel?: string; note: string };
 
 export const ADMIN_SHELL_AREAS: AdminShellAreaItem[] = [
   { key: "painel", label: "Painel", note: "Resumo" }, { key: "perfil", label: "Perfil", note: "Conta e acesso" },
   { key: "geef", label: "Geef", note: "Gestão da instituição" }, { key: "pessoas", label: "Tarefeiros", note: "Pessoas, vínculos e funções" },
-  { key: "reuniao-publica", label: "Reunião pública", note: "Avisos da reunião, apresentação e músicas" },
+  { key: "reuniao-publica", label: "Reunião pública", shortLabel: "Reunião", note: "Avisos da reunião, apresentação e músicas" },
   { key: "governanca", label: "Governança", note: "Gestão e direção" }, { key: "documentos", label: "Documentos", note: "LGPD e registros" },
   { key: "operacao", label: "Operação", note: "Rotinas do dia a dia" }, { key: "sistema", label: "Sistema", note: "Saúde e suporte" },
 ];
