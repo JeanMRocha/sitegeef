@@ -1,9 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-
 import {
   BellIcon,
   BookIcon,
@@ -28,7 +24,6 @@ import {
   HomeIcon,
   KeyIcon,
   LanguagesIcon,
-  ListIcon,
   LiveIcon,
   MailIcon,
   MapPinIcon,
@@ -42,32 +37,16 @@ import {
   UserIcon,
   VideoIcon,
 } from "@/components/site-icons";
-import {
-  isAdminContextItemActive,
-  type AdminContextItem,
-} from "@/lib/admin-context-navigation";
-import type {
-  AdminShellArea,
-  AdminShellAreaItem,
-} from "@/lib/admin-shell-navigation";
+import type { AdminShellArea } from "@/lib/admin-shell-navigation";
 
 /**
- * Menu do admin em ícones (Jean, 27/12/2026): "podemos fazer de
- * ícones o menu assim como mudou nos menus públicos. Com
- * possibilidade de puxar pro lado e ao clicar abrem-se os
- * submenu de ícones também".
- *
- * Mesmo padrão dos públicos: cápsula de vidro + rótulo, grupo
- * ativo aceso, faixa que puxa para o lado e popover de ícones
- * ao tocar num grupo. Ícones só do registro único
- * (components/site-icons.tsx), sem emoji.
- *
- * Só no celular: no desktop o menu de palavras atual já cabe e
- * funciona, então ele fica (decisão registrada no RESUMO).
- * Grupo sem submenu (Painel) navega direto ao tocar.
+ * Ícones das áreas e dos itens do admin (Jean, 27/12/2026),
+ * só do registro único (components/site-icons.tsx), sem emoji.
+ * Usados pelo menu lateral, pelo submenu em ícones do topo e
+ * pelas opções de sistema dentro do perfil.
  */
 
-function IconeArea({ area }: { area: AdminShellArea }) {
+export function IconeArea({ area }: { area: AdminShellArea }) {
   switch (area) {
     case "painel":
       return <DashboardIcon />;
@@ -91,7 +70,7 @@ function IconeArea({ area }: { area: AdminShellArea }) {
 }
 
 /** Ícone do item de submenu pelo assunto (rótulo da fonte única). */
-function IconeItem({ label }: { label: string }) {
+export function IconeItem({ label }: { label: string }) {
   const l = label.toLowerCase();
   const size = 18;
   if (l === "início") return <HomeIcon size={size} />;
@@ -136,141 +115,4 @@ function IconeItem({ label }: { label: string }) {
   if (l.includes("minha área")) return <UserIcon size={size} />;
   if (l.includes("reunião")) return <CalendarIcon size={size} />;
   return <StarIcon size={size} />;
-}
-
-export type AdminMenuIconesProps = {
-  area: AdminShellArea;
-  topAreas: readonly AdminShellAreaItem[];
-  routes: Record<string, string>;
-  /** Submenus por área (contextMenus); música entra como itens da área. */
-  submenus: Partial<Record<AdminShellArea, readonly AdminContextItem[]>>;
-  pathname: string;
-  searchParams: { get(name: string): string | null };
-};
-
-export function AdminMenuIcones({
-  area,
-  topAreas,
-  routes,
-  submenus,
-  pathname,
-  searchParams,
-}: AdminMenuIconesProps) {
-  const [aberto, setAberto] = useState<AdminShellArea | null>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const botoesRef = useRef(new Map<AdminShellArea, HTMLButtonElement>());
-
-  // Grupo ativo visível na faixa, mesmo puxando para o lado.
-  useEffect(() => {
-    navRef.current
-      ?.querySelector('[aria-current="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [area]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function fechar(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      const grupo = aberto;
-      setAberto(null);
-      if (grupo) botoesRef.current.get(grupo)?.focus();
-    }
-    function fora(event: MouseEvent | TouchEvent) {
-      const alvo = event.target as Node;
-      if (navRef.current?.contains(alvo) || popoverRef.current?.contains(alvo)) return;
-      setAberto(null);
-    }
-    document.addEventListener("keydown", fechar);
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("touchstart", fora);
-    return () => {
-      document.removeEventListener("keydown", fechar);
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("touchstart", fora);
-    };
-  }, [aberto]);
-
-  const itensAbertos = aberto ? submenus[aberto] : undefined;
-  const rotuloAberto = topAreas.find((item) => item.key === aberto)?.label;
-
-  return (
-    <>
-      <nav ref={navRef} className="admin-menu-icones" aria-label="Seções do painel">
-        {topAreas.map((item) => {
-          const temSubmenu = (submenus[item.key]?.length ?? 0) > 0;
-          const ativo = area === item.key;
-          const estaAberto = aberto === item.key;
-          const conteudo = (
-            <>
-              <span className="admin-menu-icones-capsula" aria-hidden="true">
-                <IconeArea area={item.key} />
-              </span>
-              <span className="admin-menu-icones-rotulo">
-                {item.shortLabel ?? item.label}
-              </span>
-            </>
-          );
-          const classe = `admin-menu-icones-btn${ativo ? " is-route-active" : ""}${estaAberto ? " is-open" : ""}`;
-          return temSubmenu ? (
-            <button
-              key={item.key}
-              ref={(el) => {
-                if (el) botoesRef.current.set(item.key, el);
-              }}
-              type="button"
-              className={classe}
-              aria-expanded={estaAberto}
-              aria-haspopup="menu"
-              aria-current={ativo ? "true" : undefined}
-              aria-label={`${item.label}: ${item.note}`}
-              onClick={() => setAberto(estaAberto ? null : item.key)}
-            >
-              {conteudo}
-            </button>
-          ) : (
-            <Link
-              key={item.key}
-              href={routes[item.key]}
-              className={classe}
-              aria-current={ativo ? "true" : undefined}
-              aria-label={`${item.label}: ${item.note}`}
-            >
-              {conteudo}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {aberto && itensAbertos && typeof document !== "undefined" &&
-        createPortal(
-          <div
-            ref={popoverRef}
-            className="admin-menu-icones-popover"
-            role="menu"
-            aria-label={rotuloAberto}
-          >
-            {itensAbertos.map((item) => {
-              const ativo = isAdminContextItemActive(item, pathname, searchParams);
-              return (
-                <Link
-                  key={`${aberto}-${item.label}-${item.href}`}
-                  href={item.href}
-                  role="menuitem"
-                  className={`admin-menu-icones-popover-item${ativo ? " is-active" : ""}`}
-                  aria-current={ativo ? "page" : undefined}
-                  onClick={() => setAberto(null)}
-                >
-                  <span className="admin-menu-icones-popover-capsula" aria-hidden="true">
-                    <IconeItem label={item.label} />
-                  </span>
-                  <span className="admin-menu-icones-popover-rotulo">{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>,
-          document.body,
-        )}
-    </>
-  );
 }
