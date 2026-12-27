@@ -3,9 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowIcon, DashboardIcon, HomeIcon, LanguagesIcon, MoonIcon, SunIcon, UserIcon } from "@/components/site-icons";
-import { IconeItem } from "@/components/admin/admin-menu-icones";
-import { contextMenus } from "@/lib/admin-context-navigation";
+import { ArrowIcon, HomeIcon, LanguagesIcon, MoonIcon, SunIcon, UserIcon } from "@/components/site-icons";
 import { clearUserData } from "@/hooks/useUserPersistence";
 import { useTheme } from "@/hooks/useTheme";
 import { getMultilingualCopy, MULTILINGUAL_COOKIE_NAME, type Locale } from "@/lib/multilingual/client";
@@ -111,22 +109,7 @@ export function AdminUserMenu({ locale, email, fullName, avatarUrl }: AdminUserM
             {ADMIN_USER_MENU_LINKS.map((item) => (
               <Link key={item.href} href={item.href} className="admin-user-menu-item" onClick={() => setOpen(false)}>
                 <span className="admin-user-menu-item-icone" aria-hidden="true">
-                  {item.href === "/admin/painel" ? <DashboardIcon size={18} /> : item.href === "/" ? <HomeIcon size={18} /> : <UserIcon size={18} />}
-                </span>
-                {item.label}
-              </Link>
-            ))}
-
-            {/* Sistema dentro do perfil (Jean, 27/12/2026): sai do
-                menu principal para reduzir a aba lateral. Mesmos
-                itens e mesma visibilidade de hoje — o menu do
-                admin não filtra área por permissão; quem não tem
-                acesso ao admin nem chega aqui. */}
-            <div className="admin-user-menu-controls-label admin-user-menu-sistema-label">Sistema</div>
-            {(contextMenus.sistema ?? []).map((item) => (
-              <Link key={`${item.label}-${item.href}`} href={item.href} className="admin-user-menu-item" onClick={() => setOpen(false)}>
-                <span className="admin-user-menu-item-icone" aria-hidden="true">
-                  <IconeItem label={item.label} />
+                  {item.href === "/" ? <HomeIcon size={18} /> : <UserIcon size={18} />}
                 </span>
                 {item.label}
               </Link>

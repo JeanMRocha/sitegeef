@@ -27,6 +27,32 @@ export function isAdminContextItemActive(item: AdminContextItem, pathname: strin
   return true;
 }
 
+/**
+ * Topo só com o contexto atual, e só o que cabe (Jean,
+ * 27/12/2026): no máximo 5 itens frequentes em cápsula — o
+ * Início, o item ativo da tela e os primeiros do grupo, na
+ * ordem da fonte única. O resto fica na gaveta lateral do
+ * grupo, alcançável pelo botão "Mais". Sem contexto (Painel),
+ * o topo não mostra submenu nenhum.
+ */
+export const MAX_ITENS_TOPO = 5;
+
+export function itensDoTopo<T>(
+  items: readonly T[],
+  indiceAtivo: number,
+  maximo: number = MAX_ITENS_TOPO,
+): T[] {
+  if (items.length <= maximo) return [...items];
+  const escolhidos = new Set<number>([0]);
+  if (indiceAtivo >= 0 && indiceAtivo < items.length) {
+    escolhidos.add(indiceAtivo);
+  }
+  for (let i = 1; i < items.length && escolhidos.size < maximo; i += 1) {
+    escolhidos.add(i);
+  }
+  return [...escolhidos].sort((a, b) => a - b).map((i) => items[i]);
+}
+
 export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextItem[]>> = {
   perfil: [{ label: "Início", href: "/admin/perfil" }, { label: "Minha área", href: "/minha-area" }],
   "reuniao-publica": [
@@ -56,15 +82,19 @@ export const contextMenus: Partial<Record<AdminShellArea, readonly AdminContextI
     { label: "Termos", href: "/admin/documentos/termos" }, { label: "Consentimentos", href: "/admin/documentos/consentimentos" },
     { label: "Voluntariado", href: "/admin/documentos/voluntariado" }, { label: "Auditoria", href: "/admin/documentos/auditoria" }, { label: "LGPD", href: "/admin/lgpd" },
   ],
+  biblioteca: [
+    { label: "Início", href: "/admin/operacao/biblioteca" }, { label: "Empréstimos", href: "/admin/biblioteca/emprestimos" },
+  ],
+  financeiro: [
+    { label: "Início", href: "/admin/operacao/financeiro" }, { label: "Plano de contas", href: "/admin/financeiro/plano-contas" },
+    { label: "Lançamentos", href: "/admin/financeiro/lancamentos" }, { label: "DRE", href: "/admin/financeiro/dre" }, { label: "Patrimônio", href: "/admin/operacao/patrimonio" },
+  ],
   operacao: [
     { label: "Início", href: "/admin/operacao" }, { label: "Escalas", href: "/admin/operacao/escalas" }, { label: "Palestrantes", href: "/admin/palestrantes" }, { label: "Atendimento", href: "/admin/operacao/atendimento" },
     { label: "Recepção", href: "/admin/atendimento/recepcao" }, { label: "Fraterno", href: "/admin/atendimento/fraterno" }, { label: "Evangelho no lar", href: "/admin/atendimento/evangelhos-lar" },
-    { label: "Irradiação", href: "/admin/atendimento/irradiacao" }, { label: "Biblioteca", href: "/admin/operacao/biblioteca" }, { label: "Empréstimos", href: "/admin/biblioteca/emprestimos" },
-    { label: "Livraria", href: "/admin/operacao/livraria" }, { label: "Comunicação", href: "/admin/operacao/comunicacao" }, { label: "Estudos", href: "/admin/operacao/estudos" },
+    { label: "Irradiação", href: "/admin/atendimento/irradiacao" },    { label: "Livraria", href: "/admin/operacao/livraria" }, { label: "Comunicação", href: "/admin/operacao/comunicacao" }, { label: "Estudos", href: "/admin/operacao/estudos" },
     { label: "Cursos", href: "/admin/estudos/cursos" }, { label: "Turmas", href: "/admin/estudos/turmas" }, { label: "Evangelização", href: "/admin/operacao/evangelizacao" },
-    { label: "Crianças", href: "/admin/evangelizacao/criancas" }, { label: "Antecedentes", href: "/admin/evangelizacao/antecedentes" }, { label: "Financeiro", href: "/admin/operacao/financeiro" }, { label: "Plano de contas", href: "/admin/financeiro/plano-contas" },
-    { label: "Lançamentos", href: "/admin/financeiro/lancamentos" }, { label: "DRE", href: "/admin/financeiro/dre" }, { label: "Patrimônio", href: "/admin/operacao/patrimonio" },
-    { label: "Planejamento", href: "/admin/operacao/planejamento" }, { label: "Notificações", href: "/admin/operacao/notificacoes" }, { label: "Relatórios", href: "/admin/operacao/relatorios" },
+    { label: "Crianças", href: "/admin/evangelizacao/criancas" }, { label: "Antecedentes", href: "/admin/evangelizacao/antecedentes" },    { label: "Planejamento", href: "/admin/operacao/planejamento" }, { label: "Notificações", href: "/admin/operacao/notificacoes" }, { label: "Relatórios", href: "/admin/operacao/relatorios" },
     { label: "APSE", href: "/admin/operacao/apse" }, { label: "Famílias", href: "/admin/apse/familias" }, { label: "Campanhas", href: "/admin/apse/campanhas" },
     { label: "Atendimentos APSE", href: "/admin/apse/atendimentos" }, { label: "Mediunidade", href: "/admin/operacao/mediunidade" }, { label: "Reuniões virtuais", href: "/admin/operacao/reunioes-virtuais" },
   ],

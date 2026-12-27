@@ -10,7 +10,11 @@ type IconProps = {
   size?: number;
 };
 
-function IconShell({ children, className, size }: React.PropsWithChildren<IconProps>) {
+// Tamanho padrão na fonte única (print de Jean 27/12/2026:
+// ícones desproporcionais na lateral/perfil). Sem size, o SVG
+// nascia sem width/height e estourava a cápsula; agora todo
+// ícone do registro renderiza com largura definida.
+function IconShell({ children, className, size = 20 }: React.PropsWithChildren<IconProps>) {
   return (
     <svg
       aria-hidden="true"
