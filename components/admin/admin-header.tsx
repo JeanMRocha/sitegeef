@@ -10,6 +10,7 @@ import type { Locale } from '@/lib/multilingual';
 import { musicContextMenuItems } from '@/lib/admin-music-navigation';
 import { contextMenus } from '@/lib/admin-context-navigation';
 import { AdminShellTabs } from '@/components/admin/admin-shell-tabs';
+import { AdminMenuIcones } from '@/components/admin/admin-menu-icones';
 
 interface AdminHeaderProps {
   locale: Locale;
@@ -43,7 +44,22 @@ export function AdminHeader({ locale, user }: AdminHeaderProps) {
         </Link>
 
         <div className="admin-header-middle">
+          {/* Desktop: abas de palavras atuais. Celular: menu de
+              ícones como os públicos, com submenu de ícones
+              (Jean, 27/12/2026). CSS decide qual aparece. */}
           <AdminShellTabs items={topAreas} activeKey={area} routes={routes} />
+          <AdminMenuIcones
+            area={area}
+            topAreas={topAreas}
+            routes={routes}
+            submenus={
+              isMusicContext
+                ? { ...contextMenus, 'reuniao-publica': musicContextMenuItems }
+                : contextMenus
+            }
+            pathname={pathname}
+            searchParams={searchParams}
+          />
         </div>
 
         <div className="admin-header-right">
