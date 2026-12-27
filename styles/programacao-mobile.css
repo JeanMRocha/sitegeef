@@ -1,0 +1,46 @@
+/* Programação mobile (27/12/2026): a sequência de 8 passos já
+   empilhava abaixo de 600px em globals.css, mas entre 601–719px
+   caía em 4 colunas apertadas e o breakpoint destoava da base
+   (720px). Decisão: empilhado no celular (todos os passos
+   visíveis, sem JS e sem esconder passo em carrossel), 4×2 em
+   tablet, 8 em linha só no desktop. Importado depois de
+   globals.css; só regras da sequência. */
+@media (max-width: 719px) {
+  .programacao-sequence {
+    display: block;
+  }
+  .programacao-sequence li {
+    align-items: center;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    min-height: 44px;
+    padding: 0.35rem 0;
+    text-align: left;
+  }
+  .programacao-sequence li:not(:last-child)::before {
+    background: linear-gradient(180deg, rgba(138, 0, 90, 0.38), rgba(93, 174, 48, 0.4));
+    height: calc(100% - 1.5rem);
+    left: 1.6rem;
+    right: auto;
+    top: 2.2rem;
+    width: 2px;
+  }
+  .programacao-sequence-marker { min-height: 44px; }
+  .programacao-sequence-label {
+    font-size: 0.98rem;
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  .programacao-sequence {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+  .programacao-sequence li:nth-child(4)::before { display: none; }
+  .programacao-sequence-label { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .programacao-sequence li { transition: none; }
+}
