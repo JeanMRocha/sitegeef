@@ -239,3 +239,23 @@
     min-height: clamp(480px, 74vh, 660px);
   }
 }
+
+/* Fatia 2 do menu — foto de assunto (decisão de Jean, 26/12/2026):
+   agenda, detalhe do livro e guia entram na base completa. São
+   telas funcionais: herói compacto mais baixo no celular para
+   busca/reserva/contador não descerem demais, e foto encostando
+   no topo (sem o respiro do main dessas telas). */
+.agenda-page,
+.evangelho-session {
+  padding-top: 0;
+}
+.agenda-page .agenda-header {
+  justify-content: flex-end;
+}
+@media (max-width: 719px) {
+  .agenda-page .story-hero:has(> .menu-icones--topo),
+  .evangelho-session .story-hero:has(> .menu-icones--topo),
+  .biblioteca-livro-detalhe .story-hero:has(> .menu-icones--topo) {
+    min-height: clamp(360px, 58vh, 460px);
+  }
+}

@@ -6,6 +6,8 @@ import { countAvailableLibraryCopies, getPublicLibraryBook } from '@/lib/bibliot
 import { getPublicBookCoverUrl } from '@/lib/biblioteca/public-cover';
 import { serializeBookJsonLd } from '@/lib/biblioteca/public-metadata';
 import { createReaderReservation } from '../../actions';
+import { PublicHero } from '@/components/public-hero';
+import { rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -41,21 +43,22 @@ export default async function BibliotecaLivroPage({ params }: Props) {
   ].filter((entry): entry is [string, string | number] => entry[1] !== null && entry[1] !== undefined && entry[1] !== '');
 
   return (
-    <main className="public-page public-page--animated biblioteca-books-page">
+    <main className="public-page public-page--animated biblioteca-books-page biblioteca-livro-detalhe">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeBookJsonLd(book) }} />
-      <section className="content-hero biblioteca-books-hero">
-        <div className="content-hero-body">
-          <div className="content-copy">
-            <p className="eyebrow">Biblioteca · Detalhes do acervo</p>
-            <h1>{book.titulo}</h1>
-            {book.autor && <p className="content-summary">{book.autor}</p>}
-          </div>
-          <div className="module-grid align-start">
-            <Link href={`/api/biblioteca/mods/${book.id}`} className="button button-secondary" download={`biblioteca-${book.id}.mods.xml`}>Ficha MODS XML</Link>
-            <Link href="/biblioteca/livros" className="button button-secondary">Voltar ao catálogo</Link>
-          </div>
-        </div>
-      </section>
+      <PublicHero
+        image="livro-detalhe"
+        title={book.titulo}
+        subtitle={book.autor ?? undefined}
+        intro="Biblioteca · Detalhes do acervo"
+        menuIcones={rotaUsaMenuIcones(`/biblioteca/livros/${book.id}`)}
+        action={(
+          <>
+            <Link href={`/api/biblioteca/mods/${book.id}`} className="content-hero-action" download={`biblioteca-${book.id}.mods.xml`}>Ficha MODS XML</Link>
+            <Link href="/biblioteca/livros" className="content-hero-action">Voltar ao catálogo</Link>
+          </>
+        )}
+        compact
+      />
 
       <section className="content-card">
         {coverUrl && <Image src={coverUrl} alt={`Capa de ${book.titulo}`} width={360} height={500} sizes="(max-width: 680px) 80vw, 360px" referrerPolicy="no-referrer" className="biblioteca-book-detail-cover" />}

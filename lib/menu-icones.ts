@@ -15,7 +15,9 @@
  *    institucional, livros) e fatia 1b nesta PR (restante com foto:
  *    estatuto, identidade visual, escalas, avisos, leitura,
  *    participe/*, programação e slugs de conteúdo);
- * 3. públicas sem foto: mesmo menu, cabeçalho nasce com fundo;
+ * 3. públicas que faltavam (fatia 2, nesta PR): foto de assunto
+ *    provisória por tela (decisão de Jean em 26/12/2026, em vez de
+ *    menu com fundo) e mesma base completa das demais;
  * 4. Minha Área/perfil: mesmo menu, resolvendo o mobile (E3) na origem;
  * 5. admin: mesma base de ícones/estado ativo no shell, sem foto.
  * Telas especiais (músicas de palco, login) só entram com desenho próprio
@@ -68,11 +70,24 @@ export const ROTAS_MENU_ICONES = [
   // foto da fachada; entra na base para o cabeçalho não renderizar as
   // abas de palavras e monta os ícones no topo da foto, acima do cartão.
   "/login",
+  // Fatia 2 (26/12/2026): foto de assunto provisória por tela
+  // (decisão de Jean, em vez de menu com fundo); herói compacto
+  // para o conteúdo funcional não descer demais.
+  "/agenda",
+  "/evangelho-no-lar/guia",
 ] as const;
+
+/**
+ * Prefixos migrados (rota dinâmica): detalhe do livro é
+ * /biblioteca/livros/[id] — a lista exata nunca casaria o id.
+ * Prefixo sempre termina em "/" para não casar rota irmã.
+ */
+export const PREFIXOS_MENU_ICONES = ["/biblioteca/livros/"] as const;
 
 export function rotaUsaMenuIcones(pathname: string | null): boolean {
   if (!pathname) return false;
-  return (ROTAS_MENU_ICONES as readonly string[]).includes(pathname);
+  if ((ROTAS_MENU_ICONES as readonly string[]).includes(pathname)) return true;
+  return PREFIXOS_MENU_ICONES.some((prefixo) => pathname.startsWith(prefixo));
 }
 
 /**

@@ -38,7 +38,11 @@ export type HeroImageKey =
   | "voluntariado"
   | "doacoes"
   | "ao-vivo"
-  | "legais";
+  | "legais"
+  // Fatia 2 do menu: foto de assunto nas telas que faltavam.
+  | "agenda"
+  | "livro-detalhe"
+  | "guia-evangelho";
 
 export const HERO_IMAGE_MAP: Record<HeroImageKey, { src: string; position: string }> = {
   fachada: { src: "/images/geef/geef-fachada-2026.jpg", position: "center 30%" },
@@ -71,6 +75,11 @@ export const HERO_IMAGE_MAP: Record<HeroImageKey, { src: string; position: strin
   "ao-vivo": { src: "/images/geef/gerada-ao-vivo.jpg", position: "center 45%" },
   // As três legais dividem uma foto só (decisão registrada no levantamento).
   legais: { src: "/images/geef/gerada-legais.jpg", position: "center 45%" },
+  // Fatia 2 do menu (26/12/2026): geradas provisórias por assunto,
+  // mesmo padrão das anteriores; foto real troca só o arquivo.
+  agenda: { src: "/images/geef/gerada-agenda.jpg", position: "center 45%" },
+  "livro-detalhe": { src: "/images/geef/gerada-livro-detalhe.jpg", position: "center 45%" },
+  "guia-evangelho": { src: "/images/geef/gerada-guia-evangelho.jpg", position: "center 45%" },
 };
 
 /** Foto própria por slug de conteúdo (ContentPageView). */
@@ -93,12 +102,15 @@ export const HERO_IMAGE_POR_SLUG: Record<string, HeroImageKey> = {
   lgpd: "legais",
   cookies: "legais",
   privacidade: "legais",
+  // Agenda é slug especial (AgendaView direta), mas a foto própria
+  // fica registrada aqui como nas demais telas de conteúdo.
+  agenda: "agenda",
 };
 
 /**
  * Resolve a foto do herói de uma tela de conteúdo. Slug com foto
  * própria usa o mapa; os demais mantêm a regra anterior (participe→
- * ação, agenda→salão, resto→fachada), então nenhuma tela sem foto
+ * ação, resto→fachada), então nenhuma tela sem foto
  * própria muda. Slug desconhecido
  * nunca quebra: cai em fachada.
  */
@@ -109,7 +121,6 @@ export function resolveHeroImage(slug: string): HeroImageKey {
   if (
     slug === "atividades" ||
     slug === "estudos" ||
-    slug === "agenda" ||
     slug === "programacao" ||
     slug === "reuniao-publica-leitura"
   ) {
