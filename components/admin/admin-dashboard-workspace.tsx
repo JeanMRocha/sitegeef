@@ -4,6 +4,7 @@ import { useAdminShellArea } from "@/components/admin/use-admin-shell-area";
 import type { AdminDashboardSummary } from "@/lib/admin/dashboard";
 import { createAdminDashboardViewModel } from "@/lib/admin/dashboard-view-model";
 import { AdminMetricCard, AdminPanel } from "@/components/admin/ui";
+import { CarrosselIndicadores } from "@/components/carrossel-indicadores";
 
 type AdminDashboardWorkspaceProps = {
   summary: AdminDashboardSummary;
@@ -60,7 +61,7 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Atalhos</span>
-            <div className="admin-card-grid admin-metric-grid">
+            <div className="admin-card-grid admin-metric-grid admin-metric-grid--compacta">
               <AdminMetricCard value="2" label="Rotas principais" />
               <AdminMetricCard value="1" label="Sessão ativa" />
             </div>
@@ -93,14 +94,7 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
 
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Visão rápida</span>
-            <div className="admin-card-grid admin-metric-grid">
-              {summaryCards.map((card) => (
-                <div key={card.label} className="admin-card admin-stat-card">
-                  <p className="admin-stat-value">{card.value}</p>
-                  <p className="admin-stat-label">{card.label}</p>
-                </div>
-              ))}
-            </div>
+            <CarrosselIndicadores indicadores={summaryCards} rotulo="Indicadores" />
           </div>
         </div>
       </div>
@@ -130,7 +124,7 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
 
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Operação rápida</span>
-            <div className="admin-card-grid admin-metric-grid">
+            <div className="admin-card-grid admin-metric-grid admin-metric-grid--compacta">
               <div className="admin-card admin-stat-card">
                 <p className="admin-stat-value">16:9</p>
                 <p className="admin-stat-label">Formato de tela</p>
@@ -165,14 +159,7 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Resumo</span>
-            <div className="admin-card-grid admin-metric-grid">
-              {summaryCards.map((card) => (
-                <div key={card.label} className="admin-card admin-stat-card">
-                  <p className="admin-stat-value">{card.value}</p>
-                  <p className="admin-stat-label">{card.label}</p>
-                </div>
-              ))}
-            </div>
+            <CarrosselIndicadores indicadores={summaryCards} rotulo="Indicadores" />
           </div>
         </div>
       </div>
@@ -278,16 +265,10 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
           />
           <div className="admin-card admin-dashboard-panel admin-subtle-card">
             <span className="admin-inline-pill">Resumo</span>
-            <div className="admin-card-grid admin-metric-grid">
-              <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">{monthLabel}</p>
-                <p className="admin-stat-label">Mês atual</p>
-              </div>
-              <div className="admin-card admin-stat-card">
-                <p className="admin-stat-value">{nextMeetingLabel}</p>
-                <p className="admin-stat-label">Próxima reunião</p>
-              </div>
-            </div>
+            <dl className="admin-dashboard-info">
+              <div><dt>Mês atual</dt><dd>{monthLabel}</dd></div>
+              <div><dt>Próxima reunião</dt><dd>{nextMeetingLabel}</dd></div>
+            </dl>
           </div>
         </div>
       </div>
@@ -302,31 +283,22 @@ export function AdminDashboardWorkspace({ summary }: AdminDashboardWorkspaceProp
         </div>
       </section>
 
-      <section className="admin-dashboard-compact-grid">
-        {summaryCards.map((card) => (
-          <div key={card.label} className="admin-card admin-dashboard-mini-card">
-            <p className="admin-stat-value">{card.value}</p>
-            <p className="admin-stat-label">{card.label}</p>
-          </div>
-        ))}
+      {/* Estatísticas em carrossel 1 por vez (mesma base da Minha
+          Área): destaque com número/pendência, zeros recolhidos.
+          Antes eram cartões enormes empilhados (print 27/12/2026). */}
+      <CarrosselIndicadores
+        indicadores={summaryCards}
+        rotulo="Indicadores do painel"
+        textoCalmo="Nada pendente por aqui."
+      />
 
-        <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
-          <span className="admin-inline-pill">Mês atual</span>
-          <strong>{monthLabel}</strong>
-          <p className="admin-page-subtitle">Leitura rápida da operação sem atalhos de criação.</p>
-        </div>
-
-        <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
-          <span className="admin-inline-pill">Próxima reunião</span>
-          <strong>{nextMeetingLabel}</strong>
-          <p className="admin-page-subtitle">Apenas a informação essencial para o dia.</p>
-        </div>
-
-        <div className="admin-card admin-dashboard-mini-card admin-dashboard-mini-card-wide">
-          <span className="admin-inline-pill">Escala do mês</span>
-          <strong>{scale.title}</strong>
-          <p className="admin-page-subtitle">{scale.description}</p>
-        </div>
+      <section className="admin-card admin-dashboard-info-card" aria-label="Resumo do mês">
+        <dl className="admin-dashboard-info">
+          <div><dt>Mês atual</dt><dd>{monthLabel}</dd></div>
+          <div><dt>Próxima reunião</dt><dd>{nextMeetingLabel}</dd></div>
+          <div><dt>Escala do mês</dt><dd>{scale.title}</dd></div>
+        </dl>
+        <p className="admin-dashboard-info-nota">{scale.description}</p>
       </section>
     </div>
   );

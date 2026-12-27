@@ -16,7 +16,10 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const minhaArea = read("app/minha-area/page.tsx");
 const perfil = read("components/profile-page.tsx");
 const resumo = read("components/minha-area-resumo.tsx");
-const css = read("styles/area-interna.css");
+// Carrossel generalizado para a base compartilhada no corte do
+// Dashboard admin: contrato visual/comportamento mora lá.
+const carrossel = read("components/carrossel-indicadores.tsx");
+const css = read("styles/area-interna.css") + read("styles/carrossel-indicadores.css");
 
 const indicador = (label: string, value: number, pendencia = false): IndicadorArea => ({
   href: "#biblioteca",
@@ -62,12 +65,13 @@ describe("área interna: estatísticas dinâmicas (Jean, 27/12/2026)", () => {
   });
 
   it("recolhidos em expansível nativo; sem JS, faixa + expansível", () => {
-    expect(resumo).toContain("<details");
-    expect(resumo).toContain("Ver todos os indicadores");
-    expect(resumo).toContain("Nada pendente por aqui.");
+    expect(resumo).toContain("CarrosselIndicadores");
+    expect(carrossel).toContain("<details");
+    expect(carrossel).toContain("Ver todos os indicadores");
+    expect(carrossel).toContain("Nada pendente por aqui.");
     // Carrossel só liga após montar ([data-ativo]); antes vale a faixa.
-    expect(resumo).toContain("data-ativo");
-    expect(css).toContain(".area-resumo-carrossel[data-ativo] .area-resumo-slide");
+    expect(carrossel).toContain("data-ativo");
+    expect(css).toContain(".carrossel-indicadores-carrossel[data-ativo] .carrossel-indicadores-slide");
     expect(css).toContain("flex: 0 0 100%");
     expect(css).not.toContain("text-overflow");
   });
@@ -93,15 +97,15 @@ describe("área interna: carrossel 1 por vez (Jean, 27/12/2026)", () => {
   });
 
   it("pausa ao tocar/focar/segurar, pontinhos, sem roubar foco nem anunciar", () => {
-    expect(resumo).toContain('"use client"');
-    expect(resumo).toContain("prefers-reduced-motion: reduce");
-    expect(resumo).toContain("onPointerDown");
-    expect(resumo).toContain("onFocus");
-    expect(resumo).toContain("Pausar a troca automática");
-    expect(resumo).toContain("area-resumo-ponto");
-    expect(resumo).toContain('aria-live="off"');
-    expect(resumo).toContain("tabIndex={foraDaVez ? -1 : undefined}");
-    expect(css).toContain(".area-resumo-ponto");
+    expect(carrossel).toContain('"use client"');
+    expect(carrossel).toContain("prefers-reduced-motion: reduce");
+    expect(carrossel).toContain("onPointerDown");
+    expect(carrossel).toContain("onFocus");
+    expect(carrossel).toContain("Pausar a troca automática");
+    expect(carrossel).toContain("carrossel-indicadores-ponto");
+    expect(carrossel).toContain('aria-live="off"');
+    expect(carrossel).toContain("tabIndex={foraDaVez ? -1 : undefined}");
+    expect(css).toContain(".carrossel-indicadores-ponto");
     expect(css).toContain("transition: none");
   });
 });

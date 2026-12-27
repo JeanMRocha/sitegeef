@@ -1,0 +1,192 @@
+/* ===== Carrossel de indicadores (base compartilhada) =====
+   Pedido de Jean em 27/12/2026 para a Minha Área ("carrossel
+   1 por vez, muda para um tempo e depois muda"), generalizado
+   no corte do Dashboard admin para não duplicar: Minha Área e
+   Dashboard usam o mesmo componente/regra/CSS. Destaque só com
+   número/pendência, 1 cápsula larga por vez trocando a cada 4s;
+   zeros recolhidos no expansível. Sem JS vale a faixa de
+   cápsulas; o carrossel só liga com [data-ativo] após montar. */
+
+/* Resumo dinâmico logo abaixo do herói. */
+.carrossel-indicadores {
+  width: 100%;
+}
+/* Carrossel de destaques: 1 por vez, troca sozinho a cada 4s
+   (regra em lib/carrossel-indicadores.ts). Sem JS vale a faixa de
+   cápsulas abaixo; o carrossel só liga com [data-ativo] após
+   montar — nenhum dado some sem JS. */
+.carrossel-indicadores-carrossel {
+  max-width: 40rem;
+}
+.carrossel-indicadores-viewport {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+.carrossel-indicadores-viewport::-webkit-scrollbar {
+  display: none;
+}
+.carrossel-indicadores-trilho {
+  display: flex;
+  gap: 0.75rem;
+}
+.carrossel-indicadores-slide {
+  display: flex;
+  flex: 0 0 calc(50% - 0.375rem);
+}
+.carrossel-indicadores-slide .carrossel-indicadores-capsula {
+  flex: 1;
+}
+.carrossel-indicadores-carrossel[data-ativo] .carrossel-indicadores-viewport {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.carrossel-indicadores-carrossel[data-ativo] .carrossel-indicadores-trilho {
+  gap: 0;
+  transition: transform 0.45s ease;
+}
+.carrossel-indicadores-carrossel[data-ativo] .carrossel-indicadores-slide {
+  flex: 0 0 100%;
+}
+/* Controles: anterior/próximo, pontinhos e pausa — alvo 44px. */
+.carrossel-indicadores-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+.carrossel-indicadores-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.carrossel-indicadores-pontos {
+  display: flex;
+  align-items: center;
+}
+.carrossel-indicadores-ponto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.carrossel-indicadores-ponto::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.3;
+}
+.carrossel-indicadores-ponto[aria-current="true"]::before {
+  opacity: 0.9;
+}
+/* Cápsula larga: rótulo inteiro, sem corte nem sobreposição. */
+.carrossel-indicadores-capsula {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 76px;
+  padding: 0.85rem 1rem;
+  border-radius: 20px;
+  background: rgba(255, 252, 248, 0.88);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 28px rgba(24, 10, 18, 0.12);
+  color: #241a20;
+  text-decoration: none;
+}
+.carrossel-indicadores-capsula strong {
+  font-family: var(--font-display, inherit);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.carrossel-indicadores-capsula span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.carrossel-indicadores-capsula small {
+  font-weight: 500;
+  opacity: 0.75;
+}
+.carrossel-indicadores-capsula--pendencia {
+  outline: 2px solid rgba(166, 38, 58, 0.55);
+  outline-offset: -2px;
+}
+.carrossel-indicadores-capsula:focus-visible,
+.carrossel-indicadores-botao:focus-visible,
+.carrossel-indicadores-ponto:focus-visible,
+.carrossel-indicadores-todos summary:focus-visible {
+  outline: 2px solid var(--focus-outline, #7a1f4d);
+  outline-offset: 2px;
+}
+.carrossel-indicadores-calmo {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: 20px;
+  background: rgba(255, 252, 248, 0.88);
+  font-weight: 600;
+}
+.carrossel-indicadores-todos {
+  margin-top: 0.6rem;
+}
+.carrossel-indicadores-todos summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.carrossel-indicadores-grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  padding-bottom: 0.25rem;
+}
+@media (min-width: 720px) {
+  /* Sem JS no desktop: faixa quebra em linhas, tudo visível. */
+  .carrossel-indicadores-carrossel:not([data-ativo]) .carrossel-indicadores-viewport {
+    overflow-x: visible;
+  }
+  .carrossel-indicadores-carrossel:not([data-ativo]) .carrossel-indicadores-trilho {
+    flex-wrap: wrap;
+  }
+  .carrossel-indicadores-carrossel:not([data-ativo]) .carrossel-indicadores-slide {
+    flex: 1 1 220px;
+  }
+  .carrossel-indicadores-grade {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem troca animada: o item muda direto, só na navegação manual. */
+  .carrossel-indicadores-carrossel[data-ativo] .carrossel-indicadores-trilho {
+    transition: none;
+  }
+  .carrossel-indicadores-capsula {
+    transition: none;
+  }
+}
