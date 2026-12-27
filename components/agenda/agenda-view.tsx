@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { IconSearch, IconX } from '@/components/icons';
 import type { PublicAgendaEvent } from '@/lib/agenda/public-agenda';
 import { schedule } from '@/lib/site-data';
+import { PublicHero } from '@/components/public-hero';
+import { rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 type AgendaEvent = {
   id: string;
@@ -70,12 +72,14 @@ export function AgendaView({ events: publicEvents }: { events: PublicAgendaEvent
 
   return (
     <main className="agenda-page">
+      <PublicHero
+        image="agenda"
+        title="Agenda"
+        subtitle={`GEEF · ${formatDate(days[0].date)} — ${formatDate(days[6].date)}`}
+        menuIcones={rotaUsaMenuIcones('/agenda')}
+        compact
+      />
       <header className="agenda-header">
-        <div>
-          <span className="agenda-eyebrow">GEEF</span>
-          <h1>Agenda</h1>
-          <p>{formatDate(days[0].date)} — {formatDate(days[6].date)}</p>
-        </div>
         <div className="agenda-toolbar" aria-label="Controles da agenda">
           <button className="agenda-icon-button" onClick={() => moveWeek(-1)} aria-label="Semana anterior" title="Semana anterior">‹</button>
           <button className="agenda-today-button" onClick={() => setWeek(startOfWeek(today))} title="Voltar para esta semana">Hoje</button>
