@@ -6,6 +6,9 @@ import { getRequestLocale } from "@/lib/multilingual/server";
 import { createClient } from "@/lib/supabase/server";
 import { cancelReaderReservation, renewReaderLoan } from "@/app/biblioteca/actions";
 import { summarizeLibraryFinePayments } from "@/lib/biblioteca/fine-payments";
+import { CarrosselIndicadores } from "@/components/carrossel-indicadores";
+import { PublicHero } from "@/components/public-hero";
+import { rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 type LeitorEmprestimo = {
   id: string;
@@ -66,7 +69,6 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
     locale === "en"
       ? {
           hello: "Hello",
-          lead: "Track your loans and reservations in the library.",
           loansActive: "Active Loans",
           overdue: "Overdue",
           reservations: "Pending Reservations",
@@ -88,6 +90,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
           queue: "Queue position",
           waiting: "ago",
           noReservations: "You don't have pending reservations.",
+          title: "Reader area",
           finesTitle: 'Library fines',
           finePending: 'Pending',
           finePaid: 'Paid',
@@ -97,7 +100,6 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
         }
       : {
           hello: "Olá",
-          lead: "Acompanhe seus empréstimos e reservas na biblioteca.",
           loansActive: "Empréstimos Ativos",
           overdue: "Em Atraso",
           reservations: "Reservas Aguardando",
@@ -119,6 +121,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
           queue: "Posição na fila",
           waiting: "aguardando",
           noReservations: "Você não tem reservas pendentes.",
+          title: "Área do leitor",
           finesTitle: 'Multas da Biblioteca',
           finePending: 'Pendente',
           finePaid: 'Paga',
@@ -135,9 +138,10 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
 
   if (!area.usuario) {
     return (
-      <div className="area-page">
-        <div className="area-empty"> {copy.userNotFound}</div>
-      </div>
+      <main className="area-page area-page--base">
+        <PublicHero compact image="historia-estudo" title={copy.title} menuIcones={rotaUsaMenuIcones("/leitor")} />
+        <section className="area-section"><div className="lista-cartao" role="alert">{copy.userNotFound}</div></section>
+      </main>
     );
   }
 
@@ -145,57 +149,51 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
   const emprestimosVencidos = emprestimos.filter((e) => (e.prazo_devolucao ?? "") < today);
   const emprestimosAtivos = emprestimos.filter((e) => (e.prazo_devolucao ?? "") >= today);
 
-  return (
-    <div className="area-page">
-      <section className="area-hero">
-        <div className="area-hero-top">
-          <div>
-            <p className="eyebrow">Biblioteca</p>
-            <h1 className="area-hero-title">
-              👋 {copy.hello}, {pessoa?.nome}!
-            </h1>
-            <p className="area-subtitle">{copy.lead}</p>
-          </div>
-        </div>
+  const multasPendentes = multas.filter((m) => m.status !== "paga").length;
+  const indicadores = [
+    ...(emprestimosVencidos.length > 0
+      ? [{ href: "#emprestimos", label: copy.overdue, note: copy.loansTitle, value: emprestimosVencidos.length, pendencia: true }]
+      : []),
+    { href: "#emprestimos", label: copy.loansActive, note: copy.loansTitle, value: emprestimosAtivos.length },
+    { href: "#reservas", label: copy.reservations, note: copy.reservationsTitle, value: reservas.length },
+    { href: "#multas", label: copy.finesTitle, note: copy.finePending, value: multasPendentes, pendencia: multasPendentes > 0 },
+  ];
 
-        <div className="stat-grid stat-grid-220">
-          <div className="stat-card">
-            <span>{copy.loansActive}</span>
-            <strong>{emprestimosAtivos.length}</strong>
-          </div>
-          <div className="stat-card">
-            <span>{copy.overdue}</span>
-            <strong className={emprestimosVencidos.length > 0 ? "text-danger" : "text-success"}>
-              {emprestimosVencidos.length}
-            </strong>
-          </div>
-          <div className="stat-card">
-            <span>{copy.reservations}</span>
-            <strong>{reservas.length}</strong>
-          </div>
-        </div>
-      </section>
+  return (
+    <main className="area-page area-page--base">
+      <PublicHero
+        compact
+        image="historia-estudo"
+        title={copy.title}
+        subtitle={pessoa?.nome ? `${copy.hello}, ${pessoa.nome}` : undefined}
+        menuIcones={rotaUsaMenuIcones("/leitor")}
+      />
+      <CarrosselIndicadores indicadores={indicadores} locale={locale} />
+      <nav className="leitor-acoes" aria-label={copy.title}>
+        <Link href="/leitor/historico" className="leitor-acao">{copy.loanHistory}</Link>
+        <Link href="/leitor/associacao" className="leitor-acao">{copy.membershipCard}</Link>
+      </nav>
 
       {emprestimoStatus === "renovado" && (
         <section className="area-section" aria-live="polite">
-          <div className="area-panel-item">{copy.renewalDone}</div>
+          <div className="lista-cartao">{copy.renewalDone}</div>
         </section>
       )}
       {emprestimoStatus === "renovacao-negada" && (
         <section className="area-section" aria-live="polite">
-          <div className="area-panel-item area-panel-error">{copy.renewalDenied}</div>
+          <div className="lista-cartao leitor-cartao--alerta">{copy.renewalDenied}</div>
         </section>
       )}
 
       {emprestimosVencidos.length > 0 && (
         <section className="area-section">
-          <div className="area-panel-item area-panel-error">
+          <div className="lista-cartao leitor-cartao--alerta">
             <strong className="inline-status inline-status-danger">
               {copy.overdueBanner(emprestimosVencidos.length)}
             </strong>
             <div className="area-panel-grid area-panel-grid--mt">
               {emprestimosVencidos.map((e) => (
-                <div key={e.id} className="area-panel-item">
+                <div key={e.id} className="lista-cartao">
                   <strong>{e.exemplares?.obra?.titulo}</strong>
                   <p>
                     {copy.dueIn}: {e.prazo_devolucao}
@@ -209,24 +207,11 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
 
       <div className="area-body">
         <div className="area-content">
-          <section className="area-section">
-            <h2 className="area-section-title">{copy.finesTitle}</h2>
-            {multas.length ? <div className="area-panel-grid">{multas.map((fine) => {
-              const { paid, balance } = summarizeLibraryFinePayments(fine.valor_total, fine.biblioteca_multa_pagamentos ?? []);
-              const formatCurrency = (value: number) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-              return <article key={fine.id} className="area-panel-item">
-                <strong>{fine.status === 'paga' ? copy.finePaid : copy.finePending}</strong>
-                <p>{fine.dias_atraso} {copy.days} · {formatCurrency(fine.valor_total)}</p>
-                <p>{copy.finePaidAmount}: {formatCurrency(paid)} · {copy.fineBalance}: {formatCurrency(balance)}</p>
-                <p className="text-xs-muted">{new Date(fine.criada_em).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR')}</p>
-              </article>;
-            })}</div> : <p className="text-sm-muted">{copy.noFines}</p>}
-          </section>
-          <section className="area-section">
+          <section className="area-section" id="emprestimos">
             <div className="area-section-title">
               <h2>{copy.loansTitle}</h2>
-              <Link href="/leitor/historico" className="profile-form-btn profile-form-btn-secondary">{copy.loanHistory}</Link>
-              <Link href="/leitor/associacao" className="profile-form-btn profile-form-btn-secondary">{copy.membershipCard}</Link>
+              <Link href="/leitor/historico" className="leitor-acao">{copy.loanHistory}</Link>
+              <Link href="/leitor/associacao" className="leitor-acao">{copy.membershipCard}</Link>
             </div>
             {emprestimosAtivos.length > 0 ? (
               <div className="area-panel-grid">
@@ -238,7 +223,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                   const dayLabel = diasRestantes === 1 ? copy.day : copy.days;
 
                   return (
-                    <div key={emp.id} className="area-panel-item reader-loan-card">
+                    <div key={emp.id} className="lista-cartao reader-loan-card">
                       <div>
                         <strong>{emp.exemplares?.obra?.titulo}</strong>
                         <p>{emp.exemplares?.obra?.autor && `${locale === "en" ? "by" : "por"} ${emp.exemplares.obra.autor}`}</p>
@@ -259,7 +244,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                         'use server';
                         await renewReaderLoan(emp.id);
                       }}>
-                        <button type="submit" className="profile-form-btn profile-form-btn-secondary">
+                        <button type="submit" className="leitor-acao">
                           {copy.renewLoan}
                         </button>
                       </form>
@@ -268,7 +253,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                 })}
               </div>
             ) : (
-              <div className="area-empty">
+              <div className="lista-cartao">
                 <p>{copy.noLoans}</p>
                 <Link href="/reuniao-publica/escalas" className="text-primary">
                   {copy.visitLibrary} →
@@ -277,7 +262,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
             )}
           </section>
 
-          <section className="area-section">
+          <section className="area-section" id="reservas">
             <h2 className="area-section-title">{copy.reservationsTitle}</h2>
             {reservas.length > 0 ? (
               <div className="area-panel-grid">
@@ -288,7 +273,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                   );
 
                   return (
-                    <div key={res.id} className="area-panel-item reader-loan-card">
+                    <div key={res.id} className="lista-cartao reader-loan-card">
                       <div>
                         <strong>{res.obras?.titulo}</strong>
                         <p>{res.obras?.autor && `${locale === "en" ? "by" : "por"} ${res.obras.autor}`}</p>
@@ -306,7 +291,7 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                           'use server';
                           await cancelReaderReservation(res.id);
                         }}>
-                          <button type="submit" className="profile-form-btn profile-form-btn-secondary">Cancelar reserva</button>
+                          <button type="submit" className="leitor-acao">Cancelar reserva</button>
                         </form>
                       </div>
                     </div>
@@ -314,13 +299,26 @@ export default async function LeitorPage({ searchParams }: { searchParams: Promi
                 })}
               </div>
             ) : (
-              <div className="area-empty">
+              <div className="lista-cartao">
                 <p>{copy.noReservations}</p>
               </div>
             )}
           </section>
+          <section className="area-section" id="multas">
+            <h2 className="area-section-title">{copy.finesTitle}</h2>
+            {multas.length ? <div className="area-panel-grid">{multas.map((fine) => {
+              const { paid, balance } = summarizeLibraryFinePayments(fine.valor_total, fine.biblioteca_multa_pagamentos ?? []);
+              const formatCurrency = (value: number) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+              return <article key={fine.id} className="lista-cartao">
+                <strong>{fine.status === 'paga' ? copy.finePaid : copy.finePending}</strong>
+                <p>{fine.dias_atraso} {copy.days} · {formatCurrency(fine.valor_total)}</p>
+                <p>{copy.finePaidAmount}: {formatCurrency(paid)} · {copy.fineBalance}: {formatCurrency(balance)}</p>
+                <p className="text-xs-muted">{new Date(fine.criada_em).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR')}</p>
+              </article>;
+            })}</div> : <p className="text-sm-muted">{copy.noFines}</p>}
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
