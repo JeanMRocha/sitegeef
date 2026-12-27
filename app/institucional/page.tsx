@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { getRequestLocale } from "@/lib/multilingual/server";
 import { PublicHero } from "@/components/public-hero";
+import { ListaSobreFoto } from "@/components/lista-sobre-foto";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -80,8 +81,9 @@ export default async function InstitucionalPage() {
         compact
       />
 
-      <section className="public-glass-grid" aria-label={copy.structure}>
-        <article className="content-card content-card--glass">
+      <ListaSobreFoto image="pioneiros" ariaLabel={copy.structure}>
+        <div className="lista-grade lista-grade--cartoes">
+        <article className="lista-cartao">
           <h2>{copy.feb}</h2>
           <p>{copy.febText}</p>
           <a
@@ -94,26 +96,27 @@ export default async function InstitucionalPage() {
           </a>
         </article>
 
-        <article className="content-card content-card--glass">
+        <article className="lista-cartao">
           <h2>REUNIR II Serrana</h2>
           <p>{copy.reunirText}</p>
         </article>
 
-        <article className="content-card content-card--glass">
+        <article className="lista-cartao">
           <h2>45º CEU</h2>
           <p>{copy.ceuText}</p>
         </article>
 
-        <article className="content-card content-card--glass">
+        <article className="lista-cartao">
           <h2>Grupo Espírita Elias Francis</h2>
           <p>{copy.geefSummary}</p>
         </article>
 
-        <article className="content-card content-card--glass">
+        <article className="lista-cartao">
           <h2>{copy.commitmentTitle}</h2>
           <p>{copy.commitmentText}</p>
         </article>
-      </section>
+        </div>
+      </ListaSobreFoto>
     </main>
   );
 }
