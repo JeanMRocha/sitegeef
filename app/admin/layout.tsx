@@ -5,11 +5,13 @@ import { createClient } from '@/lib/supabase/server';
 import { withTimeout } from '@/lib/admin/safe-supabase';
 import { classificarSessaoAdmin } from '@/lib/auth/sessao-admin';
 import { AdminHeader } from '@/components/admin/admin-header';
+import { AdminTabelasMobile } from '@/components/admin/admin-tabelas-mobile';
 import { NotificationFlashBridge } from '@/components/notification-flash-bridge';
 import { getRequestLocale } from '@/lib/multilingual/server';
 import '@/styles/admin.css';
 import '@/styles/admin-mobile.css';
 import '@/styles/admin-menu-lateral.css';
+import '@/styles/admin-tabelas-mobile.css';
 
 export const metadata = {
   title: 'Admin - GEEF',
@@ -172,6 +174,7 @@ export default async function AdminLayout({
         locale={locale}
         user={{ email: user.email ?? undefined, fullName: displayName, avatarUrl: user.user_metadata?.avatar_url }}
       />
+      <AdminTabelasMobile />
       <div className="admin-container">
         <main className="admin-main">
           {children}
