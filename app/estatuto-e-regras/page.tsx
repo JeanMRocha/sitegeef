@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PublicHero } from '@/components/public-hero';
+import { ListaSobreFoto } from '@/components/lista-sobre-foto';
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from '@/lib/menu-icones';
 
 export const metadata: Metadata = {
@@ -75,8 +76,9 @@ export default async function EstatutoERegrasPage() {
         compact
       />
 
-      <section className="content-grid" aria-label="Estatuto e critérios objetivos">
-        <article className="content-card">
+      <ListaSobreFoto image="hero-casa" ariaLabel="Estatuto e critérios objetivos">
+        <div className="lista-grade lista-grade--leitura">
+        <article className="lista-cartao">
           <h2>Princípios do Estatuto</h2>
           <p>
             {regras?.resumo_estatuto
@@ -84,7 +86,7 @@ export default async function EstatutoERegrasPage() {
           </p>
         </article>
 
-        <article className="content-card">
+        <article className="lista-cartao">
           <h2>Estrutura Estatutária de Referência (FEB — Organização Religiosa)</h2>
           <ul>
             <li>
@@ -105,7 +107,7 @@ export default async function EstatutoERegrasPage() {
           </p>
         </article>
 
-        <article className="content-card">
+        <article className="lista-cartao">
           <h2>Critérios para Tornar-se Tarefeiro</h2>
           <ul>
             <li>
@@ -130,7 +132,7 @@ export default async function EstatutoERegrasPage() {
         </article>
 
         {especiais.length > 0 && (
-          <article className="content-card">
+          <article className="lista-cartao">
             <h2>Funções com Rotina Especial</h2>
             <ul>
               {especiais.map((funcao) => (
@@ -145,7 +147,7 @@ export default async function EstatutoERegrasPage() {
         {normas.map((norma) => {
           const dept = Array.isArray(norma.departamentos) ? norma.departamentos[0] : norma.departamentos;
           return (
-            <article key={norma.id} className="content-card">
+            <article key={norma.id} className="lista-cartao">
               <p className="eyebrow">
                 {dept?.nome ?? 'Departamento'} · v{norma.versao}
                 {norma.data_aprovacao
@@ -157,7 +159,8 @@ export default async function EstatutoERegrasPage() {
             </article>
           );
         })}
-      </section>
+        </div>
+      </ListaSobreFoto>
     </main>
   );
 }
