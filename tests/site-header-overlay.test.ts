@@ -46,6 +46,8 @@ describe("cabeçalho sobre a foto: opt-in Home, Quem Somos, fatias 1a e 1b", () 
       // Aliases de tela migrada (print de Jean, 26/12/2026).
       "/reuniao-publica/escalas",
       "/reuniao-publica/programacao",
+      // Login compacto (print de Jean, 26/12/2026).
+      "/login",
     ]) {
       expect(rotaTemCabecalhoSobreFoto(rota)).toBe(true);
     }

@@ -86,6 +86,8 @@ describe("menu de ícones: base única para todas as telas", () => {
       // 26/12/2026: menu duplicado em /reuniao-publica/escalas).
       "/reuniao-publica/escalas",
       "/reuniao-publica/programacao",
+      // Login compacto (print de Jean, 26/12/2026).
+      "/login",
     ]);
     for (const rota of ROTAS_MENU_ICONES) {
       expect(rotaUsaMenuIcones(rota)).toBe(true);
