@@ -64,6 +64,10 @@ export const ROTAS_MENU_ICONES = [
   // então o cabeçalho mantinha as abas de palavras por cima).
   "/reuniao-publica/escalas",
   "/reuniao-publica/programacao",
+  // Login compacto (print de Jean, 26/12/2026): tela especial sobre a
+  // foto da fachada; entra na base para o cabeçalho não renderizar as
+  // abas de palavras e monta os ícones no topo da foto, acima do cartão.
+  "/login",
 ] as const;
 
 export function rotaUsaMenuIcones(pathname: string | null): boolean {
