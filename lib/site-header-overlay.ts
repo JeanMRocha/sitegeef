@@ -46,6 +46,9 @@ export const ROTAS_CABECALHO_SOBRE_FOTO = [
   // e mesmo herói da tela original, cabeçalho transparente também.
   "/reuniao-publica/escalas",
   "/reuniao-publica/programacao",
+  // Login compacto (print de Jean, 26/12/2026): a foto da fachada já
+  // é o fundo da tela; cabeçalho transparente sobre ela, sem faixa clara.
+  "/login",
 ] as const;
 
 /** Rolagem (px) a partir da qual o fundo entra. Protótipo: 24. */

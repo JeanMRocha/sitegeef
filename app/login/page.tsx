@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
+import { MenuIcones } from "@/components/menu-icones";
 import { getMultilingualCopy } from "@/lib/multilingual";
 import { getRequestLocale } from "@/lib/multilingual/server";
 
@@ -33,7 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     : undefined;
 
   return (
-    <main className={`login-page login-page--immersive${isPopup ? " login-page-popup" : ""}`}>
+    <main className={`login-page login-page--immersive login-page--compacta${isPopup ? " login-page-popup" : ""}`}>
       <img
         src="/images/geef/geef-fachada-2026.jpg"
         alt=""
@@ -42,12 +43,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       />
       <div className="login-page-overlay" aria-hidden="true" />
 
+      {!isPopup && (
+        <div className="login-menu-topo">
+          <MenuIcones posicao="topo" />
+        </div>
+      )}
+
       <div className="login-modal login-modal--glass">
         <div className="login-modal-head">
-          <div>
-            <h1>{copy.login.title}</h1>
-            <p className="login-modal-lead">{copy.login.lead}</p>
-          </div>
+          <h1>{copy.login.title}</h1>
 
           <Link href="/" className="login-close-link" aria-label={locale === "en" ? "Close login" : "Fechar login"}>
             ×
@@ -56,12 +60,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <LoginForm locale={locale} nextUrl={nextUrl} initialError={initialError} />
 
-        <div className="login-footer">
-          <p>{copy.login.footer}</p>
-          <p>
-            <Link href="/estatuto-e-regras">Estatuto e Regras de Participação</Link>
-          </p>
-        </div>
+        <p className="login-footer">
+          <Link href="/estatuto-e-regras">
+            {locale === "en" ? "Statute and Participation Rules" : "Estatuto e Regras de Participação"}
+          </Link>
+        </p>
       </div>
     </main>
   );

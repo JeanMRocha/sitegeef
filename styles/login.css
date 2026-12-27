@@ -1,0 +1,211 @@
+/* ===== Login compacto (print de Jean, 26/12/2026) =====
+   A tela estava enorme no celular: cabeçalho de palavras + texto longo
+   + caixa de privacidade empurravam o formulário para baixo da dobra.
+   Agora o login usa a mesma base das telas migradas: foto da fachada
+   encostando no topo, cabeçalho transparente (lib/site-header-overlay.ts),
+   menu de ícones no topo (lib/menu-icones.ts) e cartão de vidro opaco
+   compacto — título, abas, e-mail/senha e botões na primeira tela.
+   Só regras sob .login-page--compacta; o desenho antigo em globals.css
+   não é alterado. */
+
+.login-page--compacta {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100dvh;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding:
+    calc(var(--site-header-overlay-height, 4rem) + 0.5rem)
+    1rem
+    calc(1rem + env(safe-area-inset-bottom, 0px));
+  gap: 0.75rem;
+}
+
+/* Menu de ícones sobre a foto, acima do cartão (só celular, como nas
+   demais telas — o componente já se esconde a partir de 720px). */
+.login-menu-topo {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 26rem);
+}
+
+.login-page--compacta .login-modal {
+  width: min(100%, 26rem);
+  padding: 1rem 1.1rem 0.9rem;
+  border-radius: 22px;
+}
+
+.login-page--compacta .login-modal-head {
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.login-page--compacta .login-modal-head h1 {
+  font-size: 1.55rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.login-page--compacta .login-close-link {
+  width: 44px;
+  height: 44px;
+  font-size: 1.35rem;
+}
+
+.login-page--compacta .login-tabs {
+  margin-bottom: 0.65rem;
+}
+
+.login-page--compacta .login-tab {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+}
+
+.login-page--compacta .login-tab:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: -2px;
+}
+
+.login-page--compacta .login-form {
+  gap: 0.6rem;
+}
+
+.login-page--compacta .form-group {
+  gap: 0.3rem;
+  margin-bottom: 0;
+}
+
+.login-page--compacta .form-group label {
+  font-size: 0.85rem;
+}
+
+.login-page--compacta .form-group input {
+  min-height: 48px;
+  padding: 0.6rem 0.85rem;
+  /* 16px evita o zoom automático do iOS ao focar o campo. */
+  font-size: 1rem;
+}
+
+.login-page--compacta .password-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.login-page--compacta .login-actions-row {
+  margin-top: 0.15rem;
+}
+
+.login-page--compacta .login-submit,
+.login-page--compacta .login-google {
+  min-height: 48px;
+}
+
+.login-page--compacta .login-error {
+  padding: 0.6rem 0.8rem;
+}
+
+/* Cadastro: consentimentos compactos, alvo de toque preservado. */
+.login-page--compacta .lgpd-consent-stack {
+  gap: 0.4rem;
+}
+
+.login-page--compacta .lgpd-consent-check {
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 12px;
+}
+
+.login-page--compacta .lgpd-consent-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+
+.login-page--compacta .lgpd-consent-check span {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+/* Privacidade em uma linha: o texto longo fica no detalhe expansível,
+   os links seguem visíveis (antes era uma caixa com título e texto). */
+.login-privacidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.login-privacidade details {
+  display: contents;
+}
+
+.login-privacidade summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--uva);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  list-style: none;
+}
+
+.login-privacidade summary::-webkit-details-marker {
+  display: none;
+}
+
+.login-privacidade summary:focus-visible,
+.login-privacidade a:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.login-privacidade details p {
+  flex-basis: 100%;
+  margin: 0.25rem 0 0;
+  line-height: 1.5;
+}
+
+.login-privacidade a {
+  color: var(--uva);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+:root.dark .login-privacidade {
+  color: var(--text-muted, var(--muted));
+}
+
+:root.dark .login-privacidade summary,
+:root.dark .login-privacidade a {
+  color: var(--accent, var(--uva));
+}
+
+.login-page--compacta .login-footer {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+
+/* Popup (popup=1): sem menu de ícones e sem o respiro do cabeçalho. */
+.login-page--compacta.login-page-popup {
+  min-height: 100dvh;
+  padding-top: 1rem;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-page--compacta .google-signin-btn {
+    transition: none;
+  }
+
+  .login-page--compacta .google-signin-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}

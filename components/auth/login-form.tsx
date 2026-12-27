@@ -7,7 +7,7 @@ import {
   signUpWithEmail,
   signInWithGoogle,
 } from "@/app/login/actions";
-import { LgpdFormNotice } from "@/components/lgpd/lgpd-form-notice";
+import Link from "next/link";
 import type { Locale } from "@/lib/multilingual/client";
 
 type LoginFormProps = {
@@ -93,15 +93,11 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
 
   return (
     <div className="login-form-container">
-      <LgpdFormNotice
-        locale={locale}
-        text={locale === "en"
-          ? "We use your data for access, account confirmation and security records such as IP and login attempts."
-          : "Usamos seus dados para acesso, confirmação de conta e registros de segurança como IP e tentativas de login."}
-      />
 
       <div className="login-tabs">
         <button
+          type="button"
+          aria-pressed={isLogin}
           className={`login-tab ${isLogin ? "active" : ""}`}
           onClick={() => {
             setIsLogin(true);
@@ -111,6 +107,8 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
           {locale === "en" ? "Sign in" : "Entrar"}
         </button>
         <button
+          type="button"
+          aria-pressed={!isLogin}
           className={`login-tab ${!isLogin ? "active" : ""}`}
           onClick={() => {
             setIsLogin(false);
@@ -123,7 +121,7 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
 
       <form onSubmit={handleEmailAuth} className="login-form">
         {error && (
-          <div className="login-error">
+          <div className="login-error" role="alert">
             <p>{error}</p>
           </div>
         )}
@@ -135,6 +133,8 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
             type="email"
             placeholder={locale === "en" ? "you@email.com" : "seu@email.com"}
             value={email}
+            autoComplete="email"
+            inputMode="email"
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={loading}
@@ -149,6 +149,7 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
               type="text"
               placeholder={locale === "en" ? "Your full name" : "Seu nome completo"}
               value={nomeCompleto}
+              autoComplete="name"
               onChange={(e) => setNomeCompleto(e.target.value)}
               disabled={loading}
             />
@@ -204,6 +205,7 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
               type={showPassword ? "text" : "password"}
               placeholder={locale === "en" ? "••••••••" : "••••••••"}
               value={password}
+              autoComplete={isLogin ? "current-password" : "new-password"}
               onChange={(e) => setPassword(e.target.value)}
               required
               disabled={loading}
@@ -262,6 +264,25 @@ export function LoginForm({ nextUrl = "/minha-area", locale = "pt", initialError
           </button>
         </div>
       </form>
+
+      <div className="login-privacidade">
+        <details>
+          <summary>{locale === "en" ? "Privacy" : "Privacidade"}</summary>
+          <p>
+            {locale === "en"
+              ? "We use your data for access, account confirmation and security records such as IP and login attempts."
+              : "Usamos seus dados para acesso, confirmação de conta e registros de segurança como IP e tentativas de login."}
+          </p>
+        </details>
+        <span aria-hidden="true">·</span>
+        <Link href="/privacidade" target="_blank" rel="noopener noreferrer">
+          {locale === "en" ? "Read policy" : "Ler política"}
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href="/lgpd" target="_blank" rel="noopener noreferrer">
+          {locale === "en" ? "LGPD channel" : "Canal LGPD"}
+        </Link>
+      </div>
     </div>
   );
 }
