@@ -3,6 +3,7 @@ import { getRequestLocale } from "@/lib/multilingual/server";
 import { getInstitutionBrand } from "@/lib/institution-brand";
 import { BrandLogoDisclosure } from "@/components/brand-logo-disclosure";
 import { PublicHero } from "@/components/public-hero";
+import { ListaSobreFoto } from "@/components/lista-sobre-foto";
 import { rotaExibeBreadcrumb, rotaUsaMenuIcones } from "@/lib/menu-icones";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -168,41 +169,33 @@ export default async function IdentidadeVisualPage() {
         compact
       />
 
-      <section className="content-card content-card--glass">
-        <p style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>{brand.descricao}</p>
-      </section>
+      <ListaSobreFoto
+        image="missao-luz"
+        ariaLabel={locale === "en" ? "Brand manual" : "Manual da marca"}
+      >
+        <article className="lista-cartao">
+          <p>{brand.descricao}</p>
+        </article>
 
-      <section className="public-showcase" style={{ alignItems: "start", gap: "1.25rem" }}>
-        <div
-          className="public-trust-grid"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "1rem",
-          }}
-        >
-          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+      <div className="lista-grade">
+        <div className="lista-grade lista-grade--cartoes">
+          <article className="lista-cartao">
             <h2>{copy.lettersTitle}</h2>
             <p>{brand.letrasDescricao}</p>
           </article>
 
-          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+          <article className="lista-cartao">
             <h2>{copy.visualTitle}</h2>
             <p>{brand.visualDescricao}</p>
           </article>
 
-          <article className="content-card content-card--glass" style={{ alignSelf: "start" }}>
+          <article className="lista-cartao">
             <h2>{copy.compositionTitle}</h2>
             <p>{brand.composicao}</p>
           </article>
         </div>
 
-        <div
-          className="public-trust-grid"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "1rem",
-          }}
-        >
+        <div className="lista-grade lista-grade--cartoes">
           {brandItems.map((item) => (
             <BrandLogoDisclosure
               key={item.title}
@@ -219,10 +212,10 @@ export default async function IdentidadeVisualPage() {
             />
           ))}
         </div>
-      </section>
+      </div>
 
-      <section className="content-grid" aria-label={locale === "en" ? "Brand usage" : "Uso da marca"}>
-        <article className="content-card">
+      <div className="lista-grade lista-grade--cartoes" aria-label={locale === "en" ? "Brand usage" : "Uso da marca"}>
+        <article className="lista-cartao">
           <h2>{copy.useTitle}</h2>
           <p>{brand.uso}</p>
           <ul className="public-info-list">
@@ -241,7 +234,7 @@ export default async function IdentidadeVisualPage() {
           </ul>
         </article>
 
-        <article className="content-card">
+        <article className="lista-cartao">
           <h2>{copy.examplesTitle}</h2>
           <p>{brand.exemplos}</p>
           <ul className="public-info-list">
@@ -259,7 +252,8 @@ export default async function IdentidadeVisualPage() {
             </li>
           </ul>
         </article>
-      </section>
+      </div>
+      </ListaSobreFoto>
     </main>
   );
 }
